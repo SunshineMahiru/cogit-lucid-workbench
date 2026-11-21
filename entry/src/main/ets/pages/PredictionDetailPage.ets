@@ -14,6 +14,11 @@ import { NoteEmptyState } from '../components/NoteEmptyState';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { previewStore } from '../preview/PreviewStore';
+import { StrengthMeter } from '../components/StrengthMeter';
+import { CLAIM_SCOPES, ClaimScope, claimScopeText } from '../model/ClaimScope';
+import { AnalysisResult } from '../analysis/types';
+import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
+import { EvidenceClass, evidenceClassText } from '../model/EvidenceClass';
 
 /** One label/value row; kept as a child component so async detail reloads re-render it. */
 @ComponentV2
@@ -59,6 +64,9 @@ export struct PredictionDetailPage {
   @Local missing: boolean = false;
   @Local isPreview: boolean = false;
   @Local versions: PredictionDetail[] = [];
+  @Local claimScope: ClaimScope = 'my_model';
+  @Local downgradeReason: string = '';
+  @Local strength: AnalysisResult<StrengthVerdict> | null = null;
   private navStack: NavPathStack | null = null;
   private hasShownOnce: boolean = false;
 
@@ -127,6 +135,13 @@ export struct PredictionDetailPage {
         this.missing = true;
       } else {
         this.detail = detail;
+        this.claimScope = detail.claimScope ?? 'my_model';
+        this.downgradeReason = detail.downgradeReason ?? '';
+        try {
+          this.strength = await service.strength(detail.id, this.claimScope);
+        } catch (error) {
+          this.strength = null;
+        }
         try {
           this.versions = await service.versions(detail.id);
         } catch (error) {
@@ -219,6 +234,131 @@ export struct PredictionDetailPage {
         }
       }
     })
+  }
+
+  aboutToDisappear(): void {
+    this.persistReach();
+  }
+
+  private async persistReach(): Promise<void> {
+    if (this.isPreview || this.detail.id.length === 0) {
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await PredictionService.open(hostContext);
+      await service.saveClaimReach(this.detail.id, this.claimScope, this.downgradeReason);
+    } catch (error) {
+      // A failed write leaves the stored reach untouched; the next load reads it back.
+    }
+  }
+
+  private async chooseScope(scope: ClaimScope): Promise<void> {
+    this.claimScope = scope;
+    await this.persistReach();
+    if (this.isPreview) {
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await PredictionService.open(hostContext);
+      this.strength = await service.strength(this.detail.id, scope);
+    } catch (error) {
+      this.strength = null;
+    }
+  }
+
+  private strengthCap(): number {
+    return this.strength === null ? 0 : this.strength.value.cap;
+  }
+
+  private strengthSupporting(): string[] {
+    if (this.strength === null) {
+      return [];
+    }
+    return this.strength.value.supporting.map((item: EvidenceClass): string => evidenceClassText(item));
+  }
+
+  private strengthChallenging(): string[] {
+    if (this.strength === null) {
+      return [];
+    }
+    return this.strength.value.challenging.map((item: EvidenceClass): string => evidenceClassText(item));
+  }
+
+  private strengthCannotSay(): string[] {
+    return this.strength === null ? ['还没有读取到证据记录'] : this.strength.cannotSay;
+  }
+
+  private scopeChipColor(scope: ClaimScope): ResourceColor {
+    return scope === this.claimScope ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+  }
+
+  private scopeChipBackground(scope: ClaimScope): ResourceColor {
+    return scope === this.claimScope ? AppTheme.color.tint : AppTheme.color.chip;
+  }
+
+  @Builder
+  strengthCard() {
+    if (!this.isPreview && this.detail.id.length > 0) {
+      Column({ space: AppTheme.spacing.s10 }) {
+        Text('这条判断主张到哪里')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.textSecondary)
+          .width('100%')
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(CLAIM_SCOPES, (scope: ClaimScope) => {
+            Text(claimScopeText(scope))
+              .id(`claim_scope_${scope}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(this.scopeChipColor(scope))
+              .backgroundColor(this.scopeChipBackground(scope))
+              .padding({
+                left: AppTheme.spacing.s10,
+                right: AppTheme.spacing.s10,
+                top: AppTheme.spacing.s8,
+                bottom: AppTheme.spacing.s8
+              })
+              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+              .borderRadius(AppTheme.radius.sm)
+              .onClick(() => {
+                this.chooseScope(scope);
+              })
+          }, (scope: ClaimScope) => scope)
+        }
+        .width('100%')
+
+        StrengthMeter({
+          cap: this.strengthCap(),
+          scopeLabel: claimScopeText(this.claimScope),
+          supporting: this.strengthSupporting(),
+          challenging: this.strengthChallenging(),
+          cannotSay: this.strengthCannotSay(),
+          reason: this.downgradeReason,
+          reasonId: `claim_reason_${this.detail.id}`,
+          onReasonChange: (value: string) => {
+            this.downgradeReason = value;
+          }
+        })
+
+        Text('强度不阻断书写：可以写下任何判断，应用只是不会把它标成已结论。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .padding(AppTheme.spacing.s16)
+      .backgroundColor(AppTheme.color.surface)
+      .borderRadius(AppTheme.radius.lg)
+      .border({ width: 0.5, color: AppTheme.color.border })
+      .alignItems(HorizontalAlign.Start)
+    }
   }
 
   @Builder
@@ -340,6 +480,8 @@ export struct PredictionDetailPage {
               .border({ width: 0.5, color: AppTheme.color.border })
               .alignItems(HorizontalAlign.Start)
             }
+
+            this.strengthCard()
 
             Column() {
               PredictionInfoRow({ label: '结算日', value: this.detail.settlementDate })

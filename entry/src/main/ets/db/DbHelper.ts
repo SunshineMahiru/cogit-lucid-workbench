@@ -553,6 +553,18 @@ export class DbHelper {
       } catch (error) {
       }
     }
+    // DB 23: a prediction is read as a claim, so it carries the reach it asserts and the
+    // reason its evidence cannot carry more. Old rows keep the author's own model as reach.
+    const db23Migrations: string[] = [
+      `ALTER TABLE prediction ADD COLUMN claim_scope TEXT NOT NULL DEFAULT 'my_model'`,
+      `ALTER TABLE prediction ADD COLUMN downgrade_reason TEXT NOT NULL DEFAULT ''`
+    ];
+    for (const sql of db23Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

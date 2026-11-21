@@ -1,6 +1,7 @@
 import { PredictionStatus } from '../model/PredictionStatus';
 import { PredictionOutcome } from '../model/PredictionOutcome';
 import { SecurityLevel } from '../model/SecurityLevel';
+import { ClaimScope } from '../model/ClaimScope';
 
 /** Row model rendered by the prediction list. */
 export interface PredictionListItem {
@@ -70,6 +71,10 @@ export interface PredictionDetail {
   repositioned?: string;
   missing?: string;
   explanatoryGain?: string;
+  /** How far this claim reaches, as stated by the author */
+  claimScope?: ClaimScope;
+  /** Why the evidence cannot carry more */
+  downgradeReason?: string;
   /** A revision that adds terms without extra explanatory power; not counted as rebuild */
   termOnly?: boolean;
 }

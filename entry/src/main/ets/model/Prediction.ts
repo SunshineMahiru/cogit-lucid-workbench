@@ -1,4 +1,5 @@
 import { PredictionOutcome } from './PredictionOutcome';
+import { ClaimScope } from './ClaimScope';
 import { PredictionStatus } from './PredictionStatus';
 import { SecurityLevel } from './SecurityLevel';
 
@@ -41,6 +42,10 @@ export interface Prediction {
   missing?: string;
   /** Determinate negation: what the new frame explains that the old one could not */
   explanatoryGain?: string;
+  /** How far this claim reaches; absent reads as the author's own model */
+  claimScope?: ClaimScope;
+  /** Why the evidence cannot carry more than the computed cap */
+  downgradeReason?: string;
   /** Security level controlling aggregation and export; absent values are local-only */
   level?: SecurityLevel;
   /** Commit timestamp in milliseconds */

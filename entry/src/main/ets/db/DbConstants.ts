@@ -140,6 +140,8 @@ export const PREDICTION_COLS = {
   EVIDENCE_LEVEL: 'evidence_level',
   MISSING: 'missing',
   EXPLANATORY_GAIN: 'explanatory_gain',
+  CLAIM_SCOPE: 'claim_scope',
+  DOWNGRADE_REASON: 'downgrade_reason',
   CREATED_AT: 'created_at'
 } as const;
 

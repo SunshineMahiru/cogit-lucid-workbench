@@ -1610,9 +1610,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 22 且包含新增列', () => {
+test('数据库版本为 23 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*22;/.test(source), 'DB_VERSION 不是 22');
+  assert.ok(/export const DB_VERSION\s*=\s*23;/.test(source), 'DB_VERSION 不是 23');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -1623,6 +1623,11 @@ test('数据库版本为 22 且包含新增列', () => {
   assert.ok(schema.includes('beneficiary TEXT NOT NULL DEFAULT'));
   assert.ok(schema.includes('cost_bearer TEXT NOT NULL DEFAULT'));
   assert.ok(schema.includes('claim_evidence TEXT NOT NULL DEFAULT'));
+  assert.ok(schema.includes("claim_scope TEXT NOT NULL DEFAULT 'my_model'"));
+  assert.ok(schema.includes('downgrade_reason TEXT NOT NULL DEFAULT'));
+  const helper = fs.readFileSync('entry/src/main/ets/db/DbHelper.ts', 'utf8');
+  assert.ok(helper.includes('ALTER TABLE prediction ADD COLUMN claim_scope'));
+  assert.ok(helper.includes('ALTER TABLE prediction ADD COLUMN downgrade_reason'));
 });
 
 test('密级严格度排序与取最严格值', () => {
@@ -1843,6 +1848,32 @@ test('预测投影为可检验判断且不猜测范围', () => {
   const settled = claimFromPrediction(Object.assign({}, pending, { status: 'settled', confidence: null }));
   assert.strictEqual(settled.status, 'settled');
   assert.strictEqual(settled.probabilityValue, null);
+});
+
+test('月份轴标签不再被截断', () => {
+  const chart = fs.readFileSync('entry/src/main/ets/components/charts/SimpleLineChart.ets', 'utf8');
+  const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
+  assert.ok(chart.includes("axisLabelMode: string = 'full'"));
+  assert.ok(chart.includes('Text(this.axisText(point))'));
+  assert.ok((view.match(/axisLabelMode: 'month'/g) || []).length >= 2);
+  assert.ok(view.includes('this.remoteMonthRange()'));
+  assert.ok(view.includes('this.localMonthRange(report)'));
+});
+
+test('判断详情接入强度尺与范围选择', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
+  const meter = fs.readFileSync('entry/src/main/ets/components/StrengthMeter.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
+  assert.ok(page.includes('this.strengthCard()'));
+  assert.ok(page.includes('StrengthMeter({'));
+  assert.ok(page.includes('ForEach(CLAIM_SCOPES'));
+  assert.ok(page.includes('service.strength(detail.id, this.claimScope)'));
+  assert.ok(page.includes('saveClaimReach'));
+  assert.ok(meter.includes('downgradeReason') || meter.includes('reasonHint'));
+  assert.ok(meter.includes('这个强度不能说明什么'));
+  assert.ok(service.includes("queryByTarget('prediction', id)"));
+  assert.ok(service.includes("deleteByTarget('prediction', id)"));
+  assert.ok(service.includes('observedSpanDays'));
 });
 
 if (failures.length > 0) {

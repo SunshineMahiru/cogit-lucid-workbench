@@ -69,6 +69,8 @@ export const TABLE_CREATE_SQLS: string[] = [
     evidence_level TEXT NOT NULL DEFAULT '',
     missing TEXT NOT NULL DEFAULT '',
     explanatory_gain TEXT NOT NULL DEFAULT '',
+    claim_scope TEXT NOT NULL DEFAULT 'my_model',
+    downgrade_reason TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS ${DB_TABLES.ANCHOR} (

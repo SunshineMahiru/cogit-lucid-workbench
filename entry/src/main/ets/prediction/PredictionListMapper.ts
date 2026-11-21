@@ -194,6 +194,8 @@ export function toPredictionDetail(prediction: Prediction): PredictionDetail {
     repositioned: prediction.repositioned ?? '',
     missing: prediction.missing ?? '',
     explanatoryGain: prediction.explanatoryGain ?? '',
+    claimScope: prediction.claimScope ?? 'my_model',
+    downgradeReason: prediction.downgradeReason ?? '',
     termOnly: prediction.version > 1 && (prediction.explanatoryGain ?? '').trim().length === 0
   };
 }

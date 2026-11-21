@@ -3,6 +3,7 @@ import { Prediction } from '../../model/Prediction';
 import { NO_OUTCOME, outcomeFromLegacy, PredictionOutcome } from '../../model/PredictionOutcome';
 import { PredictionStatus } from '../../model/PredictionStatus';
 import { SecurityLevel } from '../../model/SecurityLevel';
+import { ClaimScope, toClaimScope } from '../../model/ClaimScope';
 import { DB_TABLES, PREDICTION_COLS } from '../DbConstants';
 
 /** Data access for the prediction table. */
@@ -48,9 +49,22 @@ export class PredictionDao {
       [PREDICTION_COLS.EVIDENCE_LEVEL]: prediction.evidenceLevel ?? '',
       [PREDICTION_COLS.MISSING]: prediction.missing ?? '',
       [PREDICTION_COLS.EXPLANATORY_GAIN]: prediction.explanatoryGain ?? '',
+      [PREDICTION_COLS.CLAIM_SCOPE]: prediction.claimScope ?? 'my_model',
+      [PREDICTION_COLS.DOWNGRADE_REASON]: prediction.downgradeReason ?? '',
       [PREDICTION_COLS.CREATED_AT]: prediction.createdAt
     };
     return this.store.insert(DB_TABLES.PREDICTION, values);
+  }
+
+  /** Stores the reach this claim asserts and why its evidence cannot carry more. */
+  async setClaimReach(id: string, scope: ClaimScope, reason: string): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [PREDICTION_COLS.CLAIM_SCOPE]: scope,
+      [PREDICTION_COLS.DOWNGRADE_REASON]: reason
+    };
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.PREDICTION);
+    predicates.equalTo(PREDICTION_COLS.ID, id);
+    return this.store.update(values, predicates);
   }
 
   /**
@@ -180,6 +194,8 @@ export class PredictionDao {
       evidenceLevel: PredictionDao.readText(resultSet, PREDICTION_COLS.EVIDENCE_LEVEL),
       missing: PredictionDao.readText(resultSet, PREDICTION_COLS.MISSING),
       explanatoryGain: PredictionDao.readText(resultSet, PREDICTION_COLS.EXPLANATORY_GAIN),
+      claimScope: toClaimScope(PredictionDao.readText(resultSet, PREDICTION_COLS.CLAIM_SCOPE)),
+      downgradeReason: PredictionDao.readText(resultSet, PREDICTION_COLS.DOWNGRADE_REASON),
       createdAt: resultSet.getLong(resultSet.getColumnIndex(PREDICTION_COLS.CREATED_AT))
     };
   }

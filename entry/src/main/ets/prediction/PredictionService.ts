@@ -16,13 +16,30 @@ import {
   validatePredictionDraft
 } from './PredictionValidation';
 import { createPrediction } from '../model/factories';
+import { EvidenceItemDao } from '../db/dao/EvidenceItemDao';
+import { EvidenceDraft, EvidenceItem } from '../model/EvidenceItem';
+import { evidenceClassOf } from '../model/EvidenceClass';
+import { ClaimScope } from '../model/ClaimScope';
+import { SecurityLevel } from '../model/SecurityLevel';
+import { AnalysisResult } from '../analysis/types';
+import {
+  StrengthEvidence,
+  StrengthInput,
+  StrengthVerdict,
+  computeStrength
+} from '../analysis/evidence/StrengthMatrix';
+
+/** Minimum days of record before long-term evidence counts. */
+const MIN_SPAN_DAYS = 90;
 
 /** Reads predictions for the list page. */
 export class PredictionService {
   private predictionDao: PredictionDao;
+  private evidenceItemDao: EvidenceItemDao;
 
   private constructor(store: relationalStore.RdbStore) {
     this.predictionDao = new PredictionDao(store);
+    this.evidenceItemDao = new EvidenceItemDao(store);
   }
 
   /** Opens the database and returns a service bound to it. */
@@ -61,6 +78,68 @@ export class PredictionService {
   async stats(): Promise<PredictionStats> {
     const predictions = await this.predictionDao.queryAll();
     return buildPredictionStats(predictions);
+  }
+
+  /** Evidence rows recorded against one prediction. */
+  async listEvidence(id: string): Promise<EvidenceItem[]> {
+    return this.evidenceItemDao.queryByTarget('prediction', id);
+  }
+
+  /** Stores the reach and the downgrade reason the author wrote for this claim. */
+  async saveClaimReach(id: string, scope: ClaimScope, reason: string): Promise<void> {
+    await this.predictionDao.setClaimReach(id, scope, reason.trim());
+  }
+
+  /** Replaces the evidence of one prediction; empty notes are dropped rather than stored. */
+  async replaceEvidence(id: string, drafts: EvidenceDraft[], level: SecurityLevel,
+    now: number = Date.now()): Promise<void> {
+    await this.evidenceItemDao.deleteByTarget('prediction', id);
+    for (let index = 0; index < drafts.length; index += 1) {
+      const draft = drafts[index];
+      const note = draft.note.trim();
+      if (note.length === 0) {
+        continue;
+      }
+      const row: EvidenceItem = {
+        id: `${id}_ev_${index}_${now}`,
+        targetType: 'prediction',
+        targetId: id,
+        sourceType: draft.sourceType,
+        note: note,
+        effect: draft.effect,
+        level: level,
+        zone: 0,
+        createdAt: now
+      };
+      await this.evidenceItemDao.insert(row);
+    }
+  }
+
+  /**
+   * Strength verdict for one prediction read as a claim of the given scope.
+   * The observation span comes from the record itself, never from a self-report.
+   */
+  async strength(id: string, scope: ClaimScope,
+    now: number = Date.now()): Promise<AnalysisResult<StrengthVerdict> | null> {
+    const prediction = await this.predictionDao.queryById(id);
+    if (prediction === null) {
+      return null;
+    }
+    const rows = await this.listEvidence(id);
+    const evidence: StrengthEvidence[] = rows.map((row: EvidenceItem): StrengthEvidence => {
+      const item: StrengthEvidence = { source: evidenceClassOf(row.sourceType), effect: row.effect };
+      return item;
+    });
+    const input: StrengthInput = {
+      scope: scope,
+      evidence: evidence,
+      blockedScopes: [],
+      observedSpanDays: Math.max(0, Math.floor((now - prediction.createdAt) / 86400000)),
+      minSpanDays: MIN_SPAN_DAYS,
+      hasTestableForm: (prediction.falsification ?? '').trim().length > 0,
+      hasAlternative: false
+    };
+    return computeStrength(input, now);
   }
 
   /** Validates and inserts one prediction; returns the stored detail. */
