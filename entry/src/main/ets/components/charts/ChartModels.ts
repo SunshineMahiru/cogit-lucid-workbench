@@ -30,3 +30,11 @@ export interface HeatmapData {
   cells: HeatCell[];
   legend: string;
 }
+
+/** One confidence band on a reliability diagram; rates are fractions in 0..1. */
+export interface ScatterBucket {
+  label: string;
+  predicted: number;
+  actual: number;
+  samples: number;
+}

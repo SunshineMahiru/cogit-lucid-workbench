@@ -3,13 +3,15 @@ import { ChartSection } from '../components/charts/ChartSection';
 import { SimpleLineChart } from '../components/charts/SimpleLineChart';
 import { SimpleBarChart } from '../components/charts/SimpleBarChart';
 import { SimplePieChart } from '../components/charts/SimplePieChart';
-import { ChartPoint, ChartSeries, ChartSlice } from '../components/charts/ChartModels';
+import { ChartPoint, ChartSeries, ChartSlice, HeatCell, HeatmapData, ScatterBucket } from '../components/charts/ChartModels';
+import { HeatmapGrid } from '../components/charts/HeatmapGrid';
+import { CalibrationScatter } from '../components/charts/CalibrationScatter';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { AppTheme } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
-import { RemoteStats } from '../network/RemoteStats';
+import { RemoteStats, StatsActivity, StatsCalibration, StatsSleepBucket } from '../network/RemoteStats';
 import {
   buildLocalStats,
   loadLocalStats,
@@ -299,6 +301,67 @@ export struct AnalyticsView {
 
   private remoteGeneratedAt(): string {
     return this.remoteStats === null ? '' : this.remoteStats.generatedAt;
+  }
+
+  private remoteScatter(): ScatterBucket[] {
+    if (this.remoteStats === null) {
+      return [];
+    }
+    return this.remoteStats.calibration.map((item: StatsCalibration): ScatterBucket => {
+      const bucket: ScatterBucket = {
+        label: item.bucket,
+        predicted: item.predicted,
+        actual: item.actual,
+        samples: item.samples
+      };
+      return bucket;
+    });
+  }
+
+  private remoteHeatmap(): HeatmapData {
+    const empty: HeatmapData = { rows: [], columns: [], cells: [], legend: '' };
+    if (this.remoteStats === null) {
+      return empty;
+    }
+    const hours: number[] = [];
+    this.remoteStats.activity.forEach((item: StatsActivity) => {
+      if (!hours.includes(item.hour)) {
+        hours.push(item.hour);
+      }
+    });
+    hours.sort((a: number, b: number): number => a - b);
+    if (hours.length === 0) {
+      return empty;
+    }
+    const cells: HeatCell[] = this.remoteStats.activity.map((item: StatsActivity): HeatCell => {
+      const cell: HeatCell = { row: item.weekday - 1, column: hours.indexOf(item.hour), value: item.count };
+      return cell;
+    });
+    const columns: string[] = hours.map((hour: number): string => `${hour}`);
+    const result: HeatmapData = {
+      rows: ['一', '二', '三', '四', '五', '六', '日'],
+      columns: columns,
+      cells: cells,
+      legend: '记录次数（星期 × 小时）'
+    };
+    return result;
+  }
+
+  private remoteHeatMax(): number {
+    if (this.remoteStats === null) {
+      return 1;
+    }
+    let max = 1;
+    this.remoteStats.activity.forEach((item: StatsActivity) => {
+      if (item.count > max) {
+        max = item.count;
+      }
+    });
+    return max;
+  }
+
+  private remoteSleep(): StatsSleepBucket[] {
+    return this.remoteStats === null ? [] : this.remoteStats.sleepBuckets;
   }
 
   private toggleRemote(): void {
@@ -637,6 +700,86 @@ export struct AnalyticsView {
   }
 
   @Builder
+  remoteCalibrationBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('校准对照')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      CalibrationScatter({ buckets: this.remoteScatter() })
+      Text('只画样本量达标的档；它描述概率与实际频率的匹配程度，不衡量人的能力。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  remoteActivityBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('记录时段分布')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      HeatmapGrid({ data: this.remoteHeatmap(), maxValue: this.remoteHeatMax(), gridHeight: 126 })
+      Text('格子只表示记录次数，不表示状态好坏，也不构成作息建议。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  remoteSleepBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('睡眠分档命中率')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      ForEach(this.remoteSleep(), (item: StatsSleepBucket) => {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text(item.label)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .layoutWeight(1)
+          Stack({ alignContent: Alignment.Start }) {
+            Row()
+              .width('100%')
+              .height(8)
+              .backgroundColor(AppTheme.color.track)
+              .borderRadius(AppTheme.radius.xs)
+            Row()
+              .width(`${Math.round(item.hitRate * 100)}%`)
+              .height(8)
+              .backgroundColor(AppTheme.color.primary)
+              .borderRadius(AppTheme.radius.xs)
+          }
+          .layoutWeight(2)
+          Text(`${Math.round(item.hitRate * 100)}% · n=${item.samples}`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .layoutWeight(1)
+            .textAlign(TextAlign.End)
+        }
+        .width('100%')
+      }, (item: StatsSleepBucket) => item.label)
+      Text('相关展示不构成因果证明；读数来自远端合成示例。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
   remoteSection() {
     SectionCard() {
       Column({ space: AppTheme.spacing.s6 }) {
@@ -695,6 +838,9 @@ export struct AnalyticsView {
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
+            this.remoteCalibrationBlock()
+            this.remoteActivityBlock()
+            this.remoteSleepBlock()
           } else {
             Text('展开后加载远端示例')
               .fontSize(AppTheme.font.caption)

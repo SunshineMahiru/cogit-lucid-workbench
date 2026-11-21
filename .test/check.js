@@ -1636,6 +1636,19 @@ test('密级严格度排序与取最严格值', () => {
     SecurityLevel.SEALED);
 });
 
+test('远端十节中的三节接入图表', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
+  const scatter = fs.readFileSync('entry/src/main/ets/components/charts/CalibrationScatter.ets', 'utf8');
+  assert.ok(view.includes('this.remoteCalibrationBlock()'));
+  assert.ok(view.includes('this.remoteActivityBlock()'));
+  assert.ok(view.includes('this.remoteSleepBlock()'));
+  assert.ok(view.includes('HeatmapGrid({ data: this.remoteHeatmap()'));
+  assert.ok(view.includes('CalibrationScatter({ buckets: this.remoteScatter()'));
+  assert.ok(view.includes('相关展示不构成因果证明'));
+  assert.ok(scatter.includes('Canvas(this.context)'));
+  assert.ok(scatter.includes('samples >= this.minSamples'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
