@@ -5,7 +5,7 @@ import { EvidenceDraft, EvidenceEffect, EvidenceSource } from '../model/Evidence
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { PlanItem } from '../model/PlanItem';
 import { ReviewPeriod } from '../model/ReviewPeriod';
-import { SecurityLevel } from '../model/SecurityLevel';
+import { SecurityLevel, strictestSecurityLevel } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
 import { SettingsStore } from '../settings/SettingsStore';
 import { formatHitRate } from '../model/HomeModel';
@@ -116,6 +116,8 @@ export struct ReviewForm {
   @Local planItems: PlanItem[] = [];
   @Local planItemId: string = '';
   @Local isPreview: boolean = false;
+  /** Level of the review body text, seeded from settings and floored by every cited item. */
+  @Local bodyLevel: SecurityLevel = SecurityLevel.LOCAL_ONLY;
   private service: ReviewService | null = null;
   private draftStore: ReviewDraftStore | null = null;
 
@@ -137,6 +139,7 @@ export struct ReviewForm {
     const settings = await settingsStore.load();
     this.monitorPaused = settings.monitorPaused;
     this.subtractionDemo = settings.subtractionDemo;
+    this.bodyLevel = settings.defaultLevel;
     try {
       this.service = await ReviewService.open(hostContext);
       this.draftStore = await ReviewDraftStore.open(hostContext);
@@ -577,23 +580,20 @@ export struct ReviewForm {
     return rows.length > 0 ? rows[0].id : '';
   }
 
-  /** Strictest level among the review body and its cited relation materials. */
-  private relationMaxLevel(): SecurityLevel {
-    const rows = this.selectedRelationMaterials();
-    const ids = this.selectedMaterialIds.filter((id: string) => id.startsWith('relation:'));
-    if (rows.length < ids.length) {
-      return SecurityLevel.SEALED;
-    }
-    let level = SecurityLevel.LOCAL_ONLY;
-    for (const row of rows) {
-      if (row.level === SecurityLevel.SEALED) {
-        return SecurityLevel.SEALED;
+  /** Strictest level among every cited material and relation; a missing source reads as sealed. */
+  private citedFloorLevel(): SecurityLevel {
+    const levels: SecurityLevel[] = [];
+    this.selectedMaterialIds.forEach((id: string) => {
+      if (id.startsWith('relation:')) {
+        const relationId = id.slice('relation:'.length);
+        const row = this.relations.find((item: RelationListItem): boolean => item.id === relationId);
+        levels.push(row === undefined ? SecurityLevel.SEALED : row.level);
+        return;
       }
-      if (row.level === SecurityLevel.LOCAL_ONLY) {
-        level = SecurityLevel.LOCAL_ONLY;
-      }
-    }
-    return level;
+      const material = this.materials.find((item: ExperienceMaterial): boolean => item.id === id);
+      levels.push(material === undefined ? SecurityLevel.SEALED : material.level);
+    });
+    return strictestSecurityLevel(levels, SecurityLevel.ANALYZABLE);
   }
 
   private isDecisionSelected(id: string): boolean {
@@ -1014,10 +1014,12 @@ export struct ReviewForm {
               facts: this.zoneScene,
               interpretation: this.zoneModel,
               anchors: this.anchors,
+              factsLevel: this.bodyLevel,
+              interpretationLevel: this.bodyLevel,
               relationForbidsAnalysis: this.relationForbids(),
               relationInvolvedByMaterial: this.hasRelationMaterial(),
               relationIdHint: this.relationHintId(),
-              maxLevel: this.relationMaxLevel(),
+              maxLevel: this.citedFloorLevel(),
               onInsert: (text: string) => {
                 this.appendRelation(text);
               }

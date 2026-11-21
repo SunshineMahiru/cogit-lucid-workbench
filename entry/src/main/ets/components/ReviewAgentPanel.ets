@@ -110,6 +110,20 @@ export struct ReviewAgentPanel {
     this.interpretationLevelValue = this.interpretationLevel;
   }
 
+  /** Citing a stricter item pulls back any wider level already chosen here. */
+  @Monitor('maxLevel')
+  onFloorChange(): void {
+    this.factsLevelValue = this.effectiveLevel(this.factsLevelValue);
+    this.interpretationLevelValue = this.effectiveLevel(this.interpretationLevelValue);
+  }
+
+  /** The body level arrives from settings after the first render. */
+  @Monitor('factsLevel', 'interpretationLevel')
+  onBodyLevelChange(): void {
+    this.factsLevelValue = this.effectiveLevel(this.factsLevel);
+    this.interpretationLevelValue = this.effectiveLevel(this.interpretationLevel);
+  }
+
   private buildInput(): ContradictionInput {
     return {
       facts: this.facts,

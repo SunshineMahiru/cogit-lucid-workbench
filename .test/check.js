@@ -1511,9 +1511,23 @@ test('关系材料接线到禁分析与关系前置', () => {
   const panel = fs.readFileSync('entry/src/main/ets/components/ReviewAgentPanel.ets', 'utf8');
   assert.ok(form.includes('relationForbidsAnalysis: this.relationForbids()'));
   assert.ok(form.includes('relationInvolvedByMaterial: this.hasRelationMaterial()'));
-  assert.ok(form.includes('maxLevel: this.relationMaxLevel()'));
+  assert.ok(form.includes('maxLevel: this.citedFloorLevel()'));
+  assert.ok(form.includes('factsLevel: this.bodyLevel'));
+  assert.ok(form.includes('interpretationLevel: this.bodyLevel'));
   assert.ok(panel.includes('agent_relation_forced'));
   assert.ok(panel.includes('由引用关系材料带入'));
+});
+
+test('出口密级按逐条材料聚合', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ReviewAgentPage.ets', 'utf8');
+  const panel = fs.readFileSync('entry/src/main/ets/components/ReviewAgentPanel.ets', 'utf8');
+  assert.ok(form.includes('strictestSecurityLevel(levels, SecurityLevel.ANALYZABLE)'));
+  assert.ok(form.includes("id.startsWith('relation:')"));
+  assert.ok(form.includes('material.level'));
+  assert.ok(page.includes('maxLevel: SecurityLevel.ANALYZABLE'));
+  assert.ok(page.includes('factsLevel: this.bodyLevel'));
+  assert.ok(panel.includes("@Monitor('maxLevel')"));
 });
 
 test('审计接线写入编号密级与剔除数', () => {

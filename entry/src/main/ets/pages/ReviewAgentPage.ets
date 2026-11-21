@@ -1,4 +1,6 @@
 import { Anchor } from '../model/Anchor';
+import { SecurityLevel } from '../model/SecurityLevel';
+import { SettingsStore } from '../settings/SettingsStore';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -13,9 +15,26 @@ export struct ReviewAgentPage {
   @Local interpretation: string = '';
   @Local notes: string = '';
   @Local anchors: Anchor[] = [];
+  /** Level of the typed text; no material is cited on this page, so the author sets it directly. */
+  @Local bodyLevel: SecurityLevel = SecurityLevel.LOCAL_ONLY;
 
   aboutToAppear(): void {
     this.loadAnchors();
+    this.loadLevel();
+  }
+
+  private async loadLevel(): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const store = await SettingsStore.open(hostContext);
+      const settings = await store.load();
+      this.bodyLevel = settings.defaultLevel;
+    } catch (error) {
+      this.bodyLevel = SecurityLevel.LOCAL_ONLY;
+    }
   }
 
   private async loadAnchors(): Promise<void> {
@@ -120,6 +139,9 @@ export struct ReviewAgentPage {
             facts: this.facts,
             interpretation: this.interpretation,
             anchors: this.anchors,
+            factsLevel: this.bodyLevel,
+            interpretationLevel: this.bodyLevel,
+            maxLevel: SecurityLevel.ANALYZABLE,
             onInsert: (text: string) => {
               this.appendNotes(text);
             }
