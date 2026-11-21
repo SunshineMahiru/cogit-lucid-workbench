@@ -12,6 +12,8 @@ const { shouldEnterSubtraction } = require('./out2/analysis/meta/SubtractionMode
 const { computeStrength, STRENGTH_NONE, STRENGTH_HINT, STRENGTH_FULL } = require('./out2/analysis/evidence/StrengthMatrix');
 const { evidenceClassOf } = require('./out2/model/EvidenceClass');
 const { toClaimScope, needsStrongerEvidence } = require('./out2/model/ClaimScope');
+const { PROBABILITY_BANDS, bandRange, bandMidpoint, toProbabilityBand } = require('./out2/model/ProbabilityBand');
+const { createClaim, claimFromPrediction } = require('./out2/model/Claim');
 const { NOTE_TEMPLATES, findNoteTemplate } = require('./out2/note/templates');
 const { formatHitRate, formatNoteCount, hitRateCaption } = require('./out2/model/HomeModel');
 const {
@@ -1795,6 +1797,52 @@ test('空证据与未标注效果不产生结论', () => {
     [{ source: 'scene', effect: 'unclear' }]), 0);
   assert.strictEqual(unclearOnly.value.cap, STRENGTH_NONE);
   assert.deepStrictEqual(unclearOnly.value.supporting, []);
+});
+
+test('概率七档区间互不重叠且留有空隙', () => {
+  let previousMax = -1;
+  for (const band of PROBABILITY_BANDS) {
+    const range = bandRange(band);
+    assert.ok(range.min > previousMax, `${band} 与前一档重叠或未留空隙`);
+    assert.ok(range.max > range.min);
+    previousMax = range.max;
+  }
+  assert.strictEqual(bandRange('remote').max, 5);
+  assert.strictEqual(bandRange('almost_certain').min, 95);
+  assert.strictEqual(bandMidpoint('likely'), 0.65);
+  assert.strictEqual(toProbabilityBand('nonsense'), '');
+  assert.strictEqual(toProbabilityBand('likely'), 'likely');
+});
+
+test('新判断默认只到我的模型且未量化', () => {
+  const claim = createClaim('例：这段关系里我一直在承担', 1000);
+  assert.strictEqual(claim.scope, 'my_model');
+  assert.strictEqual(claim.probabilityValue, null);
+  assert.strictEqual(claim.probabilityBand, '');
+  assert.strictEqual(claim.testable, false);
+  assert.strictEqual(claim.status, 'open');
+  assert.strictEqual(claim.level, 'local_only');
+  assert.strictEqual(claim.originId, '');
+});
+
+test('预测投影为可检验判断且不猜测范围', () => {
+  const pending = {
+    id: 'p1', judgment: '例：下周三之前会收到回复', confidence: 70,
+    settlementDate: '2026-12-01', status: 'pending', version: 2, rootId: 'p1',
+    falsification: '到当日仍无回复', level: 'analyzable', createdAt: 500
+  };
+  const open = claimFromPrediction(pending);
+  assert.strictEqual(open.testable, true);
+  assert.strictEqual(open.status, 'open');
+  assert.strictEqual(open.probabilityValue, 70);
+  assert.strictEqual(open.criterion, '到当日仍无回复');
+  assert.strictEqual(open.dueAt, '2026-12-01');
+  assert.strictEqual(open.originId, 'p1');
+  assert.strictEqual(open.scope, 'my_model');
+  assert.strictEqual(open.level, 'analyzable');
+  const settled = claimFromPrediction(Object.assign({}, pending, { status: 'settled', confidence: null }));
+  assert.strictEqual(settled.status, 'settled');
+  assert.strictEqual(settled.probabilityValue, null);
 });
 
 if (failures.length > 0) {
