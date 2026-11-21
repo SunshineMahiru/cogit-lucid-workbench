@@ -6,12 +6,14 @@ import { SimplePieChart } from '../components/charts/SimplePieChart';
 import { ChartPoint, ChartSeries, ChartSlice, HeatCell, HeatmapData, ScatterBucket } from '../components/charts/ChartModels';
 import { HeatmapGrid } from '../components/charts/HeatmapGrid';
 import { CalibrationScatter } from '../components/charts/CalibrationScatter';
+import { MetricBar } from '../components/charts/MetricBar';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { AppTheme } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
-import { RemoteStats, StatsActivity, StatsCalibration, StatsSleepBucket } from '../network/RemoteStats';
+import { RemoteStats, StatsActivity, StatsCalibration, StatsConfidence, StatsCoverage, StatsHorizon,
+  StatsInteraction, StatsMonthDetail, StatsOutcome, StatsReading, StatsSleepBucket } from '../network/RemoteStats';
 import {
   buildLocalStats,
   loadLocalStats,
@@ -55,6 +57,7 @@ export struct AnalyticsView {
   @Local hasReal: boolean = false;
   @Local isPreview: boolean = false;
   @Local remoteOpen: boolean = false;
+  @Local remoteMonthIndex: number = 0;
   @Local remoteStats: RemoteStats | null = null;
   @Local remoteLoading: boolean = false;
   @Local remoteError: string = '';
@@ -362,6 +365,73 @@ export struct AnalyticsView {
 
   private remoteSleep(): StatsSleepBucket[] {
     return this.remoteStats === null ? [] : this.remoteStats.sleepBuckets;
+  }
+
+  private remoteHorizon(): StatsHorizon[] {
+    return this.remoteStats === null ? [] : this.remoteStats.horizon;
+  }
+
+  private remoteConfidence(): StatsConfidence[] {
+    return this.remoteStats === null ? [] : this.remoteStats.confidence;
+  }
+
+  private remoteConfidenceMax(): number {
+    let max = 1;
+    this.remoteConfidence().forEach((item: StatsConfidence) => {
+      if (item.count > max) {
+        max = item.count;
+      }
+    });
+    return max;
+  }
+
+  private remoteReadings(): StatsReading[] {
+    return this.remoteStats === null ? [] : this.remoteStats.readings.slice(-7);
+  }
+
+  private remoteInteractions(): StatsInteraction[] {
+    return this.remoteStats === null ? [] : this.remoteStats.interactions;
+  }
+
+  private remoteCoverage(): StatsCoverage[] {
+    return this.remoteStats === null ? [] : this.remoteStats.coverage.slice(-30);
+  }
+
+  private remoteMonths(): StatsMonthDetail[] {
+    return this.remoteStats === null ? [] : this.remoteStats.monthly;
+  }
+
+  private remoteMonth(): StatsMonthDetail | null {
+    const months = this.remoteMonths();
+    if (months.length === 0) {
+      return null;
+    }
+    const index = Math.min(this.remoteMonthIndex, months.length - 1);
+    return months[index];
+  }
+
+  private remoteMonthOutcomes(): StatsOutcome {
+    const month = this.remoteMonth();
+    if (month === null) {
+      return { hit: 0, miss: 0, void: 0, superseded: 0 };
+    }
+    return month.outcomes;
+  }
+
+  private remoteMonthScatter(): ScatterBucket[] {
+    const month = this.remoteMonth();
+    if (month === null) {
+      return [];
+    }
+    return month.calibration.map((item: StatsCalibration): ScatterBucket => {
+      const bucket: ScatterBucket = {
+        label: item.bucket,
+        predicted: item.predicted,
+        actual: item.actual,
+        samples: item.samples
+      };
+      return bucket;
+    });
   }
 
   private toggleRemote(): void {
@@ -743,31 +813,11 @@ export struct AnalyticsView {
         .fontColor(AppTheme.color.text)
         .width('100%')
       ForEach(this.remoteSleep(), (item: StatsSleepBucket) => {
-        Row({ space: AppTheme.spacing.s8 }) {
-          Text(item.label)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .layoutWeight(1)
-          Stack({ alignContent: Alignment.Start }) {
-            Row()
-              .width('100%')
-              .height(8)
-              .backgroundColor(AppTheme.color.track)
-              .borderRadius(AppTheme.radius.xs)
-            Row()
-              .width(`${Math.round(item.hitRate * 100)}%`)
-              .height(8)
-              .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.xs)
-          }
-          .layoutWeight(2)
-          Text(`${Math.round(item.hitRate * 100)}% · n=${item.samples}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .layoutWeight(1)
-            .textAlign(TextAlign.End)
-        }
-        .width('100%')
+        MetricBar({
+          label: item.label,
+          ratio: item.hitRate,
+          caption: `${Math.round(item.hitRate * 100)}% · n=${item.samples}`
+        })
       }, (item: StatsSleepBucket) => item.label)
       Text('相关展示不构成因果证明；读数来自远端合成示例。')
         .fontSize(AppTheme.font.caption)
@@ -777,6 +827,220 @@ export struct AnalyticsView {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  remoteHorizonBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('期限分档命中率')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      ForEach(this.remoteHorizon(), (item: StatsHorizon) => {
+        MetricBar({
+          label: item.label,
+          ratio: item.hitRate,
+          caption: `${Math.round(item.hitRate * 100)}% · n=${item.samples}`
+        })
+      }, (item: StatsHorizon) => item.label)
+      Text('期限长短只描述判断的时间跨度，不描述判断难度。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  remoteConfidenceBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('置信度分布')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      ForEach(this.remoteConfidence(), (item: StatsConfidence) => {
+        MetricBar({
+          label: item.bucket,
+          ratio: item.count / this.remoteConfidenceMax(),
+          caption: `${item.count} 条`
+        })
+      }, (item: StatsConfidence) => item.bucket)
+      Text('只表示各档写了多少条，不表示哪一档更好。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  outcomeRow(outcome: StatsOutcome) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(`成立 ${outcome.hit}`)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textSecondary)
+        .layoutWeight(1)
+      Text(`未成立 ${outcome.miss}`)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textSecondary)
+        .layoutWeight(1)
+      Text(`不进入命中率 ${outcome.void}`)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .layoutWeight(1)
+      Text(`已被新版取代 ${outcome.superseded}`)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .layoutWeight(1)
+    }
+    .width('100%')
+  }
+
+  @Builder
+  remoteOutcomesBlock() {
+    if (this.remoteStats !== null) {
+      Column({ space: AppTheme.spacing.s4 }) {
+        Text('结算构成')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        this.outcomeRow(this.remoteStats.outcomes)
+        Text('只有成立与未成立进入二值命中率；其余分别列出，不并入分母。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding({ top: AppTheme.spacing.s12 })
+    }
+  }
+
+  @Builder
+  remoteReadingsBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('最近读数')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      ForEach(this.remoteReadings(), (item: StatsReading) => {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text(item.date)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .layoutWeight(1)
+          Text(`睡眠 ${item.sleep} 小时 · 运动 ${item.exercise} 次 · 报警 ${item.alert} 次`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .layoutWeight(2)
+            .textAlign(TextAlign.End)
+        }
+        .width('100%')
+      }, (item: StatsReading) => item.date)
+      Text('原始读数逐日列出，不作健康判断，也不推断长期轨迹。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  remoteInteractionsBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('互动记录次数')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      ForEach(this.remoteInteractions(), (item: StatsInteraction) => {
+        MetricBar({ label: item.alias, ratio: 1, caption: `${item.count} 次` })
+      }, (item: StatsInteraction) => item.alias)
+      Text('只表示记录次数，不表示关系质量、亲密程度或对方投入。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  remoteCoverageBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text('记录覆盖')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Flex({ wrap: FlexWrap.Wrap }) {
+        ForEach(this.remoteCoverage(), (item: StatsCoverage) => {
+          Row()
+            .width(10)
+            .height(10)
+            .margin({ right: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
+            .backgroundColor(item.recorded ? AppTheme.color.heatHigh : AppTheme.color.heatEmpty)
+            .accessibilityText(`${item.date} ${item.recorded ? '有记录' : '无记录'}`)
+        }, (item: StatsCoverage) => item.date)
+      }
+      .width('100%')
+      Text('空白格是没有记录的日子，不是中断，也不需要补齐。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
+  remoteMonthBlock() {
+    if (this.remoteMonths().length > 0) {
+      Column({ space: AppTheme.spacing.s4 }) {
+        Text('按月明细')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        Scroll() {
+          Row({ space: AppTheme.spacing.s6 }) {
+            ForEach(this.remoteMonths(), (item: StatsMonthDetail, index: number) => {
+              Text(item.month)
+                .id(`${this.idPrefix}_remote_month_${item.month}`)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(index === this.remoteMonthIndex ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+                .backgroundColor(index === this.remoteMonthIndex ? AppTheme.color.tint : AppTheme.color.chip)
+                .padding({
+                  left: AppTheme.spacing.s10,
+                  right: AppTheme.spacing.s10,
+                  top: AppTheme.spacing.s6,
+                  bottom: AppTheme.spacing.s6
+                })
+                .borderRadius(AppTheme.radius.sm)
+                .onClick(() => {
+                  this.remoteMonthIndex = index;
+                })
+            }, (item: StatsMonthDetail) => item.month)
+          }
+        }
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .width('100%')
+
+        if (this.remoteMonth() !== null) {
+          this.outcomeRow(this.remoteMonthOutcomes())
+          CalibrationScatter({ buckets: this.remoteMonthScatter(), plotHeight: 150 })
+        }
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding({ top: AppTheme.spacing.s12 })
+    }
   }
 
   @Builder
@@ -841,6 +1105,13 @@ export struct AnalyticsView {
             this.remoteCalibrationBlock()
             this.remoteActivityBlock()
             this.remoteSleepBlock()
+            this.remoteHorizonBlock()
+            this.remoteConfidenceBlock()
+            this.remoteOutcomesBlock()
+            this.remoteReadingsBlock()
+            this.remoteInteractionsBlock()
+            this.remoteCoverageBlock()
+            this.remoteMonthBlock()
           } else {
             Text('展开后加载远端示例')
               .fontSize(AppTheme.font.caption)

@@ -1680,6 +1680,22 @@ test('减法判定三条分支各自可触发', () => {
   assert.strictEqual(shouldEnterSubtraction(unclassified), false);
 });
 
+test('远端其余七节接入并复用比率条组件', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
+  const bar = fs.readFileSync('entry/src/main/ets/components/charts/MetricBar.ets', 'utf8');
+  const blocks = ['remoteHorizonBlock', 'remoteConfidenceBlock', 'remoteOutcomesBlock',
+    'remoteReadingsBlock', 'remoteInteractionsBlock', 'remoteCoverageBlock', 'remoteMonthBlock'];
+  for (const name of blocks) {
+    assert.ok(view.includes(`this.${name}()`), `${name} 未接线`);
+  }
+  assert.ok(view.includes('只表示记录次数，不表示关系质量'));
+  assert.ok(view.includes('空白格是没有记录的日子'));
+  assert.ok(view.includes('只有成立与未成立进入二值命中率'));
+  assert.ok((view.match(/MetricBar\(\{/g) || []).length >= 4);
+  assert.ok(bar.includes('private barWidth()'));
+  assert.strictEqual(bar.includes('private width()'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
