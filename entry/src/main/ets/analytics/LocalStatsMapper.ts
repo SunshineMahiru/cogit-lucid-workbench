@@ -128,7 +128,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MATERIAL_SAMPLE_LIMIT = 2000;
 const CONFIDENCE_MIDS: number[] = [24.5, 59.5, 77, 92.5];
 const HORIZON_LABELS: string[] = ['≤7 天', '8–30 天', '31–90 天', '>90 天'];
-const EVIDENCE_ORDER: EvidenceSource[] = ['practice', 'other_person', 'body', 'time', 'book', 'public'];
+const EVIDENCE_ORDER: EvidenceSource[] = ['practice', 'other_person', 'body', 'time', 'book', 'public', 'self_model'];
 const EVIDENCE_LABELS: Record<string, string> = {
   practice: '现场与行动',
   other_person: '他者叙述',

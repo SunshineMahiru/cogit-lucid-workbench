@@ -1876,6 +1876,26 @@ test('判断详情接入强度尺与范围选择', () => {
   assert.ok(service.includes('observedSpanDays'));
 });
 
+test('自我模型成为第七类证据来源并可录入', () => {
+  const model = fs.readFileSync('entry/src/main/ets/model/EvidenceItem.ts', 'utf8');
+  const klass = fs.readFileSync('entry/src/main/ets/model/EvidenceClass.ts', 'utf8');
+  const lang = fs.readFileSync('entry/src/main/ets/theme/EvidenceLanguage.ets', 'utf8');
+  const editor = fs.readFileSync('entry/src/main/ets/components/EvidenceEditor.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
+  assert.ok(model.includes("'self_model'"));
+  assert.ok(klass.includes("if (source === 'self_model')"));
+  assert.ok(lang.includes("case 'self_model':"));
+  assert.ok(editor.includes("'public', 'self_model'"));
+  assert.ok(editor.includes('this.onChange(next)'));
+  assert.ok(page.includes('this.evidenceCard()'));
+  assert.ok(page.includes('EvidenceEditor({'));
+  assert.ok(page.includes('service.replaceEvidence'));
+  assert.strictEqual(evidenceClassOf('self_model'), 'self_model');
+  const capped = computeStrength(strengthInput('other_inner',
+    [{ source: 'self_model', effect: 'supports' }]), 0);
+  assert.strictEqual(capped.value.cap, STRENGTH_HINT);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

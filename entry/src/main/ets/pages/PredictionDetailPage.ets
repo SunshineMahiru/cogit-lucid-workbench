@@ -19,6 +19,9 @@ import { CLAIM_SCOPES, ClaimScope, claimScopeText } from '../model/ClaimScope';
 import { AnalysisResult } from '../analysis/types';
 import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
 import { EvidenceClass, evidenceClassText } from '../model/EvidenceClass';
+import { EvidenceEditor } from '../components/EvidenceEditor';
+import { EvidenceDraft, EvidenceItem } from '../model/EvidenceItem';
+import { SecurityLevel } from '../model/SecurityLevel';
 
 /** One label/value row; kept as a child component so async detail reloads re-render it. */
 @ComponentV2
@@ -67,6 +70,8 @@ export struct PredictionDetailPage {
   @Local claimScope: ClaimScope = 'my_model';
   @Local downgradeReason: string = '';
   @Local strength: AnalysisResult<StrengthVerdict> | null = null;
+  @Local evidenceDrafts: EvidenceDraft[] = [];
+  @Local evidenceSaving: boolean = false;
   private navStack: NavPathStack | null = null;
   private hasShownOnce: boolean = false;
 
@@ -141,6 +146,15 @@ export struct PredictionDetailPage {
           this.strength = await service.strength(detail.id, this.claimScope);
         } catch (error) {
           this.strength = null;
+        }
+        try {
+          const rows = await service.listEvidence(detail.id);
+          this.evidenceDrafts = rows.map((row: EvidenceItem): EvidenceDraft => {
+            const draft: EvidenceDraft = { sourceType: row.sourceType, note: row.note, effect: row.effect };
+            return draft;
+          });
+        } catch (error) {
+          this.evidenceDrafts = [];
         }
         try {
           this.versions = await service.versions(detail.id);
@@ -302,6 +316,66 @@ export struct PredictionDetailPage {
 
   private scopeChipBackground(scope: ClaimScope): ResourceColor {
     return scope === this.claimScope ? AppTheme.color.tint : AppTheme.color.chip;
+  }
+
+  private async saveEvidence(): Promise<void> {
+    if (this.isPreview || this.evidenceSaving || this.detail.id.length === 0) {
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    this.evidenceSaving = true;
+    try {
+      const service = await PredictionService.open(hostContext);
+      const level: SecurityLevel = this.detail.level ?? SecurityLevel.LOCAL_ONLY;
+      await service.replaceEvidence(this.detail.id, this.evidenceDrafts, level);
+      await service.saveClaimReach(this.detail.id, this.claimScope, this.downgradeReason);
+      this.strength = await service.strength(this.detail.id, this.claimScope);
+      this.getUIContext().getPromptAction().showToast({ message: '证据已保存，强度已重算' });
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '证据保存失败，请重试' });
+    } finally {
+      this.evidenceSaving = false;
+    }
+  }
+
+  @Builder
+  evidenceCard() {
+    if (!this.isPreview && this.detail.id.length > 0) {
+      Column({ space: AppTheme.spacing.s10 }) {
+        Text('这条判断背后有什么证据')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.textSecondary)
+          .width('100%')
+        EvidenceEditor({
+          drafts: this.evidenceDrafts,
+          idPrefix: `claim_ev_${this.detail.id}`,
+          onChange: (drafts: EvidenceDraft[]) => {
+            this.evidenceDrafts = drafts;
+          }
+        })
+        Text('保存证据')
+          .id(`claim_ev_save_${this.detail.id}`)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s10)
+          .onClick(() => {
+            this.saveEvidence();
+          })
+        Text('两个弱来源不构成一个强来源；组合上限取最大值，不取和。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .padding(AppTheme.spacing.s16)
+      .backgroundColor(AppTheme.color.surface)
+      .borderRadius(AppTheme.radius.lg)
+      .border({ width: 0.5, color: AppTheme.color.border })
+      .alignItems(HorizontalAlign.Start)
+    }
   }
 
   @Builder
@@ -481,6 +555,7 @@ export struct PredictionDetailPage {
               .alignItems(HorizontalAlign.Start)
             }
 
+            this.evidenceCard()
             this.strengthCard()
 
             Column() {

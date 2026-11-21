@@ -56,6 +56,9 @@ export function evidenceClassOf(source: EvidenceSource): EvidenceClass {
   if (source === 'time') {
     return 'long_term';
   }
+  if (source === 'self_model') {
+    return 'self_model';
+  }
   return 'book';
 }
 

@@ -175,6 +175,7 @@ export function toPredictionDetail(prediction: Prediction): PredictionDetail {
     id: prediction.id,
     target: prediction.target,
     judgment: prediction.judgment,
+    level: prediction.level ?? SecurityLevel.LOCAL_ONLY,
     confidence: prediction.confidence,
     reason: prediction.reason,
     settlementDate: prediction.settlementDate,

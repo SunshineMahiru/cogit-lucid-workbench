@@ -19,6 +19,8 @@ export function evidenceStyle(source: EvidenceSource): EvidenceStyle {
       return { label: '长期结果', color: AppTheme.color.evTime, surface: AppTheme.color.evTimeSurface };
     case 'book':
       return { label: '书本理论', color: AppTheme.color.evBook, surface: AppTheme.color.evBookSurface };
+    case 'self_model':
+      return { label: '自我模型', color: AppTheme.color.accentPurple, surface: AppTheme.color.surfaceWarm };
     default:
       return { label: '公共资料', color: AppTheme.color.evPublic, surface: AppTheme.color.evPublicSurface };
   }

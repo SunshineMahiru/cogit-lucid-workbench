@@ -103,6 +103,9 @@ function evidenceSourceText(source: string): string {
   if (source === 'public') {
     return '公共资料';
   }
+  if (source === 'self_model') {
+    return '自我模型';
+  }
   return '自我观察';
 }
 

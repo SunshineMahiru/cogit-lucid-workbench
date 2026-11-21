@@ -1,7 +1,7 @@
 import { SecurityLevel } from './SecurityLevel';
 
 /** Where a piece of evidence came from. */
-export type EvidenceSource = 'practice' | 'other_person' | 'body' | 'time' | 'book' | 'public';
+export type EvidenceSource = 'practice' | 'other_person' | 'body' | 'time' | 'book' | 'public' | 'self_model';
 
 /** How a piece of evidence bears on the record it points at. */
 export type EvidenceEffect = 'supports' | 'challenges' | 'unclear';

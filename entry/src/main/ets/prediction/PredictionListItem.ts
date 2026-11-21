@@ -47,6 +47,8 @@ export interface PredictionDetail {
   id: string;
   target: string;
   judgment: string;
+  /** Security level inherited by anything cited from this record; absent reads as local-only */
+  level?: SecurityLevel;
   /** Null means the user could not quantify it */
   confidence: number | null;
   reason: string;
