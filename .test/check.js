@@ -9,6 +9,9 @@ const { DbStatus, appHealth, isDatabaseUnsupported } = require('./out2/app/AppHe
 const { NoteFieldKey } = require('./out2/note/NoteFieldKey');
 const { SecurityLevel, securityRank, strictestSecurityLevel } = require('./out2/model/SecurityLevel');
 const { shouldEnterSubtraction } = require('./out2/analysis/meta/SubtractionMode');
+const { computeStrength, STRENGTH_NONE, STRENGTH_HINT, STRENGTH_FULL } = require('./out2/analysis/evidence/StrengthMatrix');
+const { evidenceClassOf } = require('./out2/model/EvidenceClass');
+const { toClaimScope, needsStrongerEvidence } = require('./out2/model/ClaimScope');
 const { NOTE_TEMPLATES, findNoteTemplate } = require('./out2/note/templates');
 const { formatHitRate, formatNoteCount, hitRateCaption } = require('./out2/model/HomeModel');
 const {
@@ -1694,6 +1697,104 @@ test('远端其余七节接入并复用比率条组件', () => {
   assert.ok((view.match(/MetricBar\(\{/g) || []).length >= 4);
   assert.ok(bar.includes('private barWidth()'));
   assert.strictEqual(bar.includes('private width()'), false);
+});
+
+function strengthInput(scope, evidence, extra) {
+  const base = {
+    scope: scope,
+    evidence: evidence,
+    blockedScopes: [],
+    observedSpanDays: 200,
+    minSpanDays: 90,
+    hasTestableForm: true,
+    hasAlternative: true
+  };
+  return Object.assign(base, extra || {});
+}
+
+test('证据类别到六类的映射', () => {
+  assert.strictEqual(evidenceClassOf('practice'), 'scene');
+  assert.strictEqual(evidenceClassOf('body'), 'felt');
+  assert.strictEqual(evidenceClassOf('other_person'), 'other');
+  assert.strictEqual(evidenceClassOf('time'), 'long_term');
+  assert.strictEqual(evidenceClassOf('book'), 'book');
+  assert.strictEqual(evidenceClassOf('public'), 'book');
+  assert.strictEqual(toClaimScope('nonsense'), 'my_model');
+  assert.strictEqual(needsStrongerEvidence('other_inner'), true);
+  assert.strictEqual(needsStrongerEvidence('scene_fact'), false);
+});
+
+test('单一自我模型对他者内部只到线索', () => {
+  const result = computeStrength(
+    strengthInput('other_inner', [{ source: 'self_model', effect: 'supports' }]), 1000);
+  assert.strictEqual(result.value.cap, STRENGTH_HINT);
+  assert.strictEqual(result.value.downgradeReasonRequired, true);
+  assert.ok(result.cannotSay.length > 0);
+  assert.strictEqual(result.computedAt, 1000);
+});
+
+test('组合上限取最大值不取和', () => {
+  const two = computeStrength(strengthInput('relation_course', [
+    { source: 'self_model', effect: 'supports' },
+    { source: 'scene', effect: 'supports' }
+  ]), 0);
+  assert.strictEqual(two.value.cap, STRENGTH_HINT);
+  const withOther = computeStrength(strengthInput('relation_course', [
+    { source: 'self_model', effect: 'supports' },
+    { source: 'other', effect: 'supports' }
+  ]), 0);
+  assert.strictEqual(withOther.value.cap, 2);
+  const withTime = computeStrength(strengthInput('relation_course', [
+    { source: 'long_term', effect: 'supports' }
+  ]), 0);
+  assert.strictEqual(withTime.value.cap, STRENGTH_FULL);
+  assert.strictEqual(withTime.value.downgradeReasonRequired, false);
+});
+
+test('挑战与支持并列显示且稳健度不改上限', () => {
+  const result = computeStrength(strengthInput('other_inner', [
+    { source: 'other', effect: 'supports' },
+    { source: 'scene', effect: 'challenges' },
+    { source: 'felt', effect: 'unclear' }
+  ]), 0);
+  assert.strictEqual(result.value.cap, STRENGTH_FULL);
+  assert.strictEqual(result.value.robustness, 0);
+  assert.deepStrictEqual(result.value.challenging, ['scene']);
+  assert.deepStrictEqual(result.value.unclear, ['felt']);
+});
+
+test('不得推断区域把上限压到零', () => {
+  const result = computeStrength(strengthInput('other_inner',
+    [{ source: 'other', effect: 'supports' }], { blockedScopes: ['other_inner'] }), 0);
+  assert.strictEqual(result.value.cap, STRENGTH_NONE);
+  assert.ok(result.excludeReasons.length > 0);
+});
+
+test('长期结果按真实跨度计入', () => {
+  const short = computeStrength(strengthInput('relation_course',
+    [{ source: 'long_term', effect: 'supports' }], { observedSpanDays: 10 }), 0);
+  assert.strictEqual(short.value.cap, STRENGTH_NONE);
+  assert.strictEqual(short.excluded, 1);
+  assert.strictEqual(short.samples, 1);
+});
+
+test('公共规律缺可检验形式或替代解释时降级', () => {
+  const noAlt = computeStrength(strengthInput('public_law',
+    [{ source: 'book', effect: 'supports' }], { hasAlternative: false }), 0);
+  assert.strictEqual(noAlt.value.cap, STRENGTH_HINT);
+  const ready = computeStrength(strengthInput('public_law',
+    [{ source: 'long_term', effect: 'supports' }]), 0);
+  assert.strictEqual(ready.value.cap, 2);
+});
+
+test('空证据与未标注效果不产生结论', () => {
+  const empty = computeStrength(strengthInput('scene_fact', []), 0);
+  assert.strictEqual(empty.value.cap, STRENGTH_NONE);
+  assert.ok(empty.cannotSay.length > 0);
+  const unclearOnly = computeStrength(strengthInput('scene_fact',
+    [{ source: 'scene', effect: 'unclear' }]), 0);
+  assert.strictEqual(unclearOnly.value.cap, STRENGTH_NONE);
+  assert.deepStrictEqual(unclearOnly.value.supporting, []);
 });
 
 if (failures.length > 0) {
