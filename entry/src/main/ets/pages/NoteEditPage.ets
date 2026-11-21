@@ -21,7 +21,7 @@ import {
 } from '../note';
 import { NoteEditorDraft, NoteEditorMeta, NoteEditorStore } from '../note/NoteEditorStore';
 import { DELETED_NOTE_TITLE } from '../note/NoteListMapper';
-import { SecurityLevel } from '../model/SecurityLevel';
+import { SecurityLevel, securityRank } from '../model/SecurityLevel';
 import { ExperienceMaterial, InteractionSource, MaterialForm, MaterialSource, MaterialStance } from '../model/ExperienceMaterial';
 import { NoteEditParams, PredictionCreateParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
@@ -495,28 +495,17 @@ export struct NoteEditPage {
     const next: MaterialMeta[] = [];
     for (const meta of metas) {
       const kept: SecurityLevel | null = meta.level !== null &&
-        this.levelRank(meta.level) >= this.levelRank(recordLevel) ? meta.level : null;
+        securityRank(meta.level) >= securityRank(recordLevel) ? meta.level : null;
       next.push({ kind: meta.kind, source: meta.source, form: meta.form, level: kept, stance: meta.stance });
     }
     return next;
-  }
-
-  /** Larger rank means a stricter level: sealed over local-only over analyzable. */
-  private levelRank(level: SecurityLevel): number {
-    if (level === SecurityLevel.SEALED) {
-      return 2;
-    }
-    if (level === SecurityLevel.LOCAL_ONLY) {
-      return 1;
-    }
-    return 0;
   }
 
   /** Level chips allowed for one material under the current record level. */
   private materialLevelOptions(): LevelOption[] {
     const options: LevelOption[] = [];
     for (const option of LEVEL_OPTIONS) {
-      if (option.level === null || this.levelRank(option.level) >= this.levelRank(this.draft.level)) {
+      if (option.level === null || securityRank(option.level) >= securityRank(this.draft.level)) {
         options.push(option);
       }
     }

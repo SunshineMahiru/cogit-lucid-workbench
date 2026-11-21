@@ -7,6 +7,7 @@ const path = require('path');
 const { NoteTemplateId } = require('./out2/note/NoteTemplateId');
 const { DbStatus, appHealth, isDatabaseUnsupported } = require('./out2/app/AppHealth');
 const { NoteFieldKey } = require('./out2/note/NoteFieldKey');
+const { SecurityLevel, securityRank, strictestSecurityLevel } = require('./out2/model/SecurityLevel');
 const { NOTE_TEMPLATES, findNoteTemplate } = require('./out2/note/templates');
 const { formatHitRate, formatNoteCount, hitRateCaption } = require('./out2/model/HomeModel');
 const {
@@ -1602,6 +1603,23 @@ test('数据库版本为 22 且包含新增列', () => {
   assert.ok(schema.includes('beneficiary TEXT NOT NULL DEFAULT'));
   assert.ok(schema.includes('cost_bearer TEXT NOT NULL DEFAULT'));
   assert.ok(schema.includes('claim_evidence TEXT NOT NULL DEFAULT'));
+});
+
+test('密级严格度排序与取最严格值', () => {
+  assert.strictEqual(securityRank(SecurityLevel.ANALYZABLE), 0);
+  assert.strictEqual(securityRank(SecurityLevel.LOCAL_ONLY), 1);
+  assert.strictEqual(securityRank(SecurityLevel.SEALED), 2);
+  assert.strictEqual(strictestSecurityLevel([], SecurityLevel.ANALYZABLE), SecurityLevel.ANALYZABLE);
+  assert.strictEqual(strictestSecurityLevel([], SecurityLevel.LOCAL_ONLY), SecurityLevel.LOCAL_ONLY);
+  assert.strictEqual(
+    strictestSecurityLevel([SecurityLevel.ANALYZABLE, SecurityLevel.LOCAL_ONLY], SecurityLevel.ANALYZABLE),
+    SecurityLevel.LOCAL_ONLY);
+  assert.strictEqual(
+    strictestSecurityLevel([SecurityLevel.ANALYZABLE, SecurityLevel.SEALED], SecurityLevel.ANALYZABLE),
+    SecurityLevel.SEALED);
+  assert.strictEqual(
+    strictestSecurityLevel([SecurityLevel.ANALYZABLE], SecurityLevel.SEALED),
+    SecurityLevel.SEALED);
 });
 
 if (failures.length > 0) {

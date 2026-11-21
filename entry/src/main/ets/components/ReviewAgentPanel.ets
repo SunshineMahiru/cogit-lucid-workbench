@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { Anchor } from '../model/Anchor';
-import { SecurityLevel } from '../model/SecurityLevel';
+import { SecurityLevel, securityRank } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
 import { ContradictionCandidate, ContradictionInput } from '../analysis/contradiction/ContradictionAnalyzer';
 import { AgentAuditMeta, AgentOutcome, ReviewAgent } from '../review';
@@ -8,17 +8,6 @@ import { buildAnalysisInput, filterConfirmedInput } from '../security/RequestBui
 import { AppSettings, defaultAppSettings } from '../settings/AppSettings';
 import { SettingsStore } from '../settings/SettingsStore';
 import { ConfirmSheetItem, RequestConfirmSheet } from './RequestConfirmSheet';
-
-/** Strictness order: analyzable is loosest, sealed is strictest. */
-function levelRank(level: SecurityLevel): number {
-  if (level === SecurityLevel.ANALYZABLE) {
-    return 0;
-  }
-  if (level === SecurityLevel.LOCAL_ONLY) {
-    return 1;
-  }
-  return 2;
-}
 
 /** Self-contained agent panel: pass facts, interpretation and anchors, receive insert text. */
 @ComponentV2
@@ -63,11 +52,11 @@ export struct ReviewAgentPanel {
   }
 
   private effectiveLevel(level: SecurityLevel): SecurityLevel {
-    return levelRank(level) < levelRank(this.maxLevel) ? this.maxLevel : level;
+    return securityRank(level) < securityRank(this.maxLevel) ? this.maxLevel : level;
   }
 
   private canUseLevel(level: SecurityLevel): boolean {
-    return levelRank(level) >= levelRank(this.maxLevel);
+    return securityRank(level) >= securityRank(this.maxLevel);
   }
 
   private async generate(): Promise<void> {

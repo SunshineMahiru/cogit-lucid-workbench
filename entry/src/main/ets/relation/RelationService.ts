@@ -4,7 +4,7 @@ import { MOCK_RELATIONS } from '../model/mockData';
 import { Decision } from '../model/Decision';
 import { Event } from '../model/Event';
 import { InteractionLog, CitationScope, InteractionSource, Relation } from '../model/Relation';
-import { SecurityLevel } from '../model/SecurityLevel';
+import { SecurityLevel, securityRank } from '../model/SecurityLevel';
 import { TrustLevel } from '../model/TrustLevel';
 import { createRelation } from '../model/factories';
 import { DbHelper } from '../db/DbHelper';
@@ -111,7 +111,7 @@ import { filterRelationItems, toRelationDetail, toRelationListItems } from './Re
       await this.relationDao.updateProfile(relation.id, relation.name, relation.trustLevel,
         relation.rawMaterialTest, relation.forbidAnalysis, relation.level, relation.notes,
         relation.correction ?? '', relation.correctionAt ?? 0);
-      if (levelRank(relation.level) > levelRank(previousLevel)) {
+      if (securityRank(relation.level) > securityRank(previousLevel)) {
         await this.reviewMaterialDao.clampLevels([`relation:${relation.id}`], relation.level);
       }
     }
@@ -188,15 +188,4 @@ import { filterRelationItems, toRelationDetail, toRelationListItems } from './Re
     }
     return MOCK_RELATIONS.length;
   }
-}
-
-/** Strictness order: analyzable is loosest, sealed is strictest. */
-function levelRank(level: SecurityLevel): number {
-  if (level === SecurityLevel.ANALYZABLE) {
-    return 0;
-  }
-  if (level === SecurityLevel.LOCAL_ONLY) {
-    return 1;
-  }
-  return 2;
 }
