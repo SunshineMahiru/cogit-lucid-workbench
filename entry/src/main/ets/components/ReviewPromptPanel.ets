@@ -29,6 +29,8 @@ export struct ReviewPromptPanel {
   @Param period: ReviewPeriod = ReviewPeriod.WEEK;
   @Event onDismiss: () => void = () => {};
   @Event onRefuse: () => void = () => {};
+  /** Fired once when the panel is actually rendered, so exposure can be counted. */
+  @Event onShown: () => void = () => {};
   @Local promptIndex: number = 0;
   @Local refusedIds: string[] = [];
   @Local state: string = 'loading';
@@ -38,6 +40,7 @@ export struct ReviewPromptPanel {
   private repository: ReviewPromptRepository = new HttpReviewPromptRepository();
 
   aboutToAppear(): void {
+    this.onShown();
     this.prepareRepository();
   }
 

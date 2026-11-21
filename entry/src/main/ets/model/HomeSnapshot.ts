@@ -1,5 +1,6 @@
 import { BodyReading, HomeSummary } from './HomeModel';
 import { NoteListItem } from '../note/NoteListItem';
+import { ExperienceMaterial } from './ExperienceMaterial';
 import { AgendaItem } from '../home/AgendaMapper';
 
 /**
@@ -11,6 +12,8 @@ export interface HomeSnapshot {
   readings: BodyReading[];
   /** Newest notes, one row per revision chain */
   recentNotes: NoteListItem[];
+  /** Newest experience materials with their real kind, used by the subtraction heuristic */
+  recentMaterials: ExperienceMaterial[];
   /** Existing home summary; field shapes stay unchanged */
   summary: HomeSummary;
   /** False when the summary read failed; callers show placeholders instead of zeroes */

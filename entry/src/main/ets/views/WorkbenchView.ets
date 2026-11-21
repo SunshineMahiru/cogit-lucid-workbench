@@ -46,7 +46,9 @@ import { PREVIEW_BANNER } from '../preview/PreviewMode';
 import { OnboardingStore } from '../settings/OnboardingStore';
 import { SettingsStore } from '../settings/SettingsStore';
 import { AppSettings, defaultAppSettings } from '../settings/AppSettings';
-import { shouldEnterSubtraction, WriteSample } from '../analysis/meta/SubtractionMode';
+import { shouldEnterSubtraction, WriteSample, PromptStats } from '../analysis/meta/SubtractionMode';
+import { PromptStatsStore } from '../settings/PromptStatsStore';
+import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { PlanItem } from '../model/PlanItem';
 import { PlanNode } from '../model/PlanNode';
 import { PlanNodeStatus } from '../model/PlanStatus';
@@ -104,8 +106,10 @@ export struct WorkbenchView {
   @Local showWelcome: boolean = false;
   @Local promptVisible: boolean = true;
   @Local appSettings: AppSettings = defaultAppSettings();
-  @Local promptRefusals: number = 0;
+  @Local promptStats: PromptStats = { shown: 0, refused: 0 };
+  @Local recentMaterials: ExperienceMaterial[] = [];
   @Local subtractionExited: boolean = false;
+  private promptStore: PromptStatsStore | null = null;
   private snapshotService: HomeSnapshotService | null = null;
   private layoutStore: HomeLayoutStore | null = null;
   private clockTimer: number = -1;
@@ -119,6 +123,7 @@ export struct WorkbenchView {
     this.loadSettings();
     this.loadLayout();
     this.loadWelcome();
+    this.loadPromptStats();
     if (this.tabListener === null) {
       this.tabListener = () => {
         this.onTabActivated();
@@ -231,6 +236,19 @@ export struct WorkbenchView {
     }
   }
 
+  private async loadPromptStats(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      this.promptStore = await PromptStatsStore.open(context);
+      this.promptStats = await this.promptStore.load();
+    } catch (error) {
+      this.promptStore = null;
+    }
+  }
+
   private async openSnapshot(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
@@ -332,6 +350,7 @@ export struct WorkbenchView {
   private applySnapshot(snapshot: HomeSnapshot): void {
     this.readings = snapshot.readings.length > 0 ? snapshot.readings : placeholderReadings();
     this.recentNotes = snapshot.recentNotes;
+    this.recentMaterials = snapshot.recentMaterials;
     this.summary = snapshot.summary;
     this.agenda = snapshot.agenda;
     this.agendaPending = snapshot.agendaPending;
@@ -372,16 +391,24 @@ export struct WorkbenchView {
 
   private afterCapture(): void {
     this.subtractionExited = true;
-    this.promptRefusals = 0;
+    this.promptStats = { shown: 0, refused: 0 };
+    if (this.promptStore !== null) {
+      this.promptStore.reset();
+    }
     notifyHomeRefresh();
     this.refresh();
     requestTabRefresh(TabKey.PREDICTION);
   }
 
-  /** Recent writes as subtraction-mode samples; only the visible notes are considered. */
+  /** Recent writes as subtraction-mode samples, taken from the materials' own kind. */
   private recentWrites(): WriteSample[] {
-    return this.recentNotes.map((note: NoteListItem): WriteSample => {
-      return { kind: 'scene', chars: note.summary.length, hour: new Date(note.timestamp).getHours() };
+    return this.recentMaterials.map((item: ExperienceMaterial): WriteSample => {
+      const sample: WriteSample = {
+        kind: item.kind,
+        chars: item.text.length,
+        hour: new Date(item.observedAt).getHours()
+      };
+      return sample;
     });
   }
 
@@ -398,8 +425,24 @@ export struct WorkbenchView {
     }
     return shouldEnterSubtraction({
       writes: this.recentWrites(),
-      prompts: { shown: this.promptRefusals + 1, refused: this.promptRefusals }
+      prompts: this.promptStats
     });
+  }
+
+  private async countPromptShown(): Promise<void> {
+    if (this.promptStore === null) {
+      this.promptStats = { shown: this.promptStats.shown + 1, refused: this.promptStats.refused };
+      return;
+    }
+    this.promptStats = await this.promptStore.recordShown();
+  }
+
+  private async countPromptRefused(): Promise<void> {
+    if (this.promptStore === null) {
+      this.promptStats = { shown: this.promptStats.shown, refused: this.promptStats.refused + 1 };
+      return;
+    }
+    this.promptStats = await this.promptStore.recordRefused();
   }
 
   private reviewPromptHint(): string {
@@ -715,7 +758,10 @@ export struct WorkbenchView {
           this.promptVisible = false;
         },
         onRefuse: () => {
-          this.promptRefusals += 1;
+          this.countPromptRefused();
+        },
+        onShown: () => {
+          this.countPromptShown();
         }
       })
     } else {

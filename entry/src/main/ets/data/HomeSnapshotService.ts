@@ -13,6 +13,8 @@ import { PredictionService } from '../prediction';
 import { PredictionListItem } from '../prediction/PredictionListItem';
 import { RelationService } from '../relation';
 import { RelationListItem } from '../relation/RelationListItem';
+import { ReviewService } from '../review';
+import { ExperienceMaterial } from '../model/ExperienceMaterial';
 
 /** All-zero summary used before the first read and when the summary read fails. */
 function emptySummary(): HomeSummary {
@@ -58,6 +60,7 @@ export class HomeSnapshotService {
     const snapshot: HomeSnapshot = {
       readings: [],
       recentNotes: [],
+      recentMaterials: [],
       summary: emptySummary(),
       summaryAvailable: false,
       agenda: [],
@@ -84,6 +87,13 @@ export class HomeSnapshotService {
     try {
       snapshot.summary = await this.home.loadSummary();
       snapshot.summaryAvailable = true;
+    } catch (error) {
+      snapshot.partial = true;
+    }
+    try {
+      const reviewService = await ReviewService.open(this.context);
+      const materials: ExperienceMaterial[] = await reviewService.recentMaterials(50);
+      snapshot.recentMaterials = materials;
     } catch (error) {
       snapshot.partial = true;
     }

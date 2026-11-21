@@ -8,6 +8,7 @@ const { NoteTemplateId } = require('./out2/note/NoteTemplateId');
 const { DbStatus, appHealth, isDatabaseUnsupported } = require('./out2/app/AppHealth');
 const { NoteFieldKey } = require('./out2/note/NoteFieldKey');
 const { SecurityLevel, securityRank, strictestSecurityLevel } = require('./out2/model/SecurityLevel');
+const { shouldEnterSubtraction } = require('./out2/analysis/meta/SubtractionMode');
 const { NOTE_TEMPLATES, findNoteTemplate } = require('./out2/note/templates');
 const { formatHitRate, formatNoteCount, hitRateCaption } = require('./out2/model/HomeModel');
 const {
@@ -1647,6 +1648,36 @@ test('远端十节中的三节接入图表', () => {
   assert.ok(view.includes('相关展示不构成因果证明'));
   assert.ok(scatter.includes('Canvas(this.context)'));
   assert.ok(scatter.includes('samples >= this.minSamples'));
+});
+
+test('减法判定读真实材料类别与独立提示计数', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
+  const panel = fs.readFileSync('entry/src/main/ets/components/ReviewPromptPanel.ets', 'utf8');
+  const snap = fs.readFileSync('entry/src/main/ets/data/HomeSnapshotService.ts', 'utf8');
+  assert.ok(view.includes('kind: item.kind'));
+  assert.ok(view.includes('prompts: this.promptStats'));
+  assert.strictEqual(view.includes('this.promptRefusals + 1'), false);
+  assert.ok(panel.includes('this.onShown()'));
+  assert.ok(snap.includes('reviewService.recentMaterials(50)'));
+});
+
+test('减法判定三条分支各自可触发', () => {
+  const quiet = { writes: [{ kind: 'scene', chars: 100, hour: 10 }], prompts: { shown: 4, refused: 0 } };
+  assert.strictEqual(shouldEnterSubtraction(quiet), false);
+  const interpHeavy = {
+    writes: [{ kind: 'scene', chars: 10, hour: 10 }, { kind: 'interpretation', chars: 40, hour: 11 }],
+    prompts: { shown: 4, refused: 0 }
+  };
+  assert.strictEqual(shouldEnterSubtraction(interpHeavy), true);
+  const refusals = { writes: [{ kind: 'scene', chars: 100, hour: 10 }], prompts: { shown: 5, refused: 3 } };
+  assert.strictEqual(shouldEnterSubtraction(refusals), true);
+  const night = {
+    writes: [{ kind: 'scene', chars: 10, hour: 23 }, { kind: 'feeling', chars: 10, hour: 2 }],
+    prompts: { shown: 4, refused: 0 }
+  };
+  assert.strictEqual(shouldEnterSubtraction(night), true);
+  const unclassified = { writes: [{ kind: 'unclassified', chars: 500, hour: 10 }], prompts: { shown: 0, refused: 0 } };
+  assert.strictEqual(shouldEnterSubtraction(unclassified), false);
 });
 
 if (failures.length > 0) {
