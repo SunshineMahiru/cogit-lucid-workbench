@@ -326,15 +326,20 @@ export struct AnalyticsView {
     if (this.remoteStats === null) {
       return empty;
     }
-    const hours: number[] = [];
+    const present: number[] = [];
     this.remoteStats.activity.forEach((item: StatsActivity) => {
-      if (!hours.includes(item.hour)) {
-        hours.push(item.hour);
+      if (!present.includes(item.hour)) {
+        present.push(item.hour);
       }
     });
-    hours.sort((a: number, b: number): number => a - b);
-    if (hours.length === 0) {
+    if (present.length === 0) {
       return empty;
+    }
+    present.sort((a: number, b: number): number => a - b);
+    // Fill the hours between the first and last recorded one so gaps stay visible.
+    const hours: number[] = [];
+    for (let hour = present[0]; hour <= present[present.length - 1]; hour += 1) {
+      hours.push(hour);
     }
     const cells: HeatCell[] = this.remoteStats.activity.map((item: StatsActivity): HeatCell => {
       const cell: HeatCell = { row: item.weekday - 1, column: hours.indexOf(item.hour), value: item.count };
@@ -365,6 +370,25 @@ export struct AnalyticsView {
 
   private remoteSleep(): StatsSleepBucket[] {
     return this.remoteStats === null ? [] : this.remoteStats.sleepBuckets;
+  }
+
+  private localMonthRange(report: LocalStatsReport): string {
+    const months = report.months;
+    if (months.length < 2) {
+      return '';
+    }
+    return `${months[0].label} → ${months[months.length - 1].label}`;
+  }
+
+  private remoteMonthRange(): string {
+    if (this.remoteStats === null) {
+      return '';
+    }
+    const months = this.remoteStats.months;
+    if (months.length < 2) {
+      return '';
+    }
+    return `${months[0].label} → ${months[months.length - 1].label}`;
   }
 
   private remoteHorizon(): StatsHorizon[] {
@@ -631,8 +655,13 @@ export struct AnalyticsView {
         SimpleLineChart({
           series: this.monthSeries(report),
           maxValue: 100,
-          minValue: 0
+          minValue: 0,
+          axisLabelMode: 'month'
         })
+        Text(`月份 ${this.localMonthRange(report)}`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
       }
     }
 
@@ -1096,8 +1125,13 @@ export struct AnalyticsView {
             SimpleLineChart({
               series: this.remoteSeries(),
               maxValue: 100,
-              minValue: 0
+              minValue: 0,
+              axisLabelMode: 'month'
             })
+            Text(`月份 ${this.remoteMonthRange()}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
             Text(`远端示例生成于 ${this.remoteGeneratedAt()}，仅作参考。`)
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)

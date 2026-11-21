@@ -20,6 +20,8 @@ export struct SimpleLineChart {
   @Param maxValue: number = 100;
   @Param chartHeight: number = 170;
   @Param showXLabels: boolean = true;
+  /** 'month' renders a YYYY-MM label as its month number so a twelve-point axis stays readable. */
+  @Param axisLabelMode: string = 'full';
   @Param xMin: number = 0;
   @Param xMax: number = 0;
   private model: LineChartModel = new LineChartModel();
@@ -28,6 +30,18 @@ export struct SimpleLineChart {
     if (this.pointCount() >= 2) {
       this.setup();
     }
+  }
+
+  private axisText(point: ChartPoint): string {
+    if (this.axisLabelMode !== 'month') {
+      return point.label;
+    }
+    const parts = point.label.split('-');
+    if (parts.length < 2) {
+      return point.label;
+    }
+    const month = Number(parts[1]);
+    return Number.isNaN(month) ? point.label : `${month}`;
   }
 
   /** Re-applies the series when the parent swaps months or refreshes the payload. */
@@ -119,7 +133,7 @@ export struct SimpleLineChart {
         if (this.showXLabels) {
           Row() {
             ForEach(this.series.length > 0 ? this.series[0].points : [], (point: ChartPoint) => {
-              Text(point.label)
+              Text(this.axisText(point))
                 .fontSize(AppTheme.font.caption)
                 .fontColor(AppTheme.color.textMuted)
                 .layoutWeight(1)

@@ -21,7 +21,7 @@ export struct CalibrationScatter {
   }
 
   private draw(): void {
-    const left = 28;
+    const left = 36;
     const top = 8;
     const width = Math.max(40, this.canvasWidth - left - 8);
     const height = Math.max(40, this.plotHeight - top - 20);
@@ -71,7 +71,7 @@ export struct CalibrationScatter {
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
           }
-          .width(28)
+          .width(36)
           .height(this.plotHeight)
           .alignItems(HorizontalAlign.Start)
 
@@ -93,7 +93,7 @@ export struct CalibrationScatter {
         .alignItems(VerticalAlign.Top)
 
         Row() {
-          Blank().width(28)
+          Blank().width(36)
           Text('预测概率 0 → 100%')
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
