@@ -24,6 +24,8 @@ export class ExperienceMaterialDao {
       [MATERIAL_COLS.SOURCE_STANCE]: material.sourceStance,
       [MATERIAL_COLS.INTERACTION_SOURCE]: material.interactionSource ?? '',
       [MATERIAL_COLS.CLAIM_EVIDENCE]: material.claimEvidence ?? '',
+      [MATERIAL_COLS.SCENE_GROUP]: material.sceneGroup ?? '',
+      [MATERIAL_COLS.UNPRODUCTIVE]: material.unproductive === true ? 1 : 0,
       [MATERIAL_COLS.LEVEL]: material.level ?? SecurityLevel.LOCAL_ONLY,
       [MATERIAL_COLS.REVISION_OF]: material.revisionOf,
       [MATERIAL_COLS.DELETED]: material.deleted ? 1 : 0,
@@ -143,6 +145,8 @@ export class ExperienceMaterialDao {
   private mapRow(resultSet: relationalStore.ResultSet): ExperienceMaterial {
     // Rows written before the column existed read back as unmarked.
     const interactionIndex = resultSet.getColumnIndex(MATERIAL_COLS.INTERACTION_SOURCE);
+    const groupIndex = resultSet.getColumnIndex(MATERIAL_COLS.SCENE_GROUP);
+    const unproductiveIndex = resultSet.getColumnIndex(MATERIAL_COLS.UNPRODUCTIVE);
     return {
       id: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.ID)),
       eventId: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.EVENT_ID)),
@@ -154,6 +158,8 @@ export class ExperienceMaterialDao {
       sourceStance: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.SOURCE_STANCE)) as ExperienceMaterial['sourceStance'],
       interactionSource: interactionIndex < 0 ? '' : readInteractionSource(resultSet.getString(interactionIndex)),
       claimEvidence: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.CLAIM_EVIDENCE)),
+      sceneGroup: groupIndex < 0 ? '' : resultSet.getString(groupIndex),
+      unproductive: unproductiveIndex < 0 ? false : resultSet.getLong(unproductiveIndex) === 1,
       level: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.LEVEL)) as SecurityLevel,
       revisionOf: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.REVISION_OF)),
       deleted: resultSet.getLong(resultSet.getColumnIndex(MATERIAL_COLS.DELETED)) === 1,

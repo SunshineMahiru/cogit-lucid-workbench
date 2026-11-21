@@ -5,11 +5,10 @@ import {
   NoteListItem,
   QuickNoteService,
   materialFormText,
-  materialKindText,
   materialSourceText,
   securityLevelText
 } from '../note';
-import { ExperienceMaterial } from '../model/ExperienceMaterial';
+import { ExperienceMaterial, MaterialKind } from '../model/ExperienceMaterial';
 import { DELETED_NOTE_TITLE } from '../note/NoteListMapper';
 import { NoteDetailParams, NoteEditParams, PlanAttachParams } from '../navigation/RouteParams';
 import { PlanLinkModule } from '../model/PlanLinkModule';
@@ -241,6 +240,97 @@ export struct NoteDetailPage {
       return [];
     }
     return detail.materials;
+  }
+
+  /** Materials of one track, in the order they were written. */
+  private trackMaterials(kind: MaterialKind): ExperienceMaterial[] {
+    return this.noteMaterials().filter((item: ExperienceMaterial): boolean =>
+      item.kind === kind && !this.isBodyEcho(item));
+  }
+
+  private trackMeta(material: ExperienceMaterial): string {
+    return `${materialSourceText(material.source)} · ${materialFormText(material.form)} · ` +
+      `${securityLevelText(material.level)}`;
+  }
+
+  /** How long after the observation the text was written; empty when it was immediate. */
+  private trackGap(material: ExperienceMaterial): string {
+    const gap = material.createdAt - material.observedAt;
+    if (gap < 60000) {
+      return '';
+    }
+    const minutes = Math.round(gap / 60000);
+    if (minutes < 60) {
+      return `写下时距现场 ${minutes} 分钟`;
+    }
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) {
+      return `写下时距现场 ${hours} 小时`;
+    }
+    return `写下时距现场 ${Math.round(hours / 24)} 天`;
+  }
+
+  private trackLineHeight(kind: MaterialKind): number {
+    return kind === 'feeling' ? 28 : 22;
+  }
+
+  private trackPadding(kind: MaterialKind): Padding {
+    const wide = kind === 'feeling' ? AppTheme.spacing.s16 : AppTheme.spacing.s10;
+    return { left: wide, right: wide, top: wide, bottom: wide };
+  }
+
+  private trackBackground(kind: MaterialKind): ResourceColor {
+    if (kind === 'feeling' || kind === 'scene') {
+      return Color.Transparent;
+    }
+    return AppTheme.color.surfaceTint;
+  }
+
+  private trackBorder(kind: MaterialKind): BorderOptions {
+    if (kind === 'scene') {
+      return { width: 0.5, color: AppTheme.color.border };
+    }
+    return { width: 0 };
+  }
+
+  @Builder
+  trackBlock(kind: MaterialKind, title: string) {
+    if (this.trackMaterials(kind).length > 0) {
+      Column({ space: AppTheme.spacing.s6 }) {
+        Text(title)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+        ForEach(this.trackMaterials(kind), (material: ExperienceMaterial) => {
+          Column({ space: AppTheme.spacing.s4 }) {
+            Text(this.trackMeta(material))
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+            Text(material.text)
+              .fontSize(AppTheme.font.bodyStrong)
+              .lineHeight(this.trackLineHeight(kind))
+              .fontColor(AppTheme.color.text)
+              .width('100%')
+            if (this.trackGap(material).length > 0) {
+              Text(this.trackGap(material))
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textMuted)
+                .width('100%')
+            }
+          }
+          .id(`note_track_${material.id}`)
+          .width('100%')
+          .padding(this.trackPadding(kind))
+          .backgroundColor(this.trackBackground(kind))
+          .borderRadius(AppTheme.radius.md)
+          .border(this.trackBorder(kind))
+          .alignItems(HorizontalAlign.Start)
+        }, (material: ExperienceMaterial) => material.id)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
   }
 
   /** True when this material only repeats the body, so the card text would be duplication. */
@@ -530,38 +620,17 @@ export struct NoteDetailPage {
             }
 
             if (this.noteMaterials().length > 0) {
-              Column({ space: 6 }) {
-                Text('材料')
+              Column({ space: AppTheme.spacing.s10 }) {
+                Text('四轨并列保存，不互相转写')
                   .fontSize(AppTheme.font.bodyStrong)
                   .fontColor(AppTheme.color.textSecondary)
                   .width('100%')
-                ForEach(this.noteMaterials(), (material: ExperienceMaterial) => {
-                  if (this.isBodyEcho(material)) {
-                    Text(`类型：${materialKindText(material.kind)}`)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                      .id(`note_material_kind_${material.id}`)
-                  } else {
-                    Column({ space: 4 }) {
-                      Text(`${materialKindText(material.kind)} · ${materialSourceText(material.source)} · ` +
-                        `${materialFormText(material.form)} · ${securityLevelText(material.level)}`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.textMuted)
-                        .width('100%')
-                      Text(material.text)
-                        .fontSize(AppTheme.font.body)
-                        .lineHeight(20)
-                        .fontColor(AppTheme.color.text)
-                        .width('100%')
-                    }
-                    .width('100%')
-                    .padding(AppTheme.spacing.s10)
-                    .backgroundColor(AppTheme.color.surfaceTint)
-                    .borderRadius(AppTheme.radius.md)
-                    .alignItems(HorizontalAlign.Start)
-                  }
-                }, (material: ExperienceMaterial) => material.id)
+                this.trackBlock('scene', '事实')
+                this.trackBlock('feeling', '感受')
+                this.trackBlock('body', '身体')
+                this.trackBlock('existing_action', '我当时已经做了什么')
+                this.trackBlock('interpretation', '解释')
+                this.trackBlock('unclassified', '未分类')
               }
               .width('100%')
               .margin({ top: AppTheme.spacing.s12 })

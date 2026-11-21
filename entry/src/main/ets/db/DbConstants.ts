@@ -295,6 +295,8 @@ export const MATERIAL_COLS = {
   SOURCE_STANCE: 'source_stance',
   INTERACTION_SOURCE: 'interaction_source',
   CLAIM_EVIDENCE: 'claim_evidence',
+  SCENE_GROUP: 'scene_group',
+  UNPRODUCTIVE: 'unproductive',
   LEVEL: 'level',
   REVISION_OF: 'revision_of',
   DELETED: 'deleted',

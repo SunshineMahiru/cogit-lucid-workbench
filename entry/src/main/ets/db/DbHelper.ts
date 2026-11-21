@@ -565,6 +565,18 @@ export class DbHelper {
       } catch (error) {
       }
     }
+    // DB 24: materials of one scene share a group so the felt and factual tracks can sit
+    // side by side; a stretch the author marks as needing no output is kept as such.
+    const db24Migrations: string[] = [
+      `ALTER TABLE experience_material ADD COLUMN scene_group TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE experience_material ADD COLUMN unproductive INTEGER NOT NULL DEFAULT 0`
+    ];
+    for (const sql of db24Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

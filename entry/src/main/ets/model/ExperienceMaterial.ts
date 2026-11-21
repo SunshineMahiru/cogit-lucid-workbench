@@ -35,6 +35,10 @@ export interface ExperienceMaterial {
   interactionSource?: InteractionSource;
   /** Evidence beyond private experience, required to back a public claim; may stay empty */
   claimEvidence?: string;
+  /** Materials of one scene share this id so the felt and factual tracks stay side by side */
+  sceneGroup?: string;
+  /** The author marked this stretch as needing no output; it never counts toward completion */
+  unproductive?: boolean;
   level: SecurityLevel;
   /** Points at the material this one revises; empty for originals. */
   revisionOf: string;

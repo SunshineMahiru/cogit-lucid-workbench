@@ -1610,9 +1610,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 23 且包含新增列', () => {
+test('数据库版本为 24 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*23;/.test(source), 'DB_VERSION 不是 23');
+  assert.ok(/export const DB_VERSION\s*=\s*24;/.test(source), 'DB_VERSION 不是 24');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -1628,6 +1628,21 @@ test('数据库版本为 23 且包含新增列', () => {
   const helper = fs.readFileSync('entry/src/main/ets/db/DbHelper.ts', 'utf8');
   assert.ok(helper.includes('ALTER TABLE prediction ADD COLUMN claim_scope'));
   assert.ok(helper.includes('ALTER TABLE prediction ADD COLUMN downgrade_reason'));
+  assert.ok(schema.includes("scene_group TEXT NOT NULL DEFAULT ''"));
+  assert.ok(schema.includes('unproductive INTEGER NOT NULL DEFAULT 0'));
+  assert.ok(helper.includes('ALTER TABLE experience_material ADD COLUMN scene_group'));
+  assert.ok(helper.includes('ALTER TABLE experience_material ADD COLUMN unproductive'));
+});
+
+test('现场详情按四轨并列且不合并', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/NoteDetailPage.ets', 'utf8');
+  assert.ok(page.includes('四轨并列保存，不互相转写'));
+  assert.ok(page.includes("this.trackBlock('scene', '事实')"));
+  assert.ok(page.includes("this.trackBlock('feeling', '感受')"));
+  assert.ok(page.includes("this.trackBlock('body', '身体')"));
+  assert.ok(page.includes("this.trackBlock('existing_action', '我当时已经做了什么')"));
+  assert.ok(page.includes('写下时距现场'));
+  assert.ok(page.includes("kind === 'feeling' ? 28 : 22"));
 });
 
 test('密级严格度排序与取最严格值', () => {

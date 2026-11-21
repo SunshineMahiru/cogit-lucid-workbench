@@ -238,6 +238,8 @@ export const TABLE_CREATE_SQLS: string[] = [
     source_stance TEXT NOT NULL DEFAULT '',
     interaction_source TEXT NOT NULL DEFAULT '',
     claim_evidence TEXT NOT NULL DEFAULT '',
+    scene_group TEXT NOT NULL DEFAULT '',
+    unproductive INTEGER NOT NULL DEFAULT 0,
     level TEXT NOT NULL DEFAULT 'local_only',
     revision_of TEXT NOT NULL DEFAULT '',
     deleted INTEGER NOT NULL DEFAULT 0,
