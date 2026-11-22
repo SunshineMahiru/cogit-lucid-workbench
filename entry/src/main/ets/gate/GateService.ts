@@ -2,6 +2,8 @@ import { common } from '@kit.AbilityKit';
 import { DbHelper } from '../db/DbHelper';
 import { GateDao } from '../db/dao/GateDao';
 import { StatusRecordDao } from '../db/dao/StatusRecordDao';
+import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
+import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { Gate, Inscription, createGate, createInscription } from '../model/Gate';
 import { Reread, RereadTarget, createReread } from '../model/Reread';
 import { SecurityLevel } from '../model/SecurityLevel';
@@ -19,15 +21,18 @@ import { DriftTimeline, driftTimeline } from '../analysis/time/Drift';
 export class GateService {
   private gates: GateDao;
   private status: StatusRecordDao;
+  private materials: ExperienceMaterialDao;
 
-  private constructor(gates: GateDao, status: StatusRecordDao) {
+  private constructor(gates: GateDao, status: StatusRecordDao, materials: ExperienceMaterialDao) {
     this.gates = gates;
     this.status = status;
+    this.materials = materials;
   }
 
   static async open(context: common.Context): Promise<GateService> {
     const store = await DbHelper.init(context);
-    return new GateService(new GateDao(store), new StatusRecordDao(store));
+    return new GateService(new GateDao(store), new StatusRecordDao(store),
+      new ExperienceMaterialDao(store));
   }
 
   async ask(question: string, waitDays: number, now: number = Date.now()): Promise<Gate> {
@@ -135,5 +140,11 @@ export class GateService {
   async drift(targetType: RereadTarget, targetId: string,
     now: number = Date.now()): Promise<DriftTimeline> {
     return driftTimeline(await this.gates.rereadsFor(targetType, targetId), now);
+  }
+
+  /** Early scenes offered as reread targets; sealed and deleted rows never appear. */
+  async sceneTargets(limit: number): Promise<ExperienceMaterial[]> {
+    const rows = await this.materials.queryRecentVisible(limit);
+    return rows.filter((item: ExperienceMaterial): boolean => item.kind === 'scene');
   }
 }
