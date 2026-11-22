@@ -74,7 +74,7 @@ export function claimFromPrediction(prediction: Prediction): Claim {
     testable: true,
     criterion: prediction.falsification ?? '',
     dueAt: prediction.settlementDate,
-    modelId: prediction.rootId ?? '',
+    modelId: prediction.modelId ?? '',
     rootId: prediction.rootId ?? '',
     version: prediction.version,
     status: settled ? 'settled' : 'open',

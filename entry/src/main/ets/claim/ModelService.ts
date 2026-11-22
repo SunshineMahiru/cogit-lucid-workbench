@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { relationalStore } from '@kit.ArkData';
 import { DbHelper } from '../db/DbHelper';
 import { ModelVersionDao } from '../db/dao/ModelVersionDao';
 import { ModelVersion, createModelVersion } from '../model/ModelVersion';
@@ -15,6 +16,11 @@ export class ModelService {
 
   static async open(context: common.Context): Promise<ModelService> {
     const store = await DbHelper.init(context);
+    return new ModelService(new ModelVersionDao(store));
+  }
+
+  /** For callers that already hold the store, so the veto path opens nothing twice. */
+  static fromStore(store: relationalStore.RdbStore): ModelService {
     return new ModelService(new ModelVersionDao(store));
   }
 

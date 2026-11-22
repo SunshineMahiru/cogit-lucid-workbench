@@ -46,6 +46,8 @@ export interface Prediction {
   claimScope?: ClaimScope;
   /** Why the evidence cannot carry more than the computed cap */
   downgradeReason?: string;
+  /** The model version this judgment was made under; empty when not linked */
+  modelId?: string;
   /** Security level controlling aggregation and export; absent values are local-only */
   level?: SecurityLevel;
   /** Commit timestamp in milliseconds */

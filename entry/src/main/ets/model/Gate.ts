@@ -11,6 +11,8 @@ export interface Gate {
   earliestConclusionAt: number;
   conclusion: string;
   concludedAt: number;
+  /** The model version this question tests; empty when not linked. */
+  modelId: string;
   status: GateStatus;
   level: SecurityLevel;
 }
@@ -40,6 +42,7 @@ export function createGate(question: string, now: number, waitDays: number): Gat
     earliestConclusionAt: now + days * 86400000,
     conclusion: '',
     concludedAt: 0,
+    modelId: '',
     status: 'outside',
     level: SecurityLevel.LOCAL_ONLY
   };

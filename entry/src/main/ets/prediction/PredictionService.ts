@@ -21,6 +21,8 @@ import { EvidenceDraft, EvidenceItem } from '../model/EvidenceItem';
 import { evidenceClassOf } from '../model/EvidenceClass';
 import { ClaimScope } from '../model/ClaimScope';
 import { SecurityLevel } from '../model/SecurityLevel';
+import { ModelService } from '../claim/ModelService';
+import { settlementVeto } from '../analysis/model/Veto';
 import { AnalysisResult } from '../analysis/types';
 import {
   StrengthEvidence,
@@ -34,10 +36,12 @@ const MIN_SPAN_DAYS = 90;
 
 /** Reads predictions for the list page. */
 export class PredictionService {
+  private store: relationalStore.RdbStore;
   private predictionDao: PredictionDao;
   private evidenceItemDao: EvidenceItemDao;
 
   private constructor(store: relationalStore.RdbStore) {
+    this.store = store;
     this.predictionDao = new PredictionDao(store);
     this.evidenceItemDao = new EvidenceItemDao(store);
   }
@@ -212,6 +216,11 @@ export class PredictionService {
     }
     await this.predictionDao.settle(id, result, outcome, evidenceLevel,
       existing.settlementDate.length > 0 ? existing.settlementDate : todayDateString(now));
+    const veto = settlementVeto(existing.modelId ?? '', outcome);
+    if (veto.raises) {
+      const models = ModelService.fromStore(this.store);
+      await models.challenge(existing.modelId ?? '', 'settlement', id, veto.reason, now);
+    }
     const updated = await this.predictionDao.queryById(id);
     return updated === null ? null : toPredictionDetail(updated);
   }

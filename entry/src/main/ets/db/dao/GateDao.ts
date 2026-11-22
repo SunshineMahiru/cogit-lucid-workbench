@@ -24,6 +24,7 @@ export class GateDao {
       [GATE_COLS.EARLIEST_CONCLUSION_AT]: gate.earliestConclusionAt,
       [GATE_COLS.CONCLUSION]: gate.conclusion,
       [GATE_COLS.CONCLUDED_AT]: gate.concludedAt,
+      [GATE_COLS.MODEL_ID]: gate.modelId,
       [GATE_COLS.STATUS]: gate.status,
       [GATE_COLS.LEVEL]: gate.level
     };
@@ -55,6 +56,16 @@ export class GateDao {
     return this.store.update(values, predicates);
   }
 
+  /** Links the question to the model it tests; the waiting moment is untouched. */
+  async setModel(id: string, modelId: string): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [GATE_COLS.MODEL_ID]: modelId
+    };
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.GATE);
+    predicates.equalTo(GATE_COLS.ID, id);
+    return this.store.update(values, predicates);
+  }
+
   async queryAll(): Promise<Gate[]> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.GATE);
     predicates.notEqualTo(GATE_COLS.LEVEL, SecurityLevel.SEALED);
@@ -69,6 +80,7 @@ export class GateDao {
         earliestConclusionAt: GateDao.long(resultSet, GATE_COLS.EARLIEST_CONCLUSION_AT),
         conclusion: GateDao.text(resultSet, GATE_COLS.CONCLUSION),
         concludedAt: GateDao.long(resultSet, GATE_COLS.CONCLUDED_AT),
+        modelId: GateDao.text(resultSet, GATE_COLS.MODEL_ID),
         status: toGateStatus(GateDao.text(resultSet, GATE_COLS.STATUS)),
         level: GateDao.text(resultSet, GATE_COLS.LEVEL) as SecurityLevel
       });

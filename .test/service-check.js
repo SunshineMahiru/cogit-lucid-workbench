@@ -130,19 +130,30 @@ class FakeStore {
     return this.insertCount;
   }
 
-  async query(predicates) {
-    let rows = this.rows(predicates.table).slice();
-    for (const filter of predicates.filters) {
+  matchesFilters(row, filters) {
+    for (const filter of filters) {
       if (filter.op === 'gte') {
-        rows = rows.filter((row) => Number(row[filter.field]) >= Number(filter.value));
+        if (!(Number(row[filter.field]) >= Number(filter.value))) {
+          return false;
+        }
       } else if (filter.op === 'lte') {
-        rows = rows.filter((row) => Number(row[filter.field]) <= Number(filter.value));
+        if (!(Number(row[filter.field]) <= Number(filter.value))) {
+          return false;
+        }
       } else if (filter.op === 'ne') {
-        rows = rows.filter((row) => row[filter.field] !== filter.value);
-      } else {
-        rows = rows.filter((row) => row[filter.field] === filter.value);
+        if (row[filter.field] === filter.value) {
+          return false;
+        }
+      } else if (row[filter.field] !== filter.value) {
+        return false;
       }
     }
+    return true;
+  }
+
+  async query(predicates) {
+    let rows = this.rows(predicates.table).slice();
+    rows = rows.filter((row) => this.matchesFilters(row, predicates.filters));
     if (predicates.orderField !== null) {
       const field = predicates.orderField;
       const direction = predicates.orderDirection === 'asc' ? 1 : -1;
@@ -163,13 +174,7 @@ class FakeStore {
     }
     let changed = 0;
     for (const row of this.rows(predicates.table)) {
-      let match = true;
-      for (const filter of predicates.filters) {
-        if (row[filter.field] !== filter.value) {
-          match = false;
-        }
-      }
-      if (match) {
+      if (this.matchesFilters(row, predicates.filters)) {
         Object.assign(row, values);
         changed += 1;
       }
@@ -345,6 +350,9 @@ const { OtherService } = require('./out2/other/OtherService');
 const { ActService } = require('./out2/act/ActService');
 const { ActDao } = require('./out2/db/dao/ActDao');
 const { ModelService } = require('./out2/claim/ModelService');
+const { PredictionDao } = require('./out2/db/dao/PredictionDao');
+const { GateService } = require('./out2/gate/GateService');
+const { createPrediction } = require('./out2/model/factories');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
 const { AnchorDao } = require('./out2/db/dao/AnchorDao');
@@ -3094,6 +3102,97 @@ async function main() {
     await service.challenge(revised.id, 'settlement', 'pred_1', '例：说明', 1300);
     assert.strictEqual((await service.find(revised.id)).status, 'draft_revision');
     assert.strictEqual((await service.challengesFor(revised.id)).length, 1);
+  });
+
+  await test('结算未成立使关联模型进入待修订，证据不足不进入', async () => {
+    reset();
+    const models = await ModelService.open({});
+    const model = await models.create('例：一个可失效的假设', 1000);
+    const dao = new PredictionDao(store);
+    const now = new Date(2026, 9, 27, 12, 0).getTime();
+    const miss = createPrediction();
+    miss.id = 'pr_miss';
+    miss.rootId = 'pr_miss';
+    miss.judgment = '例：一条判断';
+    miss.settlementDate = '2026-10-27';
+    miss.modelId = model.id;
+    miss.createdAt = now;
+    await dao.insert(miss);
+    const service = await PredictionService.open({});
+    await service.settle('pr_miss', '例：实际结果', 'fail', '', now);
+    assert.strictEqual((await models.find(model.id)).status, 'challenged');
+    const challenges = await models.challengesFor(model.id);
+    assert.strictEqual(challenges.length, 1);
+    assert.strictEqual(challenges[0].source, 'settlement');
+    assert.strictEqual(challenges[0].targetId, 'pr_miss');
+
+    const other = await models.create('例：另一个假设', 2000);
+    const unknown = createPrediction();
+    unknown.id = 'pr_unknown';
+    unknown.rootId = 'pr_unknown';
+    unknown.judgment = '例：另一条判断';
+    unknown.settlementDate = '2026-10-27';
+    unknown.modelId = other.id;
+    unknown.createdAt = now;
+    await dao.insert(unknown);
+    await service.settle('pr_unknown', '例：材料不够', 'insufficient', '', now);
+    assert.strictEqual((await models.find(other.id)).status, 'active');
+    assert.strictEqual((await models.challengesFor(other.id)).length, 0);
+  });
+
+  await test('对方回应经判断链接削弱旧模型', async () => {
+    reset();
+    const models = await ModelService.open({});
+    const model = await models.create('例：关于对方的假设', 1000);
+    const dao = new PredictionDao(store);
+    const claim = createPrediction();
+    claim.id = 'pr_claim';
+    claim.rootId = 'pr_claim';
+    claim.judgment = '例：一条关于对方的判断';
+    claim.modelId = model.id;
+    claim.createdAt = 1000;
+    await dao.insert(claim);
+
+    const service = await OtherService.open({});
+    const person = await service.create('例：一位同事', 1100);
+    await service.addInference(person, 'course', '例：我这一侧的推断', 1200);
+    const inference = (await service.inferences(person.id))[0];
+    inference.claimId = 'pr_claim';
+    await service.answer(inference, '例：对方的回应', 1300);
+    assert.strictEqual((await models.find(model.id)).status, 'challenged');
+    const challenges = await models.challengesFor(model.id);
+    assert.strictEqual(challenges.length, 1);
+    assert.strictEqual(challenges[0].source, 'other_reply');
+
+    // 未链接判断的推断不触及任何模型。
+    const loose = await service.create('例：另一位', 1400);
+    await service.addInference(loose, 'course', '例：无链接的推断', 1500);
+    const looseInference = (await service.inferences(loose.id))[0];
+    await service.answer(looseInference, '例：回应', 1600);
+    assert.strictEqual((await models.challengesFor(model.id)).length, 1);
+  });
+
+  await test('门到期写下结论削弱关联模型', async () => {
+    reset();
+    const models = await ModelService.open({});
+    const model = await models.create('例：需要时间检验的假设', 1000);
+    const service = await GateService.open({});
+    const day = 86400000;
+    const gate = await service.ask('例：这件事现在能不能下结论', 1, 1000);
+    await service.linkModel(gate.id, model.id);
+    const linked = (await service.list())[0];
+    assert.strictEqual(linked.modelId, model.id);
+    // 未到期时写不进结论，也不产生挑战。
+    const early = await service.conclude(linked, '例：提前结论', 1000 + day / 2);
+    assert.strictEqual(early.accepted, false);
+    assert.strictEqual((await models.challengesFor(model.id)).length, 0);
+    const done = await service.conclude(linked, '例：到期后的结论', 1000 + 2 * day);
+    assert.strictEqual(done.accepted, true);
+    assert.strictEqual((await models.find(model.id)).status, 'challenged');
+    const challenges = await models.challengesFor(model.id);
+    assert.strictEqual(challenges.length, 1);
+    assert.strictEqual(challenges[0].source, 'gate');
+    assert.strictEqual(challenges[0].targetId, gate.id);
   });
 
   if (failures.length > 0) {

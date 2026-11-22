@@ -51,6 +51,7 @@ export class PredictionDao {
       [PREDICTION_COLS.EXPLANATORY_GAIN]: prediction.explanatoryGain ?? '',
       [PREDICTION_COLS.CLAIM_SCOPE]: prediction.claimScope ?? 'my_model',
       [PREDICTION_COLS.DOWNGRADE_REASON]: prediction.downgradeReason ?? '',
+      [PREDICTION_COLS.MODEL_ID]: prediction.modelId ?? '',
       [PREDICTION_COLS.CREATED_AT]: prediction.createdAt
     };
     return this.store.insert(DB_TABLES.PREDICTION, values);
@@ -196,6 +197,7 @@ export class PredictionDao {
       explanatoryGain: PredictionDao.readText(resultSet, PREDICTION_COLS.EXPLANATORY_GAIN),
       claimScope: toClaimScope(PredictionDao.readText(resultSet, PREDICTION_COLS.CLAIM_SCOPE)),
       downgradeReason: PredictionDao.readText(resultSet, PREDICTION_COLS.DOWNGRADE_REASON),
+      modelId: PredictionDao.readText(resultSet, PREDICTION_COLS.MODEL_ID),
       createdAt: resultSet.getLong(resultSet.getColumnIndex(PREDICTION_COLS.CREATED_AT))
     };
   }

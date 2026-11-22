@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { relationalStore } from '@kit.ArkData';
 import { DbHelper } from '../db/DbHelper';
 import { GateDao } from '../db/dao/GateDao';
 import { StatusRecordDao } from '../db/dao/StatusRecordDao';
@@ -16,14 +17,19 @@ import {
   gateState
 } from '../analysis/time/TimeGate';
 import { DriftTimeline, driftTimeline } from '../analysis/time/Drift';
+import { ModelService } from '../claim/ModelService';
+import { gateVeto } from '../analysis/model/Veto';
 
 /** Gates, the letters written while waiting, and the drift shown by rereading. */
 export class GateService {
+  private store: relationalStore.RdbStore;
   private gates: GateDao;
   private status: StatusRecordDao;
   private materials: ExperienceMaterialDao;
 
-  private constructor(gates: GateDao, status: StatusRecordDao, materials: ExperienceMaterialDao) {
+  private constructor(store: relationalStore.RdbStore, gates: GateDao, status: StatusRecordDao,
+    materials: ExperienceMaterialDao) {
+    this.store = store;
     this.gates = gates;
     this.status = status;
     this.materials = materials;
@@ -31,7 +37,7 @@ export class GateService {
 
   static async open(context: common.Context): Promise<GateService> {
     const store = await DbHelper.init(context);
-    return new GateService(new GateDao(store), new StatusRecordDao(store),
+    return new GateService(store, new GateDao(store), new StatusRecordDao(store),
       new ExperienceMaterialDao(store));
   }
 
@@ -70,15 +76,37 @@ export class GateService {
     if (!verdict.accepted) {
       return verdict;
     }
-    const next = gate;
-    next.conclusion = text.trim();
-    next.concludedAt = now;
-    next.status = 'answered';
+    // The caller's gate stays untouched until the write is confirmed, so a refused
+    // attempt never leaves it looking answered in memory.
+    const next: Gate = {
+      id: gate.id,
+      question: gate.question,
+      askedAt: gate.askedAt,
+      earliestConclusionAt: gate.earliestConclusionAt,
+      conclusion: text.trim(),
+      concludedAt: now,
+      modelId: gate.modelId,
+      status: 'answered',
+      level: gate.level
+    };
     const changed = await this.gates.answer(next, now);
     if (changed === 0) {
       return { accepted: false, reason: '这扇门还没有到可结论时间。' };
     }
+    gate.conclusion = next.conclusion;
+    gate.concludedAt = next.concludedAt;
+    gate.status = next.status;
+    const veto = gateVeto(next.modelId, next.conclusion);
+    if (veto.raises) {
+      const models = ModelService.fromStore(this.store);
+      await models.challenge(next.modelId, 'gate', next.id, veto.reason, now);
+    }
     return { accepted: true, reason: '' };
+  }
+
+  /** Names the model this question tests; the waiting moment stays as asked. */
+  async linkModel(gateId: string, modelId: string): Promise<void> {
+    await this.gates.setModel(gateId, modelId);
   }
 
   async extendWait(gate: Gate, extraDays: number): Promise<GateVerdict> {

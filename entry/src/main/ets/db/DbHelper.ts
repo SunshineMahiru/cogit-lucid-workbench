@@ -594,6 +594,18 @@ export class DbHelper {
       } catch (error) {
       }
     }
+    // DB 33: a judgment and a gate question can name the model version they test, so a
+    // settlement, an answer or a conclusion reached in time can reach that model.
+    const db33Migrations: string[] = [
+      `ALTER TABLE prediction ADD COLUMN model_id TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE gate ADD COLUMN model_id TEXT NOT NULL DEFAULT ''`
+    ];
+    for (const sql of db33Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

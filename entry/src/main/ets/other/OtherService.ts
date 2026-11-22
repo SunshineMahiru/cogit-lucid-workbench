@@ -1,6 +1,10 @@
 import { common } from '@kit.AbilityKit';
+import { relationalStore } from '@kit.ArkData';
 import { DbHelper } from '../db/DbHelper';
 import { OtherDao } from '../db/dao/OtherDao';
+import { PredictionDao } from '../db/dao/PredictionDao';
+import { ModelService } from '../claim/ModelService';
+import { replyVeto } from '../analysis/model/Veto';
 import {
   InferenceZone,
   MyInference,
@@ -26,15 +30,19 @@ import { RecognitionEffect, ReplyComparison, compareReply, recognitionEffect } f
 
 /** The other person as a subject: their words, the author's account, and their answer. */
 export class OtherService {
+  private store: relationalStore.RdbStore;
   private others: OtherDao;
+  private predictions: PredictionDao;
 
-  private constructor(others: OtherDao) {
+  private constructor(store: relationalStore.RdbStore, others: OtherDao, predictions: PredictionDao) {
+    this.store = store;
     this.others = others;
+    this.predictions = predictions;
   }
 
   static async open(context: common.Context): Promise<OtherService> {
     const store = await DbHelper.init(context);
-    return new OtherService(new OtherDao(store));
+    return new OtherService(store, new OtherDao(store), new PredictionDao(store));
   }
 
   async create(alias: string, now: number = Date.now()): Promise<Other> {
@@ -112,7 +120,25 @@ export class OtherService {
     inference.replyId = reply.id;
     inference.awaitingReply = false;
     await this.others.updateInferenceState(inference);
+    const modelId = await this.modelOf(inference.claimId);
+    const veto = replyVeto(modelId, reply.text);
+    if (veto.raises) {
+      const models = ModelService.fromStore(this.store);
+      await models.challenge(modelId, 'other_reply', reply.id, veto.reason, now);
+    }
     return { accepted: true, reason: '' };
+  }
+
+  /**
+   * The account names the claim it belongs to; a claim from the prediction log carries
+   * the model it was made under. An unlinked account reaches no model.
+   */
+  private async modelOf(claimId: string): Promise<string> {
+    if (claimId.trim().length === 0) {
+      return '';
+    }
+    const prediction = await this.predictions.queryById(claimId);
+    return prediction === null ? '' : (prediction.modelId ?? '');
   }
 
   async comparison(inference: MyInference): Promise<ReplyComparison> {

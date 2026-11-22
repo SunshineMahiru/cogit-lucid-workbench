@@ -249,6 +249,7 @@ export const GATE_COLS = {
   EARLIEST_CONCLUSION_AT: 'earliest_conclusion_at',
   CONCLUSION: 'conclusion',
   CONCLUDED_AT: 'concluded_at',
+  MODEL_ID: 'model_id',
   STATUS: 'status',
   LEVEL: 'level'
 } as const;
@@ -476,6 +477,7 @@ export const PREDICTION_COLS = {
   EXPLANATORY_GAIN: 'explanatory_gain',
   CLAIM_SCOPE: 'claim_scope',
   DOWNGRADE_REASON: 'downgrade_reason',
+  MODEL_ID: 'model_id',
   CREATED_AT: 'created_at'
 } as const;
 
