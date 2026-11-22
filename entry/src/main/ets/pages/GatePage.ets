@@ -1,0 +1,554 @@
+import { AppTheme } from '../theme/AppTheme';
+import { AppDestination } from '../components/AppDestination';
+import { SectionCard } from '../components/SectionCard';
+import { NoteEmptyState } from '../components/NoteEmptyState';
+import { GateService } from '../gate/GateService';
+import { Gate, Inscription } from '../model/Gate';
+import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
+import { DriftPanel } from '../components/DriftPanel';
+
+const DAY_MS = 86400000;
+
+/** A question that can be seen but not concluded until its own day arrives. */
+@ComponentV2
+export struct GatePage {
+  @Local gates: Gate[] = [];
+  @Local selected: Gate | null = null;
+  @Local gateView: GateState | null = null;
+  @Local letters: Inscription[] = [];
+  @Local isLoading: boolean = true;
+  @Local newQuestion: string = '';
+  @Local waitDaysText: string = '90';
+  @Local letterTitle: string = '';
+  @Local letterText: string = '';
+  @Local unlockDaysText: string = '365';
+  @Local conclusionText: string = '';
+  @Local refusal: string = '';
+  @Local replyTarget: Inscription | null = null;
+
+  aboutToAppear(): void {
+    this.load();
+  }
+
+  private daysFrom(text: string, fallback: number): number {
+    const parsed = Number(text.trim());
+    if (text.trim().length === 0 || Number.isNaN(parsed)) {
+      return fallback;
+    }
+    return Math.max(1, Math.round(parsed));
+  }
+
+  private async load(): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      this.isLoading = false;
+      return;
+    }
+    try {
+      const service = await GateService.open(hostContext);
+      this.gates = await service.list();
+      if (this.selected !== null) {
+        const current = this.gates.find((item: Gate): boolean => item.id === this.selected?.id);
+        if (current !== undefined) {
+          await this.openGate(current);
+        }
+      }
+    } catch (error) {
+      this.gates = [];
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  private async ask(): Promise<void> {
+    if (this.newQuestion.trim().length === 0) {
+      this.getUIContext().getPromptAction().showToast({ message: '先写下这个能看见、还不能结论的问题' });
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await GateService.open(hostContext);
+      const gate = await service.ask(this.newQuestion, this.daysFrom(this.waitDaysText, 90));
+      this.newQuestion = '';
+      await this.load();
+      await this.openGate(gate);
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '立门失败，请重试' });
+    }
+  }
+
+  private async openGate(gate: Gate): Promise<void> {
+    this.selected = gate;
+    this.refusal = '';
+    this.replyTarget = null;
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      this.gateView = null;
+      this.letters = [];
+      return;
+    }
+    try {
+      const service = await GateService.open(hostContext);
+      this.gateView = await service.state(gate);
+      this.letters = await service.inscriptions(gate.id);
+    } catch (error) {
+      this.gateView = null;
+      this.letters = [];
+    }
+  }
+
+  private async addLetter(): Promise<void> {
+    if (this.selected === null || this.letterText.trim().length === 0) {
+      this.getUIContext().getPromptAction().showToast({ message: '先写下要给未来自己的话' });
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    const now = Date.now();
+    const unlockAt = now + this.daysFrom(this.unlockDaysText, 365) * DAY_MS;
+    try {
+      const service = await GateService.open(hostContext);
+      const title = this.letterTitle.trim().length === 0 ? '给未来的自己' : this.letterTitle;
+      if (this.replyTarget === null) {
+        await service.inscribe(this.selected.id, title, this.letterText, unlockAt, now);
+      } else {
+        await service.reply(this.replyTarget, title, this.letterText, unlockAt, now);
+      }
+      this.letterTitle = '';
+      this.letterText = '';
+      this.replyTarget = null;
+      this.letters = await service.inscriptions(this.selected.id);
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '刻字保存失败' });
+    }
+  }
+
+  private async sealLetter(item: Inscription): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined || this.selected === null) {
+      return;
+    }
+    try {
+      const service = await GateService.open(hostContext);
+      await service.seal(item.id);
+      this.letters = await service.inscriptions(this.selected.id);
+      this.getUIContext().getPromptAction().showToast({ message: '已封口：正文不再改动，到期才可读' });
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '封口失败' });
+    }
+  }
+
+  /**
+   * Before the waiting moment there is no conclusion to submit: the tap only shows why the
+   * gate refuses, and the answer stays with the letters written in the meantime.
+   */
+  private async tryConclude(): Promise<void> {
+    if (this.selected === null) {
+      return;
+    }
+    const now = Date.now();
+    const verdict = checkConclusion(this.selected, this.conclusionText, now);
+    if (!verdict.accepted) {
+      this.refusal = verdict.reason;
+      this.getUIContext().getPromptAction().showToast({ message: verdict.reason });
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await GateService.open(hostContext);
+      const saved = await service.conclude(this.selected, this.conclusionText, now);
+      this.refusal = saved.reason;
+      if (saved.accepted) {
+        this.conclusionText = '';
+        await this.load();
+      }
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '结论保存失败' });
+    }
+  }
+
+  private async extendWait(): Promise<void> {
+    if (this.selected === null) {
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await GateService.open(hostContext);
+      const verdict = await service.extendWait(this.selected, this.daysFrom(this.waitDaysText, 90));
+      if (!verdict.accepted) {
+        this.refusal = verdict.reason;
+        return;
+      }
+      this.refusal = '';
+      await this.load();
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '延长等待失败' });
+    }
+  }
+
+  private letterState(item: Inscription): InscriptionState {
+    return inscriptionState(item, Date.now());
+  }
+
+  private letterSummary(item: Inscription): string {
+    const view = this.letterState(item);
+    const seal = item.sealedAt > 0 ? '已封口' : '草稿';
+    return `${seal} · ${view.waitText} · ${view.spanText}`;
+  }
+
+  @Builder
+  askCard() {
+    SectionCard() {
+      Column({ space: AppTheme.spacing.s8 }) {
+        Text('立一扇门')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        TextInput({ text: this.newQuestion, placeholder: '一个能看见、还不能结论的问题' })
+          .id('gate_question')
+          .fontSize(AppTheme.font.caption)
+          .padding(AppTheme.spacing.s8)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.newQuestion = value;
+          })
+        TextInput({ text: this.waitDaysText, placeholder: '最早可结论：多少天之后' })
+          .id('gate_wait_days')
+          .fontSize(AppTheme.font.caption)
+          .padding(AppTheme.spacing.s8)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.waitDaysText = value;
+          })
+        Text('立门')
+          .id('gate_ask')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s10)
+          .onClick(() => {
+            this.ask();
+          })
+        Text('思考深度不能替代身体经历、关系积累与时间形成的经验饱和度。等待只能延长，不能缩短。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  gateRow(item: Gate) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(item.question)
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text(item.status === 'answered' ? '已结论' :
+        (Date.now() >= item.earliestConclusionAt ? '已到可结论时间' : '门外'))
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id(`gate_row_${item.id}`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(AppTheme.spacing.s10)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.sm)
+    .onClick(() => {
+      this.openGate(item);
+    })
+  }
+
+  @Builder
+  letterRow(item: Inscription) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(item.title)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text(this.letterSummary(item))
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      if (this.letterState(item).readable) {
+        Text(item.text)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textSecondary)
+          .width('100%')
+      } else {
+        Text('正文封着，到期才可读。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      Row({ space: AppTheme.spacing.s8 }) {
+        if (item.sealedAt === 0) {
+          Text('封口')
+            .id(`gate_seal_${item.id}`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.primary)
+            .padding(AppTheme.spacing.s8)
+            .onClick(() => {
+              this.sealLetter(item);
+            })
+        }
+        if (this.letterState(item).unlocked) {
+          Text('回应')
+            .id(`gate_reply_${item.id}`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.primary)
+            .padding(AppTheme.spacing.s8)
+            .onClick(() => {
+              this.replyTarget = item;
+              this.letterTitle = `回应：${item.title}`;
+            })
+        }
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(AppTheme.spacing.s8)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.sm)
+  }
+
+  @Builder
+  conclusionCard() {
+    if (this.selected !== null && this.gateView !== null) {
+      SectionCard() {
+        Column({ space: AppTheme.spacing.s8 }) {
+          Text(this.selected.question)
+            .fontSize(AppTheme.font.subtitle)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          Text(this.gateView.waitText)
+            .fontSize(AppTheme.font.body)
+            .fontColor(this.gateView.open ? AppTheme.color.primaryDeep : AppTheme.color.warning)
+            .width('100%')
+          if (this.gateView.refusal.length > 0) {
+            Text(this.gateView.refusal)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textSecondary)
+              .width('100%')
+          }
+          ForEach(this.gateView.accumulation, (line: string) => {
+            Text(line)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
+          Row({ space: AppTheme.spacing.s6 }) {
+            ForEach(this.gateView.allowed, (line: string) => {
+              Text(line)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textSecondary)
+                .backgroundColor(AppTheme.color.chip)
+                .padding(AppTheme.spacing.s8)
+                .borderRadius(AppTheme.radius.sm)
+            }, (line: string) => line)
+          }
+          .width('100%')
+
+          if (this.selected.status === 'answered') {
+            Text(this.selected.conclusion)
+              .fontSize(AppTheme.font.body)
+              .fontColor(AppTheme.color.text)
+              .width('100%')
+            Text('这扇门已经写下过结论；新的理解另立一门。')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          } else if (this.gateView.open) {
+            TextInput({ text: this.conclusionText, placeholder: '写下结论' })
+              .id('gate_conclusion')
+              .fontSize(AppTheme.font.caption)
+              .padding(AppTheme.spacing.s8)
+              .backgroundColor(AppTheme.color.surfaceAlt)
+              .borderRadius(AppTheme.radius.sm)
+              .onChange((value: string) => {
+                this.conclusionText = value;
+              })
+            Text('写下结论')
+              .id('gate_conclude')
+              .fontSize(AppTheme.font.body)
+              .fontColor(AppTheme.color.primary)
+              .padding(AppTheme.spacing.s10)
+              .onClick(() => {
+                this.tryConclude();
+              })
+          } else {
+            Text('结论（未开放）')
+              .id('gate_conclude_locked')
+              .fontSize(AppTheme.font.body)
+              .fontColor(AppTheme.color.textMuted)
+              .padding(AppTheme.spacing.s10)
+              .onClick(() => {
+                this.tryConclude();
+              })
+            Text('点一下看它为什么拒绝。此刻能做的只有继续刻字。')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }
+          if (this.refusal.length > 0) {
+            Text(this.refusal)
+              .id('gate_refusal')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.warning)
+              .width('100%')
+          }
+          Row({ space: AppTheme.spacing.s8 }) {
+            Text('再等一段')
+              .id('gate_extend')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textSecondary)
+              .padding(AppTheme.spacing.s8)
+              .onClick(() => {
+                this.extendWait();
+              })
+          }
+          .width('100%')
+          ForEach(this.gateView.cannotSay, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+  }
+
+  @Builder
+  letterCard() {
+    if (this.selected !== null) {
+      SectionCard() {
+        Column({ space: AppTheme.spacing.s8 }) {
+          Text(this.replyTarget === null ? '刻字' : `回应：${this.replyTarget.title}`)
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          ForEach(this.letters, (item: Inscription) => {
+            this.letterRow(item)
+          }, (item: Inscription) => `${item.id}_${item.sealedAt}`)
+          TextInput({ text: this.letterTitle, placeholder: '标题（到期前只显示标题与日期）' })
+            .id('gate_letter_title')
+            .fontSize(AppTheme.font.caption)
+            .padding(AppTheme.spacing.s8)
+            .backgroundColor(AppTheme.color.surfaceAlt)
+            .borderRadius(AppTheme.radius.sm)
+            .onChange((value: string) => {
+              this.letterTitle = value;
+            })
+          TextArea({ text: this.letterText, placeholder: '写给未来自己的话' })
+            .id('gate_letter_text')
+            .fontSize(AppTheme.font.caption)
+            .height(96)
+            .padding(AppTheme.spacing.s8)
+            .backgroundColor(AppTheme.color.surfaceAlt)
+            .borderRadius(AppTheme.radius.sm)
+            .onChange((value: string) => {
+              this.letterText = value;
+            })
+          TextInput({ text: this.unlockDaysText, placeholder: '多少天之后解锁' })
+            .id('gate_unlock_days')
+            .fontSize(AppTheme.font.caption)
+            .padding(AppTheme.spacing.s8)
+            .backgroundColor(AppTheme.color.surfaceAlt)
+            .borderRadius(AppTheme.radius.sm)
+            .onChange((value: string) => {
+              this.unlockDaysText = value;
+            })
+          Text(this.replyTarget === null ? '写下刻字' : '写下回应')
+            .id('gate_inscribe')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.primary)
+            .padding(AppTheme.spacing.s10)
+            .onClick(() => {
+              this.addLetter();
+            })
+          Text('封口后正文不可改，想补充就另写一封。到期不发通知，只在痕迹里出现一行。')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+  }
+
+  @Builder
+  body() {
+    Scroll() {
+      Column({ space: AppTheme.spacing.s12 }) {
+        this.askCard()
+
+        if (this.isLoading) {
+          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+        } else if (this.gates.length === 0) {
+          NoteEmptyState({
+            title: '还没有门',
+            hint: '有些理解只能由未来的生命完成。把它立成一扇门，然后继续生活。',
+            dashed: true
+          })
+        } else {
+          SectionCard() {
+            Column({ space: AppTheme.spacing.s8 }) {
+              Text('按最早可结论时间排序')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textMuted)
+                .width('100%')
+              ForEach(this.gates, (item: Gate) => {
+                this.gateRow(item)
+              }, (item: Gate) => `${item.id}_${item.status}_${item.earliestConclusionAt}`)
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+        }
+
+        this.conclusionCard()
+        this.letterCard()
+        DriftPanel()
+      }
+      .width('100%')
+      .padding(AppTheme.spacing.page)
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .height('100%')
+    .scrollBar(BarState.Off)
+    .align(Alignment.Top)
+    .backgroundColor(Color.Transparent)
+  }
+
+  build() {
+    AppDestination({
+      route: 'gate',
+      title: '门与刻字',
+      content: () => {
+        this.body();
+      }
+    })
+  }
+}

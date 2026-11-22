@@ -2776,6 +2776,38 @@ test('重读漂移两次理解都保留且不排先后', () => {
   assert.strictEqual(rereadTargetText('scene'), '早期现场');
 });
 
+test('门页与重读面板接入时间闸', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
+  const panel = fs.readFileSync('entry/src/main/ets/components/DriftPanel.ets', 'utf8');
+  assert.ok(routes.includes("GATE: 'gate'"));
+  assert.ok(index.includes('name === ROUTES.GATE'));
+  assert.ok(index.includes('GatePage()'));
+  assert.ok(drawer.includes("id: 'drawer_gate'"));
+  assert.ok(page.includes('checkConclusion(this.selected, this.conclusionText, now)'));
+  assert.ok(page.includes('结论（未开放）'));
+  assert.ok(page.includes('等待只能延长，不能缩短'));
+  assert.ok(page.includes('正文封着，到期才可读'));
+  assert.ok(page.includes('封口后正文不可改'));
+  assert.ok(page.includes('到期不发通知'));
+  assert.ok(page.includes('service.extendWait('));
+  assert.ok(page.includes('DriftPanel()'));
+  // 未到期时不渲染结论输入框，只渲染拒绝说明。
+  const locked = page.indexOf("Text('结论（未开放）')");
+  const openAt = page.indexOf('} else if (this.gateView.open) {');
+  assert.ok(openAt > 0 && locked > openAt);
+  const openBranch = page.substring(openAt, locked);
+  assert.ok(openBranch.includes('TextInput({ text: this.conclusionText'));
+  assert.strictEqual(page.substring(locked).includes('TextInput({ text: this.conclusionText'), false);
+  assert.ok(panel.includes('当时'));
+  assert.ok(panel.includes('现在'));
+  assert.ok(panel.includes('上一次重读时你这样理解'));
+  assert.ok(panel.includes('service.reread(this.targetType, this.selectedId'));
+  assert.ok(panel.includes('次理解变了'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

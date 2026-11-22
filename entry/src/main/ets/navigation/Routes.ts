@@ -33,5 +33,6 @@ export const ROUTES = {
   MODEL: 'model',
   TENSION: 'tension',
   COST: 'cost',
-  VOW: 'vow'
+  VOW: 'vow',
+  GATE: 'gate'
 } as const;

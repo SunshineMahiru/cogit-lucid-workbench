@@ -30,6 +30,7 @@ import { ModelPage } from './ModelPage';
 import { TensionPage } from './TensionPage';
 import { CostPage } from './CostPage';
 import { VowPage } from './VowPage';
+import { GatePage } from './GatePage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { RelationEditPage } from './RelationEditPage';
@@ -134,6 +135,8 @@ struct Index {
       ReviewDetailPage()
     } else if (name === ROUTES.VOW) {
       VowPage()
+    } else if (name === ROUTES.GATE) {
+      GatePage()
     } else if (name === ROUTES.COST) {
       CostPage()
     } else if (name === ROUTES.TENSION) {
