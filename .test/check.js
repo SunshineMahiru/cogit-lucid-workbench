@@ -4297,6 +4297,55 @@ test('回声搜索只在搜索时标出旧痕迹', () => {
   assert.ok(card.includes('if (this.echo.length > 0) {'));
 });
 
+test('年轮五十二圈不断裂，空白周仍在圈上', () => {
+  const { buildRings, ringsNotice, RING_WEEKS, RINGS_CANNOT_SAY } =
+    require('./out2/analysis/note/Rings');
+  const make = (id, kind, at, level, deleted) => {
+    return {
+      id: id, eventId: 'ev1', kind: kind, text: '例', observedAt: at,
+      level: level, deleted: deleted === true
+    };
+  };
+  const empty = buildRings([], 2026);
+  assert.strictEqual(empty.rings.length, RING_WEEKS);
+  assert.strictEqual(empty.total, 0);
+  assert.strictEqual(empty.maxCount, 0);
+  assert.strictEqual(ringsNotice(empty), '今年还是一圈空白。');
+  for (const ring of empty.rings) {
+    assert.ok(ring.width > 0, '空白周也要有宽度');
+    assert.strictEqual(ring.count, 0);
+  }
+  assert.ok(RINGS_CANNOT_SAY.some((line) => line.includes('不与去年比较')));
+  assert.ok(RINGS_CANNOT_SAY.some((line) => line.includes('年轮不断裂')));
+
+  const jan = new Date(2026, 0, 3, 12).getTime();
+  const feb = new Date(2026, 1, 10, 12).getTime();
+  const materials = [
+    make('a', 'scene', jan, 'local_only', false),
+    make('b', 'scene', jan, 'local_only', false),
+    make('c', 'feeling', jan, 'local_only', false),
+    make('d', 'feeling', feb, 'local_only', false),
+    make('e', 'scene', jan, 'sealed', false),
+    make('f', 'scene', jan, 'local_only', true),
+    make('g', 'scene', new Date(2025, 0, 3, 12).getTime(), 'local_only', false)
+  ];
+  const rings = buildRings(materials, 2026);
+  assert.strictEqual(rings.total, 4);
+  assert.strictEqual(rings.maxCount, 3);
+  assert.strictEqual(rings.rings[0].count, 3);
+  assert.strictEqual(rings.rings[0].sceneCount, 2);
+  assert.strictEqual(rings.rings[0].feltCount, 1);
+  assert.ok(Math.abs(rings.rings[0].density - 2 / 3) < 1e-9);
+  // 现场多的一周纹理更密。
+  const weekSix = rings.rings[5];
+  assert.strictEqual(weekSix.count, 1);
+  assert.strictEqual(weekSix.density, 0);
+  assert.ok(rings.rings[0].width > weekSix.width);
+  assert.ok(weekSix.width > rings.rings[10].width);
+  assert.strictEqual(ringsNotice(rings), '');
+  assert.strictEqual(rings.rings[0].weekStart, '2026-01-01');
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
