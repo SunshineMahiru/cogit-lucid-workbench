@@ -2622,6 +2622,93 @@ test('承诺页接入六步、循环与无理由模式', () => {
   assert.ok(page.includes('愉悦未评就是未评，不按零计入'));
 });
 
+test('时间闸在到期前拒绝结论且等待只能延长', () => {
+  const { createGate, gateStatusText, toGateStatus } = require('./out2/model/Gate');
+  const { gateState, checkConclusion, checkWaitChange } = require('./out2/analysis/time/TimeGate');
+  const day = 86400000;
+  const asked = Date.UTC(2026, 0, 1);
+  const gate = createGate('例：这件事要不要现在下结论', asked, 30);
+  assert.strictEqual(gate.status, 'outside');
+  assert.strictEqual(gate.earliestConclusionAt, asked + 30 * day);
+  assert.strictEqual(gateStatusText('outside'), '门外');
+  assert.strictEqual(toGateStatus('whatever'), 'outside');
+
+  const early = gateState(gate, asked + 10 * day, 4, 6);
+  assert.strictEqual(early.open, false);
+  assert.strictEqual(early.remainingDays, 20);
+  assert.ok(early.refusal.includes('只能由时间打开'));
+  assert.strictEqual(early.allowed.includes('写下结论'), false);
+  assert.ok(early.accumulation.some((line) => line.includes('4 条现场记录')));
+  assert.ok(early.cannotSay.length > 0);
+  assert.ok(early.cannotSay.some((line) => line.includes('不能换取提前结论')));
+
+  const refused = checkConclusion(gate, '例：现在就下结论', asked + 10 * day);
+  assert.strictEqual(refused.accepted, false);
+  assert.ok(refused.reason.includes('还要等 20 天'));
+
+  const due = gateState(gate, asked + 30 * day, 9, 12);
+  assert.strictEqual(due.open, true);
+  assert.strictEqual(due.remainingDays, 0);
+  assert.strictEqual(due.refusal, '');
+  assert.ok(due.allowed.includes('写下结论'));
+  assert.strictEqual(checkConclusion(gate, '例：结论正文', asked + 30 * day).accepted, true);
+  assert.strictEqual(checkConclusion(gate, '   ', asked + 30 * day).accepted, false);
+
+  const answered = createGate('例：已结论的门', asked, 1);
+  answered.status = 'answered';
+  assert.strictEqual(checkConclusion(answered, '例：再写一次', asked + 90 * day).accepted, false);
+
+  assert.strictEqual(checkWaitChange(gate, asked + 20 * day).accepted, false);
+  assert.strictEqual(checkWaitChange(gate, asked + 60 * day).accepted, true);
+  assert.strictEqual(checkWaitChange(gate, gate.earliestConclusionAt).accepted, true);
+  const shortest = createGate('例：最少等待', asked, 0);
+  assert.strictEqual(shortest.earliestConclusionAt, asked + day);
+});
+
+test('刻字封后不可改，到期前正文不可读', () => {
+  const { createInscription } = require('./out2/model/Gate');
+  const { inscriptionState, dueInscriptions } = require('./out2/analysis/time/TimeGate');
+  const day = 86400000;
+  const written = Date.UTC(2026, 0, 1);
+  const letter = createInscription('gate_1', '例：给两年后的自己', '例：正文', written, written + 60 * day);
+  assert.strictEqual(letter.sealedAt, 0);
+  const draft = inscriptionState(letter, written + day);
+  assert.strictEqual(draft.editable, true);
+  assert.strictEqual(draft.readable, true);
+  assert.strictEqual(draft.unlocked, false);
+  assert.ok(draft.waitText.includes('还有 59 天到期'));
+
+  letter.sealedAt = written + day;
+  const sealed = inscriptionState(letter, written + 10 * day);
+  assert.strictEqual(sealed.editable, false);
+  assert.strictEqual(sealed.readable, false);
+  const opened = inscriptionState(letter, written + 60 * day);
+  assert.strictEqual(opened.readable, true);
+  assert.strictEqual(opened.editable, false);
+  assert.strictEqual(opened.waitText, '已到期');
+
+  const reply = createInscription('gate_1', '例：回应', '例：回应正文', written + 60 * day, written + 90 * day);
+  reply.replyTo = letter.id;
+  assert.strictEqual(dueInscriptions([letter], written + 60 * day).length, 1);
+  assert.strictEqual(dueInscriptions([letter], written + 10 * day).length, 0);
+  assert.strictEqual(dueInscriptions([letter, reply], written + 60 * day).length, 0);
+  const unsealed = createInscription('', '例：未封口', '例：正文', written, written + day);
+  assert.strictEqual(dueInscriptions([unsealed], written + 30 * day).length, 0);
+});
+
+test('日历距离按年月日计算并处理月末', () => {
+  const { distanceText, daysRemaining, wholeDaysBetween } = require('./out2/analysis/time/Distance');
+  const at = (y, m, d) => new Date(y, m, d, 12, 0, 0).getTime();
+  assert.strictEqual(distanceText(at(2024, 0, 15), at(2026, 3, 20)), '相隔 2 年 3 个月 5 天');
+  assert.strictEqual(distanceText(at(2026, 0, 31), at(2026, 2, 1)), '相隔 1 个月 1 天');
+  assert.strictEqual(distanceText(at(2026, 0, 1), at(2026, 0, 1)), '同一天');
+  assert.strictEqual(distanceText(at(2026, 5, 1), at(2026, 0, 1)), '同一天');
+  assert.strictEqual(distanceText(at(2024, 1, 29), at(2025, 1, 28)), '相隔 1 年');
+  assert.strictEqual(daysRemaining(at(2026, 0, 1), at(2026, 0, 2)), 1);
+  assert.strictEqual(daysRemaining(at(2026, 0, 2), at(2026, 0, 1)), 0);
+  assert.strictEqual(wholeDaysBetween(at(2026, 0, 1), at(2026, 0, 4)), 3);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
