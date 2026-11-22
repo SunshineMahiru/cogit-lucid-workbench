@@ -38,5 +38,6 @@ export const ROUTES = {
   OTHER: 'other',
   ACT: 'act',
   RULE: 'rule',
-  LEXICON: 'lexicon'
+  LEXICON: 'lexicon',
+  RUN_TEMPLATE: 'run_template'
 } as const;

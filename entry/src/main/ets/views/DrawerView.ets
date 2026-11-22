@@ -54,6 +54,7 @@ const DRAWER_ENTRIES: DrawerEntry[] = [
   { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY, termKey: '' },
   { id: 'drawer_weekly', title: '周结算', hint: '本周与上周', route: ROUTES.REVIEW_WEEKLY, termKey: '' },
   { id: 'drawer_lexicon', title: '我的词典', hint: '改称呼', route: ROUTES.LEXICON, termKey: '' },
+  { id: 'drawer_run_template', title: '我的走法', hint: '自己编排运行', route: ROUTES.RUN_TEMPLATE, termKey: '' },
   { id: 'drawer_settings', title: '设置', hint: '模型与密级', route: ROUTES.SETTINGS, termKey: '' },
   { id: 'drawer_background', title: '页面背景', hint: '本机图片', route: ROUTES.BACKGROUND_APPLY, termKey: '' }
 ];

@@ -4180,6 +4180,25 @@ test('运行模板由本人编排，不按使用次数排序', () => {
   assert.ok(TEMPLATE_CANNOT_SAY.some((line) => line.includes('不按使用次数排序')));
 });
 
+test('我的走法页把编排权交给本人', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/RunTemplatePage.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(routes.includes("RUN_TEMPLATE: 'run_template'"));
+  assert.ok(index.includes('RunTemplatePage()'));
+  assert.ok(drawer.includes("id: 'drawer_run_template'"));
+  assert.ok(page.includes('写自己的方法'));
+  assert.ok(page.includes('三种起手是预设，不是模具'));
+  assert.ok(page.includes('走哪几步，按点击顺序排列'));
+  assert.ok(page.includes('当前顺序：只有现场'));
+  assert.ok(page.includes('0 表示不限时'));
+  assert.ok(page.includes('TEMPLATE_CANNOT_SAY'));
+  assert.ok(page.includes('this.toggleStep(step)'));
+  assert.ok(page.includes('service.move(item.id, -1)'));
+  assert.ok(page.includes("term('run')"));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
