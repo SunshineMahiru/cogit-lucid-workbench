@@ -35,7 +35,10 @@ export const DB_TABLES = {
   OTHER_VOICE: 'other_voice',
   MY_INFERENCE: 'my_inference',
   OTHER_REPLY: 'other_reply',
-  RECOGNITION_CHECK: 'recognition_check'
+  RECOGNITION_CHECK: 'recognition_check',
+  ACT: 'act',
+  TRANSLATION: 'translation',
+  SCALE_VIEW: 'scale_view'
 } as const;
 
 /**
@@ -69,11 +72,15 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.OTHER,
   DB_TABLES.OTHER_VOICE,
   DB_TABLES.MY_INFERENCE,
-  DB_TABLES.OTHER_REPLY
+  DB_TABLES.OTHER_REPLY,
+  DB_TABLES.ACT,
+  DB_TABLES.TRANSLATION,
+  DB_TABLES.SCALE_VIEW
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.REVIEW_MATERIAL,
+  DB_TABLES.SCALE_VIEW,
   DB_TABLES.EXPERIENCE_MATERIAL,
   DB_TABLES.EVIDENCE_ITEM,
   DB_TABLES.COST_NOTE,
@@ -108,6 +115,8 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.MY_INFERENCE,
   DB_TABLES.OTHER_VOICE,
   DB_TABLES.OTHER,
+  DB_TABLES.TRANSLATION,
+  DB_TABLES.ACT,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -312,6 +321,69 @@ export const RECOGNITION_COLS = {
   COST_BEFORE: 'cost_before',
   COST_AFTER: 'cost_after',
   CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the act table. */
+export const ACT_COLS = {
+  ID: 'id',
+  SITUATION: 'situation',
+  W_EFFICIENCY: 'w_efficiency',
+  W_MEANING: 'w_meaning',
+  W_SINCERITY: 'w_sincerity',
+  W_STRATEGY: 'w_strategy',
+  W_SELF: 'w_self',
+  W_OTHER: 'w_other',
+  WEIGHT_REASON: 'weight_reason',
+  BOTTOM_LINES: 'bottom_lines',
+  POSTURE: 'posture',
+  BEARER: 'bearer',
+  WHO_WHAT_WHEN: 'who_what_when',
+  RESOLUTION_EVIDENCE: 'resolution_evidence',
+  EXPECTED_CONSEQUENCE: 'expected_consequence',
+  ACTUAL_CONSEQUENCE: 'actual_consequence',
+  OUTCOME: 'outcome',
+  REJECTED_ALTERNATIVES: 'rejected_alternatives',
+  OUTCOME_RANGE: 'outcome_range',
+  WORST_CASE_ACCEPTABLE: 'worst_case_acceptable',
+  OPPORTUNITY_COST: 'opportunity_cost',
+  BODY_STATE_AT_DECISION: 'body_state_at_decision',
+  MOTIVATION: 'motivation',
+  DUE_AT: 'due_at',
+  REVIEW_AT: 'review_at',
+  PUBLIC_FACING: 'public_facing',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the two-column translation. */
+export const TRANSLATION_COLS = {
+  ID: 'id',
+  ACT_ID: 'act_id',
+  SCENE_ID: 'scene_id',
+  PRIVATE_TEXT: 'private_text',
+  PUBLIC_TEXT: 'public_text',
+  UNTRANSLATABLE: 'untranslatable',
+  AFTER_TRANSLATION: 'after_translation',
+  M_AUDIENCE: 'm_audience',
+  M_ANGLE: 'm_angle',
+  M_CONSEQUENCE: 'm_consequence',
+  M_HONESTY: 'm_honesty',
+  L_LAW: 'l_law',
+  L_REASON: 'l_reason',
+  L_FEELING: 'l_feeling',
+  L_OTHER_ID: 'l_other_id',
+  CREATED_AT: 'created_at',
+  LEVEL: 'level'
+} as const;
+
+/** Column names for the five scale projections of a scene. */
+export const SCALE_VIEW_COLS = {
+  ID: 'id',
+  SCENE_ID: 'scene_id',
+  SCALE: 'scale',
+  TEXT: 'text',
+  WRITTEN_AT: 'written_at',
+  LEVEL: 'level'
 } as const;
 
 /** Column names for the event table. */

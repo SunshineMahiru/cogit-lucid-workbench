@@ -8,6 +8,7 @@ import { WorkDepth } from '../model/WorkDepth';
 import { RunExtension, RunPathStep } from '../model/Run';
 import { ModelVariable } from '../model/ModelVersion';
 import { CoverageItem, PreservedItem } from '../analysis/model/Negation';
+import { BOTTOM_LINES, BottomLine, BottomLineKey, toBottomLineVerdict } from '../model/Act';
 
 /** 整个进程累计的字段解析异常次数，供首页提示使用。 */
 let issueCount: number = 0;
@@ -251,6 +252,40 @@ export function uniqueStrings(items: string[]): string[] {
     }
   }
   return result;
+}
+
+/**
+ * Reads the five bottom lines. Every key is always present: a missing or malformed entry
+ * reads as unmarked, so a damaged column makes the checks refuse rather than pass.
+ */
+export function parseBottomLines(raw: string): BottomLine[] {
+  const value = readJson(raw);
+  const byKey: Map<string, BottomLine> = new Map<string, BottomLine>();
+  if (value !== null) {
+    if (Array.isArray(value)) {
+      for (const item of value as Object[]) {
+        const entry = item as Record<string, Object>;
+        const key = entry.key;
+        const verdict = entry.verdict;
+        const note = entry.note;
+        if (typeof key === 'string' && typeof verdict === 'string') {
+          byKey.set(key, {
+            key: key as BottomLineKey,
+            verdict: toBottomLineVerdict(verdict),
+            note: typeof note === 'string' ? note : ''
+          });
+        } else {
+          issueCount += 1;
+        }
+      }
+    } else {
+      issueCount += 1;
+    }
+  }
+  return BOTTOM_LINES.map((key: BottomLineKey): BottomLine => {
+    const found = byKey.get(key);
+    return found ?? { key: key, verdict: 'unmarked', note: '' };
+  });
 }
 
 /** Reads the evidence drafts of a payload; a malformed entry is skipped and counted. */

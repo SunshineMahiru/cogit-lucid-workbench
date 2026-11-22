@@ -342,6 +342,8 @@ const { parseInteractionLog } = require('./out2/db/SafeJson');
 const { PlanDao } = require('./out2/db/dao/PlanDao');
 const { OtherDao } = require('./out2/db/dao/OtherDao');
 const { OtherService } = require('./out2/other/OtherService');
+const { ActService } = require('./out2/act/ActService');
+const { ActDao } = require('./out2/db/dao/ActDao');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
 const { AnchorDao } = require('./out2/db/dao/AnchorDao');
@@ -2954,6 +2956,111 @@ async function main() {
     assert.strictEqual(await service.awaitingReplyCount(), 1);
     store.rows('my_inference').find((row) => row.id === rows[1].id).level = 'sealed';
     assert.strictEqual(await service.awaitingReplyCount(), 0);
+  });
+
+  await test('行动保存受底线五项与权重理由约束', async () => {
+    reset();
+    const service = await ActService.open({});
+    const act = await service.create('relation', 1000);
+    const refused = await service.save(act);
+    assert.strictEqual(refused.accepted, false);
+    assert.strictEqual(refused.missing.length, 5);
+    assert.strictEqual(store.rows('act')[0].bottom_lines.includes('unmarked'), true);
+    for (const line of act.bottomLines) {
+      line.verdict = 'pass';
+    }
+    act.weights.meaning = 4;
+    const noReason = await service.save(act);
+    assert.strictEqual(noReason.accepted, false);
+    assert.ok(noReason.reason.includes('这样分配的理由'));
+    act.weightReason = '例：这次以意义为先';
+    assert.strictEqual((await service.save(act)).accepted, true);
+    const stored = await service.find(act.id);
+    assert.strictEqual(stored.weights.meaning, 4);
+    assert.strictEqual(stored.bottomLines.length, 5);
+    assert.strictEqual(stored.bottomLines[0].verdict, 'pass');
+  });
+
+  await test('实际后果与本人判定成对保存并进入分组', async () => {
+    reset();
+    const service = await ActService.open({});
+    const first = await service.create('relation', 1000);
+    const second = await service.create('relation', 2000);
+    for (const act of [first, second]) {
+      for (const line of act.bottomLines) {
+        line.verdict = 'pass';
+      }
+    }
+    first.posture = 'soft';
+    second.posture = 'soft';
+    await service.recordConsequence(first, '例：对方没有升级', 'better');
+    await service.recordConsequence(second, '例：僵住了', 'worse');
+    const report = await service.postureReport();
+    assert.strictEqual(report.rows.length, 1);
+    assert.strictEqual(report.rows[0].samples, 2);
+    assert.strictEqual(report.rows[0].better, 1);
+    assert.strictEqual(report.rows[0].worse, 1);
+    const third = await service.create('relation', 3000);
+    for (const line of third.bottomLines) {
+      line.verdict = 'pass';
+    }
+    await service.save(third);
+    assert.strictEqual((await service.postureReport()).excluded, 1);
+  });
+
+  await test('私人原文写入后不再改动，公共副本需四问', async () => {
+    reset();
+    const service = await ActService.open({});
+    const act = await service.create('task', 1000);
+    const copy = await service.startTranslation(act.id, '', '例：我的私人语言', 1100);
+    copy.publicText = '例：公共语言';
+    copy.privateText = '例：试图改写原文';
+    copy.afterTranslation = '例：翻译之后我自己怎么看';
+    await service.saveTranslation(copy);
+    const stored = (await service.translations(act.id))[0];
+    assert.strictEqual(stored.privateText, '例：我的私人语言');
+    assert.strictEqual(stored.publicText, '例：公共语言');
+    assert.strictEqual(stored.afterTranslation, '例：翻译之后我自己怎么看');
+
+    const blocked = await service.checkCopy(act.id, stored);
+    assert.strictEqual(blocked.accepted, false);
+    assert.strictEqual(blocked.missing.length, 4);
+    stored.measure.audience = '例：对象';
+    stored.measure.angle = '例：角度';
+    stored.measure.consequence = '例：后果';
+    stored.measure.honesty = '例：两者能否同时保持';
+    assert.strictEqual((await service.checkCopy(act.id, stored)).accepted, true);
+
+    act.bottomLines[4].verdict = 'crossed';
+    act.bottomLines[4].note = '例：越线说明';
+    await service.save(act);
+    const lawBlocked = await service.checkCopy(act.id, stored);
+    assert.strictEqual(lawBlocked.accepted, false);
+    assert.ok(lawBlocked.reason.includes('不生成公共副本'));
+  });
+
+  await test('尺度视图同一对覆盖写入，覆盖度分母来自真实现场', async () => {
+    reset();
+    const now = 40 * 86400000;
+    const dao = new ActDao(store);
+    for (let i = 1; i <= 6; i += 1) {
+      store.rows('experience_material').push({
+        id: `s${i}`, event_id: 'ev1', kind: 'scene', text: '例：现场', observed_at: now,
+        deleted: 0, level: 'local_only'
+      });
+    }
+    const service = await ActService.open({});
+    await service.saveScaleView('s1', 'individual', '例：个体', now);
+    await service.saveScaleView('s1', 'group', '例：群体', now);
+    await service.saveScaleView('s1', 'individual', '例：改写后的个体', now);
+    const views = await service.scaleViews('s1');
+    assert.strictEqual(views.length, 2);
+    assert.strictEqual(views.find((row) => row.scale === 'individual').text, '例：改写后的个体');
+    const coverage = await service.coverage(undefined, now);
+    assert.strictEqual(coverage.scenes, 6);
+    assert.strictEqual(coverage.multiScaleScenes, 1);
+    assert.strictEqual(coverage.notice, '同一段经验只在个体尺度上被看过。');
+    assert.strictEqual(await dao.sceneIdsSince(now + 1).then((ids) => ids.length), 0);
   });
 
   if (failures.length > 0) {

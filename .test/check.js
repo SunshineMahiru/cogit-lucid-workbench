@@ -1629,7 +1629,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*31;/.test(source), 'DB_VERSION 不是 31');
+  assert.ok(/export const DB_VERSION\s*=\s*32;/.test(source), 'DB_VERSION 不是 32');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -3210,6 +3210,69 @@ test('双栏都存，四问必填，越法律线不生成公共副本', () => {
   assert.strictEqual(blocked.accepted, false);
   assert.ok(blocked.reason.includes('不生成公共副本'));
   assert.strictEqual(checkPublicCopy(null, draft).accepted, true);
+});
+
+test('行动三表建表，私人原文只在插入时写入', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  for (const name of ['ACT', 'TRANSLATION', 'SCALE_VIEW']) {
+    assert.ok(schema.includes(`DB_TABLES.${name}`), `${name} 未建表`);
+  }
+  assert.ok(schema.includes('bottom_lines TEXT NOT NULL'));
+  assert.ok(schema.includes('private_text TEXT NOT NULL'));
+  assert.ok(schema.includes('after_translation TEXT NOT NULL'));
+  const { DB_TABLES, LEVELED_TABLES } = require('./out2/db/DbConstants');
+  for (const table of [DB_TABLES.ACT, DB_TABLES.TRANSLATION, DB_TABLES.SCALE_VIEW]) {
+    assert.ok(LEVELED_TABLES.includes(table), `${table} 未登记密级`);
+  }
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/ActDao.ts', 'utf8');
+  const fields = dao.substring(dao.indexOf('private writeTranslationFields('),
+    dao.indexOf('private async readTranslations('));
+  assert.strictEqual(fields.includes('PRIVATE_TEXT'), false);
+  const insert = dao.substring(dao.indexOf('async insertTranslation('),
+    dao.indexOf('async updateTranslation('));
+  assert.ok(insert.includes('[TRANSLATION_COLS.PRIVATE_TEXT]: item.privateText'));
+  const safe = fs.readFileSync('entry/src/main/ets/db/SafeJson.ts', 'utf8');
+  assert.ok(safe.includes('export function parseBottomLines('));
+  assert.ok(safe.includes("return found ?? { key: key, verdict: 'unmarked', note: '' }"));
+});
+
+test('尺度覆盖度按现场计数，空缺不算退步', () => {
+  const { createScaleView, SCALES, SCALE_QUESTIONS, scaleQuestion, toScale } =
+    require('./out2/model/ScaleView');
+  const { scaleCoverage, defaultScaleThresholds } = require('./out2/analysis/act/ScaleCoverage');
+  assert.strictEqual(SCALES.length, 5);
+  assert.strictEqual(SCALE_QUESTIONS.length, 5);
+  assert.strictEqual(scaleQuestion('history'), '拉长到十年、一代人，它的形状是什么');
+  assert.strictEqual(toScale('whatever'), 'individual');
+  const thresholds = defaultScaleThresholds();
+  const now = 40 * 86400000;
+
+  const empty = scaleCoverage([], [], now, thresholds);
+  assert.strictEqual(empty.scenes, 0);
+  assert.strictEqual(empty.ratio, null);
+  assert.strictEqual(empty.notice, '');
+  assert.ok(empty.cannotSay.some((line) => line.includes('不评分、不排名')));
+
+  const ids = ['s1', 's2', 's3', 's4', 's5', 's6'];
+  const views = [
+    createScaleView('s1', 'individual', '例：个体', now),
+    createScaleView('s1', 'group', '例：群体', now),
+    createScaleView('s2', 'individual', '例：个体', now),
+    createScaleView('s3', 'individual', '', now),
+    createScaleView('s4', 'individual', '例：太早', now - 40 * 86400000),
+    createScaleView('s4', 'book', '例：太早', now - 40 * 86400000)
+  ];
+  const report = scaleCoverage(views, ids, now, thresholds);
+  assert.strictEqual(report.scenes, 6);
+  assert.strictEqual(report.multiScaleScenes, 1);
+  assert.ok(Math.abs(report.ratio - 1 / 6) < 1e-9);
+  assert.strictEqual(report.notice, '同一段经验只在个体尺度上被看过。');
+
+  const few = scaleCoverage(views, ['s1', 's2'], now, thresholds);
+  assert.strictEqual(few.scenes, 2);
+  assert.strictEqual(few.notice, '');
+  const view = createScaleView('s1', 'relation', '例：关系', now);
+  assert.strictEqual(view.id, 'sv_s1_relation');
 });
 
 if (failures.length > 0) {
