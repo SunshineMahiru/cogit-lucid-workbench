@@ -513,5 +513,20 @@ export const TABLE_CREATE_SQLS: string[] = [
     note TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL DEFAULT 0,
     level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.JOINT_PRACTICE} (
+    id TEXT PRIMARY KEY,
+    other_id TEXT NOT NULL,
+    task TEXT NOT NULL,
+    participation_mode TEXT NOT NULL DEFAULT '',
+    mode_source TEXT NOT NULL DEFAULT '',
+    my_input TEXT NOT NULL DEFAULT '',
+    other_input TEXT NOT NULL DEFAULT '',
+    outcome TEXT NOT NULL DEFAULT '',
+    my_cost TEXT NOT NULL DEFAULT '',
+    other_cost TEXT NOT NULL DEFAULT '',
+    review_at INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

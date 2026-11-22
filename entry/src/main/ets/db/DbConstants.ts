@@ -39,7 +39,8 @@ export const DB_TABLES = {
   ACT: 'act',
   TRANSLATION: 'translation',
   SCALE_VIEW: 'scale_view',
-  MODEL_CHALLENGE: 'model_challenge'
+  MODEL_CHALLENGE: 'model_challenge',
+  JOINT_PRACTICE: 'joint_practice'
 } as const;
 
 /**
@@ -77,7 +78,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.ACT,
   DB_TABLES.TRANSLATION,
   DB_TABLES.SCALE_VIEW,
-  DB_TABLES.MODEL_CHALLENGE
+  DB_TABLES.MODEL_CHALLENGE,
+  DB_TABLES.JOINT_PRACTICE
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -120,6 +122,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.TRANSLATION,
   DB_TABLES.ACT,
   DB_TABLES.MODEL_CHALLENGE,
+  DB_TABLES.JOINT_PRACTICE,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -399,6 +402,23 @@ export const MODEL_CHALLENGE_COLS = {
   NOTE: 'note',
   CREATED_AT: 'created_at',
   LEVEL: 'level'
+} as const;
+
+/** Column names for doing something together with another person. */
+export const JOINT_COLS = {
+  ID: 'id',
+  OTHER_ID: 'other_id',
+  TASK: 'task',
+  PARTICIPATION_MODE: 'participation_mode',
+  MODE_SOURCE: 'mode_source',
+  MY_INPUT: 'my_input',
+  OTHER_INPUT: 'other_input',
+  OUTCOME: 'outcome',
+  MY_COST: 'my_cost',
+  OTHER_COST: 'other_cost',
+  REVIEW_AT: 'review_at',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
 } as const;
 
 /** Column names for the event table. */

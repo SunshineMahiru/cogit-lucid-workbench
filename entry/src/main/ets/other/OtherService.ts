@@ -19,6 +19,9 @@ import {
   createVoice
 } from '../model/Other';
 import { CitationScope } from '../model/Relation';
+import { JointPractice, createJointPractice } from '../model/JointPractice';
+import { checkJointPractice, jointEvidence } from '../analysis/other/JointPractice';
+import { StrengthEvidence } from '../analysis/evidence/StrengthMatrix';
 import { TrustLevel } from '../model/TrustLevel';
 import {
   OtherVerdict,
@@ -169,5 +172,38 @@ export class OtherService {
 
   async awaitingReplyCount(): Promise<number> {
     return this.others.countAwaitingReply();
+  }
+
+  async startJoint(otherId: string, task: string, now: number = Date.now()): Promise<JointPractice> {
+    const practice = createJointPractice(otherId, task, now);
+    await this.others.insertJoint(practice);
+    return practice;
+  }
+
+  /** The participation mode must come from the other side before this can be saved. */
+  async saveJoint(practice: JointPractice): Promise<OtherVerdict> {
+    const verdict = checkJointPractice(practice);
+    if (!verdict.accepted) {
+      return verdict;
+    }
+    await this.others.updateJoint(practice);
+    return verdict;
+  }
+
+  async joints(otherId: string): Promise<JointPractice[]> {
+    return this.others.jointsFor(otherId);
+  }
+
+  /** Recorded outcomes of doing things together, as evidence for the strength gate. */
+  async jointEvidence(otherId: string): Promise<StrengthEvidence[]> {
+    const rows = await this.others.jointsFor(otherId);
+    const evidence: StrengthEvidence[] = [];
+    for (const row of rows) {
+      const item = jointEvidence(row);
+      if (item !== null) {
+        evidence.push(item);
+      }
+    }
+    return evidence;
   }
 }

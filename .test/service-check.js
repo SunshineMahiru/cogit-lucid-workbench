@@ -3195,6 +3195,34 @@ async function main() {
     assert.strictEqual(challenges[0].targetId, gate.id);
   });
 
+  await test('共同实践存盘，参与方式来源未标注不能保存', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const person = await service.create('例：一位同事', 1000);
+    const practice = await service.startJoint(person.id, '例：一起做一件事', 1100);
+    practice.participationMode = '例：对方可接受的方式';
+    practice.myInput = '例：我投入的部分';
+    const noSource = await service.saveJoint(practice);
+    assert.strictEqual(noSource.accepted, false);
+    assert.strictEqual(store.rows('joint_practice')[0].mode_source, '');
+    practice.modeSource = 'jointly_agreed';
+    practice.outcome = '例：实际结果';
+    assert.strictEqual((await service.saveJoint(practice)).accepted, true);
+    const stored = (await service.joints(person.id))[0];
+    assert.strictEqual(stored.modeSource, 'jointly_agreed');
+    assert.strictEqual(stored.otherInput, '');
+    const evidence = await service.jointEvidence(person.id);
+    assert.strictEqual(evidence.length, 1);
+    assert.strictEqual(evidence[0].source, 'other');
+    // 没有实际结果的另一条不产出证据。
+    const second = await service.startJoint(person.id, '例：另一件事', 1200);
+    second.participationMode = '例：方式';
+    second.modeSource = 'stated';
+    second.myInput = '例：投入';
+    await service.saveJoint(second);
+    assert.strictEqual((await service.jointEvidence(person.id)).length, 1);
+  });
+
   if (failures.length > 0) {
     console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
     for (const failure of failures) {

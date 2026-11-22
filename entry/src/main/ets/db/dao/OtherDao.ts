@@ -9,10 +9,12 @@ import {
   toInferenceZone
 } from '../../model/Other';
 import { CitationScope } from '../../model/Relation';
+import { JointPractice, toModeSource } from '../../model/JointPractice';
 import { SecurityLevel } from '../../model/SecurityLevel';
 import { TrustLevel } from '../../model/TrustLevel';
 import {
   DB_TABLES,
+  JOINT_COLS,
   MY_INFERENCE_COLS,
   OTHER_COLS,
   OTHER_REPLY_COLS,
@@ -240,6 +242,67 @@ export class OtherDao {
       [RECOGNITION_COLS.CREATED_AT]: check.createdAt
     };
     return this.store.insert(DB_TABLES.RECOGNITION_CHECK, values);
+  }
+
+  async insertJoint(practice: JointPractice): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [JOINT_COLS.ID]: practice.id,
+      [JOINT_COLS.OTHER_ID]: practice.otherId,
+      [JOINT_COLS.TASK]: practice.task,
+      [JOINT_COLS.CREATED_AT]: practice.createdAt,
+      [JOINT_COLS.LEVEL]: practice.level
+    };
+    this.writeJointFields(values, practice);
+    return this.store.insert(DB_TABLES.JOINT_PRACTICE, values);
+  }
+
+  async updateJoint(practice: JointPractice): Promise<number> {
+    const values: relationalStore.ValuesBucket = {};
+    this.writeJointFields(values, practice);
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.JOINT_PRACTICE);
+    predicates.equalTo(JOINT_COLS.ID, practice.id);
+    return this.store.update(values, predicates);
+  }
+
+  async jointsFor(otherId: string): Promise<JointPractice[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.JOINT_PRACTICE);
+    predicates.equalTo(JOINT_COLS.OTHER_ID, otherId);
+    predicates.notEqualTo(JOINT_COLS.LEVEL, SecurityLevel.SEALED);
+    predicates.orderByDesc(JOINT_COLS.CREATED_AT);
+    const resultSet = await this.store.query(predicates);
+    const rows: JointPractice[] = [];
+    while (resultSet.goToNextRow()) {
+      rows.push({
+        id: OtherDao.text(resultSet, JOINT_COLS.ID),
+        otherId: OtherDao.text(resultSet, JOINT_COLS.OTHER_ID),
+        task: OtherDao.text(resultSet, JOINT_COLS.TASK),
+        participationMode: OtherDao.text(resultSet, JOINT_COLS.PARTICIPATION_MODE),
+        modeSource: toModeSource(OtherDao.text(resultSet, JOINT_COLS.MODE_SOURCE)),
+        myInput: OtherDao.text(resultSet, JOINT_COLS.MY_INPUT),
+        otherInput: OtherDao.text(resultSet, JOINT_COLS.OTHER_INPUT),
+        outcome: OtherDao.text(resultSet, JOINT_COLS.OUTCOME),
+        myCost: OtherDao.text(resultSet, JOINT_COLS.MY_COST),
+        otherCost: OtherDao.text(resultSet, JOINT_COLS.OTHER_COST),
+        reviewAt: OtherDao.long(resultSet, JOINT_COLS.REVIEW_AT),
+        level: OtherDao.text(resultSet, JOINT_COLS.LEVEL) as SecurityLevel,
+        createdAt: OtherDao.long(resultSet, JOINT_COLS.CREATED_AT)
+      });
+    }
+    resultSet.close();
+    return rows;
+  }
+
+  private writeJointFields(values: relationalStore.ValuesBucket, practice: JointPractice): void {
+    values[JOINT_COLS.TASK] = practice.task;
+    values[JOINT_COLS.PARTICIPATION_MODE] = practice.participationMode;
+    values[JOINT_COLS.MODE_SOURCE] = practice.modeSource;
+    values[JOINT_COLS.MY_INPUT] = practice.myInput;
+    values[JOINT_COLS.OTHER_INPUT] = practice.otherInput;
+    values[JOINT_COLS.OUTCOME] = practice.outcome;
+    values[JOINT_COLS.MY_COST] = practice.myCost;
+    values[JOINT_COLS.OTHER_COST] = practice.otherCost;
+    values[JOINT_COLS.REVIEW_AT] = practice.reviewAt;
+    values[JOINT_COLS.LEVEL] = practice.level;
   }
 
   async recognitionsFor(otherId: string): Promise<RecognitionCheck[]> {
