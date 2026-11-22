@@ -6,6 +6,8 @@ import { ReadingCard } from '../components/ReadingCard';
 import { HomeSnapshotService } from '../data/HomeSnapshotService';
 import { OtherService } from '../other/OtherService';
 import { MetaState, MetaStateStore } from '../settings/MetaStateStore';
+import { LexiconStore } from '../settings/LexiconStore';
+import { term } from '../settings/Terms';
 import { quietIndicators } from '../analysis/meta/Fatigue';
 import { HomeSnapshot } from '../model/HomeSnapshot';
 import { BodyReading, formatHitRate } from '../model/HomeModel';
@@ -28,29 +30,32 @@ interface DrawerEntry {
   title: string;
   hint: string;
   route: string;
+  /** Concept the author may have renamed; empty keeps the fixed title. */
+  termKey: string;
 }
 
 const NO_VALUE = '—';
 
 /** Module entries; plan and relation live here now that they left the bottom bar. */
 const DRAWER_ENTRIES: DrawerEntry[] = [
-  { id: 'drawer_plan', title: '计划', hint: '周节点与清单', route: ROUTES.PLAN },
-  { id: 'drawer_relation', title: '旧关系', hint: '只读历史', route: ROUTES.RELATION },
-  { id: 'drawer_anchor', title: '价值锚点', hint: '只读对照', route: ROUTES.ANCHOR },
-  { id: 'drawer_model', title: '模型', hint: '可失效的假设与修订', route: ROUTES.MODEL },
-  { id: 'drawer_tension', title: '矛盾', hint: '主次判定与转化', route: ROUTES.TENSION },
-  { id: 'drawer_cost', title: '代价', hint: '六维账本与裁决', route: ROUTES.COST },
-  { id: 'drawer_vow', title: '承诺', hint: '六步与疲惫信号', route: ROUTES.VOW },
-  { id: 'drawer_gate', title: '门与刻字', hint: '时间闸与重读', route: ROUTES.GATE },
-  { id: 'drawer_other', title: '他者', hint: '自述与我的记录分开', route: ROUTES.OTHER },
-  { id: 'drawer_act', title: '行动与表达', hint: '底线五项与双栏翻译', route: ROUTES.ACT },
-  { id: 'drawer_rule', title: '规则', hint: '五档位置与试用', route: ROUTES.RULE },
-  { id: 'drawer_status', title: '状态', hint: '生理读数', route: ROUTES.STATUS },
-  { id: 'drawer_review', title: '复盘', hint: '六区复盘', route: ROUTES.REVIEW },
-  { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY },
-  { id: 'drawer_weekly', title: '周结算', hint: '本周与上周', route: ROUTES.REVIEW_WEEKLY },
-  { id: 'drawer_settings', title: '设置', hint: '模型与密级', route: ROUTES.SETTINGS },
-  { id: 'drawer_background', title: '页面背景', hint: '本机图片', route: ROUTES.BACKGROUND_APPLY }
+  { id: 'drawer_plan', title: '计划', hint: '周节点与清单', route: ROUTES.PLAN, termKey: '' },
+  { id: 'drawer_relation', title: '旧关系', hint: '只读历史', route: ROUTES.RELATION, termKey: '' },
+  { id: 'drawer_anchor', title: '价值锚点', hint: '只读对照', route: ROUTES.ANCHOR, termKey: 'anchor' },
+  { id: 'drawer_model', title: '模型', hint: '可失效的假设与修订', route: ROUTES.MODEL, termKey: 'model' },
+  { id: 'drawer_tension', title: '矛盾', hint: '主次判定与转化', route: ROUTES.TENSION, termKey: 'tension' },
+  { id: 'drawer_cost', title: '代价', hint: '六维账本与裁决', route: ROUTES.COST, termKey: 'cost' },
+  { id: 'drawer_vow', title: '承诺', hint: '六步与疲惫信号', route: ROUTES.VOW, termKey: 'vow' },
+  { id: 'drawer_gate', title: '门与刻字', hint: '时间闸与重读', route: ROUTES.GATE, termKey: 'gate' },
+  { id: 'drawer_other', title: '他者', hint: '自述与我的记录分开', route: ROUTES.OTHER, termKey: 'other' },
+  { id: 'drawer_act', title: '行动与表达', hint: '底线五项与双栏翻译', route: ROUTES.ACT, termKey: 'act' },
+  { id: 'drawer_rule', title: '规则', hint: '五档位置与试用', route: ROUTES.RULE, termKey: 'rule' },
+  { id: 'drawer_status', title: '状态', hint: '生理读数', route: ROUTES.STATUS, termKey: 'body' },
+  { id: 'drawer_review', title: '复盘', hint: '六区复盘', route: ROUTES.REVIEW, termKey: 'review' },
+  { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY, termKey: '' },
+  { id: 'drawer_weekly', title: '周结算', hint: '本周与上周', route: ROUTES.REVIEW_WEEKLY, termKey: '' },
+  { id: 'drawer_lexicon', title: '我的词典', hint: '改称呼', route: ROUTES.LEXICON, termKey: '' },
+  { id: 'drawer_settings', title: '设置', hint: '模型与密级', route: ROUTES.SETTINGS, termKey: '' },
+  { id: 'drawer_background', title: '页面背景', hint: '本机图片', route: ROUTES.BACKGROUND_APPLY, termKey: '' }
 ];
 
 /** Placeholder readings so the three body slots render even before the first read. */
@@ -76,6 +81,7 @@ export struct DrawerView {
   @Local openNodeText: string = NO_VALUE;
   @Local loaded: boolean = false;
   @Local meta: MetaState | null = null;
+  @Local titles: string[] = DRAWER_ENTRIES.map((entry: DrawerEntry): string => entry.title);
   @Local failed: boolean = false;
   private snapshotService: HomeSnapshotService | null = null;
   private tabListener: (() => void) | null = null;
@@ -121,6 +127,9 @@ export struct DrawerView {
       this.failed = snapshot.partial;
       await this.loadAwaitingReply();
       await this.loadMetaState();
+      const lexicon = await LexiconStore.open(context);
+      await lexicon.activate();
+      this.refreshTitles();
     } catch (error) {
       if (token !== this.loadToken) {
         return;
@@ -286,7 +295,7 @@ export struct DrawerView {
   @Builder
   moduleTile(entry: DrawerEntry) {
     Column({ space: AppTheme.spacing.s2 }) {
-      Text(entry.title)
+      Text(this.entryTitle(entry))
         .fontSize(AppTheme.font.bodyStrong)
         .fontWeight(FontWeight.Medium)
         .fontColor(AppTheme.color.text)
@@ -308,10 +317,22 @@ export struct DrawerView {
     .borderRadius(AppTheme.radius.md)
     .margin({ bottom: AppTheme.spacing.s8 })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-    .accessibilityText(entry.title)
+    .accessibilityText(this.entryTitle(entry))
     .onClick(() => {
       this.push(entry.route);
     })
+  }
+
+  /** A renamed concept shows the author's word; the rest keep their fixed title. */
+  private entryTitle(entry: DrawerEntry): string {
+    const index = DRAWER_ENTRIES.indexOf(entry);
+    const resolved = this.titles[index];
+    return resolved === undefined ? entry.title : resolved;
+  }
+
+  private refreshTitles(): void {
+    this.titles = DRAWER_ENTRIES.map((entry: DrawerEntry): string =>
+      entry.termKey.length === 0 ? entry.title : term(entry.termKey));
   }
 
   @Builder

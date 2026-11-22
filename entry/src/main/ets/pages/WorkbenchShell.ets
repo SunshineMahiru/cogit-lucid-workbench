@@ -1,7 +1,9 @@
 import { AppTheme } from '../theme/AppTheme';
 import { window } from '@kit.ArkUI';
 import { PageBackground } from '../components/PageBackground';
-import { TAB_ITEMS, TabKey, tabItemAt, tabIndex, tabKeyAt } from '../navigation/TabItems';
+import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt } from '../navigation/TabItems';
+import { LexiconStore } from '../settings/LexiconStore';
+import { term } from '../settings/Terms';
 import { requestTabRefresh, setActiveTab } from '../app/TabRefreshBus';
 import { WorkbenchView } from '../views/WorkbenchView';
 import { MineView } from '../views/MineView';
@@ -25,6 +27,7 @@ export struct WorkbenchShell {
   @Local backgroundKey: string = tabItemAt(0).backgroundKey;
   /** Height of the bottom gesture bar in vp; the tab bar grows by it so labels stay above it. */
   @Local bottomInset: number = 0;
+  @Local tabLabels: string[] = TAB_ITEMS.map((item: TabItem): string => item.label);
   /** Drives external switches, e.g. a page-level back press returning to the workbench. */
   private controller: TabsController = new TabsController();
 
@@ -35,6 +38,21 @@ export struct WorkbenchShell {
 
   aboutToAppear(): void {
     this.readBottomInset();
+    this.loadLexicon();
+  }
+
+  /** The interface speaks the author's words from the first frame it can. */
+  private async loadLexicon(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await LexiconStore.open(context);
+      await store.activate();
+      this.refreshLabels();
+    } catch (error) {
+    }
   }
 
   /** The root tabs are not a NavDestination, so the bottom inset is read here rather than inherited. */
@@ -104,7 +122,7 @@ export struct WorkbenchShell {
       SymbolGlyph(this.tabIcon(index))
         .fontSize(22)
         .fontColor([index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.textMuted])
-      Text(tabItemAt(index).label)
+      Text(this.tabLabel(index))
         .fontSize(AppTheme.font.caption)
         .fontColor(index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.textMuted)
         .maxLines(1)
@@ -113,7 +131,17 @@ export struct WorkbenchShell {
     .height('100%')
     .padding({ bottom: this.bottomInset })
     .justifyContent(FlexAlign.Center)
-    .accessibilityText(tabItemAt(index).label)
+    .accessibilityText(this.tabLabel(index))
+  }
+
+  /** The author's own word for each position, refreshed whenever the lexicon changes. */
+  private tabLabel(index: number): string {
+    const label = this.tabLabels[index];
+    return label === undefined ? tabItemAt(index).label : label;
+  }
+
+  private refreshLabels(): void {
+    this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.key));
   }
 
   build() {

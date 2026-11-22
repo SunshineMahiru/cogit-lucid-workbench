@@ -4116,6 +4116,29 @@ test('词典改称呼，清空后每个概念仍有默认词', () => {
   clearLexicon();
 });
 
+test('底栏与抽屉的称呼走词典', () => {
+  const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/LexiconPage.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(shell.includes('await store.activate()'));
+  assert.ok(shell.includes('this.refreshLabels()'));
+  assert.ok(shell.includes('term(item.key)'));
+  assert.ok(shell.includes('Text(this.tabLabel(index))'));
+  assert.ok(drawer.includes('this.refreshTitles()'));
+  assert.ok(drawer.includes('term(entry.termKey)'));
+  assert.ok(drawer.includes('Text(this.entryTitle(entry))'));
+  assert.ok(drawer.includes("termKey: 'review'"));
+  assert.ok(drawer.includes("id: 'drawer_lexicon'"));
+  assert.ok(routes.includes("LEXICON: 'lexicon'"));
+  assert.ok(index.includes('LexiconPage()'));
+  assert.ok(page.includes('应用的语言也属于你'));
+  assert.ok(page.includes('留空放回默认'));
+  assert.ok(page.includes('store.setTerm(this.selectedKey, this.draftTerm, this.draftNote)'));
+  assert.ok(page.includes('requestActiveTabRefresh()'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
