@@ -54,6 +54,22 @@ export function contrastRatio(foreground: string, background: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+/** Mixes two colours; weight 0 keeps the first, weight 1 keeps the second. */
+export function mixHex(first: string, second: string, weight: number): string {
+  const clamped = Math.min(1, Math.max(0, weight));
+  const left = channels(first);
+  const right = channels(second);
+  return toHex(
+    Math.round(left[0] + (right[0] - left[0]) * clamped),
+    Math.round(left[1] + (right[1] - left[1]) * clamped),
+    Math.round(left[2] + (right[2] - left[2]) * clamped));
+}
+
+/** True when the string is a six-digit hex colour the picker can accept. */
+export function isHexColor(value: string): boolean {
+  return /^#[0-9a-fA-F]{6}$/.test(value.trim());
+}
+
 /** Blends the page colour over a solid image colour at the given alpha. */
 export function compositeOver(pageHex: string, imageHex: string, alpha: number): string {
   const clamped = Math.min(1, Math.max(0, alpha));

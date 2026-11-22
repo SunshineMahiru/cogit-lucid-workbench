@@ -4503,6 +4503,44 @@ test('偶然相遇三个出口，连关系走变量候选', () => {
   assert.strictEqual(leave.includes('service.'), false);
 });
 
+test('主色派生整套色板并保证正文对比度', () => {
+  const { derivePalette, nearestCompliant, brandHint } = require('./out2/theme/BrandPalette');
+  const { contrastRatio, MIN_BODY_CONTRAST, isHexColor, mixHex } = require('./out2/theme/Contrast');
+  assert.strictEqual(isHexColor('#4A6FA5'), true);
+  assert.strictEqual(isHexColor('4A6FA5'), false);
+  assert.strictEqual(isHexColor('#GGGGGG'), false);
+  assert.strictEqual(mixHex('#000000', '#FFFFFF', 0), '#000000');
+  assert.strictEqual(mixHex('#000000', '#FFFFFF', 1), '#FFFFFF');
+
+  // 浅色与深色各自派生，两种模式下正文都达到下限。
+  for (const brand of ['#4A6FA5', '#FF75D9', '#FFFF00', '#000000', '#FFFFFF', '#8FB4E3']) {
+    for (const dark of [false, true]) {
+      const palette = derivePalette(brand, dark);
+      const surface = dark ? '#1A1A1A' : '#FFFFFF';
+      assert.ok(palette.ratio >= MIN_BODY_CONTRAST,
+        `${brand} dark=${dark} 只有 ${palette.ratio}`);
+      assert.ok(contrastRatio(palette.onPrimary, palette.primary) >= MIN_BODY_CONTRAST,
+        `${brand} dark=${dark} 按钮文字不合格`);
+      assert.strictEqual(palette.brand, brand.toUpperCase());
+      assert.strictEqual(nearestCompliant(brand, dark), palette.primary);
+    }
+  }
+  // 已合格的色原样保留。
+  const good = derivePalette('#185FA5', false);
+  assert.strictEqual(good.compliant, true);
+  assert.strictEqual(good.primary, '#185FA5');
+  assert.ok(brandHint('#185FA5', false).includes('合格'));
+  // 不合格的色给出改用值，不阻断选择。
+  const pale = derivePalette('#FFFF00', false);
+  assert.strictEqual(pale.compliant, false);
+  assert.notStrictEqual(pale.primary, '#FFFF00');
+  const hint = brandHint('#FFFF00', false);
+  assert.ok(hint.includes('界面已改用'));
+  assert.ok(hint.includes(pale.primary));
+  // 非法输入回落到默认色，不抛异常。
+  assert.strictEqual(derivePalette('not-a-colour', false).brand, '#4A6FA5');
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
