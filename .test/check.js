@@ -1629,7 +1629,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*38;/.test(source), 'DB_VERSION 不是 38');
+  assert.ok(/export const DB_VERSION\s*=\s*39;/.test(source), 'DB_VERSION 不是 39');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -3853,6 +3853,27 @@ test('内化三量由应用行为产生，不描述人', () => {
   assert.strictEqual(internalization(1, 0, 0, 0).metaShare, null);
   const forcing = internalization(3, 2, 30, 120);
   assert.ok(forcing.notice.includes('可以选择降低监控强度'));
+});
+
+test('追问按问题记账，承诺页显示内化三量', () => {
+  const panel = fs.readFileSync('entry/src/main/ets/components/ReviewPromptPanel.ets', 'utf8');
+  const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
+  const vow = fs.readFileSync('entry/src/main/ets/pages/VowPage.ets', 'utf8');
+  assert.ok(panel.includes('@Event onAsk: (promptKey: string) => void'));
+  assert.ok(panel.includes('this.announceCurrent()'));
+  assert.ok(panel.includes('this.onAsk(visible[this.promptIndex % visible.length].id)'));
+  assert.ok(home.includes('this.recordPromptAsk(promptKey)'));
+  assert.ok(home.includes('service.recordAsk(promptKey)'));
+  assert.ok(vow.includes('this.internalizationCard()'));
+  assert.ok(vow.includes('metrics.read()'));
+  assert.ok(vow.includes('强制步骤数'));
+  assert.ok(vow.includes('重复追问数'));
+  assert.ok(vow.includes('还没有运行时长，留空'));
+  // 追问记录不带密级列：它描述应用，不是关于人的记录。
+  const constants = fs.readFileSync('entry/src/main/ets/db/DbConstants.ts', 'utf8');
+  const leveled = constants.substring(constants.indexOf('LEVELED_TABLES'),
+    constants.indexOf('DB_TABLES_CHILD_FIRST'));
+  assert.strictEqual(leveled.includes('PROMPT_ASK'), false);
 });
 
 if (failures.length > 0) {

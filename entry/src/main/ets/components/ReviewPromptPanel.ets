@@ -31,6 +31,8 @@ export struct ReviewPromptPanel {
   @Event onRefuse: () => void = () => {};
   /** Fired once when the panel is actually rendered, so exposure can be counted. */
   @Event onShown: () => void = () => {};
+  /** Fired with the question id each time one is put in front of the author. */
+  @Event onAsk: (promptKey: string) => void = () => {};
   @Local promptIndex: number = 0;
   @Local refusedIds: string[] = [];
   @Local state: string = 'loading';
@@ -58,6 +60,7 @@ export struct ReviewPromptPanel {
     this.refusedIds = this.refusedIds.concat([current.id]);
     this.promptIndex = 0;
     this.onRefuse();
+    this.announceCurrent();
     const context = this.getUIContext().getHostContext();
     if (context !== undefined) {
       const store = await SettingsStore.open(context);
@@ -84,9 +87,19 @@ export struct ReviewPromptPanel {
     if (this.isRealDevice && !this.hasConfiguredHost) {
       this.prompts = LOCAL_PROMPTS;
       this.state = STATE_LOCAL;
+      this.announceCurrent();
       return;
     }
     this.load();
+  }
+
+  /** Records which question was shown, so repeats of the same one can be counted. */
+  private announceCurrent(): void {
+    const visible = this.visiblePrompts();
+    if (visible.length === 0) {
+      return;
+    }
+    this.onAsk(visible[this.promptIndex % visible.length].id);
   }
 
   private async load(): Promise<void> {
@@ -99,6 +112,7 @@ export struct ReviewPromptPanel {
       this.prompts = LOCAL_PROMPTS;
       this.state = STATE_LOCAL;
     }
+    this.announceCurrent();
   }
 
   build() {

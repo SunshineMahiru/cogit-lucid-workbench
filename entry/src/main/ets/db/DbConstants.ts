@@ -42,7 +42,8 @@ export const DB_TABLES = {
   MODEL_CHALLENGE: 'model_challenge',
   JOINT_PRACTICE: 'joint_practice',
   CRITIQUE: 'critique',
-  TRACK_SWITCH: 'track_switch'
+  TRACK_SWITCH: 'track_switch',
+  PROMPT_ASK: 'prompt_ask'
 } as const;
 
 /**
@@ -129,6 +130,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.JOINT_PRACTICE,
   DB_TABLES.CRITIQUE,
   DB_TABLES.TRACK_SWITCH,
+  DB_TABLES.PROMPT_ASK,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -435,6 +437,13 @@ export const TRACK_SWITCH_COLS = {
   TO_TRACK: 'to_track',
   AT: 'at',
   LEVEL: 'level'
+} as const;
+
+/** Column names for the questions the app put in front of the author. */
+export const PROMPT_ASK_COLS = {
+  ID: 'id',
+  PROMPT_KEY: 'prompt_key',
+  SHOWN_AT: 'shown_at'
 } as const;
 
 /** Column names for the critique entries. */

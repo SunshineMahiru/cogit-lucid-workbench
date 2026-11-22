@@ -355,6 +355,7 @@ const { GateService } = require('./out2/gate/GateService');
 const { CostService } = require('./out2/cost/CostService');
 const { CritiqueService } = require('./out2/claim/CritiqueService');
 const { TrackService } = require('./out2/note/TrackService');
+const { MetaMetricsService } = require('./out2/settings/MetaMetricsService');
 const { createPrediction } = require('./out2/model/factories');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
@@ -3339,6 +3340,38 @@ async function main() {
     const recent = await service.recentRatio();
     assert.strictEqual(recent.feltToInterpretation, 7);
     assert.strictEqual(recent.interpretationToFelt, 1);
+  });
+
+  await test('内化三量读应用自己的行为', async () => {
+    reset();
+    const service = await MetaMetricsService.open({});
+    const now = 40 * 86400000;
+    const empty = await service.read(30, 30, now);
+    assert.strictEqual(empty.repeatedPrompts, 0);
+    assert.strictEqual(empty.metaShare, null);
+    assert.strictEqual(empty.mandatorySteps, 3);
+
+    await service.recordAsk('q1', now);
+    await service.recordAsk('q1', now - 1000);
+    await service.recordAsk('q2', now);
+    await service.recordAsk('', now);
+    assert.strictEqual(store.rows('prompt_ask').length, 3);
+    const asked = await service.read(30, 30, now);
+    assert.strictEqual(asked.repeatedPrompts, 1);
+
+    store.rows('run').push({
+      id: 'run_1', period: 'week', review_id: '', situation: 'scene', depth: 'deep',
+      breadth: 'full', precision: 'estimate', budget_seconds: 600, elapsed_seconds: 200,
+      end_kind: 'saved', discard_reason: '',
+      path: JSON.stringify([
+        { step: 0, enteredAt: 0, leftAt: 150000 },
+        { step: 5, enteredAt: 150000, leftAt: 200000 }
+      ]),
+      extensions: '[]', principle: '', level: 'local_only', created_at: now
+    });
+    const withRun = await service.read(30, 30, now);
+    assert.strictEqual(withRun.metaShare, 0.25);
+    assert.ok(withRun.cannotSay.some((line) => line.includes('不描述人的状态')));
   });
 
   if (failures.length > 0) {

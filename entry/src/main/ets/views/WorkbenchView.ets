@@ -5,6 +5,7 @@ import { HomeSnapshotService } from '../data/HomeSnapshotService';
 import { GateService } from '../gate/GateService';
 import { OtherService } from '../other/OtherService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
+import { MetaMetricsService } from '../settings/MetaMetricsService';
 import { asksQuestions, quietIndicators } from '../analysis/meta/Fatigue';
 import { Inscription } from '../model/Gate';
 import { HomeSnapshot } from '../model/HomeSnapshot';
@@ -282,6 +283,19 @@ export struct WorkbenchView {
       this.awaitingReply = await service.awaitingReplyCount();
     } catch (error) {
       this.awaitingReply = 0;
+    }
+  }
+
+  /** Which question the app asked, so repeats of the same one can be counted. */
+  private async recordPromptAsk(promptKey: string): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const service = await MetaMetricsService.open(context);
+      await service.recordAsk(promptKey);
+    } catch (error) {
     }
   }
 
@@ -905,6 +919,9 @@ export struct WorkbenchView {
         },
         onShown: () => {
           this.countPromptShown();
+        },
+        onAsk: (promptKey: string) => {
+          this.recordPromptAsk(promptKey);
         }
       })
     } else {

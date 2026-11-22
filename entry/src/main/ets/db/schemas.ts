@@ -550,5 +550,10 @@ export const TABLE_CREATE_SQLS: string[] = [
     to_track TEXT NOT NULL DEFAULT 'interpretation',
     at INTEGER NOT NULL DEFAULT 0,
     level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.PROMPT_ASK} (
+    id TEXT PRIMARY KEY,
+    prompt_key TEXT NOT NULL,
+    shown_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

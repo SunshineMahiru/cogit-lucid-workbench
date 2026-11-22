@@ -4,6 +4,8 @@ import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { VowService } from '../vow/VowService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
+import { MetaMetricsService } from '../settings/MetaMetricsService';
+import { Internalization } from '../analysis/meta/Internalization';
 import {
   READY_NARRATIVES,
   VOW_STEPS,
@@ -28,6 +30,7 @@ export struct VowPage {
   @Local newText: string = '';
   @Local rejectedTemplates: boolean = false;
   @Local pleasureText: string = '';
+  @Local inner: Internalization | null = null;
 
   aboutToAppear(): void {
     this.load();
@@ -45,6 +48,8 @@ export struct VowPage {
       const service = await VowService.open(hostContext);
       this.vows = await service.list();
       this.signal = await service.signal(this.meta.thresholds);
+      const metrics = await MetaMetricsService.open(hostContext);
+      this.inner = await metrics.read();
     } catch (error) {
       this.vows = [];
     } finally {
@@ -191,6 +196,48 @@ export struct VowPage {
     }
     const pleasure = cycle.pleasure === null ? '愉悦未评' : `愉悦 ${cycle.pleasure}`;
     return `${parts.join(' → ')} · ${pleasure}`;
+  }
+
+  @Builder
+  internalizationCard() {
+    if (this.inner !== null) {
+      SectionCard() {
+        Column({ space: AppTheme.spacing.s8 }) {
+          Text('应用自身的强制程度')
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          Text(`强制步骤数 ${this.inner.mandatorySteps}（趋向 1，只有现场）`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .width('100%')
+          Text(`重复追问数 ${this.inner.repeatedPrompts}（近三十天，趋向 0）`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .width('100%')
+          Text(this.inner.metaShare === null ? '监控占比：还没有运行时长，留空' :
+            `监控占比 ${Math.round(this.inner.metaShare * 100)}%（趋向下降）`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .width('100%')
+          if (this.inner.notice.length > 0) {
+            Text(this.inner.notice)
+              .id('vow_internalization_notice')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.warning)
+              .width('100%')
+          }
+          ForEach(this.inner.cannotSay, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
   }
 
   @Builder
@@ -470,6 +517,7 @@ export struct VowPage {
 
         this.detailCard()
         this.signalCard()
+        this.internalizationCard()
       }
       .width('100%')
       .padding(AppTheme.spacing.page)
