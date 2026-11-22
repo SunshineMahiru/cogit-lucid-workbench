@@ -32,6 +32,15 @@ import { previewStore } from '../preview/PreviewStore';
 import { ReviewDraftStore } from '../review/ReviewDraftStore';
 import { RecentDecisionItem } from '../review/ReviewService';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
+import { RunHeader } from './RunHeader';
+import {
+  RunBreadth,
+  RunPlan,
+  Situation,
+  budgetExhausted,
+  budgetRemaining,
+  planFor
+} from '../analysis/run/Scheduler';
 
 const ZONE_LABELS: string[] = [
   '现场与既有行动',
@@ -113,6 +122,11 @@ export struct ReviewForm {
   @Local motivation: MotivationKind | '' = '';
   @Local depth: WorkDepth = 'normal';
   @Local timeBudgetText: string = '';
+  @Local situation: Situation = 'task';
+  @Local breadth: RunBreadth = 'full';
+  @Local runElapsed: number = 0;
+  @Local runStopped: boolean = false;
+  private runTimer: number = -1;
   @Local planItems: PlanItem[] = [];
   @Local planItemId: string = '';
   @Local isPreview: boolean = false;
@@ -123,10 +137,75 @@ export struct ReviewForm {
 
   aboutToAppear(): void {
     this.load();
+    this.startRunClock();
   }
 
   aboutToDisappear(): void {
     this.persistDraft();
+    this.stopRunClock();
+  }
+
+  private startRunClock(): void {
+    if (this.runTimer >= 0) {
+      return;
+    }
+    this.runTimer = setInterval(() => {
+      if (this.runStopped || this.saved) {
+        return;
+      }
+      this.runElapsed += 1;
+      if (budgetExhausted(this.runElapsed, this.runPlan().budgetSeconds)) {
+        this.runStopped = true;
+        this.getUIContext().getPromptAction().showToast({ message: '预算用完了：保存现有、舍弃，或写明理由再追加' });
+      }
+    }, 1000);
+  }
+
+  private stopRunClock(): void {
+    if (this.runTimer >= 0) {
+      clearInterval(this.runTimer);
+      this.runTimer = -1;
+    }
+  }
+
+  /** The plan for this session; an explicit budget overrides the default for the combination. */
+  private runPlan(): RunPlan {
+    const base = planFor(this.depth === 'quick' ? 'surface' : 'deep', this.breadth);
+    const typed = this.budgetValue();
+    if (typed !== undefined && typed > 0) {
+      const seconds = typed * 60;
+      return {
+        steps: base.steps,
+        budgetSeconds: seconds,
+        perStepSeconds: base.perStepSeconds,
+        depth: base.depth,
+        breadth: base.breadth,
+        loweredByBody: base.loweredByBody
+      };
+    }
+    return base;
+  }
+
+  @Builder
+  runHeader() {
+    RunHeader({
+      situation: this.situation,
+      depth: this.depth === 'quick' ? 'surface' : 'deep',
+      breadth: this.breadth,
+      elapsedSeconds: this.runElapsed,
+      budgetSeconds: this.runPlan().budgetSeconds,
+      remaining: budgetRemaining(this.runElapsed, this.runPlan().budgetSeconds),
+      loweredByBody: this.runPlan().loweredByBody,
+      idPrefix: 'review_run',
+      onSituation: (value: Situation) => {
+        this.situation = value;
+        this.persistDraft();
+      },
+      onTerminate: () => {
+        this.runStopped = true;
+        this.complete();
+      }
+    })
   }
 
   private async load(): Promise<void> {
@@ -1765,6 +1844,8 @@ export struct ReviewForm {
               .padding(AppTheme.spacing.s16)
               .backgroundColor(AppTheme.color.surface)
               .borderRadius(AppTheme.radius.md)
+
+              this.runHeader()
 
               this.depthEditor()
 

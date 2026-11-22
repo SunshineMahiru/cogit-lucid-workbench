@@ -1971,6 +1971,20 @@ test('运行调度按深度广度开步并按复盘惯例分配预算', () => {
   assert.strictEqual(budgetRemaining(999, 120), 0);
 });
 
+test('复盘接入运行条与计时终止', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const header = fs.readFileSync('entry/src/main/ets/components/RunHeader.ets', 'utf8');
+  assert.ok(form.includes('this.runHeader()'));
+  assert.ok(form.includes('RunHeader({'));
+  assert.ok(form.includes('setInterval'));
+  assert.ok(form.includes('clearInterval(this.runTimer)'));
+  assert.ok(form.includes('budgetExhausted(this.runElapsed'));
+  assert.ok(form.includes('planFor('));
+  assert.ok(header.includes('够了'));
+  assert.ok(header.includes("_terminate`"));
+  assert.ok(header.includes('未设预算'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
