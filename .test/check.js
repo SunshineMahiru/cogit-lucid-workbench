@@ -2810,7 +2810,7 @@ test('门页与重读面板接入时间闸', () => {
   assert.ok(page.includes('service.extendWait('));
   assert.ok(page.includes('DriftPanel()'));
   // 未到期时不渲染结论输入框，只渲染拒绝说明。
-  const locked = page.indexOf("Text('结论（未开放）')");
+  const locked = page.indexOf("label: '结论（未开放）'");
   const openAt = page.indexOf('} else if (this.gateView.open) {');
   assert.ok(openAt > 0 && locked > openAt);
   const openBranch = page.substring(openAt, locked);

@@ -2,6 +2,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
+import { TextButton } from '../components/TextButton';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
 import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
@@ -233,14 +234,13 @@ export struct GatePage {
           .onChange((value: string) => {
             this.waitDaysText = value;
           })
-        Text('立门')
-          .id('gate_ask')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .padding(AppTheme.spacing.s10)
-          .onClick(() => {
+        TextButton({
+          label: '立门',
+          buttonId: 'gate_ask',
+          onTap: () => {
             this.ask();
-          })
+          }
+        })
         Text('思考深度不能替代身体经历、关系积累与时间形成的经验饱和度。等待只能延长，不能缩短。')
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
@@ -299,25 +299,23 @@ export struct GatePage {
       }
       Row({ space: AppTheme.spacing.s8 }) {
         if (item.sealedAt === 0) {
-          Text('封口')
-            .id(`gate_seal_${item.id}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s8)
-            .onClick(() => {
+          TextButton({
+            label: '封口',
+            buttonId: `gate_seal_${item.id}`,
+            onTap: () => {
               this.sealLetter(item);
-            })
+            }
+          })
         }
         if (this.letterState(item).unlocked) {
-          Text('回应')
-            .id(`gate_reply_${item.id}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s8)
-            .onClick(() => {
+          TextButton({
+            label: '回应',
+            buttonId: `gate_reply_${item.id}`,
+            onTap: () => {
               this.replyTarget = item;
               this.letterTitle = `回应：${item.title}`;
-            })
+            }
+          })
         }
       }
       .width('100%')
@@ -385,23 +383,22 @@ export struct GatePage {
               .onChange((value: string) => {
                 this.conclusionText = value;
               })
-            Text('写下结论')
-              .id('gate_conclude')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
+            TextButton({
+              label: '写下结论',
+              buttonId: 'gate_conclude',
+              onTap: () => {
                 this.tryConclude();
-              })
+              }
+            })
           } else {
-            Text('结论（未开放）')
-              .id('gate_conclude_locked')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textMuted)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
+            TextButton({
+              label: '结论（未开放）',
+              buttonId: 'gate_conclude_locked',
+              muted: true,
+              onTap: () => {
                 this.tryConclude();
-              })
+              }
+            })
             Text('点一下看它为什么拒绝。此刻能做的只有继续刻字。')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
@@ -415,14 +412,14 @@ export struct GatePage {
               .width('100%')
           }
           Row({ space: AppTheme.spacing.s8 }) {
-            Text('再等一段')
-              .id('gate_extend')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
-              .padding(AppTheme.spacing.s8)
-              .onClick(() => {
+            TextButton({
+              label: '再等一段',
+              buttonId: 'gate_extend',
+              muted: true,
+              onTap: () => {
                 this.extendWait();
-              })
+              }
+            })
           }
           .width('100%')
           ForEach(this.gateView.cannotSay, (line: string) => {
@@ -478,14 +475,13 @@ export struct GatePage {
             .onChange((value: string) => {
               this.unlockDaysText = value;
             })
-          Text(this.replyTarget === null ? '写下刻字' : '写下回应')
-            .id('gate_inscribe')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s10)
-            .onClick(() => {
+          TextButton({
+            label: this.replyTarget === null ? '写下刻字' : '写下回应',
+            buttonId: 'gate_inscribe',
+            onTap: () => {
               this.addLetter();
-            })
+            }
+          })
           Text('封口后正文不可改，想补充就另写一封。到期不发通知，只在痕迹里出现一行。')
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
