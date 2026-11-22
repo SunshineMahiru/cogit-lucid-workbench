@@ -16,6 +16,8 @@ import { ROUTES } from '../navigation/Routes';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ScalePanel } from '../components/ScalePanel';
 import { formSupportsText } from '../analysis/evidence/FormEvidence';
+import { TrackService } from '../note/TrackService';
+import { TrackRatio } from '../analysis/note/TrackRatio';
 import { previewStore } from '../preview/PreviewStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { DELETE_UNDO_WINDOW_MS } from '../note/QuickNoteService';
@@ -28,6 +30,7 @@ export struct NoteDetailPage {
   @Local missing: boolean = false;
   @Local isDeleted: boolean = false;
   @Local isPreview: boolean = false;
+  @Local ratio: TrackRatio | null = null;
   @Local revisions: NoteListItem[] = [];
   @Local showRevisions: boolean = false;
   @Local pendingUndoId: string = '';
@@ -55,11 +58,27 @@ export struct NoteDetailPage {
         this.isDeleted = await service.isDeleted(noteId);
       }
       this.missing = this.detail === null;
+      const tracks = await TrackService.open(hostContext);
+      this.ratio = await tracks.ratioFor(noteId);
     } catch (error) {
       this.loadPreview(noteId);
     } finally {
       this.isLoading = false;
     }
+  }
+
+  private ratioText(): string {
+    if (this.ratio === null) {
+      return '';
+    }
+    const forward = this.ratio.feltToInterpretation;
+    const backward = this.ratio.interpretationToFelt;
+    if (forward + backward === 0) {
+      return '这条记录还没有轨间往返。';
+    }
+    const share = this.ratio.ratio === null ? '没有回程，比值留空' :
+      `往返比 ${this.ratio.ratio.toFixed(1)}`;
+    return `感受→解释 ${forward} 次，解释→感受 ${backward} 次；${share}。`;
   }
 
   private loadPreview(noteId: string): void {
@@ -634,6 +653,25 @@ export struct NoteDetailPage {
                   .fontSize(AppTheme.font.bodyStrong)
                   .fontColor(AppTheme.color.textSecondary)
                   .width('100%')
+                if (this.ratio !== null) {
+                  Text(this.ratioText())
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  if (this.ratio.notice.length > 0) {
+                    Text(this.ratio.notice)
+                      .id('note_track_notice')
+                      .fontSize(AppTheme.font.caption)
+                      .fontColor(AppTheme.color.warning)
+                      .width('100%')
+                  }
+                  ForEach(this.ratio.cannotSay, (line: string) => {
+                    Text(`· ${line}`)
+                      .fontSize(AppTheme.font.caption)
+                      .fontColor(AppTheme.color.textMuted)
+                      .width('100%')
+                  }, (line: string) => line)
+                }
                 this.trackBlock('scene', '事实')
                 this.trackBlock('feeling', '感受')
                 this.trackBlock('body', '身体')

@@ -3793,6 +3793,24 @@ test('往返比只在有回程时给出比值', () => {
   assert.strictEqual(few.notice, '');
 });
 
+test('速记详情显示轨间往返', () => {
+  const detail = fs.readFileSync('entry/src/main/ets/pages/NoteDetailPage.ets', 'utf8');
+  const edit = fs.readFileSync('entry/src/main/ets/pages/NoteEditPage.ets', 'utf8');
+  assert.ok(detail.includes('tracks.ratioFor(noteId)'));
+  assert.ok(detail.includes('这条记录还没有轨间往返'));
+  assert.ok(detail.includes('没有回程，比值留空'));
+  assert.ok(detail.includes('note_track_notice'));
+  assert.ok(edit.includes('.onFocus(() => {'));
+  assert.ok(edit.includes('this.noteTrackFocus(kind)'));
+  assert.ok(edit.includes('await this.flushTrackSwitches(saved.eventId)'));
+  assert.ok(edit.includes('await this.flushTrackSwitches(this.noteId)'));
+  // 其他轨既不发起也不打断一次往返。
+  const focus = edit.substring(edit.indexOf('private noteTrackFocus('),
+    edit.indexOf('private async flushTrackSwitches('));
+  assert.ok(focus.includes('if (track === null) {'));
+  assert.ok(focus.includes('this.lastTrack !== track'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
