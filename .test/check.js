@@ -2265,6 +2265,13 @@ test('看板接入校准分解与区间', () => {
   assert.ok(analyzer.includes('bucket.meanPredicted = bucket.total > 0'));
 });
 
+test('页面底色与卡片底色分层', () => {
+  const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
+  assert.ok(theme.includes("page: $r('sys.color.background_secondary')"));
+  assert.ok(theme.includes("surface: $r('sys.color.comp_background_list_card')"));
+  assert.strictEqual(theme.includes("page: $r('sys.color.background_primary')"), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

@@ -334,7 +334,7 @@ export function resolveColorHex(color: ResourceColor, context: common.Context | 
 /** Builds the palette once; system-backed fields stay fixed, retained fields follow applyTheme. */
 function createColor(): ThemePalette {
   return {
-    page: $r('sys.color.background_primary'),
+    page: $r('sys.color.background_secondary'),
     surface: $r('sys.color.comp_background_list_card'),
     primary: LIGHT.primary,
     primaryDeep: LIGHT.primaryDeep,
