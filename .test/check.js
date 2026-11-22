@@ -3615,6 +3615,19 @@ test('共同实践的参与方式只能来自对方', () => {
   assert.ok(JOINT_CANNOT_SAY.some((line) => line.includes('留空就是不知道')));
 });
 
+test('他者页接入共同实践', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/OtherPage.ets', 'utf8');
+  const section = fs.readFileSync('entry/src/main/ets/components/JointPracticeSection.ets', 'utf8');
+  assert.ok(page.includes('JointPracticeSection({ otherId: this.selected.id })'));
+  assert.ok(section.includes('与对方一起做什么'));
+  assert.ok(section.includes('不能由我推断对方愿意怎样参与'));
+  assert.ok(section.includes('对方投入留空：不知道就是不知道'));
+  assert.ok(section.includes('JOINT_CANNOT_SAY'));
+  assert.ok(section.includes('service.saveJoint(this.selected)'));
+  assert.ok(section.includes('chipId: `joint_mode_source_${value}`'));
+  assert.ok(section.includes('对方投入了什么（可留空）'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

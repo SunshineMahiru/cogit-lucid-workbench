@@ -4,6 +4,7 @@ import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { OtherVoiceSection } from '../components/OtherVoiceSection';
 import { MyInferenceSection } from '../components/MyInferenceSection';
+import { JointPracticeSection } from '../components/JointPracticeSection';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
 import { OtherService } from '../other/OtherService';
@@ -333,6 +334,7 @@ export struct OtherPage {
         if (this.selected !== null) {
           OtherVoiceSection({ otherId: this.selected.id })
           MyInferenceSection({ other: this.selected })
+          JointPracticeSection({ otherId: this.selected.id })
         }
       }
       .width('100%')
