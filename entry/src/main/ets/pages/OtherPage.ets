@@ -4,6 +4,8 @@ import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { OtherVoiceSection } from '../components/OtherVoiceSection';
 import { MyInferenceSection } from '../components/MyInferenceSection';
+import { ChoiceChip } from '../components/ChoiceChip';
+import { TextButton } from '../components/TextButton';
 import { OtherService } from '../other/OtherService';
 import { INFERENCE_ZONES, InferenceZone, Other, inferenceZoneLabel } from '../model/Other';
 import { TrustLevel } from '../model/TrustLevel';
@@ -128,16 +130,6 @@ export struct OtherPage {
     }
   }
 
-  private tierColor(tier: TrustLevel): ResourceColor {
-    return this.selected !== null && this.selected.disclosure === tier ?
-      AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
-  }
-
-  private tierBackground(tier: TrustLevel): ResourceColor {
-    return this.selected !== null && this.selected.disclosure === tier ?
-      AppTheme.color.tint : AppTheme.color.chip;
-  }
-
   private zoneColor(zone: InferenceZone): ResourceColor {
     return this.selected !== null && this.selected.noInferenceZones.includes(zone) ?
       AppTheme.color.warning : AppTheme.color.textSecondary;
@@ -169,16 +161,14 @@ export struct OtherPage {
             .width('100%')
           Row({ space: AppTheme.spacing.s6 }) {
             ForEach(TIERS, (tier: TrustLevel) => {
-              Text(tierLabel(tier))
-                .id(`other_tier_${tier}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.tierColor(tier))
-                .backgroundColor(this.tierBackground(tier))
-                .padding(AppTheme.spacing.s8)
-                .borderRadius(AppTheme.radius.sm)
-                .onClick(() => {
+              ChoiceChip({
+                label: tierLabel(tier),
+                chipId: `other_tier_${tier}`,
+                selected: this.selected !== null && this.selected.disclosure === tier,
+                onTap: () => {
                   this.changeTier(tier);
-                })
+                }
+              })
             }, (tier: TrustLevel) => `${tier}_${this.selected?.disclosure ?? ''}`)
           }
           .width('100%')
@@ -203,9 +193,16 @@ export struct OtherPage {
                 .fontSize(AppTheme.font.caption)
                 .fontColor(this.zoneColor(zone))
                 .backgroundColor(this.zoneBackground(zone))
-                .padding(AppTheme.spacing.s8)
+                .padding({
+                  left: AppTheme.spacing.s12,
+                  right: AppTheme.spacing.s12,
+                  top: AppTheme.spacing.s4,
+                  bottom: AppTheme.spacing.s4
+                })
+                .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+                .textAlign(TextAlign.Center)
                 .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                .borderRadius(AppTheme.radius.sm)
+                .borderRadius(AppTheme.radius.badge)
                 .onClick(() => {
                   this.toggleZone(zone);
                 })
@@ -229,14 +226,14 @@ export struct OtherPage {
               .onChange((value: string) => {
                 this.lookBackDaysText = value;
               })
-            Text('设定')
-              .id('other_look_back_set')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s8)
-              .onClick(() => {
+            TextButton({
+              label: '设定',
+              buttonId: 'other_look_back_set',
+              muted: true,
+              onTap: () => {
                 this.setLookBack();
-              })
+              }
+            })
           }
           .width('100%')
           Text('回看日由本人设定，到期只在痕迹里列一行，不发通知。')
@@ -276,14 +273,13 @@ export struct OtherPage {
               .onChange((value: string) => {
                 this.newAlias = value;
               })
-            Text('建立')
-              .id('other_create')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
+            TextButton({
+              label: '建立',
+              buttonId: 'other_create',
+              onTap: () => {
                 this.create();
-              })
+              }
+            })
             Text('对方是能回应、修正、共同参与的主体，不是我立法的对象。')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
