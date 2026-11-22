@@ -3014,6 +3014,113 @@ test('待回应计数读新表，首页入口指向他者页', () => {
   assert.ok(dao.includes('predicates.equalTo(MY_INFERENCE_COLS.AWAITING_REPLY, 1)'));
 });
 
+test('底线五项涉及他者或公开时必填，越线必须写说明', () => {
+  const { createAct, BOTTOM_LINES, BOTTOM_LINE_LABELS, needsFullChecks, bottomLineLabel } =
+    require('./out2/model/Act');
+  const { checkBottomLines, publicCopyAllowed } = require('./out2/analysis/act/BottomLines');
+  assert.strictEqual(BOTTOM_LINES.length, 5);
+  assert.strictEqual(BOTTOM_LINE_LABELS.length, 5);
+  assert.strictEqual(bottomLineLabel('law'), '不违背重大法律');
+
+  const task = createAct('task', 1000);
+  assert.strictEqual(needsFullChecks(task), false);
+  assert.strictEqual(checkBottomLines(task).accepted, true);
+  assert.strictEqual(publicCopyAllowed(task), true);
+
+  const relation = createAct('relation', 1000);
+  assert.strictEqual(needsFullChecks(relation), true);
+  const blank = checkBottomLines(relation);
+  assert.strictEqual(blank.accepted, false);
+  assert.strictEqual(blank.missing.length, 5);
+  assert.ok(blank.reason.includes('五项必填'));
+
+  for (const line of relation.bottomLines) {
+    line.verdict = 'pass';
+  }
+  assert.strictEqual(checkBottomLines(relation).accepted, true);
+  relation.bottomLines[2].verdict = 'crossed';
+  const noNote = checkBottomLines(relation);
+  assert.strictEqual(noNote.accepted, false);
+  assert.deepStrictEqual(noNote.missing, ['trust']);
+  relation.bottomLines[2].note = '例：越线说明';
+  assert.strictEqual(checkBottomLines(relation).accepted, true);
+
+  // 纯事务但面向公开，同样五项必填。
+  const publicTask = createAct('task', 1000);
+  publicTask.publicFacing = true;
+  assert.strictEqual(needsFullChecks(publicTask), true);
+  assert.strictEqual(checkBottomLines(publicTask).accepted, false);
+
+  // 越法律线仍可留痕，但公共副本关闭。
+  const law = createAct('task', 1000);
+  law.bottomLines[4].verdict = 'crossed';
+  assert.strictEqual(checkBottomLines(law).accepted, false);
+  law.bottomLines[4].note = '例：越线说明';
+  assert.strictEqual(checkBottomLines(law).accepted, true);
+  assert.strictEqual(publicCopyAllowed(law), false);
+});
+
+test('权重取 0 到 4，不相等时必须写理由', () => {
+  const { emptyWeights } = require('./out2/model/Act');
+  const { checkWeights } = require('./out2/analysis/act/BottomLines');
+  assert.strictEqual(checkWeights(emptyWeights(), '').accepted, true);
+  const uneven = emptyWeights();
+  uneven.meaning = 4;
+  const refused = checkWeights(uneven, '');
+  assert.strictEqual(refused.accepted, false);
+  assert.ok(refused.reason.includes('这样分配的理由'));
+  assert.strictEqual(checkWeights(uneven, '例：这次以意义为先').accepted, true);
+  const outOfRange = emptyWeights();
+  outOfRange.self = 5;
+  assert.strictEqual(checkWeights(outOfRange, '例：理由').accepted, false);
+  const negative = emptyWeights();
+  negative.other = -1;
+  assert.strictEqual(checkWeights(negative, '例：理由').accepted, false);
+});
+
+test('策略实验只统计已判定后果并按情境与姿态分组', () => {
+  const { createAct, postureLabel, toPosture, toActOutcome } = require('./out2/model/Act');
+  const { postureOutcomes } = require('./out2/analysis/act/Posture');
+  assert.strictEqual(postureLabel('soft'), '示弱');
+  assert.strictEqual(toPosture('whatever'), 'direct');
+  assert.strictEqual(toActOutcome('whatever'), null);
+  assert.strictEqual(toActOutcome('worse'), 'worse');
+
+  const empty = postureOutcomes([]);
+  assert.deepStrictEqual(empty.rows, []);
+  assert.strictEqual(empty.excluded, 0);
+  assert.ok(empty.cannotSay.length > 0);
+  assert.ok(empty.cannotSay.some((line) => line.includes('不衡量沟通能力')));
+
+  const make = (situation, posture, actual, outcome, at) => {
+    const act = createAct(situation, at);
+    act.posture = posture;
+    act.actualConsequence = actual;
+    act.outcome = outcome;
+    return act;
+  };
+  const acts = [
+    make('relation', 'soft', '例：对方没有升级', 'better', 1),
+    make('relation', 'soft', '例：协商顺利', 'better', 2),
+    make('relation', 'soft', '例：僵住了', 'worse', 3),
+    make('relation', 'strong', '例：对方升级', 'worse', 4),
+    make('task', 'direct', '例：按期完成', 'as_expected', 5),
+    make('relation', 'soft', '', null, 6),
+    make('relation', 'soft', '例：有后果但没判定', null, 7)
+  ];
+  const report = postureOutcomes(acts);
+  assert.strictEqual(report.excluded, 2);
+  assert.strictEqual(report.excludeReasons.length, 2);
+  assert.strictEqual(report.rows.length, 3);
+  assert.strictEqual(report.rows[0].situation, 'task');
+  assert.strictEqual(report.rows[0].asExpected, 1);
+  const soft = report.rows.find((row) => row.posture === 'soft');
+  assert.strictEqual(soft.samples, 3);
+  assert.strictEqual(soft.better, 2);
+  assert.strictEqual(soft.worse, 1);
+  assert.strictEqual(soft.asExpected, 0);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
