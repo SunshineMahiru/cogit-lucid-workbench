@@ -34,6 +34,7 @@ const DRAWER_ENTRIES: DrawerEntry[] = [
   { id: 'drawer_plan', title: '计划', hint: '周节点与清单', route: ROUTES.PLAN },
   { id: 'drawer_relation', title: '关系', hint: '披露层级与纠正', route: ROUTES.RELATION },
   { id: 'drawer_anchor', title: '价值锚点', hint: '只读对照', route: ROUTES.ANCHOR },
+  { id: 'drawer_model', title: '模型', hint: '可失效的假设与修订', route: ROUTES.MODEL },
   { id: 'drawer_status', title: '状态', hint: '生理读数', route: ROUTES.STATUS },
   { id: 'drawer_review', title: '复盘', hint: '六区复盘', route: ROUTES.REVIEW },
   { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY },

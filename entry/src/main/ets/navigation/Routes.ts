@@ -29,5 +29,6 @@ export const ROUTES = {
   PLAN_ATTACH: 'plan_attach',
   SETTINGS: 'settings',
   IDENTITY_EDIT: 'identity_edit',
-  BACKGROUND_APPLY: 'background_apply'
+  BACKGROUND_APPLY: 'background_apply',
+  MODEL: 'model'
 } as const;

@@ -2165,6 +2165,25 @@ test('模型版本按五步门决定是否为正式版本', () => {
   assert.ok(service.includes('next.supersedes = previous.id'));
 });
 
+test('模型页与五步门已接入路由与入口', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
+  const gate = fs.readFileSync('entry/src/main/ets/components/NegationGate.ets', 'utf8');
+  assert.ok(routes.includes("MODEL: 'model'"));
+  assert.ok(index.includes('name === ROUTES.MODEL'));
+  assert.ok(index.includes('ModelPage()'));
+  assert.ok(drawer.includes("id: 'drawer_model'"));
+  assert.ok(page.includes('NegationGate({'));
+  assert.ok(page.includes('service.revise(this.selected.id, next)'));
+  assert.ok(page.includes('五步已齐，已生成新版本'));
+  assert.ok(page.includes('已存为草稿修订，未生成版本号'));
+  assert.ok(gate.includes('checkNegation(this.value)'));
+  assert.ok(gate.includes('存在退步风险'));
+  assert.ok(gate.includes('第 4 步「重新定位」'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
