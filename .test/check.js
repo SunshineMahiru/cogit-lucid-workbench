@@ -4081,6 +4081,41 @@ test('规则页显示阶梯与位置变化，不作等级宣告', () => {
   assert.strictEqual(page.includes('恭喜'), false);
 });
 
+test('词典改称呼，清空后每个概念仍有默认词', () => {
+  const { TERM_KEYS, DEFAULT_TERMS, defaultTerm, createEntry, isRenamed } =
+    require('./out2/model/Lexicon');
+  const { applyLexicon, term, renamedCount, clearLexicon } = require('./out2/settings/Terms');
+  assert.ok(TERM_KEYS.length >= 20);
+  for (const key of TERM_KEYS) {
+    assert.ok(DEFAULT_TERMS[key] !== undefined, `${key} 没有默认词`);
+    assert.strictEqual(term(key), defaultTerm(key));
+  }
+  assert.strictEqual(defaultTerm('unknown_key'), 'unknown_key');
+
+  const entries = [
+    createEntry('review', '过一遍', '例：自己的说法', 1000),
+    createEntry('trace', '刻痕', '', 1000),
+    createEntry('run', '   ', '', 1000)
+  ];
+  applyLexicon(entries);
+  assert.strictEqual(term('review'), '过一遍');
+  assert.strictEqual(term('trace'), '刻痕');
+  // 空白词条不生效，仍取默认。
+  assert.strictEqual(term('run'), defaultTerm('run'));
+  assert.strictEqual(renamedCount(), 2);
+  assert.strictEqual(isRenamed(entries[0]), true);
+  assert.strictEqual(isRenamed(createEntry('run', defaultTerm('run'), '', 1000)), false);
+
+  clearLexicon();
+  assert.strictEqual(term('review'), defaultTerm('review'));
+  assert.strictEqual(renamedCount(), 0);
+  // 未改过的概念不受影响。
+  applyLexicon([createEntry('gate', '想不通的问题', '', 1000)]);
+  assert.strictEqual(term('gate'), '想不通的问题');
+  assert.strictEqual(term('claim'), defaultTerm('claim'));
+  clearLexicon();
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
