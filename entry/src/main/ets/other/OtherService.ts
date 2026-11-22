@@ -1,0 +1,143 @@
+import { common } from '@kit.AbilityKit';
+import { DbHelper } from '../db/DbHelper';
+import { OtherDao } from '../db/dao/OtherDao';
+import {
+  InferenceZone,
+  MyInference,
+  Other,
+  OtherReply,
+  OtherVoice,
+  RecognitionCheck,
+  createInference,
+  createOther,
+  createRecognition,
+  createReply,
+  createVoice
+} from '../model/Other';
+import { CitationScope } from '../model/Relation';
+import { TrustLevel } from '../model/TrustLevel';
+import {
+  OtherVerdict,
+  checkDisclosureChange,
+  checkInference,
+  checkVoiceScope
+} from '../analysis/other/InferenceBoundary';
+import { RecognitionEffect, ReplyComparison, compareReply, recognitionEffect } from '../analysis/other/Recognition';
+
+/** The other person as a subject: their words, the author's account, and their answer. */
+export class OtherService {
+  private others: OtherDao;
+
+  private constructor(others: OtherDao) {
+    this.others = others;
+  }
+
+  static async open(context: common.Context): Promise<OtherService> {
+    const store = await DbHelper.init(context);
+    return new OtherService(new OtherDao(store));
+  }
+
+  async create(alias: string, now: number = Date.now()): Promise<Other> {
+    const other = createOther(alias, now);
+    await this.others.insert(other);
+    return other;
+  }
+
+  async list(): Promise<Other[]> {
+    return this.others.queryAll();
+  }
+
+  async save(other: Other): Promise<void> {
+    await this.others.update(other);
+  }
+
+  /** Disclosure describes reach only; widening it needs a checked event from their side. */
+  async changeDisclosure(other: Other, next: TrustLevel, evidenceLinkId: string): Promise<OtherVerdict> {
+    const verdict = checkDisclosureChange(other.disclosure, next, evidenceLinkId);
+    if (!verdict.accepted) {
+      return verdict;
+    }
+    other.disclosure = next;
+    await this.others.update(other);
+    return verdict;
+  }
+
+  async voices(otherId: string): Promise<OtherVoice[]> {
+    return this.others.voicesFor(otherId);
+  }
+
+  async addVoice(otherId: string, text: string, quoteScope: CitationScope, allowContext: boolean,
+    now: number = Date.now()): Promise<OtherVerdict> {
+    if (text.trim().length === 0) {
+      return { accepted: false, reason: '先写下对方自己说过的话。' };
+    }
+    const verdict = checkVoiceScope(quoteScope, allowContext);
+    if (!verdict.accepted) {
+      return verdict;
+    }
+    const voice = createVoice(otherId, text, now);
+    voice.quoteScope = quoteScope;
+    voice.allowContext = allowContext;
+    await this.others.insertVoice(voice);
+    return verdict;
+  }
+
+  async inferences(otherId: string): Promise<MyInference[]> {
+    return this.others.inferencesFor(otherId);
+  }
+
+  /** The zone must be named and open, so an unmarked account cannot slip past a ban. */
+  async addInference(other: Other, zone: InferenceZone | '', text: string,
+    now: number = Date.now()): Promise<OtherVerdict> {
+    const verdict = checkInference(other, zone, text);
+    if (!verdict.accepted) {
+      return verdict;
+    }
+    await this.others.insertInference(createInference(other.id, text, zone, now));
+    return verdict;
+  }
+
+  async markAwaiting(inference: MyInference, awaiting: boolean): Promise<void> {
+    inference.awaitingReply = awaiting;
+    await this.others.updateInferenceState(inference);
+  }
+
+  /** Recording the answer links both sides and clears the waiting flag. */
+  async answer(inference: MyInference, text: string, now: number = Date.now()): Promise<OtherVerdict> {
+    if (text.trim().length === 0) {
+      return { accepted: false, reason: '先写下对方回应了什么。' };
+    }
+    const reply: OtherReply = createReply(inference.id, text, now);
+    await this.others.insertReply(reply);
+    inference.replyId = reply.id;
+    inference.awaitingReply = false;
+    await this.others.updateInferenceState(inference);
+    return { accepted: true, reason: '' };
+  }
+
+  async comparison(inference: MyInference): Promise<ReplyComparison> {
+    return compareReply(inference, await this.others.replyFor(inference.id));
+  }
+
+  async recognize(inferenceId: string, consistent: boolean | null, restatement: string,
+    costBefore: number | null, costAfter: number | null,
+    now: number = Date.now()): Promise<RecognitionCheck> {
+    const check = createRecognition(inferenceId, now);
+    check.consistent = consistent;
+    check.restatement = restatement.trim();
+    check.costBefore = costBefore;
+    check.costAfter = costAfter;
+    await this.others.insertRecognition(check);
+    return check;
+  }
+
+  async recognitionEffect(otherId: string): Promise<RecognitionEffect> {
+    return recognitionEffect(await this.others.recognitionsFor(otherId));
+  }
+
+  /** Look-back days the author set themselves; arriving lists a line, never a notification. */
+  async dueLookBacks(now: number = Date.now()): Promise<Other[]> {
+    const all = await this.others.queryAll();
+    return all.filter((item: Other): boolean => item.lookBackAt > 0 && now >= item.lookBackAt);
+  }
+}

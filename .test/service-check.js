@@ -340,6 +340,9 @@ const { toCostDimension } = require('./out2/model/CostNote');
 const { parseReviewPayload } = require('./out2/db/SafeJson');
 const { parseInteractionLog } = require('./out2/db/SafeJson');
 const { PlanDao } = require('./out2/db/dao/PlanDao');
+const { OtherDao } = require('./out2/db/dao/OtherDao');
+const { OtherService } = require('./out2/other/OtherService');
+const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
 const { AnchorDao } = require('./out2/db/dao/AnchorDao');
 const { ReviewResultDao } = require('./out2/db/dao/ReviewResultDao');
@@ -2815,6 +2818,126 @@ async function main() {
       writes: writes,
       prompts: { shown: 100, refused: 59 }
     }), false);
+  });
+
+  await test('他者三表分离，我的记录不会读成对方说过', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const other = await service.create('例：一位同事', 1000);
+    assert.strictEqual((await service.addVoice(other.id, '例：对方自己的说法', 'hidden', false, 1100)).accepted, true);
+    assert.strictEqual((await service.addInference(other, 'course', '例：我这一侧的推断', 1200)).accepted, true);
+    const voices = await service.voices(other.id);
+    const inferences = await service.inferences(other.id);
+    assert.strictEqual(voices.length, 1);
+    assert.strictEqual(inferences.length, 1);
+    assert.strictEqual(voices[0].text, '例：对方自己的说法');
+    assert.strictEqual(inferences[0].text, '例：我这一侧的推断');
+    assert.strictEqual(store.rows('other_voice').length, 1);
+    assert.strictEqual(store.rows('my_inference').length, 1);
+    // 不出本机的自述不能同时进入模型上下文。
+    const refused = await service.addVoice(other.id, '例：另一句', 'hidden', true, 1300);
+    assert.strictEqual(refused.accepted, false);
+    assert.strictEqual(store.rows('other_voice').length, 1);
+  });
+
+  await test('分区禁推断在服务层生效，未标注不能保存', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const other = await service.create('例：一位同事', 1000);
+    other.noInferenceZones = ['motive', 'health'];
+    await service.save(other);
+    const reloaded = (await service.list())[0];
+    assert.deepStrictEqual(reloaded.noInferenceZones, ['motive', 'health']);
+    assert.strictEqual((await service.addInference(reloaded, 'motive', '例：一条推断', 1100)).accepted, false);
+    assert.strictEqual((await service.addInference(reloaded, '', '例：一条推断', 1100)).accepted, false);
+    assert.strictEqual((await service.addInference(reloaded, 'course', '例：一条推断', 1100)).accepted, true);
+    assert.strictEqual(store.rows('my_inference').length, 1);
+  });
+
+  await test('回应链接两侧并清除等待', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const other = await service.create('例：一位同事', 1000);
+    await service.addInference(other, 'course', '例：我这一侧的推断', 1100);
+    const inference = (await service.inferences(other.id))[0];
+    await service.markAwaiting(inference, true);
+    const waiting = await service.comparison(inference);
+    assert.strictEqual(waiting.comparable, false);
+    assert.ok(waiting.consequences.some((line) => line.includes('仍在等对方回应')));
+    assert.strictEqual((await service.answer(inference, '   ', 1200)).accepted, false);
+    assert.strictEqual((await service.answer(inference, '例：对方的回应', 1200)).accepted, true);
+    const answered = (await service.inferences(other.id))[0];
+    assert.strictEqual(answered.awaitingReply, false);
+    assert.ok(answered.replyId.length > 0);
+    const comparison = await service.comparison(answered);
+    assert.strictEqual(comparison.comparable, true);
+    assert.strictEqual(comparison.replyText, '例：对方的回应');
+    assert.strictEqual(comparison.inferenceText, '例：我这一侧的推断');
+  });
+
+  await test('承认检查按人累计，未评不计入', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const other = await service.create('例：一位同事', 1000);
+    await service.addInference(other, 'course', '例：一次冲突', 1100);
+    const inference = (await service.inferences(other.id))[0];
+    await service.recognize(inference.id, true, '例：一句重述', 4, 2, 1200);
+    await service.recognize(inference.id, true, '', 3, 1, 1300);
+    await service.recognize(inference.id, null, '', null, null, 1400);
+    const effect = await service.recognitionEffect(other.id);
+    assert.strictEqual(effect.samples, 2);
+    assert.strictEqual(effect.excluded, 1);
+    assert.strictEqual(effect.meanDrop, 2);
+  });
+
+  await test('旧关系按来源确定分流，第二次运行不重复', async () => {
+    reset();
+    store.rows('relation').push({
+      id: 'rel_old', name: '例：一位旧联系人', trust_level: 'sincere',
+      interaction_log: JSON.stringify([
+        { timestamp: 100, content: '例：对方说过的话', source: 'stated', citation: 'quote', allowContext: true },
+        { timestamp: 200, content: '例：我的观察', source: 'observation' },
+        { timestamp: 300, content: '例：共同做过的事', source: 'joint' },
+        { timestamp: 400, content: '例：不出本机的一句', source: 'stated', citation: 'hidden', allowContext: true }
+      ]),
+      raw_material_test: 0, forbid_analysis: 1, level: 'local_only', deleted: 0,
+      correction: '例：对方的纠正', correction_at: 500, notes: ''
+    });
+    assert.strictEqual(await migrateRelationsToOthers(store), 1);
+    const others = store.rows('other');
+    assert.strictEqual(others.length, 1);
+    assert.strictEqual(others[0].id, 'other_rel_old');
+    assert.strictEqual(others[0].disclosure, 'sincere');
+    assert.strictEqual(others[0].no_inference_zones, 'motive,personality,course,health,family');
+    const voices = store.rows('other_voice');
+    const inferences = store.rows('my_inference');
+    assert.strictEqual(voices.length, 3);
+    assert.strictEqual(inferences.length, 2);
+    assert.deepStrictEqual(inferences.map((row) => row.origin), ['observation', 'joint']);
+    assert.deepStrictEqual(inferences.map((row) => row.zone), ['', '']);
+    const hidden = voices.find((row) => row.id === 'voice_rel_old_3');
+    assert.strictEqual(hidden.allow_context, 0);
+    const quoted = voices.find((row) => row.id === 'voice_rel_old_0');
+    assert.strictEqual(quoted.allow_context, 1);
+    assert.ok(voices.some((row) => row.id === 'voice_rel_old_correction'));
+    // 旧表原样保留，第二次运行是空操作。
+    assert.strictEqual(store.rows('relation').length, 1);
+    assert.strictEqual(await migrateRelationsToOthers(store), 0);
+    assert.strictEqual(store.rows('other_voice').length, 3);
+    assert.strictEqual(store.rows('my_inference').length, 2);
+  });
+
+  await test('回看日到期只列出，不推送', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const other = await service.create('例：一位同事', 1000);
+    other.lookBackAt = 5000;
+    await service.save(other);
+    assert.strictEqual((await service.dueLookBacks(4000)).length, 0);
+    assert.strictEqual((await service.dueLookBacks(5000)).length, 1);
+    const untouched = await service.create('例：未设回看日', 2000);
+    assert.strictEqual(untouched.lookBackAt, 0);
+    assert.strictEqual((await service.dueLookBacks(99999)).length, 1);
   });
 
   if (failures.length > 0) {

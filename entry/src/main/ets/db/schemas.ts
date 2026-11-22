@@ -402,5 +402,50 @@ export const TABLE_CREATE_SQLS: string[] = [
     then_understanding TEXT NOT NULL DEFAULT '',
     now_understanding TEXT NOT NULL DEFAULT '',
     level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.OTHER} (
+    id TEXT PRIMARY KEY,
+    alias TEXT NOT NULL,
+    disclosure TEXT NOT NULL DEFAULT 'friendly',
+    no_inference_zones TEXT NOT NULL DEFAULT '',
+    look_back_at INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.OTHER_VOICE} (
+    id TEXT PRIMARY KEY,
+    other_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    said_at INTEGER NOT NULL DEFAULT 0,
+    quote_scope TEXT NOT NULL DEFAULT 'hidden',
+    allow_context INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.MY_INFERENCE} (
+    id TEXT PRIMARY KEY,
+    other_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    zone TEXT NOT NULL DEFAULT '',
+    claim_id TEXT NOT NULL DEFAULT '',
+    awaiting_reply INTEGER NOT NULL DEFAULT 0,
+    reply_id TEXT NOT NULL DEFAULT '',
+    origin TEXT NOT NULL DEFAULT 'inference',
+    created_at INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.OTHER_REPLY} (
+    id TEXT PRIMARY KEY,
+    inference_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    replied_at INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RECOGNITION_CHECK} (
+    id TEXT PRIMARY KEY,
+    inference_id TEXT NOT NULL,
+    consistent INTEGER,
+    restatement TEXT NOT NULL DEFAULT '',
+    cost_before INTEGER,
+    cost_after INTEGER,
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

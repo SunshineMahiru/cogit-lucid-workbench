@@ -1614,7 +1614,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*30;/.test(source), 'DB_VERSION 不是 30');
+  assert.ok(/export const DB_VERSION\s*=\s*31;/.test(source), 'DB_VERSION 不是 31');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -2916,6 +2916,36 @@ test('承认检查累计与回应并置', () => {
   assert.ok(answered.consequences.some((line) => line.includes('最高上限')));
   assert.ok(answered.consequences.some((line) => line.includes('不改写对方的话')));
   assert.strictEqual(compareReply(inference, createReply(inference.id, '  ', 5000)).comparable, false);
+});
+
+test('他者五表与旧关系确定分流', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  for (const name of ['OTHER', 'OTHER_VOICE', 'MY_INFERENCE', 'OTHER_REPLY', 'RECOGNITION_CHECK']) {
+    assert.ok(schema.includes(`DB_TABLES.${name}`), `${name} 未建表`);
+  }
+  assert.ok(schema.includes('no_inference_zones TEXT NOT NULL'));
+  assert.ok(schema.includes('consistent INTEGER'));
+  assert.ok(schema.includes('cost_before INTEGER'));
+  const { DB_TABLES, LEVELED_TABLES } = require('./out2/db/DbConstants');
+  for (const table of [DB_TABLES.OTHER, DB_TABLES.OTHER_VOICE,
+    DB_TABLES.MY_INFERENCE, DB_TABLES.OTHER_REPLY]) {
+    assert.ok(LEVELED_TABLES.includes(table), `${table} 未登记密级`);
+  }
+  const migration = fs.readFileSync('entry/src/main/ets/other/OtherMigration.ts', 'utf8');
+  assert.ok(migration.includes("entry.source === 'stated'"));
+  assert.ok(migration.includes('if (await dao.exists(otherId))'));
+  assert.ok(migration.includes("voice.quoteScope !== 'hidden'"));
+  assert.ok(migration.includes('relation.forbidAnalysis ? INFERENCE_ZONES.slice() : []'));
+  // 旧表只读保留，迁移不写回 relation。
+  assert.strictEqual(migration.includes('RelationDao(store).update'), false);
+  assert.strictEqual(migration.includes('softDelete'), false);
+  const helper = fs.readFileSync('entry/src/main/ets/db/DbHelper.ts', 'utf8');
+  assert.ok(helper.includes('await migrateRelationsToOthers(store)'));
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/OtherDao.ts', 'utf8');
+  const state = dao.substring(dao.indexOf('async updateInferenceState('),
+    dao.indexOf('async inferencesFor('));
+  assert.strictEqual(state.includes('MY_INFERENCE_COLS.TEXT]:'), false);
+  assert.strictEqual(state.includes('MY_INFERENCE_COLS.ZONE]:'), false);
 });
 
 if (failures.length > 0) {

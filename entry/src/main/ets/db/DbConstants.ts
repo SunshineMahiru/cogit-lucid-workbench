@@ -30,7 +30,12 @@ export const DB_TABLES = {
   VOW_TRACE: 'vow_trace',
   GATE: 'gate',
   INSCRIPTION: 'inscription',
-  REREAD: 'reread'
+  REREAD: 'reread',
+  OTHER: 'other',
+  OTHER_VOICE: 'other_voice',
+  MY_INFERENCE: 'my_inference',
+  OTHER_REPLY: 'other_reply',
+  RECOGNITION_CHECK: 'recognition_check'
 } as const;
 
 /**
@@ -60,7 +65,11 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.VOW,
   DB_TABLES.GATE,
   DB_TABLES.INSCRIPTION,
-  DB_TABLES.REREAD
+  DB_TABLES.REREAD,
+  DB_TABLES.OTHER,
+  DB_TABLES.OTHER_VOICE,
+  DB_TABLES.MY_INFERENCE,
+  DB_TABLES.OTHER_REPLY
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -94,6 +103,11 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.VOW,
   DB_TABLES.INSCRIPTION,
   DB_TABLES.GATE,
+  DB_TABLES.RECOGNITION_CHECK,
+  DB_TABLES.OTHER_REPLY,
+  DB_TABLES.MY_INFERENCE,
+  DB_TABLES.OTHER_VOICE,
+  DB_TABLES.OTHER,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -247,6 +261,57 @@ export const REREAD_COLS = {
   THEN_UNDERSTANDING: 'then_understanding',
   NOW_UNDERSTANDING: 'now_understanding',
   LEVEL: 'level'
+} as const;
+
+/** Column names for the other-person tables. */
+export const OTHER_COLS = {
+  ID: 'id',
+  ALIAS: 'alias',
+  DISCLOSURE: 'disclosure',
+  NO_INFERENCE_ZONES: 'no_inference_zones',
+  LOOK_BACK_AT: 'look_back_at',
+  LEVEL: 'level'
+} as const;
+
+export const OTHER_VOICE_COLS = {
+  ID: 'id',
+  OTHER_ID: 'other_id',
+  TEXT: 'text',
+  SAID_AT: 'said_at',
+  QUOTE_SCOPE: 'quote_scope',
+  ALLOW_CONTEXT: 'allow_context',
+  LEVEL: 'level'
+} as const;
+
+export const MY_INFERENCE_COLS = {
+  ID: 'id',
+  OTHER_ID: 'other_id',
+  TEXT: 'text',
+  ZONE: 'zone',
+  CLAIM_ID: 'claim_id',
+  AWAITING_REPLY: 'awaiting_reply',
+  REPLY_ID: 'reply_id',
+  ORIGIN: 'origin',
+  CREATED_AT: 'created_at',
+  LEVEL: 'level'
+} as const;
+
+export const OTHER_REPLY_COLS = {
+  ID: 'id',
+  INFERENCE_ID: 'inference_id',
+  TEXT: 'text',
+  REPLIED_AT: 'replied_at',
+  LEVEL: 'level'
+} as const;
+
+export const RECOGNITION_COLS = {
+  ID: 'id',
+  INFERENCE_ID: 'inference_id',
+  CONSISTENT: 'consistent',
+  RESTATEMENT: 'restatement',
+  COST_BEFORE: 'cost_before',
+  COST_AFTER: 'cost_after',
+  CREATED_AT: 'created_at'
 } as const;
 
 /** Column names for the event table. */

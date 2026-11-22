@@ -10,6 +10,7 @@ import {
   planLegacyPredictionMerges
 } from '../prediction/PredictionLegacyMigration';
 import { backfillReviewMaterials } from '../review/ReviewMaterialBackfill';
+import { migrateRelationsToOthers } from '../other/OtherMigration';
 
 const META_ENCRYPTED = '/.db-encrypted';
 const META_ATTEMPTED = '/.db-encryption-attempted';
@@ -606,6 +607,13 @@ export class DbHelper {
       await backfillReviewMaterials(store);
     } catch (error) {
       hilog.warn(DOMAIN, TAG, 'review material backfill skipped: %{public}s', (error as Error).message);
+    }
+    // DB 31: the old relation rows are projected once onto the separated other-person
+    // tables; the relation table itself stays untouched as history.
+    try {
+      await migrateRelationsToOthers(store);
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'other migration skipped: %{public}s', (error as Error).message);
     }
     const indexSqls: string[] = [
       `CREATE INDEX IF NOT EXISTS idx_event_timestamp ON event(timestamp)`,
