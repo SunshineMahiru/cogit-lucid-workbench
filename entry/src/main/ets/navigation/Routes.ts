@@ -36,5 +36,6 @@ export const ROUTES = {
   VOW: 'vow',
   GATE: 'gate',
   OTHER: 'other',
-  ACT: 'act'
+  ACT: 'act',
+  RULE: 'rule'
 } as const;

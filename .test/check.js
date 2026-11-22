@@ -4063,6 +4063,24 @@ test('规则阶梯只显示事实分布，位置变化须写理由', () => {
   assert.strictEqual(timeline[2].to, 'using');
 });
 
+test('规则页显示阶梯与位置变化，不作等级宣告', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/RulePage.ets', 'utf8');
+  assert.ok(routes.includes("RULE: 'rule'"));
+  assert.ok(index.includes('name === ROUTES.RULE'));
+  assert.ok(index.includes('RulePage()'));
+  assert.ok(drawer.includes("id: 'drawer_rule'"));
+  assert.ok(page.includes('记录人与规则的关系，不是记录任务'));
+  assert.ok(page.includes('位置为什么变了（移动前必填）'));
+  assert.ok(page.includes('service.move(this.selected, to, this.moveReason)'));
+  assert.ok(page.includes('this.ladder.cannotSay'));
+  assert.ok(page.includes('条参与了制定'));
+  assert.strictEqual(page.includes('已进入'), false);
+  assert.strictEqual(page.includes('恭喜'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

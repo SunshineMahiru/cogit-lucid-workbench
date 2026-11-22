@@ -44,6 +44,7 @@ const DRAWER_ENTRIES: DrawerEntry[] = [
   { id: 'drawer_gate', title: '门与刻字', hint: '时间闸与重读', route: ROUTES.GATE },
   { id: 'drawer_other', title: '他者', hint: '自述与我的记录分开', route: ROUTES.OTHER },
   { id: 'drawer_act', title: '行动与表达', hint: '底线五项与双栏翻译', route: ROUTES.ACT },
+  { id: 'drawer_rule', title: '规则', hint: '五档位置与试用', route: ROUTES.RULE },
   { id: 'drawer_status', title: '状态', hint: '生理读数', route: ROUTES.STATUS },
   { id: 'drawer_review', title: '复盘', hint: '六区复盘', route: ROUTES.REVIEW },
   { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY },
