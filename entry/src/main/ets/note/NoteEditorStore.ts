@@ -199,8 +199,9 @@ function readForm(value: Object | undefined): MaterialForm {
     return '';
   }
   const raw = value as string;
-  if (raw === 'first_person' || raw === 'dialogue' || raw === 'third_person' ||
-    raw === 'poem' || raw === 'reading_note' || raw === 'public_claim') {
+  if (raw === 'declaration' || raw === 'scene_account' || raw === 'first_person' ||
+    raw === 'dialogue' || raw === 'third_person' || raw === 'poem' ||
+    raw === 'reading_note' || raw === 'layered' || raw === 'public_claim') {
     return raw as MaterialForm;
   }
   return '';

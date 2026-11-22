@@ -1,6 +1,8 @@
 import { ClaimScope, CLAIM_SCOPES, claimScopeText } from '../../model/ClaimScope';
 import { EvidenceClass, EVIDENCE_CLASSES, evidenceClassLimit, evidenceClassText } from '../../model/EvidenceClass';
 import { EvidenceEffect } from '../../model/EvidenceItem';
+import { MaterialForm } from '../../model/ExperienceMaterial';
+import { formEvidence } from './FormEvidence';
 import { AnalysisResult } from '../types';
 
 /** No support at all. */
@@ -29,6 +31,8 @@ const CAP_MATRIX: number[][] = [
 export interface StrengthEvidence {
   source: EvidenceClass;
   effect: EvidenceEffect;
+  /** Genre the material was written in; absent leaves the declared class in charge. */
+  form?: MaterialForm;
 }
 
 export interface StrengthInput {
@@ -75,6 +79,7 @@ export function computeStrength(input: StrengthInput, now: number): AnalysisResu
   const challenging: EvidenceClass[] = [];
   const unclear: EvidenceClass[] = [];
   const excludeReasons: string[] = [];
+  const supportingCaps: number[] = [];
   let excluded = 0;
 
   for (const item of input.evidence) {
@@ -83,18 +88,26 @@ export function computeStrength(input: StrengthInput, now: number): AnalysisResu
       excludeReasons.push(`长期结果的观察跨度不足 ${input.minSpanDays} 天`);
       continue;
     }
+    const genre = item.form === undefined ? null : formEvidence(item.form);
+    const source = genre === null ? item.source : genre.evidenceClass;
     if (item.effect === 'supports') {
-      pushUnique(supporting, item.source);
+      pushUnique(supporting, source);
+      let value = capFor(source, input.scope);
+      if (genre !== null && genre.sceneCap !== null &&
+        input.scope === 'scene_fact' && value > genre.sceneCap) {
+        value = genre.sceneCap;
+        excludeReasons.push(`文体限制：${genre.supports}`);
+      }
+      supportingCaps.push(value);
     } else if (item.effect === 'challenges') {
-      pushUnique(challenging, item.source);
+      pushUnique(challenging, source);
     } else {
-      pushUnique(unclear, item.source);
+      pushUnique(unclear, source);
     }
   }
 
   let cap = STRENGTH_NONE;
-  for (const source of supporting) {
-    const value = capFor(source, input.scope);
+  for (const value of supportingCaps) {
     if (value > cap) {
       cap = value;
     }

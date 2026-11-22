@@ -1,4 +1,5 @@
 import { SecurityLevel } from './SecurityLevel';
+import { MaterialForm } from './ExperienceMaterial';
 
 /** Where a piece of evidence came from. */
 export type EvidenceSource = 'practice' | 'other_person' | 'body' | 'time' | 'book' | 'public' | 'self_model';
@@ -23,6 +24,8 @@ export interface EvidenceItem {
   /** Id of the review or prediction this evidence bears on. */
   targetId: string;
   sourceType: EvidenceSource;
+  /** Genre the cited material was written in; empty leaves the declared source in charge. */
+  form?: MaterialForm;
   note: string;
   effect: EvidenceEffect;
   level: SecurityLevel;

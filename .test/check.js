@@ -1629,7 +1629,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*33;/.test(source), 'DB_VERSION 不是 33');
+  assert.ok(/export const DB_VERSION\s*=\s*34;/.test(source), 'DB_VERSION 不是 34');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -3469,6 +3469,89 @@ test('模型页显示挑战，门页可指定它检验的模型', () => {
   }
   const claim = fs.readFileSync('entry/src/main/ets/model/Claim.ts', 'utf8');
   assert.ok(claim.includes("modelId: prediction.modelId ?? ''"));
+});
+
+test('文体决定证据类别，第三人称不产生客观性', () => {
+  const { formEvidence, followsOriginal, formSupportsText } =
+    require('./out2/analysis/evidence/FormEvidence');
+  const { MATERIAL_FORMS } = require('./out2/model/ExperienceMaterial');
+  const { materialFormText } = require('./out2/note/NoteDetail');
+  assert.strictEqual(MATERIAL_FORMS.length, 8);
+  assert.strictEqual(materialFormText('first_person'), '第一人称（未区分）');
+  assert.strictEqual(materialFormText('third_person'), '第三人称自我观察');
+
+  // 最关键的一条：把自己写成「他」仍归自我模型。
+  assert.strictEqual(formEvidence('third_person').evidenceClass, 'self_model');
+  assert.strictEqual(formEvidence('third_person').sceneCap, 1);
+  assert.strictEqual(formEvidence('declaration').evidenceClass, 'self_model');
+  assert.strictEqual(formEvidence('dialogue').evidenceClass, 'self_model');
+  assert.strictEqual(formEvidence('scene_account').evidenceClass, 'scene');
+  assert.strictEqual(formEvidence('scene_account').sceneCap, null);
+  assert.strictEqual(formEvidence('poem').evidenceClass, 'felt');
+  assert.strictEqual(formEvidence('poem').sceneCap, 0);
+  assert.strictEqual(formEvidence('reading_note').evidenceClass, 'book');
+  assert.strictEqual(formEvidence('public_claim').evidenceClass, 'book');
+  assert.strictEqual(formEvidence('public_claim').sceneCap, 0);
+  // 旧值不猜测属于宣言还是场景，按较低的一侧计。
+  assert.strictEqual(formEvidence('first_person').sceneCap, 1);
+  // 未标注与分层补充不覆盖任何东西。
+  assert.strictEqual(formEvidence(''), null);
+  assert.strictEqual(formEvidence('layered'), null);
+  assert.strictEqual(followsOriginal('layered'), true);
+  assert.strictEqual(followsOriginal('poem'), false);
+  assert.ok(formSupportsText('layered').includes('随原条目'));
+  assert.ok(formSupportsText('').includes('按记录本身的来源计'));
+  assert.ok(formSupportsText('poem').includes('不能按字面机制解释'));
+});
+
+test('文体参与强度计算，诗性概括不能证明现场', () => {
+  const { computeStrength } = require('./out2/analysis/evidence/StrengthMatrix');
+  const base = (evidence) => {
+    return {
+      scope: 'scene_fact',
+      evidence: evidence,
+      blockedScopes: [],
+      observedSpanDays: 200,
+      minSpanDays: 90,
+      hasTestableForm: true,
+      hasAlternative: true
+    };
+  };
+  const plain = computeStrength(base([{ source: 'scene', effect: 'supports' }]), 1000);
+  assert.strictEqual(plain.value.cap, 3);
+  const asThirdPerson = computeStrength(
+    base([{ source: 'scene', effect: 'supports', form: 'third_person' }]), 1000);
+  assert.strictEqual(asThirdPerson.value.cap, 1);
+  assert.deepStrictEqual(asThirdPerson.value.supporting, ['self_model']);
+  const asPoem = computeStrength(
+    base([{ source: 'felt', effect: 'supports', form: 'poem' }]), 1000);
+  assert.strictEqual(asPoem.value.cap, 0);
+  assert.ok(asPoem.excludeReasons.some((line) => line.includes('文体限制')));
+  const asScene = computeStrength(
+    base([{ source: 'self_model', effect: 'supports', form: 'scene_account' }]), 1000);
+  assert.strictEqual(asScene.value.cap, 3);
+  const asNote = computeStrength(
+    base([{ source: 'practice', effect: 'supports', form: 'reading_note' }]), 1000);
+  assert.strictEqual(asNote.value.cap, 0);
+  // 未标注与分层补充保持原类别。
+  assert.strictEqual(computeStrength(
+    base([{ source: 'scene', effect: 'supports', form: '' }]), 1000).value.cap, 3);
+  assert.strictEqual(computeStrength(
+    base([{ source: 'scene', effect: 'supports', form: 'layered' }]), 1000).value.cap, 3);
+  // 诗与事实序列并置时，证明现场的是事实那一条。
+  const both = computeStrength(base([
+    { source: 'felt', effect: 'supports', form: 'poem' },
+    { source: 'scene', effect: 'supports', form: 'scene_account' }
+  ]), 1000);
+  assert.strictEqual(both.value.cap, 3);
+  // 文体只收紧现场事实，其他范围仍按类别矩阵。
+  const model = computeStrength({
+    scope: 'my_model',
+    evidence: [{ source: 'scene', effect: 'supports', form: 'poem' }],
+    blockedScopes: [], observedSpanDays: 200, minSpanDays: 90,
+    hasTestableForm: true, hasAlternative: true
+  }, 1000);
+  assert.strictEqual(model.value.cap, 2);
 });
 
 if (failures.length > 0) {

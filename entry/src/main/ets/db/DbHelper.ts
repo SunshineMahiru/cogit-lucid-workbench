@@ -606,6 +606,12 @@ export class DbHelper {
       } catch (error) {
       }
     }
+    // DB 34: evidence carries the genre of the material it cites, so writing something
+    // vividly no longer slides into a universal claim. Old rows override nothing.
+    try {
+      await store.executeSql(`ALTER TABLE evidence_item ADD COLUMN form TEXT NOT NULL DEFAULT ''`);
+    } catch (error) {
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

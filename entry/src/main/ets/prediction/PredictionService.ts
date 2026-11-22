@@ -131,7 +131,11 @@ export class PredictionService {
     }
     const rows = await this.listEvidence(id);
     const evidence: StrengthEvidence[] = rows.map((row: EvidenceItem): StrengthEvidence => {
-      const item: StrengthEvidence = { source: evidenceClassOf(row.sourceType), effect: row.effect };
+      const item: StrengthEvidence = {
+        source: evidenceClassOf(row.sourceType),
+        effect: row.effect,
+        form: row.form ?? ''
+      };
       return item;
     });
     const input: StrengthInput = {

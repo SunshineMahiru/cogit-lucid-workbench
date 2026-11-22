@@ -647,6 +647,7 @@ export const EVIDENCE_COLS = {
   TARGET_TYPE: 'target_type',
   TARGET_ID: 'target_id',
   SOURCE_TYPE: 'source_type',
+  FORM: 'form',
   NOTE: 'note',
   EFFECT: 'effect',
   LEVEL: 'level',

@@ -96,20 +96,32 @@ export function materialSourceText(source: string): string {
 
 /** Chinese label for the genre a material was written in. */
 export function materialFormText(form: string): string {
+  if (form === 'declaration') {
+    return '第一人称宣言';
+  }
+  if (form === 'scene_account') {
+    return '第一人称场景';
+  }
+  if (form === 'first_person') {
+    return '第一人称（未区分）';
+  }
   if (form === 'dialogue') {
-    return '对话';
+    return '第二人称对话';
   }
   if (form === 'third_person') {
-    return '第三人称';
+    return '第三人称自我观察';
   }
   if (form === 'poem') {
-    return '诗';
+    return '诗歌意象';
   }
   if (form === 'reading_note') {
-    return '读书笔记';
+    return '阅读笔记';
+  }
+  if (form === 'layered') {
+    return '分层补充';
   }
   if (form === 'public_claim') {
-    return '公开说法';
+    return '公共主张';
   }
   return '未标注';
 }

@@ -1,5 +1,6 @@
 import { relationalStore } from '@kit.ArkData';
 import { EvidenceEffect, EvidenceItem, EvidenceSource, EvidenceTargetType } from '../../model/EvidenceItem';
+import { MaterialForm } from '../../model/ExperienceMaterial';
 import { SecurityLevel } from '../../model/SecurityLevel';
 import { DB_TABLES, EVIDENCE_COLS } from '../DbConstants';
 
@@ -18,6 +19,7 @@ export class EvidenceItemDao {
       [EVIDENCE_COLS.TARGET_TYPE]: item.targetType,
       [EVIDENCE_COLS.TARGET_ID]: item.targetId,
       [EVIDENCE_COLS.SOURCE_TYPE]: item.sourceType,
+      [EVIDENCE_COLS.FORM]: item.form ?? '',
       [EVIDENCE_COLS.NOTE]: item.note,
       [EVIDENCE_COLS.EFFECT]: item.effect,
       [EVIDENCE_COLS.LEVEL]: item.level ?? SecurityLevel.LOCAL_ONLY,
@@ -75,11 +77,13 @@ export class EvidenceItemDao {
   private mapRow(resultSet: relationalStore.ResultSet): EvidenceItem {
     // Rows written before the zone column existed read back as zone 0.
     const zoneIndex = resultSet.getColumnIndex(EVIDENCE_COLS.ZONE);
+    const formIndex = resultSet.getColumnIndex(EVIDENCE_COLS.FORM);
     return {
       id: resultSet.getString(resultSet.getColumnIndex(EVIDENCE_COLS.ID)),
       targetType: resultSet.getString(resultSet.getColumnIndex(EVIDENCE_COLS.TARGET_TYPE)) as EvidenceTargetType,
       targetId: resultSet.getString(resultSet.getColumnIndex(EVIDENCE_COLS.TARGET_ID)),
       sourceType: resultSet.getString(resultSet.getColumnIndex(EVIDENCE_COLS.SOURCE_TYPE)) as EvidenceSource,
+      form: formIndex < 0 ? '' : resultSet.getString(formIndex) as MaterialForm,
       note: resultSet.getString(resultSet.getColumnIndex(EVIDENCE_COLS.NOTE)),
       effect: resultSet.getString(resultSet.getColumnIndex(EVIDENCE_COLS.EFFECT)) as EvidenceEffect,
       level: resultSet.getString(resultSet.getColumnIndex(EVIDENCE_COLS.LEVEL)) as SecurityLevel,

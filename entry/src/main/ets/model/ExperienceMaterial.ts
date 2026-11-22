@@ -9,8 +9,34 @@ export type MaterialKind =
   | 'interpretation'
   | 'unclassified';
 
-/** How the material was written; kept so exports can show its evidentiary weight. */
-export type MaterialForm = 'first_person' | 'dialogue' | 'third_person' | 'poem' | 'reading_note' | 'public_claim' | '';
+/**
+ * How the material was written; the genre decides which evidence class it belongs to and
+ * how far it may reach. `first_person` is the value stored before declaration and scene
+ * account were told apart; it is never guessed into either.
+ */
+export type MaterialForm =
+  | 'declaration'
+  | 'scene_account'
+  | 'first_person'
+  | 'dialogue'
+  | 'third_person'
+  | 'poem'
+  | 'reading_note'
+  | 'layered'
+  | 'public_claim'
+  | '';
+
+/** Every genre in the order the evidence table lists them. */
+export const MATERIAL_FORMS: MaterialForm[] = [
+  'declaration',
+  'scene_account',
+  'dialogue',
+  'third_person',
+  'poem',
+  'reading_note',
+  'layered',
+  'public_claim'
+];
 
 /** Where the material came from. */
 export type MaterialSource = 'direct' | 'reading' | 'exercise' | 'interaction' | 'reflection' | 'external';
