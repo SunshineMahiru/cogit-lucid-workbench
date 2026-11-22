@@ -30,5 +30,6 @@ export const ROUTES = {
   SETTINGS: 'settings',
   IDENTITY_EDIT: 'identity_edit',
   BACKGROUND_APPLY: 'background_apply',
-  MODEL: 'model'
+  MODEL: 'model',
+  TENSION: 'tension'
 } as const;

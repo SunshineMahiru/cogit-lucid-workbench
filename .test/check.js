@@ -2392,6 +2392,23 @@ test('矛盾四张表与保留字规避', () => {
   assert.ok(service.includes('judgedPrimary: row.tensionId'));
 });
 
+test('矛盾页接入路由与判定交互', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/TensionPage.ets', 'utf8');
+  assert.ok(routes.includes("TENSION: 'tension'"));
+  assert.ok(index.includes('name === ROUTES.TENSION'));
+  assert.ok(index.includes('TensionPage()'));
+  assert.ok(drawer.includes("id: 'drawer_tension'"));
+  assert.ok(page.includes('当前起决定作用的是哪一条，由你判定'));
+  assert.ok(page.includes('按决定度排序，判定权在你'));
+  assert.ok(page.includes('把所有矛盾都当成主要矛盾，会让精力分散'));
+  assert.ok(page.includes('service.judge(this.selected.id'));
+  assert.ok(page.includes('service.review(this.selected.id'));
+  assert.ok(page.includes('这条矛盾可能已转化'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

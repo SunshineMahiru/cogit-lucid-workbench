@@ -27,6 +27,7 @@ import { ReviewHistoryPage } from './ReviewHistoryPage';
 import { ReviewDetailPage } from './ReviewDetailPage';
 import { AnchorPage } from './AnchorPage';
 import { ModelPage } from './ModelPage';
+import { TensionPage } from './TensionPage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { RelationEditPage } from './RelationEditPage';
@@ -129,6 +130,8 @@ struct Index {
       ReviewHistoryPage()
     } else if (name === ROUTES.REVIEW_DETAIL) {
       ReviewDetailPage()
+    } else if (name === ROUTES.TENSION) {
+      TensionPage()
     } else if (name === ROUTES.MODEL) {
       ModelPage()
     } else if (name === ROUTES.ANCHOR) {
