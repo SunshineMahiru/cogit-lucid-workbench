@@ -9,7 +9,7 @@ import { CalibrationScatter } from '../components/charts/CalibrationScatter';
 import { MetricBar } from '../components/charts/MetricBar';
 import { CalendarDay, YearCalendar } from '../components/charts/YearCalendar';
 import { CoverageDay } from '../analytics/Coverage';
-import { CalibrationBin, Decomposition, decompose, rateWithInterval } from '../analysis/calibration/CalibrationStats';
+import { CalibrationBin, Decomposition, DomainRate, decompose, rateWithInterval } from '../analysis/calibration/CalibrationStats';
 import { AnalysisResult } from '../analysis/types';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { AppTheme } from '../theme/AppTheme';
@@ -893,6 +893,60 @@ export struct AnalyticsView {
     }
   }
 
+  private domainCaption(item: DomainRate): string {
+    const low = Math.round(item.interval.low * 100);
+    const high = Math.round(item.interval.high * 100);
+    return `${Math.round(item.hits / Math.max(1, item.total) * 100)}% · ${low}–${high}% · n=${item.total}`;
+  }
+
+  private coverageLine(report: LocalStatsReport): string {
+    if (report.coverageSamples === 0) {
+      return '还没有可计算持有时间的已结算判断。';
+    }
+    return `判断平均持有 ${Math.round(report.coverageMean * 100)}% 的有效期` +
+      `（${report.coverageSamples} 条）；最后一刻改对的判断持有比例低。`;
+  }
+
+  @Builder
+  domainCard(report: LocalStatsReport) {
+    ChartSection({
+      title: '分域校准',
+      hint: '对人的判断、对任务的判断、对身体的判断分别算',
+      verdict: this.coverageLine(report),
+      footer: '不同主题的证据不能共享同一份证明，一个总命中率会把强项与弱项混在一起。' +
+        '未量化概率的行进入命中率，但不进入 Brier；样本很少时区间会很宽。',
+      demoTag: this.usingDemo,
+      collapsible: this.collapsibleNotes,
+      sectionId: `${this.idPrefix}_domains`
+    }) {
+      Column({ space: AppTheme.spacing.s6 }) {
+        if (report.domains.length === 0) {
+          Text('还没有可判断的已结算样本')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+        ForEach(report.domains, (item: DomainRate) => {
+          Column({ space: AppTheme.spacing.s2 }) {
+            MetricBar({
+              label: item.label,
+              ratio: item.hits / Math.max(1, item.total),
+              caption: this.domainCaption(item)
+            })
+            Text(`Brier ${item.brier.toFixed(4)} · 可评分 ${item.scored} 条`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }, (item: DomainRate) => item.scope)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
   @Builder
   localCoverageCard(report: LocalStatsReport) {
     ChartSection({
@@ -1274,6 +1328,7 @@ export struct AnalyticsView {
       if (this.report !== null) {
         this.metricCards(this.report)
         this.decompositionCard(this.report)
+        this.domainCard(this.report)
         this.localCoverageCard(this.report)
       }
       this.remoteSection()

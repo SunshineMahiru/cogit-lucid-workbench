@@ -1,4 +1,5 @@
 import { AnalysisResult } from '../types';
+import { ClaimScope, claimScopeText } from '../../model/ClaimScope';
 
 /** One confidence band: mean stated probability, observed rate, and how many rows sit in it. */
 export interface CalibrationBin {
@@ -127,4 +128,85 @@ export function rateWithInterval(hits: number, total: number): string {
   const low = Math.round(interval.low * 100);
   const high = Math.round(interval.high * 100);
   return `${percent}%（区间 ${low}%–${high}%，n=${total}）`;
+}
+
+/** One settled binary judgment, tagged with the reach it asserted. */
+export interface ScopedOutcome {
+  scope: ClaimScope;
+  /** Stated probability in 0..100; null means the author could not quantify it. */
+  confidence: number | null;
+  hit: boolean;
+}
+
+export interface DomainRate {
+  scope: ClaimScope;
+  label: string;
+  total: number;
+  hits: number;
+  /** Rows with a numeric probability; only these enter the Brier mean. */
+  scored: number;
+  brier: number;
+  interval: Interval;
+}
+
+/**
+ * Calibration per reach. Judgments about people, about tasks and about the body rest on
+ * different evidence, so one combined rate would let a strong domain cover a weak one.
+ */
+export function ratesByScope(rows: ScopedOutcome[], now: number): AnalysisResult<DomainRate[]> {
+  const groups = new Map<ClaimScope, ScopedOutcome[]>();
+  for (const row of rows) {
+    const existing = groups.get(row.scope);
+    if (existing === undefined) {
+      groups.set(row.scope, [row]);
+    } else {
+      existing.push(row);
+    }
+  }
+  const domains: DomainRate[] = [];
+  groups.forEach((items: ScopedOutcome[], scope: ClaimScope) => {
+    let hits = 0;
+    let scored = 0;
+    let squared = 0;
+    for (const item of items) {
+      if (item.hit) {
+        hits += 1;
+      }
+      if (item.confidence !== null) {
+        scored += 1;
+        squared += Math.pow(item.confidence / 100 - (item.hit ? 1 : 0), 2);
+      }
+    }
+    domains.push({
+      scope: scope,
+      label: claimScopeText(scope),
+      total: items.length,
+      hits: hits,
+      scored: scored,
+      brier: scored > 0 ? squared / scored : 0,
+      interval: wilsonInterval(hits, items.length)
+    });
+  });
+  domains.sort((a: DomainRate, b: DomainRate): number => b.total - a.total);
+  return {
+    value: domains,
+    samples: rows.length,
+    excluded: 0,
+    excludeReasons: [],
+    basis: domains.map((item: DomainRate): string => `${item.label} n=${item.total}`),
+    cannotSay: [
+      '各域分别计算，不能合成一个总能力分',
+      '未量化概率的行进入命中率，但不进入 Brier',
+      '某一域样本很少时，它的区间会很宽'
+    ],
+    computedAt: now
+  };
+}
+
+/**
+ * How long the current version of a judgment was held, relative to the whole window.
+ * A first version covers the window; a late revision covers only its tail.
+ */
+export function judgmentCoverage(rootCreatedAt: number, versionCreatedAt: number, dueAtMs: number): number {
+  return coverageWeight(dueAtMs - versionCreatedAt, dueAtMs - rootCreatedAt);
 }

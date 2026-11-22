@@ -2272,6 +2272,52 @@ test('页面底色与卡片底色分层', () => {
   assert.strictEqual(theme.includes("page: $r('sys.color.background_primary')"), false);
 });
 
+test('分域校准与判断覆盖度', () => {
+  const { ratesByScope, judgmentCoverage } = require('./out2/analysis/calibration/CalibrationStats');
+  const rows = [
+    { scope: 'my_model', confidence: 80, hit: true },
+    { scope: 'my_model', confidence: 60, hit: false },
+    { scope: 'other_inner', confidence: null, hit: true },
+    { scope: 'other_inner', confidence: 90, hit: false }
+  ];
+  const result = ratesByScope(rows, 500);
+  assert.strictEqual(result.samples, 4);
+  assert.strictEqual(result.computedAt, 500);
+  assert.ok(result.cannotSay.length > 0);
+  assert.strictEqual(result.value.length, 2);
+  const mine = result.value.find((d) => d.scope === 'my_model');
+  const other = result.value.find((d) => d.scope === 'other_inner');
+  assert.strictEqual(mine.total, 2);
+  assert.strictEqual(mine.hits, 1);
+  assert.strictEqual(mine.scored, 2);
+  assert.ok(Math.abs(mine.brier - ((0.2 * 0.2 + 0.6 * 0.6) / 2)) < 1e-9);
+  assert.strictEqual(other.total, 2);
+  assert.strictEqual(other.scored, 1);
+  assert.ok(Math.abs(other.brier - 0.81) < 1e-9);
+  assert.ok(other.interval.high > other.interval.low);
+  const empty = ratesByScope([], 0);
+  assert.deepStrictEqual(empty.value, []);
+  assert.ok(empty.cannotSay.length > 0);
+
+  const day = 86400000;
+  assert.strictEqual(judgmentCoverage(0, 0, 10 * day), 1);
+  assert.strictEqual(judgmentCoverage(0, 8 * day, 10 * day), 0.2);
+  assert.strictEqual(judgmentCoverage(0, 0, 0), 0);
+  assert.strictEqual(judgmentCoverage(0, 20 * day, 10 * day), 0);
+});
+
+test('看板接入分域校准与持有覆盖度', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
+  const mapper = fs.readFileSync('entry/src/main/ets/analytics/LocalStatsMapper.ts', 'utf8');
+  assert.ok(view.includes('this.domainCard(this.report)'));
+  assert.ok(view.includes('report.domains'));
+  assert.ok(view.includes('判断平均持有'));
+  assert.ok(mapper.includes('ratesByScope(scopedOutcomes(analyzablePredictions), now).value'));
+  assert.ok(mapper.includes('function meanHeldCoverage'));
+  assert.ok(mapper.includes('judgmentCoverage(start, prediction.createdAt, due)'));
+  assert.ok(mapper.includes("scope: prediction.claimScope ?? 'my_model'"));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

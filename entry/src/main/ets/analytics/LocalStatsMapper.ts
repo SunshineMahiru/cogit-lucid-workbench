@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { CoverageDay, buildCoverage } from './Coverage';
+import { DomainRate, ScopedOutcome, judgmentCoverage, ratesByScope } from '../analysis/calibration/CalibrationStats';
 import { DbHelper } from '../db/DbHelper';
 import { EvidenceItemDao } from '../db/dao/EvidenceItemDao';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
@@ -127,6 +128,11 @@ export interface LocalStatsReport {
   revision: RevisionView;
   /** Last two months of days with a scene record; empty days stay empty */
   coverage: CoverageDay[];
+  /** Calibration split by the reach each judgment asserted */
+  domains: DomainRate[];
+  /** Mean share of the window the settled judgments were actually held for */
+  coverageMean: number;
+  coverageSamples: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -482,6 +488,60 @@ function buildRevisionView(predictions: Prediction[]): RevisionView {
 }
 
 /** Builds the whole dashboard from one read-only snapshot. */
+/** Settled binary judgments tagged with the reach they asserted. */
+function scopedOutcomes(predictions: Prediction[]): ScopedOutcome[] {
+  const rows: ScopedOutcome[] = [];
+  for (const prediction of predictions) {
+    if (prediction.status !== PredictionStatus.SETTLED) {
+      continue;
+    }
+    const stored = prediction.outcome ?? '';
+    const outcome: PredictionOutcome = stored.length > 0 ? stored : outcomeFromLegacy(prediction.hit);
+    if (!isBinaryOutcome(outcome)) {
+      continue;
+    }
+    rows.push({
+      scope: prediction.claimScope ?? 'my_model',
+      confidence: prediction.confidence,
+      hit: outcome === 'hold'
+    });
+  }
+  return rows;
+}
+
+interface HeldCoverage {
+  mean: number;
+  samples: number;
+}
+
+/** Mean share of the window each settled judgment was held for, using its version chain. */
+function meanHeldCoverage(predictions: Prediction[]): HeldCoverage {
+  const rootCreated = new Map<string, number>();
+  for (const prediction of predictions) {
+    const root = prediction.rootId ?? prediction.id;
+    const existing = rootCreated.get(root);
+    if (existing === undefined || prediction.createdAt < existing) {
+      rootCreated.set(root, prediction.createdAt);
+    }
+  }
+  let total = 0;
+  let samples = 0;
+  for (const prediction of predictions) {
+    if (prediction.status !== PredictionStatus.SETTLED) {
+      continue;
+    }
+    const due = Date.parse(`${prediction.settlementDate}T00:00:00`);
+    if (Number.isNaN(due)) {
+      continue;
+    }
+    const root = prediction.rootId ?? prediction.id;
+    const start = rootCreated.get(root) ?? prediction.createdAt;
+    total += judgmentCoverage(start, prediction.createdAt, due);
+    samples += 1;
+  }
+  return { mean: samples > 0 ? total / samples : 0, samples: samples };
+}
+
 export function buildLocalStats(input: LocalStatsInput, now: number = Date.now()): LocalStatsReport {
   const stats = buildPredictionStats(input.predictions);
   const months: MonthlyRatePoint[] = [];
@@ -501,6 +561,7 @@ export function buildLocalStats(input: LocalStatsInput, now: number = Date.now()
     (item: EvidenceItem) => item.level !== SecurityLevel.SEALED);
   const hasRecords = analyzablePredictions.length > 0 || input.materials.length > 0 ||
     analyzableRelations.length > 0 || analyzableEvidence.length > 0;
+  const heldCoverage = meanHeldCoverage(analyzablePredictions);
   return {
     hasRecords: hasRecords,
     settled: stats.settled,
@@ -514,7 +575,10 @@ export function buildLocalStats(input: LocalStatsInput, now: number = Date.now()
     evidence: buildEvidenceView(input.evidence),
     correction: buildCorrectionView(input.relations),
     revision: buildRevisionView(input.predictions),
-    coverage: buildCoverage(input.materials, now, 60)
+    coverage: buildCoverage(input.materials, now, 60),
+    domains: ratesByScope(scopedOutcomes(analyzablePredictions), now).value,
+    coverageMean: heldCoverage.mean,
+    coverageSamples: heldCoverage.samples
   };
 }
 
