@@ -1,0 +1,123 @@
+import { AppTheme } from '../../theme/AppTheme';
+import { ScissorPoint } from '../../analysis/cost/CostLedger';
+
+/**
+ * Two self-rating lines over the same days. The widening space between them is the
+ * long-term price of holding function up while pleasure falls; it is not a health reading.
+ */
+@ComponentV2
+export struct ScissorChart {
+  @Param points: ScissorPoint[] = [];
+  @Param maxValue: number = 4;
+  @Param plotHeight: number = 150;
+  @Local canvasWidth: number = 320;
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+
+  @Monitor('points')
+  onPointsChanged(): void {
+    this.draw();
+  }
+
+  private xAt(index: number, width: number): number {
+    if (this.points.length <= 1) {
+      return width / 2;
+    }
+    return index * width / (this.points.length - 1);
+  }
+
+  private yAt(value: number, height: number): number {
+    const ratio = Math.min(1, Math.max(0, value / Math.max(1, this.maxValue)));
+    return height - ratio * height;
+  }
+
+  private line(values: number[], color: string, width: number, height: number): void {
+    if (values.length === 0) {
+      return;
+    }
+    this.context.strokeStyle = color;
+    this.context.lineWidth = 2;
+    this.context.beginPath();
+    for (let index = 0; index < values.length; index += 1) {
+      const x = this.xAt(index, width);
+      const y = this.yAt(values[index], height);
+      if (index === 0) {
+        this.context.moveTo(x, y);
+      } else {
+        this.context.lineTo(x, y);
+      }
+    }
+    this.context.stroke();
+  }
+
+  private draw(): void {
+    const width = Math.max(40, this.canvasWidth - 8);
+    const height = Math.max(40, this.plotHeight - 12);
+    this.context.clearRect(0, 0, this.canvasWidth, this.plotHeight);
+    if (this.points.length === 0) {
+      return;
+    }
+    this.context.strokeStyle = AppTheme.color.heatEmpty;
+    this.context.lineWidth = 1;
+    this.context.beginPath();
+    this.context.moveTo(0, height);
+    this.context.lineTo(width, height);
+    this.context.stroke();
+
+    const functionValues: number[] = [];
+    const pleasureValues: number[] = [];
+    for (const point of this.points) {
+      functionValues.push(point.functionScore);
+      pleasureValues.push(point.pleasureScore);
+    }
+    this.line(functionValues, AppTheme.color.primary, width, height);
+    this.line(pleasureValues, AppTheme.color.accentGold, width, height);
+  }
+
+  build() {
+    if (this.points.length === 0) {
+      Text('还没有两天以上同时评过功能与愉悦的日子')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+        .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
+    } else {
+      Column({ space: AppTheme.spacing.s4 }) {
+        Canvas(this.context)
+          .width('100%')
+          .height(this.plotHeight)
+          .onReady(() => {
+            this.draw();
+          })
+          .onAreaChange((oldValue: Area, newValue: Area) => {
+            const next = Number(newValue.width);
+            if (!Number.isNaN(next) && next > 0) {
+              this.canvasWidth = next;
+              this.draw();
+            }
+          })
+        Row({ space: AppTheme.spacing.s12 }) {
+          Row({ space: AppTheme.spacing.s4 }) {
+            Row().width(12).height(3).backgroundColor(AppTheme.color.primary)
+            Text('当下功能')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+          }
+          Row({ space: AppTheme.spacing.s4 }) {
+            Row().width(12).height(3).backgroundColor(AppTheme.color.accentGold)
+            Text('自然愉悦')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+          }
+        }
+        .width('100%')
+        Text('这只描述本人记录的自评，不构成健康判断。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+}

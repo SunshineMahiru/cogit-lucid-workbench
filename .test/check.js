@@ -2491,6 +2491,27 @@ test('裁决三问按承受能力与依据给建议', () => {
   assert.strictEqual(capacityText('unknown'), '不清楚');
 });
 
+test('代价页接入账本、流向、剪刀差与裁决', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/CostPage.ets', 'utf8');
+  const chart = fs.readFileSync('entry/src/main/ets/components/charts/ScissorChart.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/cost/CostService.ts', 'utf8');
+  assert.ok(routes.includes("COST: 'cost'"));
+  assert.ok(index.includes('name === ROUTES.COST'));
+  assert.ok(index.includes('CostPage()'));
+  assert.ok(drawer.includes("id: 'drawer_cost'"));
+  assert.ok(page.includes('ScissorChart({ points: this.report.scissor })'));
+  assert.ok(page.includes('adjudicate(input)'));
+  assert.ok(page.includes('不表示关系质量、亲密程度或对方投入'));
+  assert.ok(page.includes('不可承受与不可逆单独计数'));
+  assert.ok(page.includes('对方自述或共同确认'));
+  assert.ok(chart.includes('不构成健康判断'));
+  assert.ok(service.includes('sumByDimension(rated, COST_DIMENSIONS)'));
+  assert.ok(service.includes('scissorSeries(window)'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
