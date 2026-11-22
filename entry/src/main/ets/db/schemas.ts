@@ -504,5 +504,14 @@ export const TABLE_CREATE_SQLS: string[] = [
     text TEXT NOT NULL DEFAULT '',
     written_at INTEGER NOT NULL DEFAULT 0,
     level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.MODEL_CHALLENGE} (
+    id TEXT PRIMARY KEY,
+    model_id TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'settlement',
+    target_id TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only'
   )`
 ];

@@ -1,9 +1,10 @@
 import { relationalStore } from '@kit.ArkData';
-import { ModelVersion, toModelStatus } from '../../model/ModelVersion';
+import { ModelVersion, ModelStatus, toModelStatus } from '../../model/ModelVersion';
+import { ModelChallenge, toVetoSource } from '../../model/ModelChallenge';
 import { ClaimScope, toClaimScope } from '../../model/ClaimScope';
 import { FailureSource, FailureTarget } from '../../analysis/model/Negation';
 import { SecurityLevel } from '../../model/SecurityLevel';
-import { DB_TABLES, MODEL_VERSION_COLS } from '../DbConstants';
+import { DB_TABLES, MODEL_CHALLENGE_COLS, MODEL_VERSION_COLS } from '../DbConstants';
 import { parseCoverageItems, parseModelVariables, parsePreservedItems, parseStringArray } from '../SafeJson';
 
 /** Versions are append-only; a revision never rewrites the version it supersedes. */
@@ -64,6 +65,61 @@ export class ModelVersionDao {
     predicates.equalTo(MODEL_VERSION_COLS.ID, id);
     const rows = await this.readAll(predicates);
     return rows.length > 0 ? rows[0] : null;
+  }
+
+  /** Only the status moves; the version text and its number are never rewritten here. */
+  async setStatus(id: string, status: ModelStatus): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [MODEL_VERSION_COLS.STATUS]: status
+    };
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.MODEL_VERSION);
+    predicates.equalTo(MODEL_VERSION_COLS.ID, id);
+    return this.store.update(values, predicates);
+  }
+
+  async insertChallenge(challenge: ModelChallenge): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [MODEL_CHALLENGE_COLS.ID]: challenge.id,
+      [MODEL_CHALLENGE_COLS.MODEL_ID]: challenge.modelId,
+      [MODEL_CHALLENGE_COLS.SOURCE]: challenge.source,
+      [MODEL_CHALLENGE_COLS.TARGET_ID]: challenge.targetId,
+      [MODEL_CHALLENGE_COLS.NOTE]: challenge.note,
+      [MODEL_CHALLENGE_COLS.CREATED_AT]: challenge.createdAt,
+      [MODEL_CHALLENGE_COLS.LEVEL]: challenge.level
+    };
+    return this.store.insert(DB_TABLES.MODEL_CHALLENGE, values);
+  }
+
+  async challengesFor(modelId: string): Promise<ModelChallenge[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.MODEL_CHALLENGE);
+    predicates.equalTo(MODEL_CHALLENGE_COLS.MODEL_ID, modelId);
+    predicates.notEqualTo(MODEL_CHALLENGE_COLS.LEVEL, SecurityLevel.SEALED);
+    predicates.orderByAsc(MODEL_CHALLENGE_COLS.CREATED_AT);
+    const resultSet = await this.store.query(predicates);
+    const rows: ModelChallenge[] = [];
+    while (resultSet.goToNextRow()) {
+      rows.push({
+        id: ModelVersionDao.challengeText(resultSet, MODEL_CHALLENGE_COLS.ID),
+        modelId: ModelVersionDao.challengeText(resultSet, MODEL_CHALLENGE_COLS.MODEL_ID),
+        source: toVetoSource(ModelVersionDao.challengeText(resultSet, MODEL_CHALLENGE_COLS.SOURCE)),
+        targetId: ModelVersionDao.challengeText(resultSet, MODEL_CHALLENGE_COLS.TARGET_ID),
+        note: ModelVersionDao.challengeText(resultSet, MODEL_CHALLENGE_COLS.NOTE),
+        createdAt: ModelVersionDao.challengeLong(resultSet, MODEL_CHALLENGE_COLS.CREATED_AT),
+        level: ModelVersionDao.challengeText(resultSet, MODEL_CHALLENGE_COLS.LEVEL) as SecurityLevel
+      });
+    }
+    resultSet.close();
+    return rows;
+  }
+
+  private static challengeText(resultSet: relationalStore.ResultSet, column: string): string {
+    const index = resultSet.getColumnIndex(column);
+    return index < 0 ? '' : resultSet.getString(index);
+  }
+
+  private static challengeLong(resultSet: relationalStore.ResultSet, column: string): number {
+    const index = resultSet.getColumnIndex(column);
+    return index < 0 ? 0 : resultSet.getLong(index);
   }
 
   private async readAll(predicates: relationalStore.RdbPredicates): Promise<ModelVersion[]> {

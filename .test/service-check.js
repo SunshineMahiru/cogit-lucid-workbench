@@ -344,6 +344,7 @@ const { OtherDao } = require('./out2/db/dao/OtherDao');
 const { OtherService } = require('./out2/other/OtherService');
 const { ActService } = require('./out2/act/ActService');
 const { ActDao } = require('./out2/db/dao/ActDao');
+const { ModelService } = require('./out2/claim/ModelService');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
 const { AnchorDao } = require('./out2/db/dao/AnchorDao');
@@ -3061,6 +3062,38 @@ async function main() {
     assert.strictEqual(coverage.multiScaleScenes, 1);
     assert.strictEqual(coverage.notice, '同一段经验只在个体尺度上被看过。');
     assert.strictEqual(await dao.sceneIdsSince(now + 1).then((ids) => ids.length), 0);
+  });
+
+  await test('否决把使用中的模型标为待修订，同一记录不重复', async () => {
+    reset();
+    const service = await ModelService.open({});
+    const model = await service.create('例：一个可失效的假设', 1000);
+    assert.strictEqual(model.status, 'active');
+    const first = await service.challenge(model.id, 'settlement', 'pred_1', '例：判断未成立', 1100);
+    assert.ok(first !== null);
+    assert.strictEqual((await service.find(model.id)).status, 'challenged');
+    const again = await service.challenge(model.id, 'settlement', 'pred_1', '例：重复', 1200);
+    assert.strictEqual(again.id, first.id);
+    assert.strictEqual((await service.challengesFor(model.id)).length, 1);
+    await service.challenge(model.id, 'other_reply', 'reply_1', '例：对方回应', 1300);
+    await service.challenge(model.id, 'gate', 'gate_1', '例：时间已到', 1400);
+    const all = await service.challengesFor(model.id);
+    assert.strictEqual(all.length, 3);
+    assert.deepStrictEqual(all.map((row) => row.source), ['settlement', 'other_reply', 'gate']);
+    assert.strictEqual(await service.challenge('mv_missing', 'gate', 'g', '', 1500), null);
+  });
+
+  await test('草稿与已停用版本不被否决翻转', async () => {
+    reset();
+    const service = await ModelService.open({});
+    const model = await service.create('例：假设', 1000);
+    const draft = await service.create('例：草稿', 1100);
+    // 五步门未过，修订留在草稿状态。
+    const revised = await service.revise(model.id, draft, 1200);
+    assert.strictEqual(revised.status, 'draft_revision');
+    await service.challenge(revised.id, 'settlement', 'pred_1', '例：说明', 1300);
+    assert.strictEqual((await service.find(revised.id)).status, 'draft_revision');
+    assert.strictEqual((await service.challengesFor(revised.id)).length, 1);
   });
 
   if (failures.length > 0) {

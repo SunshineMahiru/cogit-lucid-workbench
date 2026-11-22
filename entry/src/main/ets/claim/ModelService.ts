@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { DbHelper } from '../db/DbHelper';
 import { ModelVersionDao } from '../db/dao/ModelVersionDao';
 import { ModelVersion, createModelVersion } from '../model/ModelVersion';
+import { ModelChallenge, VetoSource, createChallenge } from '../model/ModelChallenge';
 import { NegationInput, NegationVerdict, checkNegation } from '../analysis/model/Negation';
 
 /** Reads and appends model versions; the five-step gate decides whether a revision counts. */
@@ -72,5 +73,35 @@ export class ModelService {
     }
     await this.dao.insert(next);
     return next;
+  }
+
+  /**
+   * Records one veto and puts an active model back under examination. The same record
+   * raising the same kind of veto twice adds nothing, and a draft or retired version is
+   * never flipped by evidence aimed at the version in use.
+   */
+  async challenge(modelId: string, source: VetoSource, targetId: string, note: string,
+    now: number = Date.now()): Promise<ModelChallenge | null> {
+    const model = await this.dao.queryById(modelId);
+    if (model === null) {
+      return null;
+    }
+    const existing = await this.dao.challengesFor(modelId);
+    const duplicate = existing.find((item: ModelChallenge): boolean =>
+      item.source === source && item.targetId === targetId);
+    if (duplicate !== undefined) {
+      return duplicate;
+    }
+    const challenge = createChallenge(modelId, source, targetId, note, now);
+    challenge.level = model.level;
+    await this.dao.insertChallenge(challenge);
+    if (model.status === 'active') {
+      await this.dao.setStatus(modelId, 'challenged');
+    }
+    return challenge;
+  }
+
+  async challengesFor(modelId: string): Promise<ModelChallenge[]> {
+    return this.dao.challengesFor(modelId);
   }
 }

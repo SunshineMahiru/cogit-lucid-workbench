@@ -38,7 +38,8 @@ export const DB_TABLES = {
   RECOGNITION_CHECK: 'recognition_check',
   ACT: 'act',
   TRANSLATION: 'translation',
-  SCALE_VIEW: 'scale_view'
+  SCALE_VIEW: 'scale_view',
+  MODEL_CHALLENGE: 'model_challenge'
 } as const;
 
 /**
@@ -75,7 +76,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.OTHER_REPLY,
   DB_TABLES.ACT,
   DB_TABLES.TRANSLATION,
-  DB_TABLES.SCALE_VIEW
+  DB_TABLES.SCALE_VIEW,
+  DB_TABLES.MODEL_CHALLENGE
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -117,6 +119,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.OTHER,
   DB_TABLES.TRANSLATION,
   DB_TABLES.ACT,
+  DB_TABLES.MODEL_CHALLENGE,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -383,6 +386,17 @@ export const SCALE_VIEW_COLS = {
   SCALE: 'scale',
   TEXT: 'text',
   WRITTEN_AT: 'written_at',
+  LEVEL: 'level'
+} as const;
+
+/** Column names for the evidence that puts a model back under examination. */
+export const MODEL_CHALLENGE_COLS = {
+  ID: 'id',
+  MODEL_ID: 'model_id',
+  SOURCE: 'source',
+  TARGET_ID: 'target_id',
+  NOTE: 'note',
+  CREATED_AT: 'created_at',
   LEVEL: 'level'
 } as const;
 
