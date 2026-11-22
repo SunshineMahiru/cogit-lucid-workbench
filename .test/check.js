@@ -2030,6 +2030,16 @@ test('终止三出口与路径记录已接线', () => {
   assert.ok(form.includes('RunService.open(hostContext)'));
 });
 
+test('完成页展示路径回放', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const replay = fs.readFileSync('entry/src/main/ets/components/RunPathReplay.ets', 'utf8');
+  assert.ok(form.includes('RunPathReplay({'));
+  assert.ok(form.includes('this.lastRun = run'));
+  assert.ok(replay.includes('pathOrder(this.path)'));
+  assert.ok(replay.includes('路径只记录这次怎么走的，不评价哪条路线更好'));
+  assert.ok(replay.includes('追加 ${this.extensions.length} 次'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

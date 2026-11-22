@@ -35,6 +35,7 @@ import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { RunHeader } from './RunHeader';
 import { RunService } from '../run/RunService';
 import { Run, RunEndKind, RunExtension, RunPathStep, createRun } from '../model/Run';
+import { RunPathReplay } from './RunPathReplay';
 import {
   RunBreadth,
   RunPlan,
@@ -132,6 +133,7 @@ export struct ReviewForm {
   @Local endReason: string = '';
   @Local runPath: RunPathStep[] = [];
   @Local runExtensions: RunExtension[] = [];
+  @Local lastRun: Run | null = null;
   private runTimer: number = -1;
   @Local planItems: PlanItem[] = [];
   @Local planItemId: string = '';
@@ -651,6 +653,7 @@ export struct ReviewForm {
     run.discardReason = reason;
     run.path = this.closedPath();
     run.extensions = this.runExtensions.slice();
+    this.lastRun = run;
     try {
       const service = await RunService.open(hostContext);
       await service.record(run);
@@ -1952,6 +1955,16 @@ export struct ReviewForm {
             .lineHeight(22)
             .fontColor(AppTheme.color.text)
             .textAlign(TextAlign.Center)
+          if (this.lastRun !== null) {
+            RunPathReplay({
+              path: this.lastRun.path,
+              extensions: this.lastRun.extensions,
+              elapsedSeconds: this.lastRun.elapsedSeconds,
+              budgetSeconds: this.lastRun.budgetSeconds,
+              endKind: this.lastRun.endKind,
+              idPrefix: 'review_replay'
+            })
+          }
           Text('再写一条')
             .fontSize(AppTheme.font.bodyStrong)
             .fontColor(AppTheme.color.primary)
