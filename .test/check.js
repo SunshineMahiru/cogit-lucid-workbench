@@ -2318,6 +2318,55 @@ test('看板接入分域校准与持有覆盖度', () => {
   assert.ok(mapper.includes("scope: prediction.claimScope ?? 'my_model'"));
 });
 
+test('底栏按手势条高度留出安全区', () => {
+  const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
+  assert.ok(shell.includes('window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR'));
+  assert.ok(shell.includes('getWindowAvoidArea'));
+  assert.ok(shell.includes('px2vp(area.bottomRect.height)'));
+  assert.ok(shell.includes('.barHeight(56 + this.bottomInset)'));
+  assert.ok(shell.includes('.padding({ bottom: this.bottomInset })'));
+});
+
+test('矛盾决定度排序与主次识别命中率', () => {
+  const { rankTensions, rankAccuracy, tooManyPrimary, primaryShare } =
+    require('./out2/analysis/tension/Decisiveness');
+  const day = 86400000;
+  const now = 30 * day;
+  const refs = [
+    { tensionId: 'old', at: 0 },
+    { tensionId: 'old', at: day },
+    { tensionId: 'old', at: 2 * day },
+    { tensionId: 'live', at: 29 * day }
+  ];
+  const ranked = rankTensions(refs, now, 14);
+  assert.strictEqual(ranked.length, 2);
+  assert.strictEqual(ranked[0].tensionId, 'live');
+  assert.strictEqual(ranked[1].refs, 3);
+  assert.ok(ranked[0].decisiveness > ranked[1].decisiveness);
+  assert.deepStrictEqual(rankTensions([], now), []);
+  const zeroHalf = rankTensions([{ tensionId: 'x', at: now }], now, 0);
+  assert.strictEqual(zeroHalf[0].decisiveness, 1);
+
+  const accuracy = rankAccuracy([
+    { judgedPrimary: 'a', actualPrimary: 'a' },
+    { judgedPrimary: 'b', actualPrimary: 'c' },
+    { judgedPrimary: 'a', actualPrimary: 'a' }
+  ]);
+  assert.strictEqual(accuracy.hits, 2);
+  assert.strictEqual(accuracy.total, 3);
+  assert.ok(Math.abs(accuracy.rate - 2 / 3) < 1e-9);
+  assert.deepStrictEqual(accuracy.missed, ['b']);
+  const none = rankAccuracy([]);
+  assert.strictEqual(none.rate, 0);
+  assert.strictEqual(none.total, 0);
+
+  assert.strictEqual(tooManyPrimary(2), false);
+  assert.strictEqual(tooManyPrimary(3), true);
+  assert.strictEqual(primaryShare(0), 0);
+  assert.strictEqual(primaryShare(1), 1);
+  assert.strictEqual(primaryShare(2), 0.5);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
