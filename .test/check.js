@@ -2808,6 +2808,18 @@ test('门页与重读面板接入时间闸', () => {
   assert.ok(panel.includes('次理解变了'));
 });
 
+test('到期刻字只在痕迹里出现一行', () => {
+  const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
+  assert.ok(home.includes('this.dueLetterLine()'));
+  assert.ok(home.includes('有一封到期的刻字'));
+  assert.ok(home.includes('service.dueLetters()'));
+  assert.ok(home.includes("id('home_due_letters')"));
+  assert.ok(home.includes('this.guardedPush(ROUTES.GATE'));
+  // 到期不推送通知，也不显示连续天数。
+  assert.strictEqual(home.includes('reminderAgent'), false);
+  assert.strictEqual(home.includes('publishReminder'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

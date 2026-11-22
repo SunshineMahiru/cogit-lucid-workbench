@@ -2,6 +2,8 @@ import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { HomeSnapshotService } from '../data/HomeSnapshotService';
+import { GateService } from '../gate/GateService';
+import { Inscription } from '../model/Gate';
 import { HomeSnapshot } from '../model/HomeSnapshot';
 import { BodyReading, HomeSummary, formatHitRate, todayLabel } from '../model/HomeModel';
 import { NoteListItem } from '../note/NoteListItem';
@@ -108,6 +110,7 @@ export struct WorkbenchView {
   @Local appSettings: AppSettings = defaultAppSettings();
   @Local promptStats: PromptStats = { shown: 0, refused: 0 };
   @Local recentMaterials: ExperienceMaterial[] = [];
+  @Local dueLetters: Inscription[] = [];
   @Local subtractionExited: boolean = false;
   private promptStore: PromptStatsStore | null = null;
   private snapshotService: HomeSnapshotService | null = null;
@@ -249,6 +252,20 @@ export struct WorkbenchView {
     }
   }
 
+  /** Letters whose day arrived; a line in the trace, never a notification. */
+  private async loadDueLetters(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const service = await GateService.open(context);
+      this.dueLetters = await service.dueLetters();
+    } catch (error) {
+      this.dueLetters = [];
+    }
+  }
+
   private async openSnapshot(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
@@ -326,6 +343,7 @@ export struct WorkbenchView {
         return;
       }
       this.applySnapshot(snapshot);
+      this.loadDueLetters();
       this.loadFailed = false;
       this.dataPartial = snapshot.partial;
       this.dataNotice = consumeJsonIssues() > 0 ? '部分记录格式异常，已跳过' : '';
@@ -678,6 +696,37 @@ export struct WorkbenchView {
       bottom: AppTheme.spacing.s8
     })
     .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  dueLetterLine() {
+    if (this.dueLetters.length > 0) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text(this.dueLetters.length === 1 ? '有一封到期的刻字' :
+          `有 ${this.dueLetters.length} 封到期的刻字`)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('去读')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.primary)
+      }
+      .id('home_due_letters')
+      .width('100%')
+      .padding({
+        left: AppTheme.spacing.s16,
+        right: AppTheme.spacing.s16,
+        top: AppTheme.spacing.s10,
+        bottom: AppTheme.spacing.s10
+      })
+      .backgroundColor(AppTheme.color.tint)
+      .borderRadius(AppTheme.radius.sm)
+      .onClick(() => {
+        this.guardedPush(ROUTES.GATE, null, () => {
+          this.refresh();
+        });
+      })
+    }
   }
 
   @Builder
@@ -1054,6 +1103,7 @@ export struct WorkbenchView {
         } else {
           this.statusBanner()
           this.timeHeader()
+          this.dueLetterLine()
           if (this.sortMode) {
             this.sortToolbar()
           }
