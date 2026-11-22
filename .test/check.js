@@ -4346,6 +4346,31 @@ test('年轮五十二圈不断裂，空白周仍在圈上', () => {
   assert.strictEqual(rings.rings[0].weekStart, '2026-01-01');
 });
 
+test('年轮页面画圈可点，不作年度评级', () => {
+  const chart = fs.readFileSync('entry/src/main/ets/components/charts/YearRingsChart.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/YearRingsPage.ets', 'utf8');
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/ExperienceMaterialDao.ts', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(routes.includes("YEAR_RINGS: 'year_rings'"));
+  assert.ok(index.includes('YearRingsPage()'));
+  assert.ok(drawer.includes("id: 'drawer_year_rings'"));
+  assert.ok(chart.includes('this.context.arc(CENTRE, CENTRE'));
+  assert.ok(chart.includes('this.context.setLineDash(gap <= 0 ? [] : [4, gap])'));
+  assert.ok(chart.includes("@Monitor('data')"));
+  assert.ok(chart.includes('this.onPick(rings[best])'));
+  assert.ok(dao.includes('async queryYear('));
+  assert.ok(page.includes('buildRings(materials, this.year)'));
+  assert.ok(page.includes('它仍然在圈上'));
+  assert.ok(page.includes('RINGS_CANNOT_SAY'));
+  assert.ok(page.includes("id('rings_notice')"));
+  // 不评级、不比较、不显示今天已记录的勾选态。
+  assert.strictEqual(page.includes('更勤奋'), false);
+  assert.strictEqual(page.includes('超过'), false);
+  assert.strictEqual(page.includes('今天已记录'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

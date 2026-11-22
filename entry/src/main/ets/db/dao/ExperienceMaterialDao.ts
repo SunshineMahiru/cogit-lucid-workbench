@@ -93,6 +93,27 @@ export class ExperienceMaterialDao {
     }
   }
 
+  /** Every visible material of one calendar year, for the year's rings. */
+  async queryYear(year: number): Promise<ExperienceMaterial[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.EXPERIENCE_MATERIAL);
+    predicates.equalTo(MATERIAL_COLS.DELETED, 0)
+      .and()
+      .notEqualTo(MATERIAL_COLS.LEVEL, SecurityLevel.SEALED)
+      .greaterThanOrEqualTo(MATERIAL_COLS.OBSERVED_AT, new Date(year, 0, 1).getTime())
+      .lessThanOrEqualTo(MATERIAL_COLS.OBSERVED_AT, new Date(year, 11, 31, 23, 59, 59).getTime())
+      .orderByAsc(MATERIAL_COLS.OBSERVED_AT);
+    const resultSet = await this.store.query(predicates);
+    try {
+      const results: ExperienceMaterial[] = [];
+      while (resultSet.goToNextRow()) {
+        results.push(this.mapRow(resultSet));
+      }
+      return results;
+    } finally {
+      resultSet.close();
+    }
+  }
+
   /** Returns one material by id, including deleted rows, or null when it never existed. */
   async queryById(id: string): Promise<ExperienceMaterial | null> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.EXPERIENCE_MATERIAL);

@@ -37,6 +37,7 @@ import { RulePage } from './RulePage';
 import { LexiconPage } from './LexiconPage';
 import { RunTemplatePage } from './RunTemplatePage';
 import { FreeWritePage } from './FreeWritePage';
+import { YearRingsPage } from './YearRingsPage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { StatusPage } from './StatusPage';
@@ -154,6 +155,8 @@ struct Index {
       RunTemplatePage()
     } else if (name === ROUTES.FREE_WRITE) {
       FreeWritePage()
+    } else if (name === ROUTES.YEAR_RINGS) {
+      YearRingsPage()
     } else if (name === ROUTES.COST) {
       CostPage()
     } else if (name === ROUTES.TENSION) {
