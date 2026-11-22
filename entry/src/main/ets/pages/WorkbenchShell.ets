@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { window } from '@kit.ArkUI';
 import { PageBackground } from '../components/PageBackground';
 import { TAB_ITEMS, TabKey, tabItemAt, tabIndex, tabKeyAt } from '../navigation/TabItems';
 import { requestTabRefresh, setActiveTab } from '../app/TabRefreshBus';
@@ -22,12 +23,34 @@ export struct WorkbenchShell {
   @Event onActiveChange: (index: number) => void = () => {
   };
   @Local backgroundKey: string = tabItemAt(0).backgroundKey;
+  /** Height of the bottom gesture bar in vp; the tab bar grows by it so labels stay above it. */
+  @Local bottomInset: number = 0;
   /** Drives external switches, e.g. a page-level back press returning to the workbench. */
   private controller: TabsController = new TabsController();
 
   @Monitor('activeIndex')
   onActiveIndexChanged(): void {
     this.controller.changeIndex(this.activeIndex);
+  }
+
+  aboutToAppear(): void {
+    this.readBottomInset();
+  }
+
+  /** The root tabs are not a NavDestination, so the bottom inset is read here rather than inherited. */
+  private async readBottomInset(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const host = await window.getLastWindow(context);
+      const area = host.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      const height = this.getUIContext().px2vp(area.bottomRect.height);
+      this.bottomInset = height > 0 ? height : 0;
+    } catch (error) {
+      this.bottomInset = 0;
+    }
   }
 
   /** Resolves a tab to its verified system symbol; only symbols already used in the app appear. */
@@ -88,6 +111,7 @@ export struct WorkbenchShell {
     }
     .width('100%')
     .height('100%')
+    .padding({ bottom: this.bottomInset })
     .justifyContent(FlexAlign.Center)
     .accessibilityText(tabItemAt(index).label)
   }
@@ -129,7 +153,7 @@ export struct WorkbenchShell {
       }
       .barPosition(BarPosition.End)
       .barMode(BarMode.Fixed)
-      .barHeight(56)
+      .barHeight(56 + this.bottomInset)
       .barBackgroundColor(AppTheme.color.surface)
       .animationMode(AnimationMode.NO_ANIMATION)
       .animationDuration(0)
