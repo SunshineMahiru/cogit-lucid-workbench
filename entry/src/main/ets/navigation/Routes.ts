@@ -32,5 +32,6 @@ export const ROUTES = {
   BACKGROUND_APPLY: 'background_apply',
   MODEL: 'model',
   TENSION: 'tension',
-  COST: 'cost'
+  COST: 'cost',
+  VOW: 'vow'
 } as const;

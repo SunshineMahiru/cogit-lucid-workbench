@@ -2601,6 +2601,27 @@ test('承诺三表与元状态存储', () => {
   assert.ok(store.includes("return 'full'"));
 });
 
+test('承诺页接入六步、循环与无理由模式', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/VowPage.ets', 'utf8');
+  assert.ok(routes.includes("VOW: 'vow'"));
+  assert.ok(index.includes('name === ROUTES.VOW'));
+  assert.ok(index.includes('VowPage()'));
+  assert.ok(drawer.includes("id: 'drawer_vow'"));
+  assert.ok(page.includes('都不适用'));
+  assert.ok(page.includes('系统不提供逆袭或成功模板'));
+  assert.ok(page.includes('今天不讲道理'));
+  assert.ok(page.includes('不询问意义、不要求理由、不显示评分'));
+  assert.ok(page.includes('不给合成分数，不给等级'));
+  assert.ok(page.includes('应用建议减少自己'));
+  assert.ok(page.includes('store.setNoReasonMode(on)'));
+  assert.ok(page.includes("store.setMonitorLevel(on ? 'silent' : 'full')"));
+  assert.ok(page.includes('ForEach(VOW_STEPS'));
+  assert.ok(page.includes('愉悦未评就是未评，不按零计入'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

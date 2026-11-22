@@ -37,6 +37,7 @@ const DRAWER_ENTRIES: DrawerEntry[] = [
   { id: 'drawer_model', title: '模型', hint: '可失效的假设与修订', route: ROUTES.MODEL },
   { id: 'drawer_tension', title: '矛盾', hint: '主次判定与转化', route: ROUTES.TENSION },
   { id: 'drawer_cost', title: '代价', hint: '六维账本与裁决', route: ROUTES.COST },
+  { id: 'drawer_vow', title: '承诺', hint: '六步与疲惫信号', route: ROUTES.VOW },
   { id: 'drawer_status', title: '状态', hint: '生理读数', route: ROUTES.STATUS },
   { id: 'drawer_review', title: '复盘', hint: '六区复盘', route: ROUTES.REVIEW },
   { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY },
