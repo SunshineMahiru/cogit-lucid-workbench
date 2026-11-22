@@ -3984,6 +3984,25 @@ test('命题转换五步齐备才算假设，未转换永远停在提示', () =>
   assert.ok(TYPE_LABEL_NOTICE.includes('不能替代具体的人'));
 });
 
+test('判断详情给出改写入口与类型标记', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
+  const section = fs.readFileSync('entry/src/main/ets/components/ConversionSection.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
+  assert.ok(page.includes('ConversionSection({ claimId: this.detail.id, scope: this.claimScope })'));
+  assert.ok(section.includes('这条主张目前只是线索'));
+  assert.ok(section.includes('现在改写'));
+  assert.ok(section.includes('仍是草稿，可以一直不改写'));
+  assert.ok(section.includes('TYPE_LABEL_NOTICE'));
+  assert.ok(section.includes('CONVERSION_CANNOT_SAY'));
+  assert.ok(section.includes('这个范围不需要转换'));
+  assert.ok(section.includes("id('conversion_alternative')"));
+  assert.ok(section.includes("id('conversion_criterion')"));
+  assert.ok(service.includes('requiresConversion: needsConversion(scope)'));
+  assert.ok(service.includes('converted: await this.isConverted(id)'));
+  const matrix = fs.readFileSync('entry/src/main/ets/analysis/evidence/StrengthMatrix.ts', 'utf8');
+  assert.ok(matrix.includes('未转换的强主张不进命中率与校准曲线'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

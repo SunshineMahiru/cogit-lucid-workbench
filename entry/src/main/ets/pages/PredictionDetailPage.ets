@@ -15,6 +15,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { previewStore } from '../preview/PreviewStore';
 import { StrengthMeter } from '../components/StrengthMeter';
+import { ConversionSection } from '../components/ConversionSection';
 import { CLAIM_SCOPES, ClaimScope, claimScopeText } from '../model/ClaimScope';
 import { AnalysisResult } from '../analysis/types';
 import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
@@ -557,6 +558,7 @@ export struct PredictionDetailPage {
 
             this.evidenceCard()
             this.strengthCard()
+            ConversionSection({ claimId: this.detail.id, scope: this.claimScope })
 
             Column() {
               PredictionInfoRow({ label: '结算日', value: this.detail.settlementDate })

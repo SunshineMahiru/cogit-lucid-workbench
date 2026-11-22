@@ -197,6 +197,7 @@ export function toPredictionDetail(prediction: Prediction): PredictionDetail {
     explanatoryGain: prediction.explanatoryGain ?? '',
     claimScope: prediction.claimScope ?? 'my_model',
     downgradeReason: prediction.downgradeReason ?? '',
+    typeLabel: prediction.typeLabel ?? '',
     termOnly: prediction.version > 1 && (prediction.explanatoryGain ?? '').trim().length === 0
   };
 }

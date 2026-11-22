@@ -77,6 +77,8 @@ export interface PredictionDetail {
   claimScope?: ClaimScope;
   /** Why the evidence cannot carry more */
   downgradeReason?: string;
+  /** Type language recorded as a lead; it never raises the strength cap */
+  typeLabel?: string;
   /** A revision that adds terms without extra explanatory power; not counted as rebuild */
   termOnly?: boolean;
 }
