@@ -27,6 +27,8 @@ export class StatusRecordDao {
       [STATUS_RECORD_COLS.EMOTION]: record.emotion ?? '',
       [STATUS_RECORD_COLS.ENVIRONMENT]: record.environment ?? '',
       [STATUS_RECORD_COLS.CAPACITY]: record.capacity ?? '',
+      [STATUS_RECORD_COLS.FUNCTION_SCORE]: record.functionScore ?? null,
+      [STATUS_RECORD_COLS.PLEASURE_SCORE]: record.pleasureScore ?? null,
       [STATUS_RECORD_COLS.FUNCTION_GAIN]: record.functionGain ?? '',
       [STATUS_RECORD_COLS.COST_PAID]: record.costPaid ?? '',
       [STATUS_RECORD_COLS.UNKNOWN_READINGS]: record.unknownReadings ?? '',
@@ -51,6 +53,8 @@ export class StatusRecordDao {
       [STATUS_RECORD_COLS.EMOTION]: record.emotion ?? '',
       [STATUS_RECORD_COLS.ENVIRONMENT]: record.environment ?? '',
       [STATUS_RECORD_COLS.CAPACITY]: record.capacity ?? '',
+      [STATUS_RECORD_COLS.FUNCTION_SCORE]: record.functionScore ?? null,
+      [STATUS_RECORD_COLS.PLEASURE_SCORE]: record.pleasureScore ?? null,
       [STATUS_RECORD_COLS.FUNCTION_GAIN]: record.functionGain ?? '',
       [STATUS_RECORD_COLS.COST_PAID]: record.costPaid ?? '',
       [STATUS_RECORD_COLS.UNKNOWN_READINGS]: record.unknownReadings ?? '',
@@ -127,6 +131,8 @@ export class StatusRecordDao {
       emotion: this.readText(resultSet, STATUS_RECORD_COLS.EMOTION),
       environment: this.readText(resultSet, STATUS_RECORD_COLS.ENVIRONMENT),
       capacity: this.readText(resultSet, STATUS_RECORD_COLS.CAPACITY) as CapacityJudgment,
+      functionScore: this.readScore(resultSet, STATUS_RECORD_COLS.FUNCTION_SCORE),
+      pleasureScore: this.readScore(resultSet, STATUS_RECORD_COLS.PLEASURE_SCORE),
       functionGain: this.readText(resultSet, STATUS_RECORD_COLS.FUNCTION_GAIN),
       costPaid: this.readText(resultSet, STATUS_RECORD_COLS.COST_PAID),
       unknownReadings: this.readText(resultSet, STATUS_RECORD_COLS.UNKNOWN_READINGS),
@@ -138,6 +144,15 @@ export class StatusRecordDao {
   }
 
   /** Reads an optional text column; a missing column reads as empty instead of throwing. */
+  /** Reads a nullable self-rating; a missing column or a null cell both read as not rated. */
+  private readScore(resultSet: relationalStore.ResultSet, column: string): number | null {
+    const index = resultSet.getColumnIndex(column);
+    if (index < 0 || resultSet.isColumnNull(index)) {
+      return null;
+    }
+    return resultSet.getLong(index);
+  }
+
   private readText(resultSet: relationalStore.ResultSet, column: string): string {
     const index = resultSet.getColumnIndex(column);
     if (index < 0) {

@@ -577,6 +577,22 @@ export class DbHelper {
       } catch (error) {
       }
     }
+    // DB 28: a cost carries a magnitude, who bore it and whether it can be undone; the body
+    // record carries two self-ratings so function and pleasure can be compared over time.
+    // Nullable columns keep "not rated" distinct from zero.
+    const db28Migrations: string[] = [
+      `ALTER TABLE cost_note ADD COLUMN magnitude INTEGER`,
+      `ALTER TABLE cost_note ADD COLUMN bearer TEXT NOT NULL DEFAULT 'unclear'`,
+      `ALTER TABLE cost_note ADD COLUMN reversibility TEXT NOT NULL DEFAULT 'recoverable'`,
+      `ALTER TABLE status_record ADD COLUMN function_score INTEGER`,
+      `ALTER TABLE status_record ADD COLUMN pleasure_score INTEGER`
+    ];
+    for (const sql of db28Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

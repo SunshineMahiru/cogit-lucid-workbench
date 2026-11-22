@@ -18,6 +18,9 @@ export class CostNoteDao {
       [COST_COLS.DIMENSION]: note.dimension,
       [COST_COLS.TEXT]: note.text,
       [COST_COLS.BEARABLE]: note.bearable ? 1 : 0,
+      [COST_COLS.MAGNITUDE]: note.magnitude ?? null,
+      [COST_COLS.BEARER]: note.bearer ?? 'unclear',
+      [COST_COLS.REVERSIBILITY]: note.reversibility ?? 'recoverable',
       [COST_COLS.CREATED_AT]: note.createdAt
     };
     return this.store.insert(DB_TABLES.COST_NOTE, values);
@@ -64,12 +67,19 @@ export class CostNoteDao {
   }
 
   private mapRow(resultSet: relationalStore.ResultSet): CostNote {
+    const magnitudeIndex = resultSet.getColumnIndex(COST_COLS.MAGNITUDE);
+    const bearerIndex = resultSet.getColumnIndex(COST_COLS.BEARER);
+    const reversibilityIndex = resultSet.getColumnIndex(COST_COLS.REVERSIBILITY);
+    const rated = magnitudeIndex >= 0 && !resultSet.isColumnNull(magnitudeIndex);
     return {
       id: resultSet.getString(resultSet.getColumnIndex(COST_COLS.ID)),
       reviewId: resultSet.getString(resultSet.getColumnIndex(COST_COLS.REVIEW_ID)),
       dimension: toCostDimension(resultSet.getString(resultSet.getColumnIndex(COST_COLS.DIMENSION))),
       text: resultSet.getString(resultSet.getColumnIndex(COST_COLS.TEXT)),
       bearable: resultSet.getLong(resultSet.getColumnIndex(COST_COLS.BEARABLE)) === 1,
+      magnitude: rated ? resultSet.getLong(magnitudeIndex) : null,
+      bearer: bearerIndex < 0 ? 'unclear' : resultSet.getString(bearerIndex),
+      reversibility: reversibilityIndex < 0 ? 'recoverable' : resultSet.getString(reversibilityIndex),
       createdAt: resultSet.getLong(resultSet.getColumnIndex(COST_COLS.CREATED_AT))
     };
   }

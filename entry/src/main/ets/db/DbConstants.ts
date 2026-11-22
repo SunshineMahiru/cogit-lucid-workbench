@@ -280,7 +280,9 @@ export const STATUS_RECORD_COLS = {
   CORRECTED_AT: 'corrected_at',
   REVISIONS: 'revisions',
   LEVEL: 'level',
-  DELETED: 'deleted'
+  DELETED: 'deleted',
+  FUNCTION_SCORE: 'function_score',
+  PLEASURE_SCORE: 'pleasure_score'
 } as const;
 
 /** Column names for the review result table. */
@@ -462,5 +464,8 @@ export const COST_COLS = {
   DIMENSION: 'dimension',
   TEXT: 'text',
   BEARABLE: 'bearable',
+  MAGNITUDE: 'magnitude',
+  BEARER: 'bearer',
+  REVERSIBILITY: 'reversibility',
   CREATED_AT: 'created_at'
 } as const;

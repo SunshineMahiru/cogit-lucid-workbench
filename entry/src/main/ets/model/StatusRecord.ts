@@ -34,6 +34,10 @@ export interface StatusRecord {
   environment?: string;
   /** The author's own judgment; empty means not filled in */
   capacity?: CapacityJudgment;
+  /** What the author could still do, 0..4; null means not rated, which is not zero. */
+  functionScore?: number | null;
+  /** Natural pleasure and intellectual delight, 0..4; null means not rated. */
+  pleasureScore?: number | null;
   /** What the load made possible */
   functionGain?: string;
   /** What the load cost */

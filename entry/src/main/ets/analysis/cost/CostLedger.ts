@@ -1,0 +1,196 @@
+import { CostDimension } from '../../model/CostNote';
+
+/** Who carried a cost; unclear stays a value rather than being guessed. */
+export type CostBearer = 'me' | 'other' | 'both' | 'unclear';
+
+/** Whether the cost can be undone, and at what price. */
+export type CostReversibility = 'recoverable' | 'needs_time' | 'irreversible';
+
+export const COST_BEARERS: CostBearer[] = ['me', 'other', 'both', 'unclear'];
+export const COST_REVERSIBILITIES: CostReversibility[] = ['recoverable', 'needs_time', 'irreversible'];
+
+/** One charged cost with its magnitude; null magnitude means the author did not rate it. */
+export interface RatedCost {
+  dimension: CostDimension;
+  /** 0 none, 1 light, 2 medium, 3 heavy, 4 unbearable; null when not rated. */
+  magnitude: number | null;
+  bearer: CostBearer;
+  reversibility: CostReversibility;
+  bearable: boolean;
+}
+
+export interface DimensionTotal {
+  dimension: CostDimension;
+  /** Sum of rated magnitudes; unrated rows do not add zero, they are counted separately. */
+  total: number;
+  rated: number;
+  unrated: number;
+  unbearable: number;
+  irreversible: number;
+}
+
+export function bearerText(value: CostBearer): string {
+  if (value === 'me') {
+    return '我承担';
+  }
+  if (value === 'other') {
+    return '对方承担';
+  }
+  if (value === 'both') {
+    return '双方共担';
+  }
+  return '不清楚';
+}
+
+export function reversibilityText(value: CostReversibility): string {
+  if (value === 'recoverable') {
+    return '可恢复';
+  }
+  if (value === 'needs_time') {
+    return '需时间';
+  }
+  return '不可逆';
+}
+
+export function magnitudeText(value: number | null): string {
+  if (value === null) {
+    return '未标注';
+  }
+  if (value <= 0) {
+    return '无';
+  }
+  if (value === 1) {
+    return '轻';
+  }
+  if (value === 2) {
+    return '中';
+  }
+  if (value === 3) {
+    return '重';
+  }
+  return '不可承受';
+}
+
+export function toCostBearer(value: string): CostBearer {
+  for (const item of COST_BEARERS) {
+    if (item === value) {
+      return item;
+    }
+  }
+  return 'unclear';
+}
+
+export function toCostReversibility(value: string): CostReversibility {
+  for (const item of COST_REVERSIBILITIES) {
+    if (item === value) {
+      return item;
+    }
+  }
+  return 'recoverable';
+}
+
+/**
+ * Sums each dimension separately. Unbearable and irreversible rows are counted on their
+ * own so an average never hides them.
+ */
+export function sumByDimension(costs: RatedCost[], order: CostDimension[]): DimensionTotal[] {
+  const rows: DimensionTotal[] = [];
+  for (const dimension of order) {
+    const total: DimensionTotal = {
+      dimension: dimension, total: 0, rated: 0, unrated: 0, unbearable: 0, irreversible: 0
+    };
+    for (const cost of costs) {
+      if (cost.dimension !== dimension) {
+        continue;
+      }
+      if (cost.magnitude === null) {
+        total.unrated += 1;
+      } else {
+        total.rated += 1;
+        total.total += cost.magnitude;
+      }
+      if (!cost.bearable || cost.magnitude === 4) {
+        total.unbearable += 1;
+      }
+      if (cost.reversibility === 'irreversible') {
+        total.irreversible += 1;
+      }
+    }
+    rows.push(total);
+  }
+  return rows;
+}
+
+export interface BearerFlow {
+  me: number;
+  other: number;
+  both: number;
+  unclear: number;
+  /** Signed imbalance in -1..1; positive means the author carried more. */
+  imbalance: number;
+}
+
+/**
+ * Counts who carried what. It reports recorded counts only: it does not rate the
+ * relationship, its closeness, or the other person's investment.
+ */
+export function bearerFlow(costs: RatedCost[]): BearerFlow {
+  const flow: BearerFlow = { me: 0, other: 0, both: 0, unclear: 0, imbalance: 0 };
+  for (const cost of costs) {
+    if (cost.bearer === 'me') {
+      flow.me += 1;
+    } else if (cost.bearer === 'other') {
+      flow.other += 1;
+    } else if (cost.bearer === 'both') {
+      flow.both += 1;
+    } else {
+      flow.unclear += 1;
+    }
+  }
+  const named = flow.me + flow.other;
+  flow.imbalance = named > 0 ? (flow.me - flow.other) / named : 0;
+  return flow;
+}
+
+export interface ScissorPoint {
+  label: string;
+  functionScore: number;
+  pleasureScore: number;
+  /** Function minus pleasure; a widening gap is the long-term price of high tolerance. */
+  gap: number;
+}
+
+/** One day's two self-ratings; unrated days are left out rather than filled with zero. */
+export interface DayScores {
+  label: string;
+  functionScore: number | null;
+  pleasureScore: number | null;
+}
+
+export function scissorSeries(days: DayScores[]): ScissorPoint[] {
+  const points: ScissorPoint[] = [];
+  for (const day of days) {
+    if (day.functionScore === null || day.pleasureScore === null) {
+      continue;
+    }
+    points.push({
+      label: day.label,
+      functionScore: day.functionScore,
+      pleasureScore: day.pleasureScore,
+      gap: day.functionScore - day.pleasureScore
+    });
+  }
+  return points;
+}
+
+/** Mean gap over the rated days; zero when nothing was rated. */
+export function meanGap(points: ScissorPoint[]): number {
+  if (points.length === 0) {
+    return 0;
+  }
+  let total = 0;
+  for (const point of points) {
+    total += point.gap;
+  }
+  return total / points.length;
+}

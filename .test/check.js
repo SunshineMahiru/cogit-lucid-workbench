@@ -1612,9 +1612,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 27 且包含新增列', () => {
+test('数据库版本为 28 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*27;/.test(source), 'DB_VERSION 不是 27');
+  assert.ok(/export const DB_VERSION\s*=\s*28;/.test(source), 'DB_VERSION 不是 28');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -2407,6 +2407,88 @@ test('矛盾页接入路由与判定交互', () => {
   assert.ok(page.includes('service.judge(this.selected.id'));
   assert.ok(page.includes('service.review(this.selected.id'));
   assert.ok(page.includes('这条矛盾可能已转化'));
+});
+
+test('代价量纲与剪刀差', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  const helper = fs.readFileSync('entry/src/main/ets/db/DbHelper.ts', 'utf8');
+  assert.ok(schema.includes('magnitude INTEGER'));
+  assert.ok(schema.includes("bearer TEXT NOT NULL DEFAULT 'unclear'"));
+  assert.ok(schema.includes('function_score INTEGER'));
+  assert.ok(schema.includes('pleasure_score INTEGER'));
+  assert.ok(helper.includes('ALTER TABLE cost_note ADD COLUMN magnitude INTEGER'));
+  assert.ok(helper.includes('ALTER TABLE status_record ADD COLUMN pleasure_score INTEGER'));
+  const { sumByDimension, bearerFlow, scissorSeries, meanGap, magnitudeText, bearerText,
+    toCostBearer, toCostReversibility } = require('./out2/analysis/cost/CostLedger');
+  const { COST_DIMENSIONS, costDimensionText, toCostDimension } = require('./out2/model/CostNote');
+  assert.ok(COST_DIMENSIONS.includes('cognition'));
+  assert.ok(COST_DIMENSIONS.includes('emotion'));
+  assert.strictEqual(costDimensionText('cognition'), '认知');
+  assert.strictEqual(toCostDimension('meaning'), 'meaning');
+  assert.strictEqual(toCostDimension('nonsense'), 'other');
+  assert.strictEqual(magnitudeText(null), '未标注');
+  assert.strictEqual(magnitudeText(4), '不可承受');
+  assert.strictEqual(bearerText('both'), '双方共担');
+  assert.strictEqual(toCostBearer('x'), 'unclear');
+  assert.strictEqual(toCostReversibility('x'), 'recoverable');
+
+  const costs = [
+    { dimension: 'body', magnitude: 3, bearer: 'me', reversibility: 'needs_time', bearable: true },
+    { dimension: 'body', magnitude: null, bearer: 'me', reversibility: 'irreversible', bearable: false },
+    { dimension: 'emotion', magnitude: 4, bearer: 'other', reversibility: 'recoverable', bearable: true }
+  ];
+  const sums = sumByDimension(costs, ['body', 'emotion', 'time']);
+  assert.strictEqual(sums[0].total, 3);
+  assert.strictEqual(sums[0].rated, 1);
+  assert.strictEqual(sums[0].unrated, 1);
+  assert.strictEqual(sums[0].unbearable, 1);
+  assert.strictEqual(sums[0].irreversible, 1);
+  assert.strictEqual(sums[1].unbearable, 1);
+  assert.strictEqual(sums[2].total, 0);
+
+  const flow = bearerFlow(costs);
+  assert.strictEqual(flow.me, 2);
+  assert.strictEqual(flow.other, 1);
+  assert.ok(Math.abs(flow.imbalance - 1 / 3) < 1e-9);
+  assert.strictEqual(bearerFlow([]).imbalance, 0);
+
+  const points = scissorSeries([
+    { label: 'd1', functionScore: 4, pleasureScore: 2 },
+    { label: 'd2', functionScore: null, pleasureScore: 3 },
+    { label: 'd3', functionScore: 3, pleasureScore: 1 }
+  ]);
+  assert.strictEqual(points.length, 2);
+  assert.strictEqual(points[0].gap, 2);
+  assert.strictEqual(meanGap(points), 2);
+  assert.strictEqual(meanGap([]), 0);
+});
+
+test('裁决三问按承受能力与依据给建议', () => {
+  const { adjudicate, adviceText, capacityText } = require('./out2/analysis/cost/Adjudication');
+  const base = {
+    onlyByBreakingOther: false,
+    myCapacity: 'can',
+    otherCapacity: 'cannot',
+    otherCapacityFromStatement: true,
+    acceptableExchange: false
+  };
+  const breaking = adjudicate(Object.assign({}, base, { onlyByBreakingOther: true }));
+  assert.strictEqual(breaking.advice, 'pause_or_exit');
+  assert.ok(breaking.cannotSay.length > 0);
+  assert.strictEqual(adjudicate(base).advice, 'i_carry');
+  assert.strictEqual(adjudicate(Object.assign({}, base, {
+    myCapacity: 'cannot', otherCapacity: 'can'
+  })).advice, 'other_carries');
+  assert.strictEqual(adjudicate(Object.assign({}, base, {
+    myCapacity: 'cannot', otherCapacity: 'cannot'
+  })).advice, 'exit');
+  assert.strictEqual(adjudicate(Object.assign({}, base, { acceptableExchange: true })).advice, 'joint');
+  const inferred = adjudicate(Object.assign({}, base, { otherCapacityFromStatement: false }));
+  assert.strictEqual(inferred.advice, 'undecided');
+  assert.ok(inferred.cannotSay.some((line) => line.includes('不得推断区域')));
+  assert.strictEqual(adjudicate(Object.assign({}, base, { otherCapacity: 'unknown' })).advice, 'undecided');
+  assert.strictEqual(adviceText('joint'), '共同承担');
+  assert.strictEqual(capacityText('unknown'), '不清楚');
 });
 
 if (failures.length > 0) {

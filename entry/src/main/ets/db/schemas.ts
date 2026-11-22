@@ -102,6 +102,8 @@ export const TABLE_CREATE_SQLS: string[] = [
     function_gain TEXT NOT NULL DEFAULT '',
     cost_paid TEXT NOT NULL DEFAULT '',
     unknown_readings TEXT NOT NULL DEFAULT '',
+    function_score INTEGER,
+    pleasure_score INTEGER,
     corrected_at INTEGER NOT NULL DEFAULT 0,
     revisions TEXT NOT NULL DEFAULT '',
     level TEXT NOT NULL DEFAULT 'local_only',
@@ -262,6 +264,9 @@ export const TABLE_CREATE_SQLS: string[] = [
     dimension TEXT NOT NULL,
     text TEXT NOT NULL,
     bearable INTEGER NOT NULL DEFAULT 0,
+    magnitude INTEGER,
+    bearer TEXT NOT NULL DEFAULT 'unclear',
+    reversibility TEXT NOT NULL DEFAULT 'recoverable',
     created_at INTEGER NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RUN} (
