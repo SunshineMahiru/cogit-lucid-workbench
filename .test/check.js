@@ -3747,6 +3747,52 @@ test('模型页接入批判入口与两个比值', () => {
   assert.ok(service.includes("item.source === 'reading'"));
 });
 
+test('往返比只在有回程时给出比值', () => {
+  const { createTrackSwitch, trackLabel, toTrack } = require('./out2/model/TrackSwitch');
+  const { trackRatio, defaultTrackThresholds } = require('./out2/analysis/note/TrackRatio');
+  assert.strictEqual(trackLabel('felt'), '感受');
+  assert.strictEqual(toTrack('whatever'), 'felt');
+  const thresholds = defaultTrackThresholds();
+
+  const empty = trackRatio([], thresholds);
+  assert.strictEqual(empty.feltToInterpretation, 0);
+  assert.strictEqual(empty.ratio, null);
+  assert.strictEqual(empty.notice, '');
+  assert.ok(empty.cannotSay.some((line) => line.includes('不说明感受是否充分')));
+
+  const moves = [];
+  for (let i = 0; i < 6; i += 1) {
+    moves.push(createTrackSwitch('s1', 'felt', 'interpretation', 1000 + i));
+  }
+  moves.push(createTrackSwitch('s1', 'interpretation', 'felt', 2000));
+  const oneBack = trackRatio(moves, thresholds);
+  assert.strictEqual(oneBack.feltToInterpretation, 6);
+  assert.strictEqual(oneBack.interpretationToFelt, 1);
+  assert.strictEqual(oneBack.ratio, 6);
+  assert.strictEqual(oneBack.notice, '感受尚未展开就已成为认知资源。');
+
+  // 一次都没回到感受：比值留空，但同样给提示。
+  const noBack = trackRatio(moves.slice(0, 6), thresholds);
+  assert.strictEqual(noBack.ratio, null);
+  assert.strictEqual(noBack.notice, '感受尚未展开就已成为认知资源。');
+
+  const balanced = [];
+  for (let i = 0; i < 4; i += 1) {
+    balanced.push(createTrackSwitch('s1', 'felt', 'interpretation', 1000 + i));
+    balanced.push(createTrackSwitch('s1', 'interpretation', 'felt', 2000 + i));
+  }
+  const even = trackRatio(balanced, thresholds);
+  assert.strictEqual(even.ratio, 1);
+  assert.strictEqual(even.notice, '');
+  // 同轨到同轨不算一次往返。
+  const same = trackRatio([createTrackSwitch('s1', 'felt', 'felt', 1000)], thresholds);
+  assert.strictEqual(same.feltToInterpretation, 0);
+  assert.strictEqual(same.interpretationToFelt, 0);
+  // 样本不够时不提示。
+  const few = trackRatio(moves.slice(0, 2), thresholds);
+  assert.strictEqual(few.notice, '');
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
