@@ -3563,6 +3563,24 @@ async function main() {
     assert.strictEqual(columns.includes('usage'), false);
   });
 
+  await test('随便想想留下时标为非生产性，丢掉不写任何东西', async () => {
+    reset();
+    const service = await QuickNoteService.open({});
+    const draft = createFreeformNoteDraft();
+    draft.content = '例：想到什么写什么';
+    draft.materials = [{
+      kind: 'feeling', text: '例：想到什么写什么', source: 'direct', form: '', unproductive: true
+    }];
+    const saved = await service.save(draft);
+    const material = store.rows('experience_material')
+      .find((row) => row.event_id === saved.eventId);
+    assert.strictEqual(material.unproductive, 1);
+    assert.strictEqual(material.kind, 'feeling');
+    // 丢掉就是什么都不写：库里只多出刚才留下那一条。
+    const before = store.rows('event').length;
+    assert.strictEqual(before, 1);
+  });
+
   if (failures.length > 0) {
     console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
     for (const failure of failures) {

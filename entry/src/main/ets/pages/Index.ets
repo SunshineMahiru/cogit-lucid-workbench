@@ -36,6 +36,7 @@ import { ActPage } from './ActPage';
 import { RulePage } from './RulePage';
 import { LexiconPage } from './LexiconPage';
 import { RunTemplatePage } from './RunTemplatePage';
+import { FreeWritePage } from './FreeWritePage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { StatusPage } from './StatusPage';
@@ -151,6 +152,8 @@ struct Index {
       LexiconPage()
     } else if (name === ROUTES.RUN_TEMPLATE) {
       RunTemplatePage()
+    } else if (name === ROUTES.FREE_WRITE) {
+      FreeWritePage()
     } else if (name === ROUTES.COST) {
       CostPage()
     } else if (name === ROUTES.TENSION) {

@@ -196,6 +196,7 @@ export class QuickNoteService {
         sourceStance: item.stance ?? '',
         interactionSource: item.interactionSource ?? '',
         claimEvidence: item.claimEvidence ?? '',
+        unproductive: item.unproductive === true,
         level: clampMaterialLevel(item.level, level),
         revisionOf: '',
         deleted: false,

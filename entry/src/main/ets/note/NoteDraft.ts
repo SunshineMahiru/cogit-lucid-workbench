@@ -35,6 +35,8 @@ export interface NoteMaterialDraft {
   interactionSource?: InteractionSource;
   /** Evidence beyond private experience backing a public claim; may stay empty */
   claimEvidence?: string;
+  /** The author marks this stretch as needing no output; it never counts toward completion */
+  unproductive?: boolean;
 }
 
 /** Editable state of one quick note before it is persisted. */

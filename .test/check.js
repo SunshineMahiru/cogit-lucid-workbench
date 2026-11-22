@@ -4263,6 +4263,30 @@ test('今日一签上首屏，可关且不催', () => {
   assert.ok(row.includes('!this.quiet()'));
 });
 
+test('随便想想零结构，离开只问一次', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/FreeWritePage.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(routes.includes("FREE_WRITE: 'free_write'"));
+  assert.ok(index.includes('FreeWritePage()'));
+  assert.ok(drawer.includes("id: 'drawer_free_write'"));
+  assert.ok(page.includes('没有步骤，没有预算，没有倒计时，也不要求产出'));
+  assert.ok(page.includes('留下还是丢掉？'));
+  assert.ok(page.includes('丢掉不留记录，也不留计数'));
+  assert.ok(page.includes('unproductive: true'));
+  assert.ok(page.includes('onDestinationBackPressed'));
+  // 没有计时、预算与保存提示。
+  assert.strictEqual(page.includes('setInterval'), false);
+  assert.strictEqual(page.includes('budgetSeconds'), false);
+  assert.strictEqual(page.includes('未保存'), false);
+  // 丢掉直接离开，不调用任何保存。
+  const drop = page.substring(page.indexOf("buttonId: 'free_drop'"),
+    page.indexOf("buttonId: 'free_continue'"));
+  assert.ok(drop.includes('this.leave()'));
+  assert.strictEqual(drop.includes('service.save'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

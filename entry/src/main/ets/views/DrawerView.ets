@@ -51,6 +51,7 @@ const DRAWER_ENTRIES: DrawerEntry[] = [
   { id: 'drawer_rule', title: '规则', hint: '五档位置与试用', route: ROUTES.RULE, termKey: 'rule' },
   { id: 'drawer_status', title: '状态', hint: '生理读数', route: ROUTES.STATUS, termKey: 'body' },
   { id: 'drawer_review', title: '复盘', hint: '六区复盘', route: ROUTES.REVIEW, termKey: 'review' },
+  { id: 'drawer_free_write', title: '随便想想', hint: '不产出任何东西', route: ROUTES.FREE_WRITE, termKey: '' },
   { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY, termKey: '' },
   { id: 'drawer_weekly', title: '周结算', hint: '本周与上周', route: ROUTES.REVIEW_WEEKLY, termKey: '' },
   { id: 'drawer_lexicon', title: '我的词典', hint: '改称呼', route: ROUTES.LEXICON, termKey: '' },
