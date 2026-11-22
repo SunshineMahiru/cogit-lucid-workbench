@@ -45,7 +45,10 @@ export const DB_TABLES = {
   TRACK_SWITCH: 'track_switch',
   PROMPT_ASK: 'prompt_ask',
   RELATION_ABSTRACTION: 'relation_abstraction',
-  CLAIM_CONVERSION: 'claim_conversion'
+  CLAIM_CONVERSION: 'claim_conversion',
+  RULE: 'rule',
+  RULE_TRIAL: 'rule_trial',
+  RULE_POSITION_CHANGE: 'rule_position_change'
 } as const;
 
 /**
@@ -88,7 +91,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.CRITIQUE,
   DB_TABLES.TRACK_SWITCH,
   DB_TABLES.RELATION_ABSTRACTION,
-  DB_TABLES.CLAIM_CONVERSION
+  DB_TABLES.CLAIM_CONVERSION,
+  DB_TABLES.RULE
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -137,6 +141,9 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.PROMPT_ASK,
   DB_TABLES.RELATION_ABSTRACTION,
   DB_TABLES.CLAIM_CONVERSION,
+  DB_TABLES.RULE_TRIAL,
+  DB_TABLES.RULE_POSITION_CHANGE,
+  DB_TABLES.RULE,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -479,6 +486,38 @@ export const CONVERSION_COLS = {
   STATUS: 'status',
   LEVEL: 'level',
   CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the rules the author stands against. */
+export const RULE_COLS = {
+  ID: 'id',
+  STATEMENT: 'statement',
+  MAKER: 'maker',
+  SERVES: 'serves',
+  MY_POSITION: 'my_position',
+  POWER_KIND: 'power_kind',
+  EFFECT_ON_ME: 'effect_on_me',
+  EFFECT_ON_OTHERS: 'effect_on_others',
+  STATUS: 'status',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+export const RULE_TRIAL_COLS = {
+  ID: 'id',
+  RULE_ID: 'rule_id',
+  WHAT_I_DID: 'what_i_did',
+  OUTCOME: 'outcome',
+  TESTED_AT: 'tested_at'
+} as const;
+
+export const RULE_CHANGE_COLS = {
+  ID: 'id',
+  RULE_ID: 'rule_id',
+  FROM_POSITION: 'from_position',
+  TO_POSITION: 'to_position',
+  REASON: 'reason',
+  CHANGED_AT: 'changed_at'
 } as const;
 
 /** Column names for the critique entries. */

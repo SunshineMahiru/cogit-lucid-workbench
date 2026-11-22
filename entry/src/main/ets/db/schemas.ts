@@ -579,5 +579,33 @@ export const TABLE_CREATE_SQLS: string[] = [
     status TEXT NOT NULL DEFAULT 'draft',
     level TEXT NOT NULL DEFAULT 'local_only',
     created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RULE} (
+    id TEXT PRIMARY KEY,
+    statement TEXT NOT NULL,
+    maker TEXT NOT NULL DEFAULT '',
+    serves TEXT NOT NULL DEFAULT '',
+    my_position TEXT NOT NULL DEFAULT 'dominated',
+    power_kind TEXT NOT NULL DEFAULT 'rule',
+    effect_on_me TEXT NOT NULL DEFAULT '',
+    effect_on_others TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RULE_TRIAL} (
+    id TEXT PRIMARY KEY,
+    rule_id TEXT NOT NULL,
+    what_i_did TEXT NOT NULL DEFAULT '',
+    outcome TEXT NOT NULL DEFAULT '',
+    tested_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RULE_POSITION_CHANGE} (
+    id TEXT PRIMARY KEY,
+    rule_id TEXT NOT NULL,
+    from_position TEXT NOT NULL DEFAULT 'dominated',
+    to_position TEXT NOT NULL DEFAULT 'dominated',
+    reason TEXT NOT NULL DEFAULT '',
+    changed_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

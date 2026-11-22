@@ -356,6 +356,7 @@ const { CostService } = require('./out2/cost/CostService');
 const { CritiqueService } = require('./out2/claim/CritiqueService');
 const { TrackService } = require('./out2/note/TrackService');
 const { MetaMetricsService } = require('./out2/settings/MetaMetricsService');
+const { RuleService } = require('./out2/rule/RuleService');
 const { createPrediction } = require('./out2/model/factories');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
@@ -3495,6 +3496,37 @@ async function main() {
     assert.strictEqual(row.type_label, '例：四字母标签');
     assert.strictEqual(row.judgment, '例：我在这类情境里会退缩');
     assert.strictEqual(row.confidence, 50);
+  });
+
+  await test('规则位置由本人移动并留理由，阶梯只数分布', async () => {
+    reset();
+    const service = await RuleService.open({});
+    const rule = await service.create('例：一条平台规则', 1000);
+    const noMaker = await service.save(rule);
+    assert.strictEqual(noMaker.accepted, false);
+    rule.maker = '例：某个平台';
+    rule.serves = '例：平台自身';
+    rule.effectOnMe = '例：限制了我的入口';
+    rule.effectOnOthers = '例：同样限制了别人';
+    assert.strictEqual((await service.save(rule)).accepted, true);
+
+    const noReason = await service.move(rule, 'recognizing', '  ', 1100);
+    assert.strictEqual(noReason.accepted, false);
+    assert.strictEqual((await service.timeline(rule.id)).length, 0);
+    assert.strictEqual((await service.move(rule, 'recognizing', '例：看清了它怎么运作', 1200)).accepted, true);
+    assert.strictEqual((await service.move(rule, 'using', '例：在具体情境里用它', 1300)).accepted, true);
+    const timeline = await service.timeline(rule.id);
+    assert.strictEqual(timeline.length, 2);
+    assert.strictEqual(timeline[0].to, 'recognizing');
+    assert.strictEqual(timeline[1].from, 'recognizing');
+
+    await service.trial(rule.id, '例：我做了什么', '例：结果如何', 1400);
+    assert.strictEqual((await service.trials(rule.id)).length, 1);
+    const ladder = await service.ladder();
+    assert.strictEqual(ladder.total, 1);
+    assert.strictEqual(ladder.rungs.find((r) => r.position === 'using').count, 1);
+    assert.strictEqual(ladder.making, 0);
+    assert.ok(ladder.cannotSay.some((line) => line.includes('不是评分')));
   });
 
   if (failures.length > 0) {
