@@ -4434,6 +4434,51 @@ test('封蜡长按五百毫秒，印记纯装饰且受减少动效控制', () =>
   assert.ok(settings.includes('默认关。开启后封蜡、收束等仪式仍然发生'));
 });
 
+test('偶然相遇只取相隔九十天的两条本人痕迹', () => {
+  const { pickEncounter, ENCOUNTER_GAP_DAYS, ENCOUNTER_CANNOT_SAY } =
+    require('./out2/analysis/note/Encounter');
+  const day = 86400000;
+  const now = 400 * day;
+  const make = (id, kind, at, level, deleted) => {
+    return {
+      id: id, eventId: `ev_${id}`, kind: kind, text: `例：${id}`, observedAt: at,
+      level: level, deleted: deleted === true
+    };
+  };
+  assert.strictEqual(ENCOUNTER_GAP_DAYS, 90);
+  assert.strictEqual(pickEncounter([], 0), null);
+  assert.strictEqual(pickEncounter([make('a', 'scene', now, 'local_only', false)], 0), null);
+  // 相隔不够九十天的不配对。
+  const close = [
+    make('a', 'scene', now - 10 * day, 'local_only', false),
+    make('b', 'feeling', now, 'local_only', false)
+  ];
+  assert.strictEqual(pickEncounter(close, 0), null);
+
+  const far = [
+    make('a', 'scene', now - 300 * day, 'local_only', false),
+    make('b', 'feeling', now - 100 * day, 'local_only', false),
+    make('c', 'scene', now, 'local_only', false),
+    make('d', 'interpretation', now - 300 * day, 'local_only', false),
+    make('e', 'scene', now - 300 * day, 'sealed', false),
+    make('f', 'feeling', now - 300 * day, 'local_only', true)
+  ];
+  const first = pickEncounter(far, 0);
+  assert.ok(first !== null);
+  assert.ok(first.gapDays >= ENCOUNTER_GAP_DAYS);
+  assert.ok(['a', 'b', 'c'].includes(first.left.id));
+  assert.ok(['a', 'b', 'c'].includes(first.right.id));
+  assert.notStrictEqual(first.left.id, first.right.id);
+  // 换一对按种子推进，同一种子给同一对。
+  const again = pickEncounter(far, 0);
+  assert.strictEqual(again.left.id, first.left.id);
+  assert.strictEqual(again.right.id, first.right.id);
+  const next = pickEncounter(far, 1);
+  assert.ok(`${next.left.id}_${next.right.id}` !== `${first.left.id}_${first.right.id}`);
+  assert.ok(ENCOUNTER_CANNOT_SAY.some((line) => line.includes('不计数')));
+  assert.ok(ENCOUNTER_CANNOT_SAY.some((line) => line.includes('不判断它们有没有关系')));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
