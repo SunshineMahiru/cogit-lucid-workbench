@@ -14,6 +14,7 @@ import { NoteDetailParams, NoteEditParams, PlanAttachParams } from '../navigatio
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { NoteEmptyState } from '../components/NoteEmptyState';
+import { ScalePanel } from '../components/ScalePanel';
 import { previewStore } from '../preview/PreviewStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { DELETE_UNDO_WINDOW_MS } from '../note/QuickNoteService';
@@ -326,6 +327,9 @@ export struct NoteDetailPage {
           .borderRadius(AppTheme.radius.md)
           .border(this.trackBorder(kind))
           .alignItems(HorizontalAlign.Start)
+          if (kind === 'scene') {
+            ScalePanel({ sceneId: material.id })
+          }
         }, (material: ExperienceMaterial) => material.id)
       }
       .width('100%')

@@ -3315,6 +3315,23 @@ test('行动页接入底线、姿态与双栏翻译', () => {
   assert.ok(translation.includes('layer_abstract_warning'));
 });
 
+test('现场详情每条现场挂一个尺度面板', () => {
+  const panel = fs.readFileSync('entry/src/main/ets/components/ScalePanel.ets', 'utf8');
+  const detail = fs.readFileSync('entry/src/main/ets/pages/NoteDetailPage.ets', 'utf8');
+  assert.ok(detail.includes("import { ScalePanel } from '../components/ScalePanel'"));
+  assert.ok(detail.includes("if (kind === 'scene') {"));
+  assert.ok(detail.includes('ScalePanel({ sceneId: material.id })'));
+  assert.ok(panel.includes('换个尺度看'));
+  assert.ok(panel.includes('写完即存'));
+  assert.ok(panel.includes('scaleQuestion(this.activeScale)'));
+  assert.ok(panel.includes('service.saveScaleView(this.sceneId, this.activeScale, this.text)'));
+  assert.ok(panel.includes('service.coverage()'));
+  assert.ok(panel.includes('近三十天还没有现场，覆盖度留空'));
+  assert.ok(panel.includes('·已写'));
+  // 组件属性不能与 CustomComponent 基类同名。
+  assert.strictEqual(panel.includes('@Local scale:'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
