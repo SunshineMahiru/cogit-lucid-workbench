@@ -918,7 +918,8 @@ async function main() {
       defaultLevel: 'analyzable',
       monitorPaused: false,
       subtractionEnabled: true,
-      subtractionDemo: false
+      subtractionDemo: false,
+      dailyLineEnabled: true
     });
   });
 

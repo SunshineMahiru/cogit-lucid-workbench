@@ -4244,6 +4244,25 @@ test('今日一签同一天固定，只取本人现场与感受', () => {
   assert.strictEqual(echoSuffix(now - 180 * day, now), '180 天前写过');
 });
 
+test('今日一签上首屏，可关且不催', () => {
+  const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
+  const settings = fs.readFileSync('entry/src/main/ets/pages/SettingsPage.ets', 'utf8');
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/ExperienceMaterialDao.ts', 'utf8');
+  assert.ok(home.includes('this.dailyLineRow()'));
+  assert.ok(home.includes('pickDailyLine(materials, now, todayDateString(now))'));
+  assert.ok(home.includes("id('home_daily_line')"));
+  assert.ok(home.includes('天前写过'));
+  assert.ok(home.includes('!this.appSettings.dailyLineEnabled'));
+  assert.ok(home.includes('this.openNoteDetail(this.dailyLine?.eventId'));
+  assert.ok(dao.includes('async queryOldestVisible('));
+  assert.ok(dao.includes('.orderByAsc(MATERIAL_COLS.OBSERVED_AT)'));
+  assert.ok(settings.includes("id('settings_daily_line')"));
+  assert.ok(settings.includes('关掉之后首屏少一行，其余不变'));
+  // 一签在监控收起时也不显示。
+  const row = home.substring(home.indexOf('dailyLineRow()'), home.indexOf('reductionLine()'));
+  assert.ok(row.includes('!this.quiet()'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

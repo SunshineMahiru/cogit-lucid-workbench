@@ -180,7 +180,8 @@ export struct SettingsPage {
       defaultLevel: level,
       monitorPaused: this.settings.monitorPaused,
       subtractionEnabled: this.settings.subtractionEnabled,
-      subtractionDemo: this.settings.subtractionDemo
+      subtractionDemo: this.settings.subtractionDemo,
+      dailyLineEnabled: this.settings.dailyLineEnabled
     };
   }
 
@@ -1136,6 +1137,23 @@ export struct SettingsPage {
                   }
                   .width('100%')
                   Text('减法模式默认隐藏状态；写入一条现场或感受即自然退出。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  Row() {
+                    Text('今日一签（首屏显示自己写过的一句）')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.text)
+                      .layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.dailyLineEnabled })
+                      .id('settings_daily_line')
+                      .onChange((on: boolean) => {
+                        this.settings.dailyLineEnabled = on;
+                        this.isDirty = true;
+                      })
+                  }
+                  .width('100%')
+                  Text('默认开。只取本人的现场与感受，优先一百八十天以前；同一天多次打开是同一条。关掉之后首屏少一行，其余不变。')
                     .fontSize(AppTheme.font.caption)
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')

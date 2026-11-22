@@ -44,6 +44,7 @@ export class SettingsStore {
     const monitorPaused = await this.prefs.get(SETTINGS_KEYS.MONITOR_PAUSED, defaults.monitorPaused);
     const subtractionEnabled = await this.prefs.get(SETTINGS_KEYS.SUBTRACTION_ENABLED, defaults.subtractionEnabled);
     const subtractionDemo = await this.prefs.get(SETTINGS_KEYS.SUBTRACTION_DEMO, defaults.subtractionDemo);
+    const dailyLine = await this.prefs.get(SETTINGS_KEYS.DAILY_LINE_ENABLED, defaults.dailyLineEnabled);
     let providerValue = typeof provider === 'string' ? provider as LlmProvider : defaults.llmProvider;
     // Legacy installs only had llm_enabled; preserve "on" as the local mock provider.
     if (enabled === true && providerValue === 'template') {
@@ -59,7 +60,8 @@ export class SettingsStore {
       defaultLevel: typeof level === 'string' ? level as SecurityLevel : defaults.defaultLevel,
       monitorPaused: typeof monitorPaused === 'boolean' ? monitorPaused : defaults.monitorPaused,
       subtractionEnabled: typeof subtractionEnabled === 'boolean' ? subtractionEnabled : defaults.subtractionEnabled,
-      subtractionDemo: typeof subtractionDemo === 'boolean' ? subtractionDemo : defaults.subtractionDemo
+      subtractionDemo: typeof subtractionDemo === 'boolean' ? subtractionDemo : defaults.subtractionDemo,
+      dailyLineEnabled: typeof dailyLine === 'boolean' ? dailyLine : defaults.dailyLineEnabled
     });
   }
 
@@ -76,6 +78,7 @@ export class SettingsStore {
     await prefs.put(SETTINGS_KEYS.MONITOR_PAUSED, safe.monitorPaused);
     await prefs.put(SETTINGS_KEYS.SUBTRACTION_ENABLED, safe.subtractionEnabled);
     await prefs.put(SETTINGS_KEYS.SUBTRACTION_DEMO, safe.subtractionDemo);
+    await prefs.put(SETTINGS_KEYS.DAILY_LINE_ENABLED, safe.dailyLineEnabled);
     await prefs.flush();
   }
 
@@ -96,6 +99,7 @@ export class SettingsStore {
     await this.prefs.put(SETTINGS_KEYS.MONITOR_PAUSED, safe.monitorPaused);
     await this.prefs.put(SETTINGS_KEYS.SUBTRACTION_ENABLED, safe.subtractionEnabled);
     await this.prefs.put(SETTINGS_KEYS.SUBTRACTION_DEMO, safe.subtractionDemo);
+    await this.prefs.put(SETTINGS_KEYS.DAILY_LINE_ENABLED, safe.dailyLineEnabled);
     await this.prefs.flush();
   }
 

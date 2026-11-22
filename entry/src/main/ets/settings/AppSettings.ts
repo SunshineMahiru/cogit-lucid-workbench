@@ -24,6 +24,8 @@ export interface AppSettings {
   subtractionEnabled: boolean;
   /** Demo-only switch to force subtraction mode for the defense presentation */
   subtractionDemo: boolean;
+  /** One line from the author's own old traces on the first screen; off removes the line */
+  dailyLineEnabled: boolean;
 }
 
 /** Upper bound accepted for the monthly budget, in yuan. */
@@ -40,7 +42,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultLevel: SecurityLevel.LOCAL_ONLY,
   monitorPaused: false,
   subtractionEnabled: true,
-  subtractionDemo: false
+  subtractionDemo: false,
+  dailyLineEnabled: true
 };
 
 /** Returns a fresh copy of the defaults so callers cannot mutate the shared constant. */
@@ -55,7 +58,8 @@ export function defaultAppSettings(): AppSettings {
     defaultLevel: DEFAULT_SETTINGS.defaultLevel,
     monitorPaused: DEFAULT_SETTINGS.monitorPaused,
     subtractionEnabled: DEFAULT_SETTINGS.subtractionEnabled,
-    subtractionDemo: DEFAULT_SETTINGS.subtractionDemo
+    subtractionDemo: DEFAULT_SETTINGS.subtractionDemo,
+    dailyLineEnabled: DEFAULT_SETTINGS.dailyLineEnabled
   };
 }
 
@@ -78,7 +82,8 @@ export function sanitizeAppSettings(settings: AppSettings): AppSettings {
     defaultLevel: isSecurityLevel(settings.defaultLevel) ? settings.defaultLevel : DEFAULT_SETTINGS.defaultLevel,
     monitorPaused: settings.monitorPaused === true,
     subtractionEnabled: settings.subtractionEnabled !== false,
-    subtractionDemo: settings.subtractionDemo === true
+    subtractionDemo: settings.subtractionDemo === true,
+    dailyLineEnabled: settings.dailyLineEnabled !== false
   };
 }
 

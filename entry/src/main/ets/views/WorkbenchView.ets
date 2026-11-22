@@ -44,6 +44,9 @@ import { HomeQuickMenuPanel } from '../components/HomeQuickMenuPanel';
 import { appHealth, isDatabaseUnsupported } from '../app/AppHealth';
 import { consumeJsonIssues } from '../db/SafeJson';
 import { DbHelper } from '../db/DbHelper';
+import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
+import { DailyLine, pickDailyLine } from '../analysis/note/DailyLine';
+import { todayDateString } from '../prediction/PredictionValidation';
 import { DebugFaults } from '../app/DebugFaults';
 import { previewStore } from '../preview/PreviewStore';
 import { planPreviewStore } from '../preview/PlanPreviewStore';
@@ -117,6 +120,7 @@ export struct WorkbenchView {
   @Local dueLetters: Inscription[] = [];
   @Local awaitingReply: number = 0;
   @Local meta: MetaState | null = null;
+  @Local dailyLine: DailyLine | null = null;
   @Local subtractionExited: boolean = false;
   private promptStore: PromptStatsStore | null = null;
   private snapshotService: HomeSnapshotService | null = null;
@@ -286,6 +290,23 @@ export struct WorkbenchView {
     }
   }
 
+  /** One of the author's own old traces, fixed for the whole day. */
+  private async loadDailyLine(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined || !this.appSettings.dailyLineEnabled) {
+      this.dailyLine = null;
+      return;
+    }
+    try {
+      const store = await DbHelper.init(context);
+      const materials = await new ExperienceMaterialDao(store).queryOldestVisible(200);
+      const now = Date.now();
+      this.dailyLine = pickDailyLine(materials, now, todayDateString(now));
+    } catch (error) {
+      this.dailyLine = null;
+    }
+  }
+
   /** Which question the app asked, so repeats of the same one can be counted. */
   private async recordPromptAsk(promptKey: string): Promise<void> {
     const context = this.getUIContext().getHostContext();
@@ -414,6 +435,7 @@ export struct WorkbenchView {
       this.loadDueLetters();
       this.loadAwaitingReply();
       this.loadMetaState();
+      this.loadDailyLine();
       this.loadFailed = false;
       this.dataPartial = snapshot.partial;
       this.dataNotice = consumeJsonIssues() > 0 ? '部分记录格式异常，已跳过' : '';
@@ -821,6 +843,36 @@ export struct WorkbenchView {
   }
 
   @Builder
+  dailyLineRow() {
+    if (this.dailyLine !== null && !this.quiet()) {
+      Column({ space: AppTheme.spacing.s2 }) {
+        Text(this.dailyLine.text)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.textSecondary)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+        Text(`${this.dailyLine.daysAgo} 天前写过`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .id('home_daily_line')
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding({
+        left: AppTheme.spacing.s16,
+        right: AppTheme.spacing.s16,
+        top: AppTheme.spacing.s6,
+        bottom: AppTheme.spacing.s6
+      })
+      .onClick(() => {
+        this.openNoteDetail(this.dailyLine?.eventId ?? '');
+      })
+    }
+  }
+
+  @Builder
   reductionLine() {
     if (this.quiet()) {
       Text(this.reductionNotice())
@@ -1215,6 +1267,7 @@ export struct WorkbenchView {
           this.statusBanner()
           this.timeHeader()
           this.dueLetterLine()
+          this.dailyLineRow()
           this.reductionLine()
           if (this.sortMode) {
             this.sortToolbar()

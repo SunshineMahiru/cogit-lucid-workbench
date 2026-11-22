@@ -17,5 +17,6 @@ export const SETTINGS_KEYS = {
   MONITOR_PAUSED: 'monitor_paused',
   SUBTRACTION_ENABLED: 'subtraction_enabled',
   SUBTRACTION_DEMO: 'subtraction_demo',
+  DAILY_LINE_ENABLED: 'daily_line_enabled',
   PROMPT_REFUSED: 'prompt_refused'
 } as const;
