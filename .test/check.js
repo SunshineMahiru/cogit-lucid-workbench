@@ -3121,6 +3121,97 @@ test('策略实验只统计已判定后果并按情境与姿态分组', () => {
   assert.strictEqual(soft.asExpected, 0);
 });
 
+test('情理法三栏缺失给出原文提示，情栏须指向具体的人', () => {
+  const { createAct } = require('./out2/model/Act');
+  const { emptyLayers, LAYER_HINTS, LAYER_LABELS } = require('./out2/model/Expression');
+  const { checkLayers } = require('./out2/analysis/act/Expression');
+  assert.deepStrictEqual(LAYER_HINTS, ['容易失去边界', '容易把人转成资源', '容易失去具体的人']);
+  assert.deepStrictEqual(LAYER_LABELS, ['法', '理', '情']);
+
+  const task = createAct('task', 1000);
+  const blank = checkLayers(task, emptyLayers());
+  assert.strictEqual(blank.accepted, true);
+  assert.deepStrictEqual(blank.missing, ['法', '理', '情']);
+  assert.deepStrictEqual(blank.hints, LAYER_HINTS);
+
+  const relation = createAct('relation', 1000);
+  const noFeeling = checkLayers(relation, emptyLayers());
+  assert.strictEqual(noFeeling.accepted, false);
+  assert.ok(noFeeling.reason.includes('「情」栏必填'));
+
+  const layers = emptyLayers();
+  layers.feeling = '例：一位具体的人的处境';
+  const noLink = checkLayers(relation, layers);
+  assert.strictEqual(noLink.accepted, false);
+  assert.ok(noLink.reason.includes('具体的他者记录'));
+  layers.otherId = 'other_1';
+  layers.law = '例：不可越过的边界';
+  layers.reason = '例：后果检查';
+  const full = checkLayers(relation, layers);
+  assert.strictEqual(full.accepted, true);
+  assert.deepStrictEqual(full.missing, []);
+  assert.deepStrictEqual(full.hints, []);
+});
+
+test('抽象集合词只提示，不阻断', () => {
+  const { createAct } = require('./out2/model/Act');
+  const { emptyLayers, abstractTermsIn, ABSTRACT_TERMS } = require('./out2/model/Expression');
+  const { checkLayers } = require('./out2/analysis/act/Expression');
+  assert.ok(ABSTRACT_TERMS.includes('群众'));
+  assert.deepStrictEqual(abstractTermsIn('例：群众和大家都会这样'), ['群众', '大家']);
+  assert.deepStrictEqual(abstractTermsIn('例：一位具体的人'), []);
+
+  const relation = createAct('relation', 1000);
+  const layers = emptyLayers();
+  layers.law = '例：边界';
+  layers.reason = '例：后果';
+  layers.feeling = '例：为了群众';
+  layers.otherId = 'other_1';
+  const report = checkLayers(relation, layers);
+  assert.strictEqual(report.accepted, true);
+  assert.ok(report.abstractWarning.includes('群众'));
+  assert.ok(report.abstractWarning.includes('没有指向具体的人'));
+});
+
+test('双栏都存，四问必填，越法律线不生成公共副本', () => {
+  const { createAct } = require('./out2/model/Act');
+  const { createTranslation, emptyMeasure, MEASURE_LABELS } = require('./out2/model/Expression');
+  const { checkPublicCopy } = require('./out2/analysis/act/Expression');
+  assert.strictEqual(MEASURE_LABELS.length, 4);
+  const act = createAct('relation', 1000);
+  const empty = createTranslation(act.id, '', '', 1000);
+  assert.strictEqual(checkPublicCopy(act, empty).accepted, false);
+
+  const draft = createTranslation(act.id, '', '例：我的私人语言', 1000);
+  const noPublic = checkPublicCopy(act, draft);
+  assert.strictEqual(noPublic.accepted, false);
+  assert.ok(noPublic.reason.includes('两栏都要存'));
+  assert.strictEqual(draft.privateText, '例：我的私人语言');
+
+  draft.publicText = '例：公共语言';
+  const noMeasure = checkPublicCopy(act, draft);
+  assert.strictEqual(noMeasure.accepted, false);
+  assert.strictEqual(noMeasure.missing.length, 4);
+  draft.measure = emptyMeasure();
+  draft.measure.audience = '例：对象';
+  draft.measure.angle = '例：角度';
+  draft.measure.consequence = '例：后果';
+  assert.strictEqual(checkPublicCopy(act, draft).missing.length, 1);
+  draft.measure.honesty = '例：两者能否同时保持';
+  assert.strictEqual(checkPublicCopy(act, draft).accepted, true);
+  // 回程可选，私人原文不被覆盖。
+  draft.afterTranslation = '例：翻译之后我自己怎么看';
+  assert.strictEqual(checkPublicCopy(act, draft).accepted, true);
+  assert.strictEqual(draft.privateText, '例：我的私人语言');
+
+  act.bottomLines[4].verdict = 'crossed';
+  act.bottomLines[4].note = '例：越线说明';
+  const blocked = checkPublicCopy(act, draft);
+  assert.strictEqual(blocked.accepted, false);
+  assert.ok(blocked.reason.includes('不生成公共副本'));
+  assert.strictEqual(checkPublicCopy(null, draft).accepted, true);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
