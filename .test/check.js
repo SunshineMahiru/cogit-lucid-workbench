@@ -3941,6 +3941,49 @@ test('关系抽象只并置不抽取，取用后走五步门', () => {
   assert.strictEqual(mark.includes('SCENE_IDS]:'), false);
 });
 
+test('命题转换五步齐备才算假设，未转换永远停在提示', () => {
+  const { createConversion, otherInputText, toOtherInput, toConversionStatus } =
+    require('./out2/model/ClaimConversion');
+  const { needsConversion, checkConversion, staysAsLead, CONVERSION_CANNOT_SAY, TYPE_LABEL_NOTICE } =
+    require('./out2/analysis/claim/Conversion');
+  assert.strictEqual(otherInputText('not_provided'), '对方未提供');
+  assert.strictEqual(toOtherInput('whatever'), '');
+  assert.strictEqual(toConversionStatus('whatever'), 'draft');
+
+  assert.strictEqual(needsConversion('other_inner'), true);
+  assert.strictEqual(needsConversion('relation_course'), true);
+  assert.strictEqual(needsConversion('public_law'), true);
+  assert.strictEqual(needsConversion('scene_fact'), false);
+  assert.strictEqual(needsConversion('my_model'), false);
+
+  const conversion = createConversion('pr_1', 1000);
+  const blank = checkConversion(conversion);
+  assert.strictEqual(blank.accepted, false);
+  assert.strictEqual(blank.missing.length, 6);
+  conversion.observedScope = '例：三条现场';
+  conversion.alternative = '例：另一种解释';
+  conversion.otherInput = 'not_provided';
+  conversion.criterion = '例：若出现反例则不成立';
+  conversion.dueAt = '2026-12-31';
+  conversion.reachConfirmed = true;
+  assert.strictEqual(checkConversion(conversion).accepted, true);
+  // 说对方提供了信息，就必须链接到那条自述。
+  conversion.otherInput = 'stated';
+  const noLink = checkConversion(conversion);
+  assert.strictEqual(noLink.accepted, false);
+  assert.ok(noLink.missing.includes('对方自述的链接'));
+  conversion.otherVoiceId = 'voice_1';
+  assert.strictEqual(checkConversion(conversion).accepted, true);
+  conversion.dueAt = '2026/12/31';
+  assert.strictEqual(checkConversion(conversion).accepted, false);
+
+  assert.strictEqual(staysAsLead('other_inner', false), true);
+  assert.strictEqual(staysAsLead('other_inner', true), false);
+  assert.strictEqual(staysAsLead('scene_fact', false), false);
+  assert.ok(CONVERSION_CANNOT_SAY.some((line) => line.includes('不反复追问')));
+  assert.ok(TYPE_LABEL_NOTICE.includes('不能替代具体的人'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
