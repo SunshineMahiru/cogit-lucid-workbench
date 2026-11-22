@@ -4003,6 +4003,66 @@ test('判断详情给出改写入口与类型标记', () => {
   assert.ok(matrix.includes('未转换的强主张不进命中率与校准曲线'));
 });
 
+test('规则阶梯只显示事实分布，位置变化须写理由', () => {
+  const { createRule, createPositionChange, RULE_POSITIONS, POWER_KINDS,
+    rulePositionLabel, powerKindLabel, toRulePosition, toPowerKind } = require('./out2/model/Rule');
+  const { checkRule, checkPositionChange, ruleLadder, positionTimeline } =
+    require('./out2/analysis/rule/Ladder');
+  assert.strictEqual(RULE_POSITIONS.length, 5);
+  assert.strictEqual(POWER_KINDS.length, 4);
+  assert.strictEqual(rulePositionLabel('making'), '制定');
+  assert.strictEqual(powerKindLabel('entry'), '入口');
+  assert.strictEqual(toRulePosition('whatever'), 'dominated');
+  assert.strictEqual(toPowerKind('whatever'), 'rule');
+
+  const rule = createRule('例：一条规则', 1000);
+  assert.strictEqual(checkRule(rule).accepted, false);
+  rule.maker = '例：某个平台';
+  assert.strictEqual(checkRule(rule).accepted, true);
+  const blank = createRule('   ', 1000);
+  blank.maker = '例：某个平台';
+  assert.strictEqual(checkRule(blank).accepted, false);
+
+  assert.strictEqual(checkPositionChange('adapting', 'adapting', '例：理由').accepted, false);
+  const noReason = checkPositionChange('adapting', 'using', '  ');
+  assert.strictEqual(noReason.accepted, false);
+  assert.ok(noReason.reason.includes('位置为什么变了'));
+  assert.strictEqual(checkPositionChange('adapting', 'using', '例：理由').accepted, true);
+
+  const empty = ruleLadder([]);
+  assert.strictEqual(empty.total, 0);
+  assert.strictEqual(empty.rungs.length, 5);
+  assert.ok(empty.cannotSay.some((line) => line.includes('不是评分')));
+  assert.ok(empty.cannotSay.some((line) => line.includes('应用不推断')));
+
+  const rules = [];
+  for (let i = 0; i < 3; i += 1) {
+    const item = createRule(`例：规则 ${i}`, 1000 + i);
+    item.myPosition = 'adapting';
+    rules.push(item);
+  }
+  const making = createRule('例：参与制定的规则', 2000);
+  making.myPosition = 'making';
+  rules.push(making);
+  const exited = createRule('例：已退出的规则', 3000);
+  exited.myPosition = 'making';
+  exited.status = 'exited';
+  rules.push(exited);
+  const ladder = ruleLadder(rules);
+  assert.strictEqual(ladder.total, 4);
+  assert.strictEqual(ladder.making, 1);
+  assert.strictEqual(ladder.rungs.find((r) => r.position === 'adapting').count, 3);
+
+  const changes = [
+    createPositionChange('rule_1', 'recognizing', 'using', '例：理由', 3000),
+    createPositionChange('rule_1', 'dominated', 'adapting', '例：理由', 1000),
+    createPositionChange('rule_1', 'adapting', 'recognizing', '例：理由', 2000)
+  ];
+  const timeline = positionTimeline(changes);
+  assert.strictEqual(timeline[0].to, 'adapting');
+  assert.strictEqual(timeline[2].to, 'using');
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
