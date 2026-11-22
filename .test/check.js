@@ -3628,6 +3628,25 @@ test('他者页接入共同实践', () => {
   assert.ok(section.includes('对方投入了什么（可留空）'));
 });
 
+test('裁决输出共同承担时可直接建立共同实践', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/CostPage.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/other/OtherService.ts', 'utf8');
+  assert.ok(page.includes("if (this.verdict().advice === 'joint') {"));
+  assert.ok(page.includes('service.startJoint(this.jointOtherId, this.jointTask)'));
+  assert.ok(page.includes('先选一个具体的人。'));
+  assert.ok(page.includes('还没有他者记录，先去他者页记一个代称。'));
+  assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.OTHER, null)'));
+  assert.ok(page.includes('来源只能是对方陈述或双方共同确认'));
+  // 双方代价用固定 id 写入，清空即删除。
+  assert.ok(service.includes('`cn_joint_${practice.id}_${sides[index]}`'));
+  assert.ok(service.includes('await this.costs.deleteById(id)'));
+  assert.ok(service.includes("reviewId: '',"));
+  assert.ok(service.includes('jointId: practice.id'));
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/CostNoteDao.ts', 'utf8');
+  assert.ok(dao.includes('async upsert('));
+  assert.ok(dao.includes('return changed > 0 ? changed : this.insert(note);'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

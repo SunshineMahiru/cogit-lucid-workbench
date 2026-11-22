@@ -1,6 +1,11 @@
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
+import { ChoiceChip } from '../components/ChoiceChip';
+import { TextButton } from '../components/TextButton';
+import { OtherService } from '../other/OtherService';
+import { Other } from '../model/Other';
+import { ROUTES } from '../navigation/Routes';
 import { MetricBar } from '../components/charts/MetricBar';
 import { ScissorChart } from '../components/charts/ScissorChart';
 import { CostReport, CostService } from '../cost/CostService';
@@ -27,6 +32,11 @@ export struct CostPage {
   @Local otherCapacity: Capacity = 'unknown';
   @Local fromStatement: boolean = false;
   @Local acceptableExchange: boolean = false;
+  @Local others: Other[] = [];
+  @Local jointOtherId: string = '';
+  @Local jointTask: string = '';
+  @Local jointNotice: string = '';
+  private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
     this.load();
@@ -41,6 +51,8 @@ export struct CostPage {
     try {
       const service = await CostService.open(hostContext);
       this.report = await service.report();
+      const otherService = await OtherService.open(hostContext);
+      this.others = await otherService.list();
     } catch (error) {
       this.report = null;
     } finally {
@@ -333,9 +345,68 @@ export struct CostPage {
             .fontColor(AppTheme.color.textMuted)
             .width('100%')
         }, (line: string) => line)
+        this.jointBlock()
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  jointBlock() {
+    if (this.verdict().advice === 'joint') {
+      Text('共同承担落到一件一起做的事上')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      if (this.others.length === 0) {
+        Text('还没有他者记录，先去他者页记一个代称。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      } else {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(this.others, (item: Other) => {
+            ChoiceChip({
+              label: item.alias,
+              chipId: `cost_joint_other_${item.id}`,
+              selected: this.jointOtherId === item.id,
+              onTap: () => {
+                this.jointOtherId = item.id;
+                this.jointNotice = '';
+              }
+            })
+          }, (item: Other) => `${item.id}_${this.jointOtherId === item.id ? 1 : 0}`)
+        }
+        .width('100%')
+        TextInput({ text: this.jointTask, placeholder: '一起做什么' })
+          .id('cost_joint_task')
+          .fontSize(AppTheme.font.caption)
+          .padding(AppTheme.spacing.s8)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.jointTask = value;
+          })
+        TextButton({
+          label: '建立共同实践',
+          buttonId: 'cost_joint_create',
+          onTap: () => {
+            this.createJoint();
+          }
+        })
+        Text('参与方式与双方投入在他者页填写，来源只能是对方陈述或双方共同确认。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      if (this.jointNotice.length > 0) {
+        Text(this.jointNotice)
+          .id('cost_joint_notice')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.warning)
+          .width('100%')
+      }
     }
   }
 
@@ -360,12 +431,41 @@ export struct CostPage {
     .backgroundColor(Color.Transparent)
   }
 
+  private async createJoint(): Promise<void> {
+    if (this.jointOtherId.length === 0) {
+      this.jointNotice = '先选一个具体的人。';
+      return;
+    }
+    if (this.jointTask.trim().length === 0) {
+      this.jointNotice = '先写下一起做什么。';
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await OtherService.open(hostContext);
+      await service.startJoint(this.jointOtherId, this.jointTask);
+      this.jointTask = '';
+      this.jointNotice = '已建立，去他者页填参与方式与双方投入。';
+      if (this.navStack !== null) {
+        this.navStack.pushPathByName(ROUTES.OTHER, null);
+      }
+    } catch (error) {
+      this.jointNotice = '建立失败，请重试。';
+    }
+  }
+
   build() {
     AppDestination({
       route: 'cost',
       title: '代价',
       content: () => {
         this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        this.navStack = context.pathStack;
       }
     })
   }
