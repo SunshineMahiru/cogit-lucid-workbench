@@ -4195,7 +4195,9 @@ test('我的走法页把编排权交给本人', () => {
   assert.ok(page.includes('0 表示不限时'));
   assert.ok(page.includes('TEMPLATE_CANNOT_SAY'));
   assert.ok(page.includes('this.toggleStep(step)'));
-  assert.ok(page.includes('service.move(item.id, -1)'));
+  assert.ok(page.includes('this.move(item.id, -1)'));
+  assert.ok(page.includes('this.move(item.id, 1)'));
+  assert.ok(page.includes('service.move(id, delta)'));
   assert.ok(page.includes("term('run')"));
 });
 
