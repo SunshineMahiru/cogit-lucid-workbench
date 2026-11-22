@@ -372,5 +372,35 @@ export const TABLE_CREATE_SQLS: string[] = [
     target_type TEXT NOT NULL,
     target_id TEXT NOT NULL,
     created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.GATE} (
+    id TEXT PRIMARY KEY,
+    question TEXT NOT NULL,
+    asked_at INTEGER NOT NULL,
+    earliest_conclusion_at INTEGER NOT NULL,
+    conclusion TEXT NOT NULL DEFAULT '',
+    concluded_at INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'outside',
+    level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.INSCRIPTION} (
+    id TEXT PRIMARY KEY,
+    gate_id TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    sealed_at INTEGER NOT NULL DEFAULT 0,
+    unlock_at INTEGER NOT NULL,
+    reply_to TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'local_only'
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.REREAD} (
+    id TEXT PRIMARY KEY,
+    target_type TEXT NOT NULL DEFAULT 'anchor',
+    target_id TEXT NOT NULL,
+    reread_at INTEGER NOT NULL,
+    then_understanding TEXT NOT NULL DEFAULT '',
+    now_understanding TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'local_only'
   )`
 ];

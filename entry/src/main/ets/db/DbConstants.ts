@@ -27,7 +27,10 @@ export const DB_TABLES = {
   TENSION_LINK: 'tension_link',
   VOW: 'vow',
   VOW_CYCLE: 'vow_cycle',
-  VOW_TRACE: 'vow_trace'
+  VOW_TRACE: 'vow_trace',
+  GATE: 'gate',
+  INSCRIPTION: 'inscription',
+  REREAD: 'reread'
 } as const;
 
 /**
@@ -54,7 +57,10 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.RUN,
   DB_TABLES.MODEL_VERSION,
   DB_TABLES.TENSION,
-  DB_TABLES.VOW
+  DB_TABLES.VOW,
+  DB_TABLES.GATE,
+  DB_TABLES.INSCRIPTION,
+  DB_TABLES.REREAD
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -72,6 +78,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.DECISION,
   DB_TABLES.RELATION,
   DB_TABLES.PREDICTION,
+  DB_TABLES.REREAD,
   DB_TABLES.ANCHOR,
   DB_TABLES.STATUS_RECORD,
   DB_TABLES.REVIEW_DECISION,
@@ -85,6 +92,8 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.VOW_CYCLE,
   DB_TABLES.VOW_TRACE,
   DB_TABLES.VOW,
+  DB_TABLES.INSCRIPTION,
+  DB_TABLES.GATE,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -204,6 +213,40 @@ export const VOW_TRACE_COLS = {
   TARGET_TYPE: 'target_type',
   TARGET_ID: 'target_id',
   CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the gate, inscription and reread tables. */
+export const GATE_COLS = {
+  ID: 'id',
+  QUESTION: 'question',
+  ASKED_AT: 'asked_at',
+  EARLIEST_CONCLUSION_AT: 'earliest_conclusion_at',
+  CONCLUSION: 'conclusion',
+  CONCLUDED_AT: 'concluded_at',
+  STATUS: 'status',
+  LEVEL: 'level'
+} as const;
+
+export const INSCRIPTION_COLS = {
+  ID: 'id',
+  GATE_ID: 'gate_id',
+  TITLE: 'title',
+  TEXT: 'text',
+  WRITTEN_AT: 'written_at',
+  SEALED_AT: 'sealed_at',
+  UNLOCK_AT: 'unlock_at',
+  REPLY_TO: 'reply_to',
+  LEVEL: 'level'
+} as const;
+
+export const REREAD_COLS = {
+  ID: 'id',
+  TARGET_TYPE: 'target_type',
+  TARGET_ID: 'target_id',
+  REREAD_AT: 'reread_at',
+  THEN_UNDERSTANDING: 'then_understanding',
+  NOW_UNDERSTANDING: 'now_understanding',
+  LEVEL: 'level'
 } as const;
 
 /** Column names for the event table. */

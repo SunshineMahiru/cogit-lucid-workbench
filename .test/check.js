@@ -1614,7 +1614,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*29;/.test(source), 'DB_VERSION 不是 29');
+  assert.ok(/export const DB_VERSION\s*=\s*30;/.test(source), 'DB_VERSION 不是 30');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -2707,6 +2707,73 @@ test('日历距离按年月日计算并处理月末', () => {
   assert.strictEqual(daysRemaining(at(2026, 0, 1), at(2026, 0, 2)), 1);
   assert.strictEqual(daysRemaining(at(2026, 0, 2), at(2026, 0, 1)), 0);
   assert.strictEqual(wholeDaysBetween(at(2026, 0, 1), at(2026, 0, 4)), 3);
+});
+
+test('门三表与写入守卫落在更新条件里', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  assert.ok(schema.includes('DB_TABLES.GATE'));
+  assert.ok(schema.includes('DB_TABLES.INSCRIPTION'));
+  assert.ok(schema.includes('DB_TABLES.REREAD'));
+  assert.ok(schema.includes('earliest_conclusion_at INTEGER NOT NULL'));
+  assert.ok(schema.includes('sealed_at INTEGER NOT NULL DEFAULT 0'));
+  assert.ok(schema.includes("target_type TEXT NOT NULL DEFAULT 'anchor'"));
+  const { DB_TABLES, LEVELED_TABLES } = require('./out2/db/DbConstants');
+  for (const table of [DB_TABLES.GATE, DB_TABLES.INSCRIPTION, DB_TABLES.REREAD]) {
+    assert.ok(LEVELED_TABLES.includes(table), `${table} 未登记密级`);
+  }
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/GateDao.ts', 'utf8');
+  // 时间闸与封口的守卫写在更新条件里，页面绕不过去。
+  assert.ok(dao.includes('predicates.equalTo(GATE_COLS.STATUS, \'outside\')'));
+  assert.ok(dao.includes('predicates.lessThanOrEqualTo(GATE_COLS.EARLIEST_CONCLUSION_AT, now)'));
+  assert.ok(dao.includes('predicates.lessThanOrEqualTo(GATE_COLS.EARLIEST_CONCLUSION_AT, earliest)'));
+  assert.ok(dao.includes('predicates.equalTo(INSCRIPTION_COLS.SEALED_AT, 0)'));
+  const insert = dao.substring(dao.indexOf('async insert('), dao.indexOf('async answer('));
+  assert.ok(insert.includes('[GATE_COLS.ASKED_AT]: gate.askedAt'));
+  assert.ok(insert.includes('[GATE_COLS.EARLIEST_CONCLUSION_AT]: gate.earliestConclusionAt'));
+  const answer = dao.substring(dao.indexOf('async answer('), dao.indexOf('async extendWait('));
+  assert.strictEqual(answer.includes('ASKED_AT'), false);
+  assert.strictEqual(answer.includes('EARLIEST_CONCLUSION_AT]:'), false);
+  const draft = dao.substring(dao.indexOf('async updateDraft('), dao.indexOf('async seal('));
+  assert.strictEqual(draft.includes('SEALED_AT]:'), false);
+  assert.strictEqual(draft.includes('WRITTEN_AT]:'), false);
+  const service = fs.readFileSync('entry/src/main/ets/gate/GateService.ts', 'utf8');
+  assert.ok(service.includes('checkConclusion(gate, text, now)'));
+  assert.ok(service.includes('checkWaitChange(gate, proposed)'));
+  assert.ok(service.includes('countScenesSince(gate.askedAt)'));
+  assert.ok(service.includes('dueInscriptions(await this.gates.allInscriptions(), now)'));
+});
+
+test('重读漂移两次理解都保留且不排先后', () => {
+  const { driftTimeline } = require('./out2/analysis/time/Drift');
+  const { createReread, toRereadTarget, rereadTargetText } = require('./out2/model/Reread');
+  const at = (y, m, d) => new Date(y, m, d, 12, 0, 0).getTime();
+  const empty = driftTimeline([], at(2026, 10, 22));
+  assert.strictEqual(empty.rereadCount, 0);
+  assert.strictEqual(empty.changedCount, 0);
+  assert.deepStrictEqual(empty.entries, []);
+  assert.ok(empty.cannotSay.length > 0);
+  assert.ok(empty.cannotSay.some((line) => line.includes('不表示进步或退步')));
+
+  const first = createReread('anchor', 'anchor_1', at(2024, 0, 15));
+  first.thenUnderstanding = '例：当时的理解';
+  first.nowUnderstanding = '例：那时的另一种理解';
+  const second = createReread('anchor', 'anchor_1', at(2026, 3, 20));
+  second.thenUnderstanding = '例：当时的理解';
+  second.nowUnderstanding = '例：当时的理解';
+  const third = createReread('anchor', 'anchor_1', at(2026, 6, 1));
+  third.nowUnderstanding = '例：只有现在这一栏';
+  const timeline = driftTimeline([third, first, second], at(2026, 10, 22));
+  assert.strictEqual(timeline.rereadCount, 3);
+  assert.strictEqual(timeline.changedCount, 1);
+  assert.strictEqual(timeline.entries[0].id, first.id);
+  assert.strictEqual(timeline.entries[0].gap, '');
+  assert.strictEqual(timeline.entries[1].gap, '相隔 2 年 3 个月 5 天');
+  assert.strictEqual(timeline.entries[1].changed, false);
+  assert.strictEqual(timeline.entries[2].changed, false);
+  assert.ok(timeline.entries[0].ago.startsWith('相隔'));
+  assert.strictEqual(toRereadTarget('scene'), 'scene');
+  assert.strictEqual(toRereadTarget('unknown'), 'anchor');
+  assert.strictEqual(rereadTargetText('scene'), '早期现场');
 });
 
 if (failures.length > 0) {
