@@ -98,6 +98,16 @@ export interface RadiusTokens {
   lg: number;
   xl: number;
   xxl: number;
+  /** Badge and tag: 4vp. */
+  badge: number;
+  /** Image, icon and list module: 8vp. */
+  media: number;
+  /** Card content container: 16vp. */
+  card: number;
+  /** Button, menu and tab: 20vp. */
+  control: number;
+  /** Half-modal sheet and large dialog: 32vp. */
+  sheet: number;
 }
 
 /** Spacing scale, in vp, plus semantic aliases onto the same steps. */
@@ -115,6 +125,14 @@ export interface SpacingTokens {
   card: number;
   section: number;
   gap: number;
+  /** Phone top margin: 36vp. */
+  pageTop: number;
+  /** Phone bottom margin: 28vp. */
+  pageBottom: number;
+  /** Recommended touch target side: 48vp. */
+  touch: number;
+  /** Minimum touch target side: 40vp. */
+  touchMin: number;
 }
 
 /** Type scale, resolved from system fp resources. */
@@ -234,7 +252,12 @@ const RADIUS: RadiusTokens = {
   md: 12,
   lg: 16,
   xl: 24,
-  xxl: 28
+  xxl: 28,
+  badge: 4,
+  media: 8,
+  card: 16,
+  control: 20,
+  sheet: 32
 };
 
 const S2: number = 2;
@@ -260,7 +283,11 @@ const SPACING: SpacingTokens = {
   page: S16,
   card: S16,
   section: S12,
-  gap: S8
+  gap: S8,
+  pageTop: 36,
+  pageBottom: 28,
+  touch: 48,
+  touchMin: 40
 };
 
 const FONT: FontTokens = {

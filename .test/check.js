@@ -3365,6 +3365,25 @@ test('降低监控后计数收起，静默才停追问', () => {
   assert.ok(drawer.includes('return this.quiet() ? NO_VALUE : value;'));
 });
 
+test('圆角与热区按官方角色取值', () => {
+  const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
+  assert.ok(theme.includes('badge: 4,'));
+  assert.ok(theme.includes('media: 8,'));
+  assert.ok(theme.includes('card: 16,'));
+  assert.ok(theme.includes('control: 20,'));
+  assert.ok(theme.includes('sheet: 32'));
+  assert.ok(theme.includes('pageTop: 36,'));
+  assert.ok(theme.includes('pageBottom: 28,'));
+  assert.ok(theme.includes('touch: 48,'));
+  assert.ok(theme.includes('touchMin: 40'));
+  const card = fs.readFileSync('entry/src/main/ets/components/SectionCard.ets', 'utf8');
+  assert.ok(card.includes('.borderRadius(AppTheme.radius.card)'));
+  const chip = fs.readFileSync('entry/src/main/ets/components/TagChip.ets', 'utf8');
+  assert.ok(chip.includes('.constraintSize({ minHeight: AppTheme.spacing.touchMin })'));
+  assert.ok(chip.includes('.borderRadius(AppTheme.radius.badge)'));
+  assert.ok(chip.includes('.textAlign(TextAlign.Center)'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

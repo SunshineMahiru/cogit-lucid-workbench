@@ -15,9 +15,11 @@ export struct TagChip {
       .fontSize(AppTheme.font.caption)
       .fontColor(this.selected ? this.tone : AppTheme.color.textSecondary)
       .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Regular)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
+      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
+      .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+      .textAlign(TextAlign.Center)
       .backgroundColor(this.selected ? this.surface : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
+      .borderRadius(AppTheme.radius.badge)
       .border({ width: this.selected ? 1 : 0, color: this.tone })
       .onClick(() => {
         this.onTap();
