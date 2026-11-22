@@ -3275,6 +3275,46 @@ test('尺度覆盖度按现场计数，空缺不算退步', () => {
   assert.strictEqual(view.id, 'sv_s1_relation');
 });
 
+test('行动页接入底线、姿态与双栏翻译', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ActPage.ets', 'utf8');
+  const lines = fs.readFileSync('entry/src/main/ets/components/BottomLineEditor.ets', 'utf8');
+  const translation = fs.readFileSync('entry/src/main/ets/components/TranslationSection.ets', 'utf8');
+  assert.ok(routes.includes("ACT: 'act'"));
+  assert.ok(index.includes('name === ROUTES.ACT'));
+  assert.ok(index.includes('ActPage()'));
+  assert.ok(drawer.includes("id: 'drawer_act'"));
+  assert.ok(page.includes('BottomLineEditor({'));
+  assert.ok(page.includes('TranslationSection({ actId: this.selected.id, act: this.selected })'));
+  assert.ok(page.includes('needsFullChecks(this.selected)'));
+  assert.ok(page.includes('实际后果与判定成对保存'));
+  assert.ok(page.includes('还没有成对保存的后果，统计留空'));
+  assert.ok(page.includes('service.postureReport()'));
+  assert.ok(page.includes('Math.min(4, Math.max(0, Math.round(parsed)))'));
+
+  assert.ok(lines.includes('越线说明（必填）'));
+  assert.ok(lines.includes('涉及他者或面向公开，五项必填'));
+  assert.ok(lines.includes('@Event onVerdict'));
+  assert.ok(lines.includes('@Event onNote'));
+  // 只有越线时才出现说明输入框。
+  const noteAt = lines.indexOf("if (this.lineOf(key).verdict === 'crossed') {");
+  assert.ok(noteAt > 0);
+  assert.ok(lines.substring(noteAt).includes('越线说明（必填）'));
+
+  assert.ok(translation.includes('左栏是原文，写入后不再改动'));
+  assert.ok(translation.includes('翻译之后我自己怎么看'));
+  assert.ok(translation.includes('不翻译的私有概念'));
+  assert.ok(translation.includes('MEASURE_LABELS[0]'));
+  assert.ok(translation.includes('MEASURE_LABELS[3]'));
+  assert.ok(translation.includes('LAYER_CONTENT[0]'));
+  assert.ok(translation.includes('LAYER_CONTENT[2]'));
+  assert.ok(translation.includes('service.checkCopy(this.actId, this.selected)'));
+  assert.ok(translation.includes('service.layers(this.act, this.selected.layers)'));
+  assert.ok(translation.includes('layer_abstract_warning'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

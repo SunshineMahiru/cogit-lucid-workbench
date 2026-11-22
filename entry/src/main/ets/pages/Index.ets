@@ -32,6 +32,7 @@ import { CostPage } from './CostPage';
 import { VowPage } from './VowPage';
 import { GatePage } from './GatePage';
 import { OtherPage } from './OtherPage';
+import { ActPage } from './ActPage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { StatusPage } from './StatusPage';
@@ -139,6 +140,8 @@ struct Index {
       GatePage()
     } else if (name === ROUTES.OTHER) {
       OtherPage()
+    } else if (name === ROUTES.ACT) {
+      ActPage()
     } else if (name === ROUTES.COST) {
       CostPage()
     } else if (name === ROUTES.TENSION) {
