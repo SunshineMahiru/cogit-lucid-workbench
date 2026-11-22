@@ -577,7 +577,7 @@ export struct SettingsPage {
     Text(label)
       .id(`settings_provider_${provider}`)
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.settings.llmProvider === provider ? Color.White : AppTheme.color.text)
+      .fontColor(this.settings.llmProvider === provider ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.settings.llmProvider === provider ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -590,7 +590,7 @@ export struct SettingsPage {
   modelChip(option: ModelOption) {
     Text(option.label)
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.settings.llmModel === option.id ? Color.White : AppTheme.color.text)
+      .fontColor(this.settings.llmModel === option.id ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.settings.llmModel === option.id ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -603,7 +603,7 @@ export struct SettingsPage {
   levelChip(level: SecurityLevel) {
     Text(securityLevelText(level))
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.settings.defaultLevel === level ? Color.White : AppTheme.color.text)
+      .fontColor(this.settings.defaultLevel === level ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.settings.defaultLevel === level ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -1070,7 +1070,7 @@ export struct SettingsPage {
                   Row({ space: 8 }) {
                     Text(this.backgroundBusy === 'pending' ? '读取中…' : '打开页面背景')
                       .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(Color.White)
+                      .fontColor(AppTheme.color.onPrimary)
                       .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
                       .backgroundColor(AppTheme.color.primary)
                       .borderRadius(AppTheme.radius.sm)
@@ -1176,7 +1176,8 @@ export struct SettingsPage {
             Text(this.isSaving ? '保存中…' : '保存设置')
               .fontSize(AppTheme.font.subtitle)
               .fontWeight(FontWeight.Medium)
-              .fontColor(Color.White)
+              .fontColor(this.isDirty && !this.isSaving ?
+                AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

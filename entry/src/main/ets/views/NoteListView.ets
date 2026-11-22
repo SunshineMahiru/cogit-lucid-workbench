@@ -180,7 +180,7 @@ export struct NoteListView {
   filterChip(label: string, type: string) {
     Text(label)
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.filter === type ? Color.White : AppTheme.color.textStrong)
+      .fontColor(this.filter === type ? AppTheme.color.onPrimary : AppTheme.color.textStrong)
       .padding({
         left: AppTheme.spacing.s12,
         right: AppTheme.spacing.s12,
@@ -292,7 +292,7 @@ export struct NoteListView {
       if (this.showFab) {
         Text('＋')
           .fontSize(AppTheme.font.headline)
-          .fontColor(Color.White)
+          .fontColor(AppTheme.color.onPrimary)
           .width(48)
           .height(48)
           .lineHeight(48)

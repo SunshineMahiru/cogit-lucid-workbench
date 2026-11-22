@@ -29,7 +29,7 @@ export struct PlanWeekView {
         .fontColor(AppTheme.color.textMuted)
       Text(day.date.slice(5))
         .fontSize(AppTheme.font.body)
-        .fontColor(this.selected === day.date ? Color.White : AppTheme.color.text)
+        .fontColor(this.selected === day.date ? AppTheme.color.onPrimary : AppTheme.color.text)
         .width(32)
         .height(24)
         .textAlign(TextAlign.Center)

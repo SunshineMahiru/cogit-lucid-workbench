@@ -705,7 +705,7 @@ export struct WorkbenchView {
       Text('完成')
         .id('home_sort_done')
         .fontSize(AppTheme.font.body)
-        .fontColor(Color.White)
+        .fontColor(AppTheme.color.onPrimary)
         .padding({
           left: AppTheme.spacing.s12,
           right: AppTheme.spacing.s12,
@@ -1022,7 +1022,7 @@ export struct WorkbenchView {
       }
       Text('重试')
         .fontSize(AppTheme.font.subtitle)
-        .fontColor(Color.White)
+        .fontColor(AppTheme.color.onPrimary)
         .width('100%')
         .textAlign(TextAlign.Center)
         .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

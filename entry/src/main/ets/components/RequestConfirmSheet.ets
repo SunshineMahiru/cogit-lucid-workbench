@@ -98,7 +98,7 @@ export struct RequestConfirmSheet {
           Text('确认发送')
             .id('request_confirm_send')
             .fontSize(AppTheme.font.body)
-            .fontColor(Color.White)
+            .fontColor(AppTheme.color.onPrimary)
             .textAlign(TextAlign.Center)
             .layoutWeight(1)
             .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })

@@ -21,7 +21,7 @@ export struct NoteTemplatePicker {
   chip(label: string, templateId: NoteTemplateId | null) {
     Text(label)
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.activeId === templateId ? Color.White : AppTheme.color.textStrong)
+      .fontColor(this.activeId === templateId ? AppTheme.color.onPrimary : AppTheme.color.textStrong)
       .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
       .backgroundColor(this.activeId === templateId ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)

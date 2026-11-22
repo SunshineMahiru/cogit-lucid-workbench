@@ -83,7 +83,7 @@ export struct WeeklySettlementPage {
   offsetChip(label: string, value: number) {
     Text(label)
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.weekOffset === value ? Color.White : AppTheme.color.text)
+      .fontColor(this.weekOffset === value ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.weekOffset === value ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -206,7 +206,7 @@ export struct WeeklySettlementPage {
             Text('开始周复盘')
               .fontSize(AppTheme.font.subtitle)
               .fontWeight(FontWeight.Medium)
-              .fontColor(Color.White)
+              .fontColor(AppTheme.color.onPrimary)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

@@ -23,7 +23,7 @@ export struct PlanRhythmStrip {
             Column({ space: 4 }) {
               Text(`${row.weekIndex}`)
                 .fontSize(AppTheme.font.bodyStrong)
-                .fontColor(row.status === PlanNodeStatus.CLOSED ? Color.White : AppTheme.color.textSecondary)
+                .fontColor(row.status === PlanNodeStatus.CLOSED ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
                 .width(36)
                 .height(36)
                 .textAlign(TextAlign.Center)

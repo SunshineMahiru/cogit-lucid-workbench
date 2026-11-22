@@ -266,7 +266,7 @@ export struct StatusPage {
         Text(this.isSavingRule ? '保存中…' : '保存规则')
           .id('status_rule_save')
           .fontSize(AppTheme.font.body)
-          .fontColor(Color.White)
+          .fontColor(this.isSavingRule ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })

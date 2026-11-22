@@ -627,7 +627,7 @@ export struct RelationDetailPage {
                   ForEach(SOURCE_OPTIONS, (option: InteractionSource) => {
                     Text(sourceText(option))
                       .fontSize(AppTheme.font.caption)
-                      .fontColor(this.newSource === option ? Color.White : AppTheme.color.text)
+                      .fontColor(this.newSource === option ? AppTheme.color.onPrimary : AppTheme.color.text)
                       .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
                       .backgroundColor(this.newSource === option ? AppTheme.color.primary : AppTheme.color.chip)
                       .borderRadius(AppTheme.radius.md)
@@ -653,7 +653,7 @@ export struct RelationDetailPage {
                     ForEach(CITATION_OPTIONS, (option: CitationScope) => {
                       Text(citationText(option))
                         .fontSize(AppTheme.font.caption)
-                        .fontColor(this.newCitation === option ? Color.White : AppTheme.color.text)
+                        .fontColor(this.newCitation === option ? AppTheme.color.onPrimary : AppTheme.color.text)
                         .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
                         .backgroundColor(this.newCitation === option ? AppTheme.color.primary : AppTheme.color.chip)
                         .borderRadius(AppTheme.radius.md)

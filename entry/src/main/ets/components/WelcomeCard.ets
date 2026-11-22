@@ -92,7 +92,7 @@ export struct WelcomeCard {
           Text('开始速记')
             .fontSize(AppTheme.font.bodyStrong)
             .fontWeight(FontWeight.Medium)
-            .fontColor(Color.White)
+            .fontColor(AppTheme.color.onPrimary)
             .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
             .textAlign(TextAlign.Center)
             .layoutWeight(1)

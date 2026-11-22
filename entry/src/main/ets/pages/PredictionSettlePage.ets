@@ -137,7 +137,7 @@ export struct PredictionSettlePage {
   evidenceChip(label: string, value: string) {
     Text(label)
       .fontSize(AppTheme.font.caption)
-      .fontColor(this.evidenceChoice === value ? Color.White : AppTheme.color.text)
+      .fontColor(this.evidenceChoice === value ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.evidenceChoice === value ? AppTheme.color.primaryDeep : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -150,7 +150,7 @@ export struct PredictionSettlePage {
   outcomeChip(label: string, value: string) {
     Text(label)
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.outcomeChoice === value ? Color.White : AppTheme.color.text)
+      .fontColor(this.outcomeChoice === value ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
       .backgroundColor(this.outcomeChoice === value ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -346,7 +346,7 @@ export struct PredictionSettlePage {
             Text(this.isSaving ? '结算中…' : '确认结算')
               .fontSize(AppTheme.font.subtitle)
               .fontWeight(FontWeight.Medium)
-              .fontColor(Color.White)
+              .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

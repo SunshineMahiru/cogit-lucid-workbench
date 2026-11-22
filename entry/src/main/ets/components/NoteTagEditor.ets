@@ -80,7 +80,7 @@ export struct NoteTagEditor {
         Text('添加')
           .fontSize(AppTheme.font.bodyStrong)
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.canSubmit() ? Color.White : AppTheme.color.textMuted)
+          .fontColor(this.canSubmit() ? AppTheme.color.onPrimary : AppTheme.color.textMuted)
           .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.canSubmit() ? AppTheme.color.primary : AppTheme.color.chip)
           .borderRadius(AppTheme.radius.sm)

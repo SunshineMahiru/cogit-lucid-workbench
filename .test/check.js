@@ -2059,6 +2059,30 @@ test('主色按钮文字在深浅两态都达到正文对比度', () => {
   assert.ok(quick.includes('AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled'));
 });
 
+test('主色与危险色上的文字全量走语义色', () => {
+  const { contrastRatio, MIN_BODY_CONTRAST } = require('./out2/theme/Contrast');
+  const files = [];
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir)) {
+      const full = `${dir}/${name}`;
+      if (fs.statSync(full).isDirectory()) {
+        walk(full);
+      } else if (name.endsWith('.ets')) {
+        files.push(full);
+      }
+    }
+  };
+  walk('entry/src/main/ets');
+  const offenders = files.filter((file) => fs.readFileSync(file, 'utf8').includes('Color.White'));
+  assert.deepStrictEqual(offenders, [], '仍有硬编码白字');
+  assert.ok(contrastRatio('#FFFFFF', '#A32D2D') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#10233A', '#F08A8A') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#10233A', '#8FB4E3') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#FFFFFF', '#2E6F9E') >= MIN_BODY_CONTRAST);
+  const anchor = fs.readFileSync('entry/src/main/ets/pages/AnchorPage.ets', 'utf8');
+  assert.ok(anchor.includes('this.isRetiring ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onDanger'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

@@ -99,7 +99,7 @@ export struct RelationEditPage {
   trustChip(level: TrustLevel) {
     Text(trustLevelText(level))
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.trustLevel === level ? Color.White : AppTheme.color.text)
+      .fontColor(this.trustLevel === level ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.trustLevel === level ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -113,7 +113,7 @@ export struct RelationEditPage {
   levelChip(level: SecurityLevel) {
     Text(securityLevelText(level))
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.level === level ? Color.White : AppTheme.color.text)
+      .fontColor(this.level === level ? AppTheme.color.onPrimary : AppTheme.color.text)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.level === level ? AppTheme.color.primary : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.lg)
@@ -376,7 +376,7 @@ export struct RelationEditPage {
 
             Text(this.isSaving ? '保存中…' : '保存关系')
               .fontSize(AppTheme.font.subtitle)
-              .fontColor(Color.White)
+              .fontColor(this.isPreview ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

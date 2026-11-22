@@ -1066,7 +1066,7 @@ export struct ReviewForm {
         Text(`${index + 1}`)
           .fontSize(AppTheme.font.caption)
           .fontWeight(FontWeight.Medium)
-          .fontColor(Color.White)
+          .fontColor(AppTheme.color.onPrimary)
       }
       .width(20)
       .height(20)

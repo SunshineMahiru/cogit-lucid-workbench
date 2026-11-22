@@ -188,7 +188,7 @@ export struct IdentityEditPage {
               })
             Text(this.busyKey === 'save' ? '保存中…' : '保存')
               .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(Color.White)
+              .fontColor(AppTheme.color.onPrimary)
               .layoutWeight(1)
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })

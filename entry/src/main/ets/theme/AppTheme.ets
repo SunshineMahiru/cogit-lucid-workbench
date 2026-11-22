@@ -26,6 +26,8 @@ export interface ThemePalette {
   onPrimary: string;
   /** Label colour on the disabled primary fill, which stays dark in dark mode. */
   onPrimaryDisabled: string;
+  /** Label colour on the danger fill; it also flips lightness between modes. */
+  onDanger: string;
   accentPurple: string;
   accentGold: string;
   warning: string;
@@ -61,6 +63,7 @@ interface RetainedPalette {
   primaryDisabled: string;
   onPrimary: string;
   onPrimaryDisabled: string;
+  onDanger: string;
   accentPurple: string;
   accentGold: string;
   warning: string;
@@ -163,6 +166,7 @@ const LIGHT: RetainedPalette = {
   primaryDisabled: '#8FA6C4',
   onPrimary: '#FFFFFF',
   onPrimaryDisabled: '#10233A',
+  onDanger: '#FFFFFF',
   accentPurple: '#6B5B95',
   accentGold: '#E8A93C',
   warning: '#B0761E',
@@ -197,6 +201,7 @@ const DARK: RetainedPalette = {
   primaryDisabled: '#586574',
   onPrimary: '#10233A',
   onPrimaryDisabled: '#E8EEF6',
+  onDanger: '#10233A',
   accentPurple: '#A99BD2',
   accentGold: '#D8B25E',
   warning: '#E0A85C',
@@ -351,6 +356,7 @@ function createColor(): ThemePalette {
     primaryDisabled: LIGHT.primaryDisabled,
     onPrimary: LIGHT.onPrimary,
     onPrimaryDisabled: LIGHT.onPrimaryDisabled,
+    onDanger: LIGHT.onDanger,
     accentPurple: LIGHT.accentPurple,
     accentGold: LIGHT.accentGold,
     warning: LIGHT.warning,
@@ -418,6 +424,7 @@ export function applyTheme(dark: boolean): void {
   target.primaryDisabled = source.primaryDisabled;
   target.onPrimary = source.onPrimary;
   target.onPrimaryDisabled = source.onPrimaryDisabled;
+  target.onDanger = source.onDanger;
   target.accentPurple = source.accentPurple;
   target.accentGold = source.accentGold;
   target.warning = source.warning;

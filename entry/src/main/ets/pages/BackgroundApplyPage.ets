@@ -467,7 +467,8 @@ export struct BackgroundApplyPage {
                     }
                     Text(this.busyKey === 'global' ? '设置中…' : '设为默认')
                       .fontSize(AppTheme.font.body)
-                      .fontColor(Color.White)
+                      .fontColor(this.pendingPath.length > 0 ?
+                        AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
                       .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
                       .backgroundColor(this.pendingPath.length > 0 ? AppTheme.color.primary : AppTheme.color.primaryDisabled)
                       .borderRadius(AppTheme.radius.sm)
@@ -498,7 +499,7 @@ export struct BackgroundApplyPage {
                     Row({ space: 8 }) {
                       Text(this.isSelected(state.key) ? '✓' : '')
                         .fontSize(AppTheme.font.bodyStrong)
-                        .fontColor(Color.White)
+                        .fontColor(AppTheme.color.onPrimary)
                         .width(22)
                         .height(22)
                         .textAlign(TextAlign.Center)
@@ -537,7 +538,8 @@ export struct BackgroundApplyPage {
                       Text(this.busyKey === state.key ? '处理中…' :
                         (this.pendingPath.length > 0 ? '应用' : '选图'))
                         .fontSize(AppTheme.font.body)
-                        .fontColor(Color.White)
+                        .fontColor(this.pendingPath.length > 0 ?
+                          AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
                         .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
                         .backgroundColor(this.pendingPath.length > 0 ? AppTheme.color.primary : AppTheme.color.primaryDisabled)
                         .borderRadius(AppTheme.radius.sm)
@@ -557,7 +559,8 @@ export struct BackgroundApplyPage {
                   Row({ space: 8 }) {
                     Text(this.busyKey === 'selected' ? '应用中…' : `应用到已选（${this.selectedKeys.length}）`)
                       .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(Color.White)
+                      .fontColor(this.selectedKeys.length > 0 && this.pendingPath.length > 0 ?
+                        AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
                       .textAlign(TextAlign.Center)
                       .layoutWeight(1)
                       .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
@@ -723,7 +726,7 @@ export struct BackgroundApplyPage {
             Text('完成')
               .fontSize(AppTheme.font.subtitle)
               .fontWeight(FontWeight.Medium)
-              .fontColor(Color.White)
+              .fontColor(AppTheme.color.onPrimary)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

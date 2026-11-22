@@ -424,7 +424,7 @@ export struct PlanEditPage {
 
         Text(this.isSaving ? '保存中…' : '保存计划')
           .fontSize(AppTheme.font.subtitle)
-          .fontColor(Color.White)
+          .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
           .width('100%')
           .textAlign(TextAlign.Center)
           .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

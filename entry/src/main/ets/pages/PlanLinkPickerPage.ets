@@ -193,7 +193,7 @@ export struct PlanLinkPickerPage {
   moduleChip(module: PlanLinkModule) {
     Text(planLinkModuleLabel(module))
       .fontSize(AppTheme.font.body)
-      .fontColor(this.module === module ? Color.White : AppTheme.color.textSecondary)
+      .fontColor(this.module === module ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
       .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
       .backgroundColor(this.module === module ? AppTheme.color.primary : AppTheme.color.surfaceAlt)
       .borderRadius(AppTheme.radius.lg)

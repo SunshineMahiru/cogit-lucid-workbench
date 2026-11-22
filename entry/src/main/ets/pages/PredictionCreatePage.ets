@@ -643,7 +643,7 @@ export struct PredictionCreatePage {
             .id('prediction_save')
             .fontSize(AppTheme.font.subtitle)
             .fontWeight(FontWeight.Medium)
-            .fontColor(Color.White)
+            .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
             .width('100%')
             .textAlign(TextAlign.Center)
             .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
