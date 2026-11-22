@@ -1714,7 +1714,8 @@ test('远端其余七节接入并复用比率条组件', () => {
     assert.ok(view.includes(`this.${name}()`), `${name} 未接线`);
   }
   assert.ok(view.includes('只表示记录次数，不表示关系质量'));
-  assert.ok(view.includes('空白格是没有记录的日子'));
+  assert.ok(fs.readFileSync('entry/src/main/ets/components/charts/YearCalendar.ets', 'utf8')
+    .includes('空白格是没有记录的日子'));
   assert.ok(view.includes('只有成立与未成立进入二值命中率'));
   assert.ok((view.match(/MetricBar\(\{/g) || []).length >= 4);
   assert.ok(bar.includes('private barWidth()'));
@@ -1909,6 +1910,65 @@ test('自我模型成为第七类证据来源并可录入', () => {
   const capped = computeStrength(strengthInput('other_inner',
     [{ source: 'self_model', effect: 'supports' }]), 0);
   assert.strictEqual(capped.value.cap, STRENGTH_HINT);
+});
+
+test('覆盖日历本机与远端共用一个组件', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
+  const mapper = fs.readFileSync('entry/src/main/ets/analytics/LocalStatsMapper.ts', 'utf8');
+  const calendar = fs.readFileSync('entry/src/main/ets/components/charts/YearCalendar.ets', 'utf8');
+  assert.ok((view.match(/YearCalendar\(\{/g) || []).length >= 2);
+  assert.ok(view.includes('this.localCoverageCard(this.report)'));
+  assert.ok(fs.readFileSync('entry/src/main/ets/analytics/Coverage.ts', 'utf8')
+    .includes('export function buildCoverage'));
+  assert.ok(mapper.includes('buildCoverage(input.materials, now, 60)'));
+  assert.ok(calendar.includes('accessibilityText(this.spoken(day))'));
+  const { buildCoverage } = require('./out2/analytics/Coverage');
+  const day = 86400000;
+  const now = Date.UTC(2026, 10, 22);
+  const rows = buildCoverage([
+    { observedAt: now, level: 'local_only', deleted: false },
+    { observedAt: now, level: 'local_only', deleted: false },
+    { observedAt: now - day, level: 'sealed', deleted: false }
+  ], now, 3);
+  assert.strictEqual(rows.length, 3);
+  assert.strictEqual(rows[2].count, 2);
+  assert.strictEqual(rows[1].count, 0);
+});
+
+test('运行调度按深度广度开步并按复盘惯例分配预算', () => {
+  const { stepsFor, defaultBudget, allocateBudget, planFor, adjustForBody,
+    budgetExhausted, budgetRemaining } = require('./out2/analysis/run/Scheduler');
+  assert.deepStrictEqual(stepsFor('surface', 'local'), [0, 5]);
+  assert.deepStrictEqual(stepsFor('surface', 'full'), [0, 1, 5]);
+  assert.deepStrictEqual(stepsFor('deep', 'local'), [0, 2, 3]);
+  assert.deepStrictEqual(stepsFor('deep', 'full'), [0, 1, 2, 3, 4, 5]);
+  assert.strictEqual(defaultBudget('surface', 'local'), 120);
+  assert.strictEqual(defaultBudget('deep', 'full'), 1200);
+
+  const full = planFor('deep', 'full');
+  const sum = full.perStepSeconds.reduce((a, b) => a + b, 0);
+  assert.strictEqual(sum, full.budgetSeconds);
+  assert.strictEqual(full.perStepSeconds[0], 300);
+  assert.strictEqual(full.perStepSeconds[5], 600);
+
+  const empty = allocateBudget([], 600);
+  assert.deepStrictEqual(empty, []);
+  const zero = allocateBudget([0, 5], 0);
+  assert.deepStrictEqual(zero, [0, 0]);
+
+  const strained = adjustForBody(full, 'pause', false);
+  assert.strictEqual(strained.depth, 'surface');
+  assert.strictEqual(strained.budgetSeconds, 600);
+  assert.strictEqual(strained.loweredByBody, true);
+  const calm = adjustForBody(full, 'ok', false);
+  assert.strictEqual(calm.depth, 'deep');
+  assert.strictEqual(calm.loweredByBody, false);
+
+  assert.strictEqual(budgetExhausted(120, 120), true);
+  assert.strictEqual(budgetExhausted(10, 0), false);
+  assert.strictEqual(budgetRemaining(0, 0), 1);
+  assert.strictEqual(budgetRemaining(60, 120), 0.5);
+  assert.strictEqual(budgetRemaining(999, 120), 0);
 });
 
 if (failures.length > 0) {
