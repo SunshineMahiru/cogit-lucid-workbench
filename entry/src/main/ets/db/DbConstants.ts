@@ -24,7 +24,10 @@ export const DB_TABLES = {
   TENSION: 'tension',
   TENSION_CONDITION: 'tension_condition',
   TENSION_REVIEW: 'tension_review',
-  TENSION_LINK: 'tension_link'
+  TENSION_LINK: 'tension_link',
+  VOW: 'vow',
+  VOW_CYCLE: 'vow_cycle',
+  VOW_TRACE: 'vow_trace'
 } as const;
 
 /**
@@ -50,7 +53,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.DECISION_RECORD,
   DB_TABLES.RUN,
   DB_TABLES.MODEL_VERSION,
-  DB_TABLES.TENSION
+  DB_TABLES.TENSION,
+  DB_TABLES.VOW
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -78,6 +82,9 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.TENSION_REVIEW,
   DB_TABLES.TENSION_LINK,
   DB_TABLES.TENSION,
+  DB_TABLES.VOW_CYCLE,
+  DB_TABLES.VOW_TRACE,
+  DB_TABLES.VOW,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -162,6 +169,39 @@ export const TENSION_LINK_COLS = {
   ID: 'id',
   TENSION_ID: 'tension_id',
   MODULE: 'module',
+  TARGET_ID: 'target_id',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the vow tables. */
+export const VOW_COLS = {
+  ID: 'id',
+  TEXT: 'text',
+  ORIGIN: 'origin',
+  STEP: 'step',
+  STOPPED_WAITING_FOR: 'stopped_waiting_for',
+  NARRATIVE: 'narrative',
+  STATUS: 'status',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+export const VOW_CYCLE_COLS = {
+  ID: 'id',
+  VOW_ID: 'vow_id',
+  BUILT_AT: 'built_at',
+  REALIZED_AT: 'realized_at',
+  LOST_AT: 'lost_at',
+  REBUILT_AT: 'rebuilt_at',
+  PLEASURE: 'pleasure',
+  BODY_COST: 'body_cost',
+  RELATION_COST: 'relation_cost'
+} as const;
+
+export const VOW_TRACE_COLS = {
+  ID: 'id',
+  VOW_ID: 'vow_id',
+  TARGET_TYPE: 'target_type',
   TARGET_ID: 'target_id',
   CREATED_AT: 'created_at'
 } as const;

@@ -1612,9 +1612,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 28 且包含新增列', () => {
+test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*28;/.test(source), 'DB_VERSION 不是 28');
+  assert.ok(/export const DB_VERSION\s*=\s*29;/.test(source), 'DB_VERSION 不是 29');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -2510,6 +2510,95 @@ test('代价页接入账本、流向、剪刀差与裁决', () => {
   assert.ok(chart.includes('不构成健康判断'));
   assert.ok(service.includes('sumByDimension(rated, COST_DIMENSIONS)'));
   assert.ok(service.includes('scissorSeries(window)'));
+});
+
+test('疲惫五条件各自可触发且不给合成分数', () => {
+  const { fatigueSignal, defaultThresholds, monitorSelfReview, REDUCTION_ACTIONS } =
+    require('./out2/analysis/meta/Fatigue');
+  const thresholds = defaultThresholds();
+  const empty = fatigueSignal({
+    cycles: [], reasonCounts: [], pleasureTrend: [], motivations: [],
+    bodyAlertDays: 0, thresholds: thresholds
+  });
+  assert.strictEqual(empty.firedCount, 0);
+  assert.strictEqual(empty.suggestReduction, false);
+  assert.strictEqual(empty.conditions.length, 5);
+  assert.ok(empty.cannotSay.length > 0);
+  assert.ok(empty.cannotSay.some((line) => line.includes('不是量表')));
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(empty, 'score'), false);
+
+  const cycles = [
+    { complete: true, pleasure: 3 },
+    { complete: true, pleasure: 2 },
+    { complete: true, pleasure: 1 }
+  ];
+  const motivations = ['internal_command', 'internal_command', 'internal_command',
+    'internal_command', 'autonomous', 'autonomous', 'autonomous', 'autonomous',
+    'external', 'autonomous'];
+  const full = fatigueSignal({
+    cycles: cycles,
+    reasonCounts: [1, 4],
+    pleasureTrend: [3, 1],
+    motivations: motivations,
+    bodyAlertDays: 3,
+    thresholds: thresholds
+  });
+  assert.strictEqual(full.firedCount, 5);
+  assert.strictEqual(full.suggestReduction, true);
+  for (const condition of full.conditions) {
+    assert.strictEqual(condition.fired, true, `${condition.key} 未触发`);
+    assert.ok(condition.detail.length > 0);
+  }
+  assert.ok(REDUCTION_ACTIONS.length >= 5);
+  assert.ok(REDUCTION_ACTIONS.some((line) => line.includes('不询问意义')));
+
+  const partial = fatigueSignal({
+    cycles: [{ complete: true, pleasure: 3 }, { complete: false, pleasure: 1 }],
+    reasonCounts: [4, 1],
+    pleasureTrend: [1, 3],
+    motivations: ['autonomous'],
+    bodyAlertDays: 0,
+    thresholds: thresholds
+  });
+  assert.strictEqual(partial.firedCount, 0);
+  assert.strictEqual(partial.suggestReduction, false);
+
+  assert.strictEqual(monitorSelfReview([1, 5], [4, 4]), true);
+  assert.strictEqual(monitorSelfReview([1, 5], [4, 1]), false);
+  assert.strictEqual(monitorSelfReview([5, 1], [4, 4]), false);
+  assert.strictEqual(monitorSelfReview([1], [2]), false);
+
+  const { createVow, isCompleteCycle, vowOriginText, VOW_STEP_LABELS, READY_NARRATIVES } =
+    require('./out2/model/Vow');
+  const vow = createVow('例：每周写一次', 1000);
+  assert.strictEqual(vow.step, 1);
+  assert.strictEqual(vow.origin, 'unmarked');
+  assert.strictEqual(vowOriginText('unmarked'), '暂不判断');
+  assert.strictEqual(VOW_STEP_LABELS.length, 6);
+  assert.strictEqual(READY_NARRATIVES.length, 4);
+  assert.strictEqual(isCompleteCycle({ builtAt: 1, lostAt: 0, rebuiltAt: 3 }), false);
+  assert.strictEqual(isCompleteCycle({ builtAt: 1, lostAt: 2, rebuiltAt: 3 }), true);
+});
+
+test('承诺三表与元状态存储', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  assert.ok(schema.includes('DB_TABLES.VOW'));
+  assert.ok(schema.includes('DB_TABLES.VOW_CYCLE'));
+  assert.ok(schema.includes('DB_TABLES.VOW_TRACE'));
+  assert.ok(schema.includes('pleasure INTEGER'));
+  assert.ok(schema.includes("origin TEXT NOT NULL DEFAULT 'unmarked'"));
+  const store = fs.readFileSync('entry/src/main/ets/settings/MetaStateStore.ts', 'utf8');
+  assert.ok(store.includes("export type MonitorLevel = 'full' | 'reduced' | 'silent'"));
+  assert.ok(store.includes('noReasonMode'));
+  assert.ok(store.includes('setThresholds'));
+  assert.ok(store.includes('defaultThresholds()'));
+  const service = fs.readFileSync('entry/src/main/ets/vow/VowService.ts', 'utf8');
+  assert.ok(service.includes('record.payload.motivation'));
+  assert.strictEqual(service.includes("'internal_command' : 'autonomous'"), false);
+  assert.ok(service.includes('rules.evaluate(day)'));
+  assert.ok(service.includes('isCompleteCycle(cycle)'));
+  assert.ok(store.includes("return '静默'"));
+  assert.ok(store.includes("return 'full'"));
 });
 
 if (failures.length > 0) {

@@ -1,0 +1,103 @@
+import { preferences } from '@kit.ArkData';
+import { common } from '@kit.AbilityKit';
+import { FatigueThresholds, defaultThresholds } from '../analysis/meta/Fatigue';
+
+/** How much the app monitors; the author can lower it at any time. */
+export type MonitorLevel = 'full' | 'reduced' | 'silent';
+
+const STORE_NAME = 'cogit_meta_state';
+const LEVEL_KEY = 'monitor_level';
+const NO_REASON_KEY = 'no_reason_mode';
+const MIN_CYCLES_KEY = 'fatigue_min_cycles';
+const COMMAND_SHARE_KEY = 'fatigue_command_share';
+const ALERT_DAYS_KEY = 'fatigue_alert_days';
+const REDUCE_AT_KEY = 'fatigue_reduce_at';
+const SELF_REVIEW_KEY = 'last_self_review_at';
+
+export interface MetaState {
+  monitorLevel: MonitorLevel;
+  /** Records actions without asking what they mean. */
+  noReasonMode: boolean;
+  thresholds: FatigueThresholds;
+  lastSelfReviewAt: number;
+}
+
+export function monitorLevelText(value: MonitorLevel): string {
+  if (value === 'reduced') {
+    return '减弱';
+  }
+  if (value === 'silent') {
+    return '静默';
+  }
+  return '完整';
+}
+
+export function toMonitorLevel(value: string): MonitorLevel {
+  if (value === 'reduced' || value === 'silent') {
+    return value;
+  }
+  return 'full';
+}
+
+/**
+ * The app's own running state, kept on the device. It is not a record about the person:
+ * it holds how much the app is currently asking of them.
+ */
+export class MetaStateStore {
+  private prefs: preferences.Preferences;
+
+  private constructor(prefs: preferences.Preferences) {
+    this.prefs = prefs;
+  }
+
+  static async open(context: common.Context): Promise<MetaStateStore> {
+    const prefs = await preferences.getPreferences(context, { name: STORE_NAME });
+    return new MetaStateStore(prefs);
+  }
+
+  async load(): Promise<MetaState> {
+    const defaults = defaultThresholds();
+    const level = await this.prefs.get(LEVEL_KEY, 'full');
+    const noReason = await this.prefs.get(NO_REASON_KEY, false);
+    const thresholds: FatigueThresholds = {
+      minCycles: await this.number(MIN_CYCLES_KEY, defaults.minCycles),
+      internalCommandShare: await this.number(COMMAND_SHARE_KEY, defaults.internalCommandShare),
+      alertDays: await this.number(ALERT_DAYS_KEY, defaults.alertDays),
+      reduceAt: await this.number(REDUCE_AT_KEY, defaults.reduceAt)
+    };
+    return {
+      monitorLevel: toMonitorLevel(typeof level === 'string' ? level : 'full'),
+      noReasonMode: noReason === true,
+      thresholds: thresholds,
+      lastSelfReviewAt: await this.number(SELF_REVIEW_KEY, 0)
+    };
+  }
+
+  async setMonitorLevel(level: MonitorLevel): Promise<void> {
+    await this.prefs.put(LEVEL_KEY, level);
+    await this.prefs.flush();
+  }
+
+  async setNoReasonMode(on: boolean): Promise<void> {
+    await this.prefs.put(NO_REASON_KEY, on);
+    await this.prefs.flush();
+  }
+
+  async setThresholds(thresholds: FatigueThresholds): Promise<void> {
+    await this.prefs.put(MIN_CYCLES_KEY, thresholds.minCycles);
+    await this.prefs.put(COMMAND_SHARE_KEY, thresholds.internalCommandShare);
+    await this.prefs.put(ALERT_DAYS_KEY, thresholds.alertDays);
+    await this.prefs.put(REDUCE_AT_KEY, thresholds.reduceAt);
+    await this.prefs.flush();
+  }
+
+  async markSelfReview(now: number): Promise<void> {
+    await this.prefs.put(SELF_REVIEW_KEY, now);
+    await this.prefs.flush();
+  }
+
+  private async number(key: string, fallback: number): Promise<number> {
+    const value = await this.prefs.get(key, fallback);
+    return typeof value === 'number' ? value : fallback;
+  }
+}

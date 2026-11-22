@@ -343,5 +343,34 @@ export const TABLE_CREATE_SQLS: string[] = [
     module TEXT NOT NULL,
     target_id TEXT NOT NULL,
     created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.VOW} (
+    id TEXT PRIMARY KEY,
+    text TEXT NOT NULL,
+    origin TEXT NOT NULL DEFAULT 'unmarked',
+    step INTEGER NOT NULL DEFAULT 1,
+    stopped_waiting_for TEXT NOT NULL DEFAULT '',
+    narrative TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'running',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.VOW_CYCLE} (
+    id TEXT PRIMARY KEY,
+    vow_id TEXT NOT NULL,
+    built_at INTEGER NOT NULL DEFAULT 0,
+    realized_at INTEGER NOT NULL DEFAULT 0,
+    lost_at INTEGER NOT NULL DEFAULT 0,
+    rebuilt_at INTEGER NOT NULL DEFAULT 0,
+    pleasure INTEGER,
+    body_cost TEXT NOT NULL DEFAULT '',
+    relation_cost TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.VOW_TRACE} (
+    id TEXT PRIMARY KEY,
+    vow_id TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];
