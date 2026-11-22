@@ -40,7 +40,8 @@ export const DB_TABLES = {
   TRANSLATION: 'translation',
   SCALE_VIEW: 'scale_view',
   MODEL_CHALLENGE: 'model_challenge',
-  JOINT_PRACTICE: 'joint_practice'
+  JOINT_PRACTICE: 'joint_practice',
+  CRITIQUE: 'critique'
 } as const;
 
 /**
@@ -79,7 +80,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.TRANSLATION,
   DB_TABLES.SCALE_VIEW,
   DB_TABLES.MODEL_CHALLENGE,
-  DB_TABLES.JOINT_PRACTICE
+  DB_TABLES.JOINT_PRACTICE,
+  DB_TABLES.CRITIQUE
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -123,6 +125,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.ACT,
   DB_TABLES.MODEL_CHALLENGE,
   DB_TABLES.JOINT_PRACTICE,
+  DB_TABLES.CRITIQUE,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -417,6 +420,22 @@ export const JOINT_COLS = {
   MY_COST: 'my_cost',
   OTHER_COST: 'other_cost',
   REVIEW_AT: 'review_at',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the critique entries. */
+export const CRITIQUE_COLS = {
+  ID: 'id',
+  TARGET_TYPE: 'target_type',
+  TARGET_ID: 'target_id',
+  KIND: 'kind',
+  TOWARD: 'toward',
+  TEXT: 'text',
+  IF_TRUE: 'if_true',
+  IF_FALSE: 'if_false',
+  ADDED_VARIABLE: 'added_variable',
+  STATUS: 'status',
   LEVEL: 'level',
   CREATED_AT: 'created_at'
 } as const;

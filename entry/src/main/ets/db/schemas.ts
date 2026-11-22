@@ -528,5 +528,19 @@ export const TABLE_CREATE_SQLS: string[] = [
     review_at INTEGER NOT NULL DEFAULT 0,
     level TEXT NOT NULL DEFAULT 'local_only',
     created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.CRITIQUE} (
+    id TEXT PRIMARY KEY,
+    target_type TEXT NOT NULL DEFAULT 'model',
+    target_id TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'logic',
+    toward TEXT NOT NULL DEFAULT 'self',
+    text TEXT NOT NULL DEFAULT '',
+    if_true TEXT NOT NULL DEFAULT '',
+    if_false TEXT NOT NULL DEFAULT '',
+    added_variable TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

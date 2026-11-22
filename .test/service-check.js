@@ -353,6 +353,7 @@ const { ModelService } = require('./out2/claim/ModelService');
 const { PredictionDao } = require('./out2/db/dao/PredictionDao');
 const { GateService } = require('./out2/gate/GateService');
 const { CostService } = require('./out2/cost/CostService');
+const { CritiqueService } = require('./out2/claim/CritiqueService');
 const { createPrediction } = require('./out2/model/factories');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
@@ -3258,6 +3259,61 @@ async function main() {
     const report = await costs.report();
     assert.strictEqual(report.flow.me, 1);
     assert.strictEqual(report.flow.other, 0);
+  });
+
+  await test('未完成的批判可以保存但不进入修订依据', async () => {
+    reset();
+    const service = await CritiqueService.open({});
+    const logic = await service.start('model', 'mv_1', 'logic', 'self', 1000);
+    logic.text = '例：第二步不成立';
+    const verdict = await service.save(logic);
+    assert.strictEqual(verdict.accepted, true);
+    assert.strictEqual((await service.listFor('model', 'mv_1')).length, 1);
+    assert.strictEqual((await service.groundsFor('model', 'mv_1')).length, 0);
+    logic.addedVariable = '例：补上的变量';
+    await service.save(logic);
+    assert.strictEqual((await service.groundsFor('model', 'mv_1')).length, 1);
+
+    const prediction = await service.start('claim', 'pr_1', 'prediction', 'external', 1100);
+    prediction.ifTrue = '例：成立会看到的';
+    const oneSided = await service.save(prediction);
+    assert.strictEqual(oneSided.accepted, false);
+    // 被拒也仍然存下来了。
+    assert.strictEqual((await service.listFor('claim', 'pr_1')).length, 1);
+    prediction.ifFalse = '例：不成立会看到的';
+    await service.save(prediction);
+    assert.ok(service.criterionFor(prediction).includes('不成立会看到'));
+
+    const ratio = await service.selfReview();
+    assert.strictEqual(ratio.total, 2);
+    assert.strictEqual(ratio.towardSelf, 1);
+    assert.strictEqual(ratio.ratio, 0.5);
+  });
+
+  await test('对立材料配额只数阅读材料', async () => {
+    reset();
+    for (let i = 0; i < 5; i += 1) {
+      store.rows('experience_material').push({
+        id: `rd_${i}`, event_id: 'ev1', kind: 'interpretation', text: '例：阅读',
+        observed_at: 1000 + i, source: 'reading', source_stance: 'support',
+        deleted: 0, level: 'local_only'
+      });
+    }
+    store.rows('experience_material').push({
+      id: 'sc_1', event_id: 'ev1', kind: 'scene', text: '例：现场',
+      observed_at: 2000, source: 'direct', source_stance: 'support',
+      deleted: 0, level: 'local_only'
+    });
+    const service = await CritiqueService.open({});
+    const quota = await service.stanceQuota();
+    assert.strictEqual(quota.readings, 5);
+    assert.strictEqual(quota.supporting, 5);
+    assert.strictEqual(quota.allSupporting, true);
+    assert.strictEqual(quota.notice, '近期阅读材料全为支持立场，没有对立材料。');
+    store.rows('experience_material')[0].source_stance = 'challenge';
+    const mixed = await service.stanceQuota();
+    assert.strictEqual(mixed.allSupporting, false);
+    assert.strictEqual(mixed.challenging, 1);
   });
 
   if (failures.length > 0) {
