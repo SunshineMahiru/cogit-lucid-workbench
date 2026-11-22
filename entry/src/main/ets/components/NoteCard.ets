@@ -12,6 +12,8 @@ export struct NoteCard {
   };
   @Event onTap: () => void = () => {
   };
+  /** How long ago this was written; shown only when the hit is an old one. */
+  @Param echo: string = '';
 
   build() {
     Column() {
@@ -46,9 +48,17 @@ export struct NoteCard {
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
 
-          Text(this.note.timeLabel)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+          Column({ space: AppTheme.spacing.s2 }) {
+            Text(this.note.timeLabel)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+            if (this.echo.length > 0) {
+              Text(this.echo)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.primaryDeep)
+            }
+          }
+          .alignItems(HorizontalAlign.End)
         }
         .width('100%')
         .alignItems(VerticalAlign.Top)

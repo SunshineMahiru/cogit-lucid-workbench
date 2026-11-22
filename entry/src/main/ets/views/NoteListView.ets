@@ -3,6 +3,7 @@ import { NoteListItem, QuickNoteService } from '../note';
 import { NoteDetailParams, NoteEditParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { NoteCard } from '../components/NoteCard';
+import { echoSuffix } from '../analysis/note/DailyLine';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { previewStore } from '../preview/PreviewStore';
 
@@ -152,6 +153,14 @@ export struct NoteListView {
       item.tags.some((tag: string) => tag.toLowerCase().includes(query)));
   }
 
+  /** While searching, an old hit says how long ago it was written; otherwise nothing. */
+  private echoFor(item: NoteListItem): string {
+    if (this.search.trim().length === 0) {
+      return '';
+    }
+    return echoSuffix(item.timestamp, Date.now());
+  }
+
   private openEditor(): void {
     const now = Date.now();
     if (now - this.lastPushAt < 600) {
@@ -252,6 +261,7 @@ export struct NoteListView {
               ListItem() {
                 NoteCard({
                   note: item,
+                  echo: this.echoFor(item),
                   onTap: () => {
                     this.openDetail(item.id);
                   }

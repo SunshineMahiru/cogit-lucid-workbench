@@ -4287,6 +4287,16 @@ test('随便想想零结构，离开只问一次', () => {
   assert.strictEqual(drop.includes('service.save'), false);
 });
 
+test('回声搜索只在搜索时标出旧痕迹', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/NoteListView.ets', 'utf8');
+  const card = fs.readFileSync('entry/src/main/ets/components/NoteCard.ets', 'utf8');
+  assert.ok(view.includes('echoSuffix(item.timestamp, Date.now())'));
+  assert.ok(view.includes("if (this.search.trim().length === 0) {"));
+  assert.ok(view.includes('echo: this.echoFor(item)'));
+  assert.ok(card.includes("@Param echo: string = '';"));
+  assert.ok(card.includes('if (this.echo.length > 0) {'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
