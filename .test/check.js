@@ -1629,7 +1629,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*39;/.test(source), 'DB_VERSION 不是 39');
+  assert.ok(/export const DB_VERSION\s*=\s*40;/.test(source), 'DB_VERSION 不是 40');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -3874,6 +3874,24 @@ test('追问按问题记账，承诺页显示内化三量', () => {
   const leveled = constants.substring(constants.indexOf('LEVELED_TABLES'),
     constants.indexOf('DB_TABLES_CHILD_FIRST'));
   assert.strictEqual(leveled.includes('PROMPT_ASK'), false);
+});
+
+test('结算按事件发生时间，判断不可撤回', () => {
+  const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionSettlePage.ets', 'utf8');
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/PredictionDao.ts', 'utf8');
+  assert.ok(service.includes('const eventDate = occurredAt.trim().length > 0 ? occurredAt.trim() : existing.settlementDate'));
+  assert.ok(service.includes("throw new Error('event date required')"));
+  assert.ok(service.includes("throw new Error('event not happened')"));
+  assert.strictEqual(service.includes('prediction not due'), false);
+  assert.ok(page.includes('按事件发生时间判定，不按你何时得知'));
+  assert.ok(page.includes("id('settle_occurred_at')"));
+  assert.ok(page.includes('Date.now(), this.occurredAt'));
+  assert.strictEqual(page.includes('还没到结算日'), false);
+  assert.ok(dao.includes('[PREDICTION_COLS.OCCURRED_AT] = occurredAt'));
+  // 判断不可撤回：预测没有删除路径。
+  assert.strictEqual(/async\s+delete/.test(dao), false);
+  assert.strictEqual(/async\s+delete/.test(service), false);
 });
 
 if (failures.length > 0) {

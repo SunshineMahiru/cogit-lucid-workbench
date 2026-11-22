@@ -539,6 +539,7 @@ export const PREDICTION_COLS = {
   CLAIM_SCOPE: 'claim_scope',
   DOWNGRADE_REASON: 'downgrade_reason',
   MODEL_ID: 'model_id',
+  OCCURRED_AT: 'occurred_at',
   CREATED_AT: 'created_at'
 } as const;
 

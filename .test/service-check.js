@@ -2511,16 +2511,48 @@ async function main() {
     assert.strictEqual(errors.settlementDate, '');
   });
 
-  await test('无期限预测可结算并记录当天', async () => {
+  await test('无期限预测须写事件发生日才能结算', async () => {
     reset();
     const service = await PredictionService.open({});
     const created = await service.create({
       target: '无期限预测', judgment: '会成立', confidence: 60, reason: '',
       settlementDate: '', falsification: '出现反例就不成立'
     });
-    const settled = await service.settle(created.id, '实际发生', 'hold');
+    const now = new Date(2026, 9, 27, 12, 0).getTime();
+    // 没有事件发生日时不结算：判断按事件何时落定判定，不按本人何时得知。
+    await assert.rejects(async () => {
+      await service.settle(created.id, '实际发生', 'hold', '', now);
+    });
+    const settled = await service.settle(created.id, '实际发生', 'hold', '', now, '2026-10-20');
     assert.ok(settled !== null);
-    assert.strictEqual(settled.settlementDate.length, 10);
+    assert.strictEqual(settled.settlementDate, '2026-10-20');
+    const row = store.rows('prediction').find((item) => item.id === created.id);
+    assert.strictEqual(row.occurred_at, '2026-10-20');
+    // 事件还没发生不能结算。
+    const later = await service.create({
+      target: '未来事件', judgment: '会成立', confidence: 60, reason: '',
+      settlementDate: '', falsification: '出现反例就不成立'
+    });
+    await assert.rejects(async () => {
+      await service.settle(later.id, '提前写', 'hold', '', now, '2026-11-30');
+    });
+  });
+
+  await test('事件早于到期日落定可以提前结算', async () => {
+    reset();
+    const service = await PredictionService.open({});
+    const now = new Date(2026, 9, 27, 12, 0).getTime();
+    const created = await service.create({
+      target: '本周作息', judgment: '本周日均睡眠达到 7 小时', confidence: 70, reason: '',
+      falsification: '若日均睡眠低于 6 小时', settlementDate: '2026-11-30'
+    }, now);
+    // 到期日还没到，但事件本身已经落定，按事件时间可以结算。
+    const settled = await service.settle(created.id, '第三天就跌破', 'fail', '', now, '2026-10-22');
+    assert.ok(settled !== null);
+    assert.strictEqual(settled.settlementDate, '2026-11-30');
+    const row = store.rows('prediction').find((item) => item.id === created.id);
+    assert.strictEqual(row.occurred_at, '2026-10-22');
+    assert.strictEqual(row.outcome, 'fail');
   });
 
   await test('复盘材料包含状态与关系候选', async () => {

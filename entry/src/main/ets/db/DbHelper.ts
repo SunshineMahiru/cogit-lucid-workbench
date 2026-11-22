@@ -618,6 +618,12 @@ export class DbHelper {
       await store.executeSql(`ALTER TABLE cost_note ADD COLUMN joint_id TEXT NOT NULL DEFAULT ''`);
     } catch (error) {
     }
+    // DB 40: a judgment is settled by when the event resolved, not by when the author
+    // learned it. Old rows read as the date the claim itself names.
+    try {
+      await store.executeSql(`ALTER TABLE prediction ADD COLUMN occurred_at TEXT NOT NULL DEFAULT ''`);
+    } catch (error) {
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

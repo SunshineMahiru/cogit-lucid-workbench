@@ -2,7 +2,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
-import { PredictionDetail, PredictionService, todayDateString } from '../prediction';
+import { PredictionDetail, PredictionService } from '../prediction';
 import { PredictionStatus } from '../model/PredictionStatus';
 import { outcomeLabel, PredictionOutcome } from '../model/PredictionOutcome';
 import { PredictionSettleParams } from '../navigation/RouteParams';
@@ -26,13 +26,13 @@ export struct PredictionSettlePage {
     createdAtLabel: ''
   };
   @Local actualResult: string = '';
+  @Local occurredAt: string = '';
   @Local outcomeChoice: string = '';
   /** Evidence source recorded beside the result; optional. */
   @Local evidenceChoice: string = '';
   @Local isLoading: boolean = true;
   @Local missing: boolean = false;
   @Local alreadySettled: boolean = false;
-  @Local isDue: boolean = true;
   @Local isSaving: boolean = false;
   @Local errorText: string = '';
   @Local isPreview: boolean = false;
@@ -54,7 +54,7 @@ export struct PredictionSettlePage {
       } else {
         this.detail = detail;
         this.alreadySettled = detail.status !== PredictionStatus.PENDING;
-        this.isDue = todayDateString() >= detail.settlementDate;
+        this.occurredAt = detail.settlementDate;
       }
     } catch (error) {
       this.loadPreview(id);
@@ -71,7 +71,7 @@ export struct PredictionSettlePage {
     } else {
       this.detail = detail;
       this.alreadySettled = detail.status !== PredictionStatus.PENDING;
-      this.isDue = todayDateString() >= detail.settlementDate;
+      this.occurredAt = detail.settlementDate;
     }
     this.isLoading = false;
   }
@@ -114,7 +114,7 @@ export struct PredictionSettlePage {
     try {
       const service = await PredictionService.open(hostContext);
       const updated = await service.settle(this.predictionId, this.actualResult,
-        this.outcomeChoice as PredictionOutcome, this.evidenceChoice);
+        this.outcomeChoice as PredictionOutcome, this.evidenceChoice, Date.now(), this.occurredAt);
       if (updated === null) {
         this.missing = true;
         return;
@@ -227,23 +227,6 @@ export struct PredictionSettlePage {
         .height('100%')
         .justifyContent(FlexAlign.Center)
         .backgroundColor(Color.Transparent)
-      } else if (!this.isDue) {
-        Column() {
-          NoteEmptyState({
-            title: '还没到结算日',
-            hint: `到期日 ${this.detail.settlementDate}，到期后再结算`,
-            actionLabel: '返回',
-            onAction: () => {
-              if (this.navStack !== null) {
-                this.navStack.pop();
-              }
-            }
-          })
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(Color.Transparent)
       } else {
         Column() {
           Scroll() {
@@ -262,6 +245,31 @@ export struct PredictionSettlePage {
                     .width('100%')
                   Text(`置信度 ${this.detail.confidence}% · 结算日 ${this.detail.settlementDate}`)
                     .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+
+              SectionCard() {
+                Column({ space: 6 }) {
+                  Text('事件何时落定')
+                    .fontSize(AppTheme.font.body)
+                    .fontColor(AppTheme.color.textSecondary)
+                    .width('100%')
+                  TextInput({ placeholder: 'YYYY-MM-DD', text: this.occurredAt })
+                    .id('settle_occurred_at')
+                    .fontSize(AppTheme.font.body)
+                    .height(40)
+                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .borderRadius(AppTheme.radius.sm)
+                    .onChange((value: string) => {
+                      this.occurredAt = value;
+                    })
+                  Text('按事件发生时间判定，不按你何时得知。事件提前落定就写那一天，可以早于到期日结算；留空按判断自己写的到期日计。')
+                    .fontSize(AppTheme.font.caption)
+                    .lineHeight(15)
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }

@@ -52,6 +52,7 @@ export class PredictionDao {
       [PREDICTION_COLS.CLAIM_SCOPE]: prediction.claimScope ?? 'my_model',
       [PREDICTION_COLS.DOWNGRADE_REASON]: prediction.downgradeReason ?? '',
       [PREDICTION_COLS.MODEL_ID]: prediction.modelId ?? '',
+      [PREDICTION_COLS.OCCURRED_AT]: prediction.occurredAt ?? '',
       [PREDICTION_COLS.CREATED_AT]: prediction.createdAt
     };
     return this.store.insert(DB_TABLES.PREDICTION, values);
@@ -73,7 +74,7 @@ export class PredictionDao {
    * the other three outcomes leave it null so the binary hit rate ignores them.
    */
   async settle(id: string, actualResult: string, outcome: PredictionOutcome,
-    evidenceLevel: string = '', settlementDate: string = ''): Promise<number> {
+    evidenceLevel: string = '', settlementDate: string = '', occurredAt: string = ''): Promise<number> {
     const latest = await this.queryById(id);
     if (latest === null) {
       return 0;
@@ -86,6 +87,9 @@ export class PredictionDao {
       [PREDICTION_COLS.OUTCOME]: outcome,
       [PREDICTION_COLS.EVIDENCE_LEVEL]: evidenceLevel
     };
+    if (occurredAt.length > 0) {
+      values[PREDICTION_COLS.OCCURRED_AT] = occurredAt;
+    }
     if (settlementDate.length > 0) {
       values[PREDICTION_COLS.SETTLEMENT_DATE] = settlementDate;
     }
@@ -198,6 +202,7 @@ export class PredictionDao {
       claimScope: toClaimScope(PredictionDao.readText(resultSet, PREDICTION_COLS.CLAIM_SCOPE)),
       downgradeReason: PredictionDao.readText(resultSet, PREDICTION_COLS.DOWNGRADE_REASON),
       modelId: PredictionDao.readText(resultSet, PREDICTION_COLS.MODEL_ID),
+      occurredAt: PredictionDao.readText(resultSet, PREDICTION_COLS.OCCURRED_AT),
       createdAt: resultSet.getLong(resultSet.getColumnIndex(PREDICTION_COLS.CREATED_AT))
     };
   }

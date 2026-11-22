@@ -195,12 +195,12 @@ export class PredictionService {
   }
 
   /**
-   * Settles a pending prediction once, on or after its due date.
-   * Returns null when it is gone and throws when it is not due, already settled
-   * or the result is empty.
+   * Settles a pending prediction once, after the event itself has happened.
+   * Returns null when it is gone and throws when the event has not happened yet,
+   * the record is already settled, or the result is empty.
    */
   async settle(id: string, actualResult: string, outcome: PredictionOutcome,
-    evidenceLevel: string = '', now: number = Date.now()): Promise<PredictionDetail | null> {
+    evidenceLevel: string = '', now: number = Date.now(), occurredAt: string = ''): Promise<PredictionDetail | null> {
     const existing = await this.predictionDao.queryById(id);
     if (existing === null) {
       return null;
@@ -208,8 +208,14 @@ export class PredictionService {
     if (existing.status !== PredictionStatus.PENDING) {
       throw new Error('prediction already settled');
     }
-    if (existing.settlementDate.length > 0 && todayDateString(now) < existing.settlementDate) {
-      throw new Error('prediction not due');
+    // The event date decides, not the day the author learned the result. An empty
+    // occurrence reads as the date the claim itself names for the event.
+    const eventDate = occurredAt.trim().length > 0 ? occurredAt.trim() : existing.settlementDate;
+    if (eventDate.length === 0) {
+      throw new Error('event date required');
+    }
+    if (todayDateString(now) < eventDate) {
+      throw new Error('event not happened');
     }
     const result = actualResult.trim();
     if (result.length === 0) {
@@ -219,7 +225,7 @@ export class PredictionService {
       throw new Error('outcome required');
     }
     await this.predictionDao.settle(id, result, outcome, evidenceLevel,
-      existing.settlementDate.length > 0 ? existing.settlementDate : todayDateString(now));
+      existing.settlementDate.length > 0 ? existing.settlementDate : eventDate, eventDate);
     const veto = settlementVeto(existing.modelId ?? '', outcome);
     if (veto.raises) {
       const models = ModelService.fromStore(this.store);

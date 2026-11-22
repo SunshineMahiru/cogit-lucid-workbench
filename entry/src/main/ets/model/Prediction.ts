@@ -48,6 +48,8 @@ export interface Prediction {
   downgradeReason?: string;
   /** The model version this judgment was made under; empty when not linked */
   modelId?: string;
+  /** Local date the event actually resolved; empty reads as the date the claim names */
+  occurredAt?: string;
   /** Security level controlling aggregation and export; absent values are local-only */
   level?: SecurityLevel;
   /** Commit timestamp in milliseconds */
