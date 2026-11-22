@@ -7,6 +7,7 @@ import { ModelPicker } from '../components/ModelPicker';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
 import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
+import { distanceText } from '../analysis/time/Distance';
 import { DriftPanel } from '../components/DriftPanel';
 
 const DAY_MS = 86400000;
@@ -481,16 +482,60 @@ export struct GatePage {
             .onChange((value: string) => {
               this.letterTitle = value;
             })
-          TextArea({ text: this.letterText, placeholder: '写给未来自己的话' })
-            .id('gate_letter_text')
-            .fontSize(AppTheme.font.caption)
-            .height(96)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.letterText = value;
-            })
+          if (this.replyTarget !== null) {
+            Text(distanceText(this.replyTarget.writtenAt, Date.now()))
+              .id('gate_echo_distance')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textSecondary)
+              .width('100%')
+            Row({ space: AppTheme.spacing.s8 }) {
+              Column({ space: AppTheme.spacing.s2 }) {
+                Text('当时')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                Text(this.replyTarget.text)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textSecondary)
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
+              Column({ space: AppTheme.spacing.s2 }) {
+                Text('现在')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                TextArea({ text: this.letterText, placeholder: '现在想说的话' })
+                  .id('gate_letter_text')
+                  .fontSize(AppTheme.font.caption)
+                  .height(96)
+                  .padding(AppTheme.spacing.s8)
+                  .backgroundColor(AppTheme.color.surfaceAlt)
+                  .borderRadius(AppTheme.radius.sm)
+                  .onChange((value: string) => {
+                    this.letterText = value;
+                  })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Top)
+            Text('两栏都保留，回应成为新的一封。')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          } else {
+            TextArea({ text: this.letterText, placeholder: '写给未来自己的话' })
+              .id('gate_letter_text')
+              .fontSize(AppTheme.font.caption)
+              .height(96)
+              .padding(AppTheme.spacing.s8)
+              .backgroundColor(AppTheme.color.surfaceAlt)
+              .borderRadius(AppTheme.radius.sm)
+              .onChange((value: string) => {
+                this.letterText = value;
+              })
+          }
           TextInput({ text: this.unlockDaysText, placeholder: '多少天之后解锁' })
             .id('gate_unlock_days')
             .fontSize(AppTheme.font.caption)

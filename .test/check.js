@@ -4371,6 +4371,22 @@ test('年轮页面画圈可点，不作年度评级', () => {
   assert.strictEqual(page.includes('今天已记录'), false);
 });
 
+test('到期读刻字两栏并置，重读可给过去回信', () => {
+  const gate = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
+  const drift = fs.readFileSync('entry/src/main/ets/components/DriftPanel.ets', 'utf8');
+  assert.ok(gate.includes("id('gate_echo_distance')"));
+  assert.ok(gate.includes('distanceText(this.replyTarget.writtenAt, Date.now())'));
+  assert.ok(gate.includes('两栏都保留，回应成为新的一封'));
+  const echo = gate.substring(gate.indexOf("if (this.replyTarget !== null) {"),
+    gate.indexOf("id('gate_unlock_days')"));
+  assert.ok(echo.includes("Text('当时')"));
+  assert.ok(echo.includes("Text('现在')"));
+  assert.ok(drift.includes('给过去回信'));
+  assert.ok(drift.includes("service.letterToRecord(this.targetType, this.selectedId"));
+  assert.ok(drift.includes('回信本身是一封刻字，有自己的解锁日；原记录不被改写'));
+  assert.ok(drift.includes("id('drift_letter_send')"));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

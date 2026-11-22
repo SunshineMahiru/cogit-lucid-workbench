@@ -23,6 +23,9 @@ export struct DriftPanel {
   @Local selectedText: string = '';
   @Local thenText: string = '';
   @Local nowText: string = '';
+  @Local letterText: string = '';
+  @Local letterDays: string = '365';
+  @Local letterNotice: string = '';
   @Local timeline: DriftTimeline | null = null;
   @Local isLoading: boolean = true;
 
@@ -108,6 +111,31 @@ export struct DriftPanel {
       this.nowText = '';
     } catch (error) {
       this.getUIContext().getPromptAction().showToast({ message: '重读记录保存失败' });
+    }
+  }
+
+  /** A letter back to this record; it becomes an inscription with its own unlock day. */
+  private async sendLetter(): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined || this.selectedId.length === 0) {
+      return;
+    }
+    if (this.letterText.trim().length === 0) {
+      this.letterNotice = '先写下想对那时说的话。';
+      return;
+    }
+    const parsed = Number(this.letterDays.trim());
+    const days = this.letterDays.trim().length === 0 || Number.isNaN(parsed) ?
+      365 : Math.max(1, Math.round(parsed));
+    const now = Date.now();
+    try {
+      const service = await GateService.open(hostContext);
+      await service.letterToRecord(this.targetType, this.selectedId, '给过去的回信',
+        this.letterText, now + days * 86400000, now);
+      this.letterText = '';
+      this.letterNotice = `已写下，${days} 天后解锁。`;
+    } catch (error) {
+      this.letterNotice = '回信保存失败。';
     }
   }
 
@@ -214,6 +242,48 @@ export struct DriftPanel {
         .onClick(() => {
           this.save();
         })
+      Text('给过去回信')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      TextArea({ text: this.letterText, placeholder: '写给那时的自己' })
+        .id('drift_letter_text')
+        .fontSize(AppTheme.font.caption)
+        .height(72)
+        .padding(AppTheme.spacing.s8)
+        .backgroundColor(AppTheme.color.surfaceAlt)
+        .borderRadius(AppTheme.radius.sm)
+        .onChange((value: string) => {
+          this.letterText = value;
+        })
+      TextInput({ text: this.letterDays, placeholder: '多少天之后解锁' })
+        .id('drift_letter_days')
+        .fontSize(AppTheme.font.caption)
+        .padding(AppTheme.spacing.s8)
+        .backgroundColor(AppTheme.color.surfaceAlt)
+        .borderRadius(AppTheme.radius.sm)
+        .onChange((value: string) => {
+          this.letterDays = value;
+        })
+      Text('写下回信')
+        .id('drift_letter_send')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.primary)
+        .padding(AppTheme.spacing.s10)
+        .onClick(() => {
+          this.sendLetter();
+        })
+      Text('回信本身是一封刻字，有自己的解锁日；原记录不被改写。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      if (this.letterNotice.length > 0) {
+        Text(this.letterNotice)
+          .id('drift_letter_notice')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.warning)
+          .width('100%')
+      }
     }
   }
 
