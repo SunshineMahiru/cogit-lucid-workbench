@@ -41,7 +41,8 @@ export const DB_TABLES = {
   SCALE_VIEW: 'scale_view',
   MODEL_CHALLENGE: 'model_challenge',
   JOINT_PRACTICE: 'joint_practice',
-  CRITIQUE: 'critique'
+  CRITIQUE: 'critique',
+  TRACK_SWITCH: 'track_switch'
 } as const;
 
 /**
@@ -81,7 +82,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.SCALE_VIEW,
   DB_TABLES.MODEL_CHALLENGE,
   DB_TABLES.JOINT_PRACTICE,
-  DB_TABLES.CRITIQUE
+  DB_TABLES.CRITIQUE,
+  DB_TABLES.TRACK_SWITCH
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -126,6 +128,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.MODEL_CHALLENGE,
   DB_TABLES.JOINT_PRACTICE,
   DB_TABLES.CRITIQUE,
+  DB_TABLES.TRACK_SWITCH,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -422,6 +425,16 @@ export const JOINT_COLS = {
   REVIEW_AT: 'review_at',
   LEVEL: 'level',
   CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the moves of attention between the felt and interpretation tracks. */
+export const TRACK_SWITCH_COLS = {
+  ID: 'id',
+  SCENE_ID: 'scene_id',
+  FROM_TRACK: 'from_track',
+  TO_TRACK: 'to_track',
+  AT: 'at',
+  LEVEL: 'level'
 } as const;
 
 /** Column names for the critique entries. */

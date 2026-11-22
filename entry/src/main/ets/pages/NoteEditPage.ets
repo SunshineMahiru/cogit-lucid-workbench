@@ -1,5 +1,7 @@
 import { AppTheme } from '../theme/AppTheme';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { Track, TrackSwitch, createTrackSwitch } from '../model/TrackSwitch';
+import { TrackService } from '../note/TrackService';
 import { AppDestination } from '../components/AppDestination';
 import {
   NoteDepth,
@@ -71,6 +73,8 @@ export struct NoteEditPage {
   /** Source and form of the quick material; folded away behind one summary row */
   @Local quickSource: MaterialSource = 'direct';
   @Local quickForm: MaterialForm = '';
+  private lastTrack: Track | null = null;
+  private pendingSwitches: TrackSwitch[] = [];
   @Local quickMetaOpen: boolean = false;
   @Local quickClaimEvidence: string = '';
   @Local quickFeeling: string = '';
@@ -614,6 +618,9 @@ export struct NoteEditPage {
           .onChange((next: string) => {
             this.setMaterial(kind, next);
           })
+          .onFocus(() => {
+            this.noteTrackFocus(kind);
+          })
       }
       .width('100%')
 
@@ -727,9 +734,11 @@ export struct NoteEditPage {
         }
       } else if (this.service !== null) {
         if (this.noteId === null) {
-          await this.service.save(this.draft);
+          const saved = await this.service.save(this.draft);
+          await this.flushTrackSwitches(saved.eventId);
         } else {
           await this.service.updateNote(this.noteId, this.draft);
+          await this.flushTrackSwitches(this.noteId);
         }
       }
       notifyHomeRefresh();
@@ -920,6 +929,42 @@ export struct NoteEditPage {
       return;
     }
     this.writeDraftNow();
+  }
+
+  /**
+   * Attention moving between the felt and interpretation tracks is buffered until the
+   * note has an id; the other tracks neither start nor break a move.
+   */
+  private noteTrackFocus(kind: string): void {
+    const track: Track | null = kind === 'feeling' ? 'felt' :
+      (kind === 'interpretation' ? 'interpretation' : null);
+    if (track === null) {
+      return;
+    }
+    if (this.lastTrack !== null && this.lastTrack !== track) {
+      this.pendingSwitches.push(createTrackSwitch('', this.lastTrack, track, Date.now()));
+    }
+    this.lastTrack = track;
+  }
+
+  private async flushTrackSwitches(sceneId: string): Promise<void> {
+    if (this.pendingSwitches.length === 0 || sceneId.length === 0) {
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    const buffered = this.pendingSwitches;
+    this.pendingSwitches = [];
+    try {
+      const service = await TrackService.open(hostContext);
+      for (const item of buffered) {
+        await service.record(sceneId, item.from, item.to, item.at);
+      }
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'track switches skipped: %{private}s', (error as Error).message);
+    }
   }
 
   /** A new note owns the draft slot; editing or an unanswered draft leaves the stored one intact. */

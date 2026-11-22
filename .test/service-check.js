@@ -354,6 +354,7 @@ const { PredictionDao } = require('./out2/db/dao/PredictionDao');
 const { GateService } = require('./out2/gate/GateService');
 const { CostService } = require('./out2/cost/CostService');
 const { CritiqueService } = require('./out2/claim/CritiqueService');
+const { TrackService } = require('./out2/note/TrackService');
 const { createPrediction } = require('./out2/model/factories');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
@@ -3314,6 +3315,30 @@ async function main() {
     const mixed = await service.stanceQuota();
     assert.strictEqual(mixed.allSupporting, false);
     assert.strictEqual(mixed.challenging, 1);
+  });
+
+  await test('轨间往返只存真正的换轨，同轨与空场景不存', async () => {
+    reset();
+    const service = await TrackService.open({});
+    await service.record('note_1', 'felt', 'interpretation', 1000);
+    await service.record('note_1', 'interpretation', 'felt', 1100);
+    await service.record('note_1', 'felt', 'felt', 1200);
+    await service.record('', 'felt', 'interpretation', 1300);
+    assert.strictEqual(store.rows('track_switch').length, 2);
+    const ratio = await service.ratioFor('note_1');
+    assert.strictEqual(ratio.feltToInterpretation, 1);
+    assert.strictEqual(ratio.interpretationToFelt, 1);
+    assert.strictEqual(ratio.ratio, 1);
+    assert.strictEqual(ratio.notice, '');
+    for (let i = 0; i < 6; i += 1) {
+      await service.record('note_2', 'felt', 'interpretation', 2000 + i);
+    }
+    const oneWay = await service.ratioFor('note_2');
+    assert.strictEqual(oneWay.ratio, null);
+    assert.strictEqual(oneWay.notice, '感受尚未展开就已成为认知资源。');
+    const recent = await service.recentRatio();
+    assert.strictEqual(recent.feltToInterpretation, 7);
+    assert.strictEqual(recent.interpretationToFelt, 1);
   });
 
   if (failures.length > 0) {

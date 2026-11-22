@@ -542,5 +542,13 @@ export const TABLE_CREATE_SQLS: string[] = [
     status TEXT NOT NULL DEFAULT 'open',
     level TEXT NOT NULL DEFAULT 'local_only',
     created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.TRACK_SWITCH} (
+    id TEXT PRIMARY KEY,
+    scene_id TEXT NOT NULL,
+    from_track TEXT NOT NULL DEFAULT 'felt',
+    to_track TEXT NOT NULL DEFAULT 'interpretation',
+    at INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only'
   )`
 ];
