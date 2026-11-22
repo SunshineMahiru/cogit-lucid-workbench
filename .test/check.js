@@ -3647,6 +3647,87 @@ test('裁决输出共同承担时可直接建立共同实践', () => {
   assert.ok(dao.includes('return changed > 0 ? changed : this.insert(note);'));
 });
 
+test('批判两类各有必填，只否定不算完成', () => {
+  const { createCritique, criterionOf, critiqueKindLabel, critiqueTowardLabel,
+    toCritiqueKind, toCritiqueToward, toCritiqueStatus } = require('./out2/model/Critique');
+  const { checkCritique, isUnfinished, countsAsGrounds } = require('./out2/analysis/model/Critique');
+  assert.strictEqual(critiqueKindLabel('logic'), '逻辑漏洞');
+  assert.strictEqual(critiqueTowardLabel('self'), '朝向自己');
+  assert.strictEqual(toCritiqueKind('whatever'), 'logic');
+  assert.strictEqual(toCritiqueToward('whatever'), 'self');
+  assert.strictEqual(toCritiqueStatus('whatever'), 'open');
+
+  const logic = createCritique('model', 'mv_1', 'logic', 'self', 1000);
+  const blank = checkCritique(logic);
+  assert.strictEqual(blank.accepted, false);
+  assert.ok(blank.reason.includes('只写「这不对」不算完成'));
+  logic.text = '例：第二步不成立';
+  assert.strictEqual(checkCritique(logic).accepted, true);
+  // 只有否定、没有补充变量：可以保存，但不计入解释力提升。
+  assert.strictEqual(isUnfinished(logic), true);
+  assert.strictEqual(countsAsGrounds(logic), false);
+  logic.addedVariable = '例：补上的变量';
+  assert.strictEqual(isUnfinished(logic), false);
+  assert.strictEqual(countsAsGrounds(logic), true);
+
+  const prediction = createCritique('claim', 'pr_1', 'prediction', 'external', 1000);
+  prediction.ifTrue = '例：成立会看到的';
+  const oneSided = checkCritique(prediction);
+  assert.strictEqual(oneSided.accepted, false);
+  assert.ok(oneSided.reason.includes('两侧都要写'));
+  assert.strictEqual(criterionOf(prediction), '');
+  prediction.ifFalse = '例：不成立会看到的';
+  assert.strictEqual(checkCritique(prediction).accepted, true);
+  assert.strictEqual(isUnfinished(prediction), false);
+  assert.strictEqual(countsAsGrounds(prediction), true);
+  const criterion = criterionOf(prediction);
+  assert.ok(criterion.includes('成立会看到：例：成立会看到的'));
+  assert.ok(criterion.includes('不成立会看到：例：不成立会看到的'));
+  assert.strictEqual(criterionOf(logic), '');
+});
+
+test('自审比例与对立材料配额只在样本够时提示', () => {
+  const { createCritique } = require('./out2/model/Critique');
+  const { selfReviewRatio, stanceQuota } = require('./out2/analysis/model/Critique');
+  const empty = selfReviewRatio([]);
+  assert.strictEqual(empty.total, 0);
+  assert.strictEqual(empty.ratio, null);
+  assert.strictEqual(empty.notice, '');
+  assert.ok(empty.cannotSay.some((line) => line.includes('不说明批判质量')));
+
+  const external = [];
+  for (let i = 0; i < 5; i += 1) {
+    external.push(createCritique('model', 'mv_1', 'logic', 'external', 1000 + i));
+  }
+  const allExternal = selfReviewRatio(external);
+  assert.strictEqual(allExternal.ratio, 0);
+  assert.strictEqual(allExternal.notice, '批判只朝向外部。');
+  const few = selfReviewRatio(external.slice(0, 3));
+  assert.strictEqual(few.notice, '');
+  external[0].toward = 'self';
+  const mixed = selfReviewRatio(external);
+  assert.strictEqual(mixed.towardSelf, 1);
+  assert.ok(Math.abs(mixed.ratio - 0.2) < 1e-9);
+  assert.strictEqual(mixed.notice, '');
+
+  const noReadings = stanceQuota([]);
+  assert.strictEqual(noReadings.readings, 0);
+  assert.strictEqual(noReadings.allSupporting, false);
+  assert.strictEqual(noReadings.notice, '');
+  const agree = stanceQuota(['support', 'support', 'support', 'support', 'support']);
+  assert.strictEqual(agree.allSupporting, true);
+  assert.strictEqual(agree.notice, '近期阅读材料全为支持立场，没有对立材料。');
+  const withChallenge = stanceQuota(['support', 'challenge', 'support', 'support', 'support']);
+  assert.strictEqual(withChallenge.allSupporting, false);
+  assert.strictEqual(withChallenge.challenging, 1);
+  // 未表态不计入支持或对立。
+  const unmarked = stanceQuota(['', '', '', '', '']);
+  assert.strictEqual(unmarked.undecided, 5);
+  assert.strictEqual(unmarked.allSupporting, false);
+  assert.strictEqual(unmarked.notice, '');
+  assert.ok(unmarked.cannotSay.some((line) => line.includes('未表态的材料不计入')));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
