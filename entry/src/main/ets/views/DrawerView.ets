@@ -5,6 +5,8 @@ import { SectionCard } from '../components/SectionCard';
 import { ReadingCard } from '../components/ReadingCard';
 import { HomeSnapshotService } from '../data/HomeSnapshotService';
 import { OtherService } from '../other/OtherService';
+import { MetaState, MetaStateStore } from '../settings/MetaStateStore';
+import { quietIndicators } from '../analysis/meta/Fatigue';
 import { HomeSnapshot } from '../model/HomeSnapshot';
 import { BodyReading, formatHitRate } from '../model/HomeModel';
 import { TabKey } from '../navigation/TabItems';
@@ -72,6 +74,7 @@ export struct DrawerView {
   @Local replyText: string = NO_VALUE;
   @Local openNodeText: string = NO_VALUE;
   @Local loaded: boolean = false;
+  @Local meta: MetaState | null = null;
   @Local failed: boolean = false;
   private snapshotService: HomeSnapshotService | null = null;
   private tabListener: (() => void) | null = null;
@@ -116,6 +119,7 @@ export struct DrawerView {
       this.applySnapshot(snapshot);
       this.failed = snapshot.partial;
       await this.loadAwaitingReply();
+      await this.loadMetaState();
     } catch (error) {
       if (token !== this.loadToken) {
         return;
@@ -143,6 +147,29 @@ export struct DrawerView {
     } catch (error) {
       this.replyText = NO_VALUE;
     }
+  }
+
+  private async loadMetaState(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await MetaStateStore.open(context);
+      this.meta = await store.load();
+    } catch (error) {
+      this.meta = null;
+    }
+  }
+
+  private quiet(): boolean {
+    return this.meta !== null &&
+      quietIndicators(this.meta.monitorLevel, this.meta.noReasonMode);
+  }
+
+  /** Collapsed counts read as a dash, never as zero. */
+  private badge(value: string): string {
+    return this.quiet() ? NO_VALUE : value;
   }
 
   private loadPreview(): void {
@@ -227,22 +254,29 @@ export struct DrawerView {
 
         Grid() {
           GridItem() {
-            this.countCell('drawer_hit_rate', this.hitRateText, '预测命中率')
+            this.countCell('drawer_hit_rate', this.badge(this.hitRateText), '预测命中率')
           }
           GridItem() {
-            this.countCell('drawer_pending', this.pendingText, '待结算')
+            this.countCell('drawer_pending', this.badge(this.pendingText), '待结算')
           }
           GridItem() {
-            this.countCell('drawer_reply', this.replyText, '待回应')
+            this.countCell('drawer_reply', this.badge(this.replyText), '待回应')
           }
           GridItem() {
-            this.countCell('drawer_open_nodes', this.openNodeText, '开放节点')
+            this.countCell('drawer_open_nodes', this.badge(this.openNodeText), '开放节点')
           }
         }
         .columnsTemplate('1fr 1fr')
         .rowsGap(AppTheme.spacing.s10)
         .columnsGap(AppTheme.spacing.s10)
         .width('100%')
+        if (this.quiet()) {
+          Text('计数已收起：监控强度降低或处于无理由模式，在承诺页恢复。')
+            .id('drawer_reduction_notice')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
       }
       .width('100%')
     }

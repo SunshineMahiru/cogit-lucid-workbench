@@ -4,6 +4,8 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { HomeSnapshotService } from '../data/HomeSnapshotService';
 import { GateService } from '../gate/GateService';
 import { OtherService } from '../other/OtherService';
+import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
+import { asksQuestions, quietIndicators } from '../analysis/meta/Fatigue';
 import { Inscription } from '../model/Gate';
 import { HomeSnapshot } from '../model/HomeSnapshot';
 import { BodyReading, HomeSummary, formatHitRate, todayLabel } from '../model/HomeModel';
@@ -113,6 +115,7 @@ export struct WorkbenchView {
   @Local recentMaterials: ExperienceMaterial[] = [];
   @Local dueLetters: Inscription[] = [];
   @Local awaitingReply: number = 0;
+  @Local meta: MetaState | null = null;
   @Local subtractionExited: boolean = false;
   private promptStore: PromptStatsStore | null = null;
   private snapshotService: HomeSnapshotService | null = null;
@@ -282,6 +285,41 @@ export struct WorkbenchView {
     }
   }
 
+  /** How much the app is currently asking; the vow page is where it is lowered. */
+  private async loadMetaState(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await MetaStateStore.open(context);
+      this.meta = await store.load();
+    } catch (error) {
+      this.meta = null;
+    }
+  }
+
+  private quiet(): boolean {
+    return this.meta !== null &&
+      quietIndicators(this.meta.monitorLevel, this.meta.noReasonMode);
+  }
+
+  private asking(): boolean {
+    return this.meta === null ||
+      asksQuestions(this.meta.monitorLevel, this.meta.noReasonMode);
+  }
+
+  private reductionNotice(): string {
+    if (this.meta === null) {
+      return '';
+    }
+    const level = monitorLevelText(this.meta.monitorLevel);
+    if (this.meta.noReasonMode) {
+      return '无理由模式：计数与趋势已收起，不再询问意义。在承诺页恢复。';
+    }
+    return `监控${level}：计数与趋势已收起。在承诺页恢复完整监控。`;
+  }
+
   private async openSnapshot(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
@@ -361,6 +399,7 @@ export struct WorkbenchView {
       this.applySnapshot(snapshot);
       this.loadDueLetters();
       this.loadAwaitingReply();
+      this.loadMetaState();
       this.loadFailed = false;
       this.dataPartial = snapshot.partial;
       this.dataNotice = consumeJsonIssues() > 0 ? '部分记录格式异常，已跳过' : '';
@@ -481,6 +520,12 @@ export struct WorkbenchView {
   }
 
   private reviewPromptHint(): string {
+    if (this.meta !== null && this.meta.noReasonMode) {
+      return '无理由模式：记录行动，不询问意义';
+    }
+    if (!this.asking()) {
+      return '监控静默：提示已收起，在承诺页恢复';
+    }
     if (this.appSettings.monitorPaused) {
       return '提示已暂停，可在设置中恢复';
     }
@@ -573,7 +618,7 @@ export struct WorkbenchView {
   }
 
   private moduleStatuses(): ModuleStatus[] {
-    return [
+    const modules: ModuleStatus[] = [
       {
         icon: $r('sys.symbol.calendar'),
         title: '计划',
@@ -611,6 +656,21 @@ export struct WorkbenchView {
         tabKey: TabKey.PREDICTION
       }
     ];
+    if (!this.quiet()) {
+      return modules;
+    }
+    // The modules stay reachable; only their numbers are collapsed.
+    return modules.map((item: ModuleStatus): ModuleStatus => {
+      return {
+        icon: item.icon,
+        title: item.title,
+        value: '—',
+        caption: '已收起',
+        tone: item.tone,
+        route: item.route,
+        tabKey: item.tabKey
+      };
+    });
   }
 
   /** Opens the panel with a short rise; the scrim and the panel share the same animated flag. */
@@ -747,6 +807,23 @@ export struct WorkbenchView {
   }
 
   @Builder
+  reductionLine() {
+    if (this.quiet()) {
+      Text(this.reductionNotice())
+        .id('home_reduction_notice')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+        .padding({
+          left: AppTheme.spacing.s16,
+          right: AppTheme.spacing.s16,
+          top: AppTheme.spacing.s6,
+          bottom: AppTheme.spacing.s6
+        })
+    }
+  }
+
+  @Builder
   sortToolbar() {
     Row({ space: AppTheme.spacing.s8 }) {
       Text('长按区块并拖动调整顺序')
@@ -817,7 +894,7 @@ export struct WorkbenchView {
 
   @Builder
   reviewPromptBlock() {
-    if (this.promptVisible && !this.appSettings.monitorPaused && !this.isSubtraction()) {
+    if (this.promptVisible && !this.appSettings.monitorPaused && !this.isSubtraction() && this.asking()) {
       ReviewPromptPanel({
         period: ReviewPeriod.WEEK,
         onDismiss: () => {
@@ -1121,6 +1198,7 @@ export struct WorkbenchView {
           this.statusBanner()
           this.timeHeader()
           this.dueLetterLine()
+          this.reductionLine()
           if (this.sortMode) {
             this.sortToolbar()
           }

@@ -3332,6 +3332,39 @@ test('现场详情每条现场挂一个尺度面板', () => {
   assert.strictEqual(panel.includes('@Local scale:'), false);
 });
 
+test('降低监控后计数收起，静默才停追问', () => {
+  const { quietIndicators, asksQuestions } = require('./out2/analysis/meta/Fatigue');
+  assert.strictEqual(quietIndicators('full', false), false);
+  assert.strictEqual(quietIndicators('reduced', false), true);
+  assert.strictEqual(quietIndicators('silent', false), true);
+  assert.strictEqual(quietIndicators('full', true), true);
+  // 减弱仍允许一次追问，静默与无理由模式才完全停止。
+  assert.strictEqual(asksQuestions('full', false), true);
+  assert.strictEqual(asksQuestions('reduced', false), true);
+  assert.strictEqual(asksQuestions('silent', false), false);
+  assert.strictEqual(asksQuestions('full', true), false);
+
+  const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  assert.ok(home.includes('quietIndicators(this.meta.monitorLevel, this.meta.noReasonMode)'));
+  assert.ok(home.includes('asksQuestions(this.meta.monitorLevel, this.meta.noReasonMode)'));
+  assert.ok(home.includes('this.loadMetaState()'));
+  assert.ok(home.includes('this.reductionLine()'));
+  assert.ok(home.includes("value: '—',"));
+  assert.ok(home.includes("caption: '已收起',"));
+  assert.ok(home.includes('无理由模式：记录行动，不询问意义'));
+  assert.ok(home.includes('&& this.asking()'));
+  // 模块本身仍然可达，收起的只是数字。
+  assert.ok(home.includes('route: item.route'));
+  assert.ok(home.includes('tabKey: item.tabKey'));
+
+  assert.ok(drawer.includes('quietIndicators(this.meta.monitorLevel, this.meta.noReasonMode)'));
+  assert.ok(drawer.includes('this.badge(this.hitRateText)'));
+  assert.ok(drawer.includes('this.badge(this.replyText)'));
+  assert.ok(drawer.includes('drawer_reduction_notice'));
+  assert.ok(drawer.includes('return this.quiet() ? NO_VALUE : value;'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

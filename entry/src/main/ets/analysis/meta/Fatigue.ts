@@ -183,3 +183,13 @@ export function monitorSelfReview(monitorCounts: number[], firedCounts: number[]
   const signalFell = firedCounts[firedCounts.length - 1] < firedCounts[0];
   return monitorRose && !signalFell;
 }
+
+/** Counts, rates and trends are collapsed once the author lowers the monitor. */
+export function quietIndicators(monitorLevel: string, noReasonMode: boolean): boolean {
+  return noReasonMode || monitorLevel === 'reduced' || monitorLevel === 'silent';
+}
+
+/** Prompts stop only in the silent mode; a reduced monitor still allows one question. */
+export function asksQuestions(monitorLevel: string, noReasonMode: boolean): boolean {
+  return !noReasonMode && monitorLevel !== 'silent';
+}
