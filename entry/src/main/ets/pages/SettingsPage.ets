@@ -30,6 +30,15 @@ import BuildProfile from 'BuildProfile';
 import { DebugPanel } from '../components/settings/DebugPanel';
 import { DataManagementCard } from '../components/settings/DataManagementCard';
 import { securityLevelText } from '../note';
+import { ChoiceChip } from '../components/ChoiceChip';
+import { TextButton } from '../components/TextButton';
+import { BrandStore } from '../settings/BrandStore';
+import { brandHint, nearestCompliant } from '../theme/BrandPalette';
+import { isHexColor } from '../theme/Contrast';
+import { refreshBrand } from '../theme/AppTheme';
+import { resourceManager } from '@kit.LocalizationKit';
+
+const BRAND_SWATCHES: string[] = ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9'];
 
 interface ModelOption {
   id: string;
@@ -63,6 +72,9 @@ export struct SettingsPage {
   @Local isLoading: boolean = true;
   @Local isSaving: boolean = false;
   @Local isDirty: boolean = false;
+  @Local brandDraft: string = '';
+  @Local brandDark: boolean = false;
+  @Local brandNotice: string = '';
   @Local isExporting: boolean = false;
   @Local exportLocalOnly: boolean = false;
   @Local exportStatements: boolean = false;
@@ -111,6 +123,9 @@ export struct SettingsPage {
     try {
       this.store = await SettingsStore.open(context);
       this.settings = await this.store.load();
+      this.brandDraft = await (await BrandStore.open(context)).load();
+      this.brandDark = context.resourceManager.getConfigurationSync().colorMode ===
+        resourceManager.ColorMode.DARK;
       try {
         const spend = await LlmSpendStore.open(context);
         this.spentYuan = (await spend.load()).spentYuan;
@@ -184,6 +199,28 @@ export struct SettingsPage {
       dailyLineEnabled: this.settings.dailyLineEnabled,
       reduceMotion: this.settings.reduceMotion
     };
+  }
+
+  /** Applies the picked colour at once; the palette is derived, never the raw pick. */
+  private async applyBrand(): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    const value = this.brandDraft.trim();
+    if (value.length > 0 && !isHexColor(value)) {
+      this.brandNotice = '颜色写成 #RRGGBB 六位十六进制。';
+      return;
+    }
+    try {
+      const store = await BrandStore.open(hostContext);
+      const saved = await store.save(value);
+      refreshBrand();
+      this.brandDraft = saved;
+      this.brandNotice = saved.length === 0 ? '已放回默认色。' : '已换成你的颜色。';
+    } catch (error) {
+      this.brandNotice = '保存失败。';
+    }
   }
 
   private async save(): Promise<void> {
@@ -1175,6 +1212,69 @@ export struct SettingsPage {
                     .fontSize(AppTheme.font.caption)
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
+                  Text('主色自取')
+                    .fontSize(AppTheme.font.bodyStrong)
+                    .fontColor(AppTheme.color.text)
+                    .width('100%')
+                  Flex({ wrap: FlexWrap.Wrap }) {
+                    ForEach(BRAND_SWATCHES, (hex: string) => {
+                      ChoiceChip({
+                        label: hex,
+                        chipId: `settings_brand_${hex.substring(1)}`,
+                        selected: this.brandDraft.toUpperCase() === hex,
+                        onTap: () => {
+                          this.brandDraft = hex;
+                          this.brandNotice = '';
+                        }
+                      })
+                    }, (hex: string) => `${hex}_${this.brandDraft.toUpperCase() === hex ? 1 : 0}`)
+                  }
+                  .width('100%')
+                  TextInput({ text: this.brandDraft, placeholder: '#RRGGBB，留空放回默认' })
+                    .id('settings_brand_hex')
+                    .fontSize(AppTheme.font.caption)
+                    .padding(AppTheme.spacing.s8)
+                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .borderRadius(AppTheme.radius.sm)
+                    .onChange((value: string) => {
+                      this.brandDraft = value;
+                      this.brandNotice = '';
+                    })
+                  Text(brandHint(this.brandDraft, this.brandDark))
+                    .id('settings_brand_hint')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textSecondary)
+                    .width('100%')
+                  Row({ space: AppTheme.spacing.s6 }) {
+                    TextButton({
+                      label: '用这个颜色',
+                      buttonId: 'settings_brand_apply',
+                      onTap: () => {
+                        this.applyBrand();
+                      }
+                    })
+                    TextButton({
+                      label: '采用最近的合格取值',
+                      buttonId: 'settings_brand_nearest',
+                      muted: true,
+                      onTap: () => {
+                        this.brandDraft = nearestCompliant(this.brandDraft, this.brandDark);
+                        this.applyBrand();
+                      }
+                    })
+                  }
+                  .width('100%')
+                  Text('深浅两套各自派生，跟随系统切换。所选色原样保留，界面用派生值保证正文可读。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  if (this.brandNotice.length > 0) {
+                    Text(this.brandNotice)
+                      .id('settings_brand_notice')
+                      .fontSize(AppTheme.font.caption)
+                      .fontColor(AppTheme.color.warning)
+                      .width('100%')
+                  }
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)

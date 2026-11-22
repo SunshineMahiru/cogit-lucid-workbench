@@ -1,4 +1,5 @@
-import { applyTheme } from '../theme/AppTheme';
+import { applyTheme, refreshBrand } from '../theme/AppTheme';
+import { BrandStore } from '../settings/BrandStore';
 import { resourceManager } from '@kit.LocalizationKit';
 import { WorkbenchShell } from './WorkbenchShell';
 import { ROUTES } from '../navigation/Routes';
@@ -64,6 +65,11 @@ struct Index {
       if (context !== undefined) {
         const configuration = context.resourceManager.getConfigurationSync();
         applyTheme(configuration.colorMode === resourceManager.ColorMode.DARK);
+        BrandStore.open(context).then((store: BrandStore) => {
+          store.activate().then(() => {
+            refreshBrand();
+          });
+        });
         PageBackgroundService.recoverLegacyBackgrounds(context).catch(() => {
         });
       }

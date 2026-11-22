@@ -4541,6 +4541,29 @@ test('主色派生整套色板并保证正文对比度', () => {
   assert.strictEqual(derivePalette('not-a-colour', false).brand, '#4A6FA5');
 });
 
+test('主色存在本机，取色器给合格取值且不阻断', () => {
+  const settings = fs.readFileSync('entry/src/main/ets/pages/SettingsPage.ets', 'utf8');
+  const store = fs.readFileSync('entry/src/main/ets/settings/BrandStore.ts', 'utf8');
+  const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(settings.includes("id('settings_brand_hex')"));
+  assert.ok(settings.includes("id('settings_brand_hint')"));
+  assert.ok(settings.includes("buttonId: 'settings_brand_nearest'"));
+  assert.ok(settings.includes('nearestCompliant(this.brandDraft, this.brandDark)'));
+  assert.ok(settings.includes('brandHint(this.brandDraft, this.brandDark)'));
+  assert.ok(settings.includes('留空放回默认'));
+  assert.ok(settings.includes('深浅两套各自派生，跟随系统切换'));
+  assert.ok(settings.includes('颜色写成 #RRGGBB 六位十六进制'));
+  assert.ok(store.includes('isHexColor(value)'));
+  assert.ok(store.includes('setBrandColor(value)'));
+  assert.ok(theme.includes('applyBrand()'));
+  assert.ok(theme.includes('derivePalette(brandColor, darkMode)'));
+  assert.ok(index.includes('refreshBrand()'));
+  // .ts 不 import .ets：主色状态放在独立的 ts 模块里。
+  assert.strictEqual(store.includes("from '../theme/AppTheme'"), false);
+  assert.ok(store.includes("from '../theme/BrandState'"));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

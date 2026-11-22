@@ -1,4 +1,6 @@
 import { common } from '@kit.AbilityKit';
+import { derivePalette } from './BrandPalette';
+import { currentBrandColor } from './BrandState';
 
 /** Semantic colour set shared by pages and components. */
 export interface ThemePalette {
@@ -476,4 +478,28 @@ export function applyTheme(dark: boolean): void {
   target.evBookSurface = source.evBookSurface;
   target.evPublic = source.evPublic;
   target.evPublicSurface = source.evPublicSurface;
+  applyBrand();
+}
+
+/** The colour the author picked; empty keeps the built-in palette. */
+let brandColor: string = '';
+
+/** Overrides only the brand-derived tokens, so an unset pick changes nothing. */
+function applyBrand(): void {
+  brandColor = currentBrandColor();
+  if (brandColor.length === 0) {
+    return;
+  }
+  const palette = derivePalette(brandColor, darkMode);
+  const target: ThemePalette = AppTheme.color;
+  target.primary = palette.primary;
+  target.primaryDeep = palette.primaryDeep;
+  target.onPrimary = palette.onPrimary;
+  target.primaryDisabled = palette.primaryDisabled;
+  target.borderSelected = palette.borderSelected;
+}
+
+/** Re-derives the palette after the author's colour changes. */
+export function refreshBrand(): void {
+  applyBrand();
 }
