@@ -2806,6 +2806,8 @@ test('门页与重读面板接入时间闸', () => {
   assert.ok(panel.includes('上一次重读时你这样理解'));
   assert.ok(panel.includes('service.reread(this.targetType, this.selectedId'));
   assert.ok(panel.includes('次理解变了'));
+  // 封存的锚点正文不进入重读候选。
+  assert.ok(panel.includes('item.level !== SecurityLevel.SEALED'));
 });
 
 test('到期刻字只在痕迹里出现一行', () => {

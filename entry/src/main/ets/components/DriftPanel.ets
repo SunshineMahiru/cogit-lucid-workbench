@@ -5,6 +5,7 @@ import { AnchorService } from '../anchor/AnchorService';
 import { Anchor } from '../model/Anchor';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { RereadTarget, rereadTargetText } from '../model/Reread';
+import { SecurityLevel } from '../model/SecurityLevel';
 import { DriftEntry, DriftTimeline } from '../analysis/time/Drift';
 
 /** One reread target in the picker, whatever kind of record it points at. */
@@ -39,9 +40,11 @@ export struct DriftPanel {
       if (this.targetType === 'anchor') {
         const service = await AnchorService.open(hostContext);
         const anchors = await service.list();
-        this.targets = anchors.map((item: Anchor): DriftTarget => {
-          return { id: item.id, text: item.text };
-        });
+        this.targets = anchors
+          .filter((item: Anchor): boolean => item.level !== SecurityLevel.SEALED)
+          .map((item: Anchor): DriftTarget => {
+            return { id: item.id, text: item.text };
+          });
       } else {
         const service = await GateService.open(hostContext);
         const scenes = await service.sceneTargets(60);
