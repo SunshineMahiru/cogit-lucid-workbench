@@ -290,6 +290,8 @@ export const INSCRIPTION_COLS = {
   SEALED_AT: 'sealed_at',
   UNLOCK_AT: 'unlock_at',
   REPLY_TO: 'reply_to',
+  RECORD_TYPE: 'record_type',
+  RECORD_ID: 'record_id',
   LEVEL: 'level'
 } as const;
 

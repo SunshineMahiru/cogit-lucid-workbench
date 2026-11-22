@@ -156,6 +156,23 @@ export class GateService {
     return item;
   }
 
+  /**
+   * A letter written back to an early record. It is an inscription like any other: it
+   * gets its own unlock day, and the record it answers is never rewritten.
+   */
+  async letterToRecord(recordType: string, recordId: string, title: string, text: string,
+    unlockAt: number, now: number = Date.now()): Promise<Inscription> {
+    const item = createInscription('', title, text, now, unlockAt);
+    item.recordType = recordType;
+    item.recordId = recordId;
+    await this.gates.insertInscription(item);
+    return item;
+  }
+
+  async lettersForRecord(recordType: string, recordId: string): Promise<Inscription[]> {
+    return this.gates.lettersForRecord(recordType, recordId);
+  }
+
   async reread(targetType: RereadTarget, targetId: string, thenUnderstanding: string,
     nowUnderstanding: string, now: number = Date.now()): Promise<Reread> {
     const item = createReread(targetType, targetId, now);

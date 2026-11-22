@@ -636,6 +636,18 @@ export class DbHelper {
       await store.executeSql(`ALTER TABLE prediction ADD COLUMN type_label TEXT NOT NULL DEFAULT ''`);
     } catch (error) {
     }
+    // DB 46: a letter can answer an early record instead of another letter, so rereading
+    // and writing back become one line the author can walk in both directions.
+    const db46Migrations: string[] = [
+      `ALTER TABLE inscription ADD COLUMN record_type TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE inscription ADD COLUMN record_id TEXT NOT NULL DEFAULT ''`
+    ];
+    for (const sql of db46Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

@@ -30,6 +30,9 @@ export interface Inscription {
   unlockAt: number;
   /** Id of the letter this one answers or continues. */
   replyTo: string;
+  /** The early record this letter answers; empty when it answers a letter instead. */
+  recordType: string;
+  recordId: string;
   level: SecurityLevel;
 }
 
@@ -59,6 +62,8 @@ export function createInscription(gateId: string, title: string, text: string,
     sealedAt: 0,
     unlockAt: unlockAt,
     replyTo: '',
+    recordType: '',
+    recordId: '',
     level: SecurityLevel.LOCAL_ONLY
   };
 }

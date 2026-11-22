@@ -108,6 +108,8 @@ export class GateDao {
       [INSCRIPTION_COLS.SEALED_AT]: item.sealedAt,
       [INSCRIPTION_COLS.UNLOCK_AT]: item.unlockAt,
       [INSCRIPTION_COLS.REPLY_TO]: item.replyTo,
+      [INSCRIPTION_COLS.RECORD_TYPE]: item.recordType,
+      [INSCRIPTION_COLS.RECORD_ID]: item.recordId,
       [INSCRIPTION_COLS.LEVEL]: item.level
     };
     return this.store.insert(DB_TABLES.INSCRIPTION, values);
@@ -134,6 +136,16 @@ export class GateDao {
     predicates.equalTo(INSCRIPTION_COLS.ID, id);
     predicates.equalTo(INSCRIPTION_COLS.SEALED_AT, 0);
     return this.store.update(values, predicates);
+  }
+
+  /** Letters written back to one early record, oldest first. */
+  async lettersForRecord(recordType: string, recordId: string): Promise<Inscription[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.INSCRIPTION);
+    predicates.equalTo(INSCRIPTION_COLS.RECORD_TYPE, recordType);
+    predicates.equalTo(INSCRIPTION_COLS.RECORD_ID, recordId);
+    predicates.notEqualTo(INSCRIPTION_COLS.LEVEL, SecurityLevel.SEALED);
+    predicates.orderByAsc(INSCRIPTION_COLS.WRITTEN_AT);
+    return this.readInscriptions(predicates);
   }
 
   async inscriptionsFor(gateId: string): Promise<Inscription[]> {
@@ -199,6 +211,8 @@ export class GateDao {
         sealedAt: GateDao.long(resultSet, INSCRIPTION_COLS.SEALED_AT),
         unlockAt: GateDao.long(resultSet, INSCRIPTION_COLS.UNLOCK_AT),
         replyTo: GateDao.text(resultSet, INSCRIPTION_COLS.REPLY_TO),
+        recordType: GateDao.text(resultSet, INSCRIPTION_COLS.RECORD_TYPE),
+        recordId: GateDao.text(resultSet, INSCRIPTION_COLS.RECORD_ID),
         level: GateDao.text(resultSet, INSCRIPTION_COLS.LEVEL) as SecurityLevel
       });
     }

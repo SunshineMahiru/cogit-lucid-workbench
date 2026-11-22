@@ -3581,6 +3581,27 @@ async function main() {
     assert.strictEqual(before, 1);
   });
 
+  await test('给过去回信是一封刻字，链接原记录且有自己的解锁日', async () => {
+    reset();
+    const service = await GateService.open({});
+    const day = 86400000;
+    const letter = await service.letterToRecord('anchor', 'anchor_1', '例：回信',
+      '例：写给那时的自己', 1000 + 365 * day, 1000);
+    assert.strictEqual(letter.gateId, '');
+    assert.strictEqual(letter.recordType, 'anchor');
+    assert.strictEqual(letter.recordId, 'anchor_1');
+    assert.strictEqual(letter.replyTo, '');
+    assert.strictEqual(letter.sealedAt, 0);
+    const stored = await service.lettersForRecord('anchor', 'anchor_1');
+    assert.strictEqual(stored.length, 1);
+    assert.strictEqual(stored[0].unlockAt, 1000 + 365 * day);
+    // 到期前正文不可读，与原记录无关。
+    await service.seal(letter.id, 1100);
+    const sealed = (await service.lettersForRecord('anchor', 'anchor_1'))[0];
+    assert.strictEqual(sealed.sealedAt, 1100);
+    assert.strictEqual((await service.lettersForRecord('scene', 'anchor_1')).length, 0);
+  });
+
   if (failures.length > 0) {
     console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
     for (const failure of failures) {
