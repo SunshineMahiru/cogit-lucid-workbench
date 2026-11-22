@@ -2822,6 +2822,102 @@ test('到期刻字只在痕迹里出现一行', () => {
   assert.strictEqual(home.includes('publishReminder'), false);
 });
 
+test('分区禁推断，未标注不能保存', () => {
+  const { createOther, createInference, INFERENCE_ZONES, inferenceZoneLabel, toInferenceZone } =
+    require('./out2/model/Other');
+  const { checkInference, allowedZones } = require('./out2/analysis/other/InferenceBoundary');
+  const other = createOther('例：一位同事', 1000);
+  assert.strictEqual(INFERENCE_ZONES.length, 5);
+  assert.strictEqual(inferenceZoneLabel('motive'), '动机');
+  assert.strictEqual(toInferenceZone('whatever'), '');
+  assert.strictEqual(allowedZones(other).length, 5);
+
+  assert.strictEqual(checkInference(other, 'motive', '例：一条记录').accepted, true);
+  assert.strictEqual(checkInference(other, 'motive', '   ').accepted, false);
+  const unmarked = checkInference(other, '', '例：一条记录');
+  assert.strictEqual(unmarked.accepted, false);
+  assert.ok(unmarked.reason.includes('未标注不能保存'));
+
+  other.noInferenceZones = ['motive', 'health'];
+  assert.strictEqual(allowedZones(other).length, 3);
+  const banned = checkInference(other, 'motive', '例：一条记录');
+  assert.strictEqual(banned.accepted, false);
+  assert.ok(banned.reason.includes('任何路径不得放宽'));
+  assert.strictEqual(checkInference(other, 'course', '例：一条记录').accepted, true);
+  // 未标注同样不能绕过分区禁止。
+  assert.strictEqual(checkInference(other, '', '例：一条记录').accepted, false);
+
+  const inference = createInference(other.id, '例：我这一侧的记录', 'course', 2000);
+  assert.strictEqual(inference.awaitingReply, false);
+  assert.strictEqual(inference.claimId, '');
+  assert.strictEqual(inference.origin, 'inference');
+});
+
+test('披露只描述范围，升级需要检验事件', () => {
+  const { checkDisclosureChange, checkVoiceScope } = require('./out2/analysis/other/InferenceBoundary');
+  const { TrustLevel } = require('./out2/model/TrustLevel');
+  const up = checkDisclosureChange(TrustLevel.FRIENDLY, TrustLevel.SINCERE, '');
+  assert.strictEqual(up.accepted, false);
+  assert.ok(up.reason.includes('检验事件'));
+  assert.strictEqual(
+    checkDisclosureChange(TrustLevel.FRIENDLY, TrustLevel.SINCERE, 'ev_1').accepted, true);
+  assert.strictEqual(
+    checkDisclosureChange(TrustLevel.SINCERE, TrustLevel.TRANSPARENT, '  ').accepted, false);
+  // 降级随时允许，不需要任何链接。
+  assert.strictEqual(
+    checkDisclosureChange(TrustLevel.TRANSPARENT, TrustLevel.FRIENDLY, '').accepted, true);
+  assert.strictEqual(
+    checkDisclosureChange(TrustLevel.SINCERE, TrustLevel.SINCERE, '').accepted, true);
+
+  assert.strictEqual(checkVoiceScope('hidden', true).accepted, false);
+  assert.strictEqual(checkVoiceScope('hidden', false).accepted, true);
+  assert.strictEqual(checkVoiceScope('quote', true).accepted, true);
+});
+
+test('承认检查累计与回应并置', () => {
+  const { createRecognition, createInference, createReply } = require('./out2/model/Other');
+  const { recognitionEffect, compareReply } = require('./out2/analysis/other/Recognition');
+  const empty = recognitionEffect([]);
+  assert.strictEqual(empty.samples, 0);
+  assert.strictEqual(empty.meanBefore, null);
+  assert.strictEqual(empty.meanAfter, null);
+  assert.strictEqual(empty.meanDrop, null);
+  assert.ok(empty.cannotSay.length > 0);
+  assert.ok(empty.cannotSay.some((line) => line.includes('不构成对方动机的判断')));
+
+  const first = createRecognition('inf_1', 1000);
+  first.consistent = true;
+  first.costBefore = 4;
+  first.costAfter = 2;
+  const second = createRecognition('inf_2', 2000);
+  second.consistent = true;
+  second.costBefore = 3;
+  second.costAfter = 1;
+  const unanswered = createRecognition('inf_3', 3000);
+  const halfRated = createRecognition('inf_4', 4000);
+  halfRated.consistent = true;
+  halfRated.costBefore = 3;
+  const effect = recognitionEffect([first, second, unanswered, halfRated]);
+  assert.strictEqual(effect.samples, 2);
+  assert.strictEqual(effect.excluded, 2);
+  assert.strictEqual(effect.meanBefore, 3.5);
+  assert.strictEqual(effect.meanAfter, 1.5);
+  assert.strictEqual(effect.meanDrop, 2);
+  assert.strictEqual(effect.excludeReasons.length, 2);
+
+  const inference = createInference('other_1', '例：我这一侧的推断', 'course', 1000);
+  inference.awaitingReply = true;
+  const waiting = compareReply(inference, null);
+  assert.strictEqual(waiting.comparable, false);
+  assert.ok(waiting.consequences.some((line) => line.includes('仍在等对方回应')));
+  assert.ok(waiting.cannotSay.some((line) => line.includes('不等于默认同意')));
+  const answered = compareReply(inference, createReply(inference.id, '例：对方的回应', 5000));
+  assert.strictEqual(answered.comparable, true);
+  assert.ok(answered.consequences.some((line) => line.includes('最高上限')));
+  assert.ok(answered.consequences.some((line) => line.includes('不改写对方的话')));
+  assert.strictEqual(compareReply(inference, createReply(inference.id, '  ', 5000)).comparable, false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
