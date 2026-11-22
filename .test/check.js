@@ -4201,6 +4201,49 @@ test('我的走法页把编排权交给本人', () => {
   assert.ok(page.includes("term('run')"));
 });
 
+test('今日一签同一天固定，只取本人现场与感受', () => {
+  const { pickDailyLine, echoSuffix, OLD_TRACE_DAYS } = require('./out2/analysis/note/DailyLine');
+  const day = 86400000;
+  const now = 400 * day;
+  const make = (id, kind, observedAt, level, deleted) => {
+    return {
+      id: id, eventId: `ev_${id}`, kind: kind, text: `例：${id}`, observedAt: observedAt,
+      level: level, deleted: deleted === true
+    };
+  };
+  assert.strictEqual(OLD_TRACE_DAYS, 180);
+  assert.strictEqual(pickDailyLine([], now, '2026-11-22'), null);
+
+  const materials = [
+    make('m1', 'scene', now - 300 * day, 'local_only', false),
+    make('m2', 'feeling', now - 250 * day, 'local_only', false),
+    make('m3', 'scene', now - 10 * day, 'local_only', false),
+    make('m4', 'interpretation', now - 300 * day, 'local_only', false),
+    make('m5', 'scene', now - 300 * day, 'sealed', false),
+    make('m6', 'feeling', now - 300 * day, 'local_only', true)
+  ];
+  const first = pickDailyLine(materials, now, '2026-11-22');
+  assert.ok(first !== null);
+  // 同一天多次打开是同一条。
+  const again = pickDailyLine(materials, now + 3600000, '2026-11-22');
+  assert.strictEqual(again.materialId, first.materialId);
+  // 只从本人现场与感受里取，封存与已删除不进入。
+  assert.ok(['m1', 'm2'].includes(first.materialId));
+  assert.ok(first.daysAgo >= OLD_TRACE_DAYS);
+  // 没有旧痕迹时回落到全部可用的。
+  const recent = [make('m3', 'scene', now - 10 * day, 'local_only', false)];
+  const fallback = pickDailyLine(recent, now, '2026-11-22');
+  assert.strictEqual(fallback.materialId, 'm3');
+  assert.strictEqual(fallback.daysAgo, 10);
+  // 全是不可用的材料时不显示。
+  assert.strictEqual(pickDailyLine([make('m5', 'scene', now, 'sealed', false)], now, '2026-11-22'), null);
+  assert.strictEqual(pickDailyLine([make('m4', 'interpretation', now, 'local_only', false)], now, '2026-11-22'), null);
+
+  assert.strictEqual(echoSuffix(now - 200 * day, now), '200 天前写过');
+  assert.strictEqual(echoSuffix(now - 10 * day, now), '');
+  assert.strictEqual(echoSuffix(now - 180 * day, now), '180 天前写过');
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
