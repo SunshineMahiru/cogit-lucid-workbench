@@ -1,6 +1,7 @@
 import { Event } from '../../model/Event';
 import { ExperienceMaterial, MaterialKind } from '../../model/ExperienceMaterial';
 import { materialFormText, materialKindText, materialSourceText } from '../../note/NoteDetail';
+import { formSupportsText } from '../../analysis/evidence/FormEvidence';
 import { formatExportTime, inlineList, inlineText, securityLevelLabel } from '../MarkdownText';
 
 /** Reading order of material kinds inside one note. */
@@ -54,6 +55,7 @@ export function renderEventSection(events: Event[], materials: ExperienceMateria
       for (const material of eventMaterials) {
         lines.push(`- 材料（${materialKindText(material.kind)} · ${materialSourceText(material.source)} · ` +
           `${materialFormText(material.form)}）：${inlineText(material.text)}`);
+        lines.push(`  它能支持什么：${formSupportsText(material.form)}`);
       }
     }
     lines.push('');

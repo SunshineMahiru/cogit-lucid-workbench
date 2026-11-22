@@ -70,7 +70,7 @@ export struct NoteEditPage {
   @Local quickKind: string = '';
   /** Source and form of the quick material; folded away behind one summary row */
   @Local quickSource: MaterialSource = 'direct';
-  @Local quickForm: MaterialForm = 'first_person';
+  @Local quickForm: MaterialForm = '';
   @Local quickMetaOpen: boolean = false;
   @Local quickClaimEvidence: string = '';
   @Local quickFeeling: string = '';
@@ -392,7 +392,7 @@ export struct NoteEditPage {
       claimEvidence: this.quickForm === 'public_claim' ? this.quickClaimEvidence : ''
     });
     if (this.quickFeeling.trim().length > 0) {
-      items.push({ kind: 'feeling', text: this.quickFeeling.trim(), source: this.quickSource, form: 'first_person' });
+      items.push({ kind: 'feeling', text: this.quickFeeling.trim(), source: this.quickSource, form: '' });
     }
     if (this.quickInterpOpen && this.quickInterpretation.trim().length > 0) {
       items.push({ kind: 'interpretation', text: this.quickInterpretation.trim(), source: this.quickSource, form: this.quickForm });
@@ -855,7 +855,7 @@ export struct NoteEditPage {
     };
     this.quickKind = '';
     this.quickSource = 'direct';
-    this.quickForm = 'first_person';
+    this.quickForm = '';
     this.quickMetaOpen = false;
     this.quickClaimEvidence = '';
     this.quickFeeling = '';
@@ -1628,11 +1628,14 @@ const QUICK_SOURCE_OPTIONS: MetaOption[] = [
 ];
 
 const QUICK_FORM_OPTIONS: MetaOption[] = [
-  { value: 'first_person', label: '第一人称现场' },
-  { value: 'dialogue', label: '对话' },
-  { value: 'third_person', label: '第三人称' },
-  { value: 'poem', label: '诗歌' },
+  { value: '', label: '未标注' },
+  { value: 'scene_account', label: '第一人称场景' },
+  { value: 'declaration', label: '第一人称宣言' },
+  { value: 'dialogue', label: '第二人称对话' },
+  { value: 'third_person', label: '第三人称自我观察' },
+  { value: 'poem', label: '诗歌意象' },
   { value: 'reading_note', label: '阅读笔记' },
+  { value: 'layered', label: '分层补充' },
   { value: 'public_claim', label: '公共主张' }
 ];
 
@@ -1671,12 +1674,14 @@ const STANCE_OPTIONS: MetaOption[] = [
 
 const FORM_OPTIONS: MetaOption[] = [
   { value: '', label: '未标注' },
-  { value: 'first_person', label: '第一人称' },
-  { value: 'dialogue', label: '对话' },
-  { value: 'third_person', label: '第三人称' },
-  { value: 'poem', label: '诗' },
-  { value: 'reading_note', label: '读书笔记' },
-  { value: 'public_claim', label: '公开说法' }
+  { value: 'scene_account', label: '第一人称场景' },
+  { value: 'declaration', label: '第一人称宣言' },
+  { value: 'dialogue', label: '第二人称对话' },
+  { value: 'third_person', label: '第三人称自我观察' },
+  { value: 'poem', label: '诗歌意象' },
+  { value: 'reading_note', label: '阅读笔记' },
+  { value: 'layered', label: '分层补充' },
+  { value: 'public_claim', label: '公共主张' }
 ];
 
 const LEVEL_OPTIONS: LevelOption[] = [

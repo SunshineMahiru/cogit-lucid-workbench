@@ -3554,6 +3554,30 @@ test('文体参与强度计算，诗性概括不能证明现场', () => {
   assert.strictEqual(model.value.cap, 2);
 });
 
+test('材料条与导出都带文体和它能支持什么', () => {
+  const detail = fs.readFileSync('entry/src/main/ets/pages/NoteDetailPage.ets', 'utf8');
+  const edit = fs.readFileSync('entry/src/main/ets/pages/NoteEditPage.ets', 'utf8');
+  const section = fs.readFileSync('entry/src/main/ets/export/render/EventSection.ts', 'utf8');
+  assert.ok(detail.includes('formSupportsText(material.form)'));
+  assert.ok(detail.includes('它能支持什么：'));
+  assert.ok(section.includes('formSupportsText(material.form)'));
+  assert.ok(section.includes('它能支持什么：'));
+  // 两处选择器都给出八种文体加未标注，旧值不再作为可选项。
+  for (const name of ['QUICK_FORM_OPTIONS', 'FORM_OPTIONS']) {
+    const start = edit.indexOf(`const ${name}: MetaOption[] = [`);
+    const block = edit.substring(start, edit.indexOf('];', start));
+    for (const value of ['scene_account', 'declaration', 'dialogue', 'third_person',
+      'poem', 'reading_note', 'layered', 'public_claim']) {
+      assert.ok(block.includes(`value: '${value}'`), `${name} 缺 ${value}`);
+    }
+    assert.ok(block.includes("value: '', label: '未标注'"));
+    assert.strictEqual(block.includes("'first_person'"), false);
+  }
+  // 快速速记不替本人决定文体。
+  assert.ok(edit.includes("@Local quickForm: MaterialForm = '';"));
+  assert.strictEqual(edit.includes("form: 'first_person'"), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

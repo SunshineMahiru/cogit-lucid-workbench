@@ -15,6 +15,7 @@ import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ScalePanel } from '../components/ScalePanel';
+import { formSupportsText } from '../analysis/evidence/FormEvidence';
 import { previewStore } from '../preview/PreviewStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { DELETE_UNDO_WINDOW_MS } from '../note/QuickNoteService';
@@ -312,6 +313,10 @@ export struct NoteDetailPage {
               .fontSize(AppTheme.font.bodyStrong)
               .lineHeight(this.trackLineHeight(kind))
               .fontColor(AppTheme.color.text)
+              .width('100%')
+            Text(`它能支持什么：${formSupportsText(material.form)}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
               .width('100%')
             if (this.trackGap(material).length > 0) {
               Text(this.trackGap(material))
