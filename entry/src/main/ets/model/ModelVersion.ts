@@ -8,8 +8,11 @@ export interface ModelVariable {
   statement: string;
 }
 
-/** A draft revision keeps its text but takes no version number until the five steps hold. */
-export type ModelStatus = 'active' | 'draft_revision' | 'retired';
+/**
+ * A draft revision keeps its text but takes no version number until the five steps hold.
+ * Challenged means one of the three veto sources put it back under examination.
+ */
+export type ModelStatus = 'active' | 'challenged' | 'draft_revision' | 'retired';
 
 /**
  * One version of a model. It states what it explains, what it predicts, where it applies,
@@ -68,6 +71,9 @@ export function createModelVersion(title: string, now: number): ModelVersion {
 }
 
 export function modelStatusText(value: ModelStatus): string {
+  if (value === 'challenged') {
+    return '待修订';
+  }
   if (value === 'draft_revision') {
     return '草稿修订';
   }
@@ -78,7 +84,7 @@ export function modelStatusText(value: ModelStatus): string {
 }
 
 export function toModelStatus(value: string): ModelStatus {
-  if (value === 'draft_revision' || value === 'retired') {
+  if (value === 'challenged' || value === 'draft_revision' || value === 'retired') {
     return value;
   }
   return 'active';

@@ -3406,6 +3406,47 @@ test('行动页的选择与动作走统一热区组件', () => {
   assert.strictEqual(page.includes('private chipBackground('), false);
 });
 
+test('三类否决权各自成立，证据不足不算否决', () => {
+  const { settlementVeto, replyVeto, gateVeto, CHALLENGE_CANNOT_SAY } =
+    require('./out2/analysis/model/Veto');
+  const { createChallenge, VETO_SOURCES, vetoSourceLabel, toVetoSource } =
+    require('./out2/model/ModelChallenge');
+  const { modelStatusText, toModelStatus } = require('./out2/model/ModelVersion');
+  assert.strictEqual(VETO_SOURCES.length, 3);
+  assert.strictEqual(vetoSourceLabel('other_reply'), '他者回应');
+  assert.strictEqual(vetoSourceLabel('gate'), '时间到门');
+  assert.strictEqual(toVetoSource('whatever'), 'settlement');
+  assert.strictEqual(modelStatusText('challenged'), '待修订');
+  assert.strictEqual(toModelStatus('challenged'), 'challenged');
+  assert.strictEqual(toModelStatus('whatever'), 'active');
+
+  assert.strictEqual(settlementVeto('mv_1', 'fail').raises, true);
+  assert.strictEqual(settlementVeto('mv_1', 'partial').raises, true);
+  assert.strictEqual(settlementVeto('mv_1', 'hold').raises, false);
+  // 不知道不等于错。
+  const insufficient = settlementVeto('mv_1', 'insufficient');
+  assert.strictEqual(insufficient.raises, false);
+  assert.ok(insufficient.reason.includes('不作为否定模型的依据'));
+  assert.strictEqual(settlementVeto('mv_1', 'undecidable').raises, false);
+  assert.strictEqual(settlementVeto('mv_1', '').raises, false);
+  assert.strictEqual(settlementVeto('', 'fail').raises, false);
+
+  assert.strictEqual(replyVeto('mv_1', '例：对方的回应').raises, true);
+  assert.strictEqual(replyVeto('mv_1', '   ').raises, false);
+  assert.strictEqual(replyVeto('', '例：回应').raises, false);
+  assert.strictEqual(gateVeto('mv_1', '例：结论').raises, true);
+  assert.strictEqual(gateVeto('mv_1', '').raises, false);
+  assert.strictEqual(gateVeto('', '例：结论').raises, false);
+
+  const challenge = createChallenge('mv_1', 'other_reply', 'reply_1', '例：说明', 1000);
+  assert.strictEqual(challenge.modelId, 'mv_1');
+  assert.strictEqual(challenge.targetId, 'reply_1');
+  assert.strictEqual(challenge.level, 'local_only');
+  assert.ok(CHALLENGE_CANNOT_SAY.length >= 3);
+  assert.ok(CHALLENGE_CANNOT_SAY.some((line) => line.includes('不表示模型已被推翻')));
+  assert.ok(CHALLENGE_CANNOT_SAY.some((line) => line.includes('挑战本身不改版本号')));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
