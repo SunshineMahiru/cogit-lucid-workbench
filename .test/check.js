@@ -3384,6 +3384,28 @@ test('圆角与热区按官方角色取值', () => {
   assert.ok(chip.includes('.textAlign(TextAlign.Center)'));
 });
 
+test('行动页的选择与动作走统一热区组件', () => {
+  const chip = fs.readFileSync('entry/src/main/ets/components/ChoiceChip.ets', 'utf8');
+  const button = fs.readFileSync('entry/src/main/ets/components/TextButton.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ActPage.ets', 'utf8');
+  assert.ok(chip.includes('.constraintSize({ minHeight: AppTheme.spacing.touchMin })'));
+  assert.ok(chip.includes('.borderRadius(AppTheme.radius.badge)'));
+  assert.ok(chip.includes('.id(this.chipId)'));
+  assert.ok(button.includes('.constraintSize({ minHeight: AppTheme.spacing.touch })'));
+  assert.ok(button.includes('.borderRadius(AppTheme.radius.control)'));
+  assert.ok(button.includes('.id(this.buttonId)'));
+  assert.ok(page.includes("import { ChoiceChip } from '../components/ChoiceChip'"));
+  assert.ok(page.includes("import { TextButton } from '../components/TextButton'"));
+  assert.ok(page.includes("buttonId: 'act_create'"));
+  assert.ok(page.includes("buttonId: 'act_save'"));
+  assert.ok(page.includes('chipId: `act_posture_${value}`'));
+  assert.ok(page.includes('chipId: `act_outcome_${value}`'));
+  assert.ok(page.includes("chipId: 'act_public_facing'"));
+  // 页内不再自绘 chip 配色，重复实现已移除。
+  assert.strictEqual(page.includes('private chipColor('), false);
+  assert.strictEqual(page.includes('private chipBackground('), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

@@ -3,6 +3,8 @@ import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { BottomLineEditor } from '../components/BottomLineEditor';
+import { ChoiceChip } from '../components/ChoiceChip';
+import { TextButton } from '../components/TextButton';
 import { TranslationSection } from '../components/TranslationSection';
 import { ActService } from '../act/ActService';
 import {
@@ -181,14 +183,6 @@ export struct ActPage {
       `${row.samples} 次，好 ${row.better}、一致 ${row.asExpected}、差 ${row.worse}`;
   }
 
-  private chipColor(active: boolean): ResourceColor {
-    return active ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
-  }
-
-  private chipBackground(active: boolean): ResourceColor {
-    return active ? AppTheme.color.tint : AppTheme.color.chip;
-  }
-
   @Builder
   weightsBlock() {
     if (this.selected !== null) {
@@ -238,37 +232,31 @@ export struct ActPage {
         .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(POSTURES, (value: Posture) => {
-          Text(postureLabel(value))
-            .id(`act_posture_${value}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.chipColor(this.selected?.posture === value))
-            .backgroundColor(this.chipBackground(this.selected?.posture === value))
-            .padding(AppTheme.spacing.s8)
-            .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+          ChoiceChip({
+            label: postureLabel(value),
+            chipId: `act_posture_${value}`,
+            selected: this.selected?.posture === value,
+            onTap: () => {
               if (this.selected !== null) {
                 this.selected.posture = value;
               }
-            })
+            }
+          })
         }, (value: Posture) => `${value}_${this.selected?.posture === value ? 1 : 0}`)
       }
       .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(BEARERS, (value: string) => {
-          Text(BEARER_LABELS[BEARERS.indexOf(value)])
-            .id(`act_bearer_${value}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.chipColor(this.selected?.bearer === value))
-            .backgroundColor(this.chipBackground(this.selected?.bearer === value))
-            .padding(AppTheme.spacing.s8)
-            .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+          ChoiceChip({
+            label: BEARER_LABELS[BEARERS.indexOf(value)],
+            chipId: `act_bearer_${value}`,
+            selected: this.selected?.bearer === value,
+            onTap: () => {
               if (this.selected !== null) {
                 this.selected.bearer = value as 'me' | 'other' | 'both' | 'unclear';
               }
-            })
+            }
+          })
         }, (value: string) => `${value}_${this.selected?.bearer === value ? 1 : 0}`)
       }
       .width('100%')
@@ -278,34 +266,29 @@ export struct ActPage {
         .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(MOTIVATIONS, (value: string) => {
-          Text(MOTIVATION_LABELS[MOTIVATIONS.indexOf(value)])
-            .id(`act_motivation_${value}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.chipColor(this.selected?.motivation === value))
-            .backgroundColor(this.chipBackground(this.selected?.motivation === value))
-            .padding(AppTheme.spacing.s8)
-            .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+          ChoiceChip({
+            label: MOTIVATION_LABELS[MOTIVATIONS.indexOf(value)],
+            chipId: `act_motivation_${value}`,
+            selected: this.selected?.motivation === value,
+            onTap: () => {
               if (this.selected !== null) {
                 this.selected.motivation = value as 'autonomous' | 'external' | 'internal_command' | 'unclear';
               }
-            })
+            }
+          })
         }, (value: string) => `${value}_${this.selected?.motivation === value ? 1 : 0}`)
       }
       .width('100%')
-      Text(this.selected.publicFacing ? '面向公开：是' : '面向公开：否')
-        .id('act_public_facing')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(this.chipColor(this.selected.publicFacing))
-        .backgroundColor(this.chipBackground(this.selected.publicFacing))
-        .padding(AppTheme.spacing.s8)
-        .borderRadius(AppTheme.radius.sm)
-        .onClick(() => {
+      ChoiceChip({
+        label: this.selected.publicFacing ? '面向公开：是' : '面向公开：否',
+        chipId: 'act_public_facing',
+        selected: this.selected.publicFacing,
+        onTap: () => {
           if (this.selected !== null) {
             this.selected.publicFacing = !this.selected.publicFacing;
           }
-        })
+        }
+      })
     }
   }
 
@@ -364,19 +347,16 @@ export struct ActPage {
         })
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(OUTCOMES, (value: ActOutcome) => {
-          Text(outcomeLabel(value))
-            .id(`act_outcome_${value}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.chipColor(this.selected?.outcome === value))
-            .backgroundColor(this.chipBackground(this.selected?.outcome === value))
-            .padding(AppTheme.spacing.s8)
-            .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+          ChoiceChip({
+            label: outcomeLabel(value),
+            chipId: `act_outcome_${value}`,
+            selected: this.selected?.outcome === value,
+            onTap: () => {
               if (this.selected !== null) {
                 this.selected.outcome = value;
               }
-            })
+            }
+          })
         }, (value: ActOutcome) => `${value}_${this.selected?.outcome === value ? 1 : 0}`)
       }
       .width('100%')
@@ -498,28 +478,24 @@ export struct ActPage {
               .width('100%')
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(ACT_SITUATIONS, (value: ActSituation) => {
-                Text(situationLabel(value))
-                  .id(`act_situation_${value}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(this.chipColor(this.newSituation === value))
-                  .backgroundColor(this.chipBackground(this.newSituation === value))
-                  .padding(AppTheme.spacing.s8)
-                  .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                  .borderRadius(AppTheme.radius.sm)
-                  .onClick(() => {
+                ChoiceChip({
+                  label: situationLabel(value),
+                  chipId: `act_situation_${value}`,
+                  selected: this.newSituation === value,
+                  onTap: () => {
                     this.newSituation = value;
-                  })
+                  }
+                })
               }, (value: ActSituation) => `${value}_${this.newSituation === value ? 1 : 0}`)
             }
             .width('100%')
-            Text('建立')
-              .id('act_create')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
+            TextButton({
+              label: '建立',
+              buttonId: 'act_create',
+              onTap: () => {
                 this.create();
-              })
+              }
+            })
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
@@ -583,14 +559,13 @@ export struct ActPage {
               this.postureBlock()
               this.consequenceBlock()
               this.journalBlock()
-              Text('保存行动')
-                .id('act_save')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.primary)
-                .padding(AppTheme.spacing.s10)
-                .onClick(() => {
+              TextButton({
+                label: '保存行动',
+                buttonId: 'act_save',
+                onTap: () => {
                   this.save();
-                })
+                }
+              })
               if (this.notice.length > 0) {
                 Text(this.notice)
                   .id('act_notice')
