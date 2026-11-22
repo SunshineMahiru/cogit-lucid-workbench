@@ -9,6 +9,8 @@ import { CalibrationScatter } from '../components/charts/CalibrationScatter';
 import { MetricBar } from '../components/charts/MetricBar';
 import { CalendarDay, YearCalendar } from '../components/charts/YearCalendar';
 import { CoverageDay } from '../analytics/Coverage';
+import { CalibrationBin, Decomposition, decompose, rateWithInterval } from '../analysis/calibration/CalibrationStats';
+import { AnalysisResult } from '../analysis/types';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { AppTheme } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
@@ -447,6 +449,34 @@ export struct AnalyticsView {
     return max;
   }
 
+  private calibrationBins(report: LocalStatsReport): CalibrationBin[] {
+    const bins: CalibrationBin[] = [];
+    for (const bucket of report.calibration.buckets) {
+      const bin: CalibrationBin = {
+        label: bucket.label,
+        predicted: bucket.meanPredicted ?? 0,
+        actual: bucket.hitRate / 100,
+        samples: bucket.total
+      };
+      bins.push(bin);
+    }
+    return bins;
+  }
+
+  private decomposition(report: LocalStatsReport): AnalysisResult<Decomposition> {
+    return decompose(this.calibrationBins(report), report.calibration.settled);
+  }
+
+  private hitIntervalText(report: LocalStatsReport): string {
+    let hits = 0;
+    let total = 0;
+    for (const bucket of report.calibration.buckets) {
+      hits += bucket.hits;
+      total += bucket.total;
+    }
+    return rateWithInterval(hits, total);
+  }
+
   private remoteMonths(): StatsMonthDetail[] {
     return this.remoteStats === null ? [] : this.remoteStats.monthly;
   }
@@ -821,6 +851,45 @@ export struct AnalyticsView {
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
       }
+    }
+  }
+
+  @Builder
+  decompositionCard(report: LocalStatsReport) {
+    ChartSection({
+      title: '校准分解',
+      hint: '把 Brier 拆成三项，过度自信与缺乏区分力分开看',
+      verdict: `命中率 ${this.hitIntervalText(report)}`,
+      footer: '可靠性偏高说明概率与实际频率脱节；分辨率过低说明各档之间没有区分力。' +
+        '不确定性由基础命中率决定，与判断质量无关。三项只描述概率与结果的匹配，不衡量人的能力。',
+      demoTag: this.usingDemo,
+      collapsible: this.collapsibleNotes,
+      sectionId: `${this.idPrefix}_decomposition`
+    }) {
+      Column({ space: AppTheme.spacing.s6 }) {
+        MetricBar({
+          label: '可靠性（越低越好）',
+          ratio: this.decomposition(report).value.reliability / 0.25,
+          caption: this.decomposition(report).value.reliability.toFixed(4)
+        })
+        MetricBar({
+          label: '分辨率（越高越好）',
+          ratio: this.decomposition(report).value.resolution / 0.25,
+          caption: this.decomposition(report).value.resolution.toFixed(4)
+        })
+        MetricBar({
+          label: '不确定性',
+          ratio: this.decomposition(report).value.uncertainty / 0.25,
+          caption: this.decomposition(report).value.uncertainty.toFixed(4)
+        })
+        Text(`Brier ${this.decomposition(report).value.brier.toFixed(4)} · ` +
+          `参与样本 ${this.decomposition(report).samples} 条`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
   }
 
@@ -1204,6 +1273,7 @@ export struct AnalyticsView {
       this.stateCard()
       if (this.report !== null) {
         this.metricCards(this.report)
+        this.decompositionCard(this.report)
         this.localCoverageCard(this.report)
       }
       this.remoteSection()

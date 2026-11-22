@@ -13,6 +13,8 @@ export interface CalibrationBucket {
   total: number;
   hits: number;
   hitRate: number;
+  /** Mean stated probability in this band as a fraction; absent on rows written before it existed. */
+  meanPredicted?: number;
 }
 
 /** Calibration summary for the prediction log. */

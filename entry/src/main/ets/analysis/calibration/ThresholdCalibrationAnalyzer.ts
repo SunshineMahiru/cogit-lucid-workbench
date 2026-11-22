@@ -19,8 +19,9 @@ const BANDS: Band[] = [
 export class ThresholdCalibrationAnalyzer implements CalibrationAnalyzer {
   analyze(outcomes: PredictionOutcome[], context: AnalysisContext): CalibrationReport {
     const buckets: CalibrationBucket[] = BANDS.map((band: Band) => {
-      return { label: band.label, total: 0, hits: 0, hitRate: 0 };
+      return { label: band.label, total: 0, hits: 0, hitRate: 0, meanPredicted: 0 };
     });
+    const confidenceSums: number[] = BANDS.map((): number => 0);
     let settled = 0;
     let hits = 0;
     let brier = 0;
@@ -30,6 +31,7 @@ export class ThresholdCalibrationAnalyzer implements CalibrationAnalyzer {
       const index = bandIndex(confidence);
       const bucket = buckets[index];
       bucket.total += 1;
+      confidenceSums[index] += confidence;
       if (hit) {
         bucket.hits += 1;
         hits += 1;
@@ -39,6 +41,10 @@ export class ThresholdCalibrationAnalyzer implements CalibrationAnalyzer {
     }
     for (const bucket of buckets) {
       bucket.hitRate = hitRatePercent(bucket.hits, bucket.total);
+    }
+    for (let index = 0; index < buckets.length; index += 1) {
+      const bucket = buckets[index];
+      bucket.meanPredicted = bucket.total > 0 ? confidenceSums[index] / bucket.total / 100 : 0;
     }
     return {
       settled: settled,

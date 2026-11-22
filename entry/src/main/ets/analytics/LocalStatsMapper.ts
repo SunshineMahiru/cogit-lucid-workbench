@@ -34,6 +34,8 @@ export interface StatBucket {
   enough: boolean;
   /** Midpoint of the confidence band, used as the chart x value; 0 elsewhere. */
   mid: number;
+  /** Mean stated probability inside the band as a fraction; absent on older rows. */
+  meanPredicted?: number;
 }
 
 /** One month of binary settled predictions. */
@@ -209,7 +211,9 @@ function buildCalibrationView(stats: PredictionStats): CalibrationView {
   for (let index = 0; index < stats.calibration.buckets.length; index += 1) {
     const bucket = stats.calibration.buckets[index];
     const mid = index < CONFIDENCE_MIDS.length ? CONFIDENCE_MIDS[index] : 0;
-    buckets.push(toStatBucket(bucket.label, bucket.total, bucket.hits, mid));
+    const row = toStatBucket(bucket.label, bucket.total, bucket.hits, mid);
+    row.meanPredicted = bucket.meanPredicted ?? mid / 100;
+    buckets.push(row);
   }
   let weightedGap = 0;
   let samples = 0;

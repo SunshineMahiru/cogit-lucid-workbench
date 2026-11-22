@@ -458,8 +458,10 @@ test('预测聚合：校准结果沿用置信度分档', () => {
   assert.strictEqual(metrics.calibration.hitRate, 67);
   assert.strictEqual(metrics.calibration.brierScore, 0.1633);
   assert.strictEqual(metrics.calibration.buckets.length, 4);
-  assert.deepStrictEqual(metrics.calibration.buckets[1], { label: '50–69%', total: 1, hits: 0, hitRate: 0 });
-  assert.deepStrictEqual(metrics.calibration.buckets[2], { label: '70–84%', total: 2, hits: 2, hitRate: 100 });
+  assert.deepStrictEqual(metrics.calibration.buckets[1],
+    { label: '50–69%', total: 1, hits: 0, hitRate: 0, meanPredicted: 0.6 });
+  assert.deepStrictEqual(metrics.calibration.buckets[2],
+    { label: '70–84%', total: 2, hits: 2, hitRate: 100, meanPredicted: 0.75 });
 });
 
 test('复盘窗口：速记与决策按半开区间统计', () => {
@@ -2247,6 +2249,20 @@ test('校准三项分解与区间', () => {
   assert.strictEqual(coverageWeight(50, 100), 0.5);
   assert.strictEqual(coverageWeight(200, 100), 1);
   assert.strictEqual(coverageWeight(10, 0), 0);
+});
+
+test('看板接入校准分解与区间', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
+  const mapper = fs.readFileSync('entry/src/main/ets/analytics/LocalStatsMapper.ts', 'utf8');
+  const analyzer = fs.readFileSync('entry/src/main/ets/analysis/calibration/ThresholdCalibrationAnalyzer.ts', 'utf8');
+  assert.ok(view.includes('this.decompositionCard(this.report)'));
+  assert.ok(view.includes('decompose(this.calibrationBins(report)'));
+  assert.ok(view.includes('rateWithInterval(hits, total)'));
+  assert.ok(view.includes('可靠性（越低越好）'));
+  assert.ok(view.includes('分辨率（越高越好）'));
+  assert.ok(mapper.includes('row.meanPredicted = bucket.meanPredicted ?? mid / 100'));
+  assert.ok(analyzer.includes('confidenceSums[index] += confidence'));
+  assert.ok(analyzer.includes('bucket.meanPredicted = bucket.total > 0'));
 });
 
 if (failures.length > 0) {
