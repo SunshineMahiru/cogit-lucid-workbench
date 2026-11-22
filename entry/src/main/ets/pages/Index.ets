@@ -39,6 +39,7 @@ import { RunTemplatePage } from './RunTemplatePage';
 import { FreeWritePage } from './FreeWritePage';
 import { YearRingsPage } from './YearRingsPage';
 import { QuietRoomPage } from './QuietRoomPage';
+import { EncounterPage } from './EncounterPage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { StatusPage } from './StatusPage';
@@ -160,6 +161,8 @@ struct Index {
       YearRingsPage()
     } else if (name === ROUTES.QUIET_ROOM) {
       QuietRoomPage()
+    } else if (name === ROUTES.ENCOUNTER) {
+      EncounterPage()
     } else if (name === ROUTES.COST) {
       CostPage()
     } else if (name === ROUTES.TENSION) {

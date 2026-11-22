@@ -4479,6 +4479,30 @@ test('偶然相遇只取相隔九十天的两条本人痕迹', () => {
   assert.ok(ENCOUNTER_CANNOT_SAY.some((line) => line.includes('不判断它们有没有关系')));
 });
 
+test('偶然相遇三个出口，连关系走变量候选', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/EncounterPage.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(routes.includes("ENCOUNTER: 'encounter'"));
+  assert.ok(index.includes('EncounterPage()'));
+  assert.ok(drawer.includes("id: 'drawer_encounter'"));
+  assert.ok(page.includes('它们有关系吗？'));
+  assert.ok(page.includes("buttonId: 'encounter_link'"));
+  assert.ok(page.includes("buttonId: 'encounter_next'"));
+  assert.ok(page.includes("buttonId: 'encounter_leave'"));
+  assert.ok(page.includes('还没有相隔够远的两条痕迹'));
+  assert.ok(page.includes('service.addAbstraction('));
+  assert.ok(page.includes('[this.pair.left.id, this.pair.right.id]'));
+  assert.ok(page.includes('应用不替你抽取'));
+  assert.ok(page.includes('ENCOUNTER_CANNOT_SAY'));
+  // 今天不想直接离开，不写任何东西。
+  const leave = page.substring(page.indexOf("buttonId: 'encounter_leave'"),
+    page.indexOf('this.linkEditor()'));
+  assert.ok(leave.includes('this.leave()'));
+  assert.strictEqual(leave.includes('service.'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
