@@ -4139,6 +4139,47 @@ test('底栏与抽屉的称呼走词典', () => {
   assert.ok(page.includes('requestActiveTabRefresh()'));
 });
 
+test('运行模板由本人编排，不按使用次数排序', () => {
+  const { createTemplate, templateSummary, runEntryLabel, toRunEntry, RUN_ENTRIES } =
+    require('./out2/model/RunTemplate');
+  const { checkTemplate, orderTemplates, moveTemplate, TEMPLATE_CANNOT_SAY } =
+    require('./out2/analysis/run/Templates');
+  assert.strictEqual(RUN_ENTRIES.length, 3);
+  assert.strictEqual(runEntryLabel('claim'), '终局');
+  assert.strictEqual(toRunEntry('whatever'), 'scene');
+
+  const blank = createTemplate('  ', 1000);
+  assert.strictEqual(checkTemplate(blank).accepted, false);
+  const template = createTemplate('例：睡前五分钟', 1000);
+  template.showTimer = false;
+  template.budgetSeconds = 0;
+  template.steps = [];
+  assert.strictEqual(checkTemplate(template).accepted, true);
+  const summary = templateSummary(template);
+  assert.ok(summary.includes('只有现场'));
+  assert.ok(summary.includes('无预算'));
+  assert.ok(summary.includes('不显示计时'));
+  template.budgetSeconds = -1;
+  assert.strictEqual(checkTemplate(template).accepted, false);
+
+  const a = createTemplate('例：甲', 1000);
+  a.sortOrder = 2;
+  const b = createTemplate('例：乙', 2000);
+  b.sortOrder = 0;
+  const c = createTemplate('例：丙', 3000);
+  c.sortOrder = 1;
+  const ordered = orderTemplates([a, b, c]);
+  assert.deepStrictEqual(ordered.map((item) => item.name), ['例：乙', '例：丙', '例：甲']);
+  const moved = moveTemplate([a, b, c], a.id, -1);
+  assert.deepStrictEqual(moved.map((item) => item.name), ['例：乙', '例：甲', '例：丙']);
+  assert.deepStrictEqual(moved.map((item) => item.sortOrder), [0, 1, 2]);
+  // 越界不动。
+  assert.deepStrictEqual(moveTemplate([a, b, c], b.id, -1).map((item) => item.name),
+    ['例：乙', '例：丙', '例：甲']);
+  assert.ok(TEMPLATE_CANNOT_SAY.some((line) => line.includes('不推荐模板')));
+  assert.ok(TEMPLATE_CANNOT_SAY.some((line) => line.includes('不按使用次数排序')));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
