@@ -304,5 +304,39 @@ export const TABLE_CREATE_SQLS: string[] = [
     status TEXT NOT NULL DEFAULT 'active',
     level TEXT NOT NULL DEFAULT 'local_only',
     created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.TENSION} (
+    id TEXT PRIMARY KEY,
+    side_a TEXT NOT NULL,
+    side_b TEXT NOT NULL,
+    nature TEXT NOT NULL DEFAULT 'non_antagonistic',
+    tension_rank TEXT NOT NULL DEFAULT 'secondary',
+    judged_at INTEGER NOT NULL DEFAULT 0,
+    judge_basis TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.TENSION_CONDITION} (
+    id TEXT PRIMARY KEY,
+    tension_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    indicator_kind TEXT NOT NULL DEFAULT 'none',
+    indicator_id TEXT NOT NULL DEFAULT '',
+    fired_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.TENSION_REVIEW} (
+    id TEXT PRIMARY KEY,
+    tension_id TEXT NOT NULL,
+    reviewed_at INTEGER NOT NULL DEFAULT 0,
+    actual_tension_id TEXT NOT NULL DEFAULT '',
+    miss_reason TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.TENSION_LINK} (
+    id TEXT PRIMARY KEY,
+    tension_id TEXT NOT NULL,
+    module TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

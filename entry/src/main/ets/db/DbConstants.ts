@@ -20,7 +20,11 @@ export const DB_TABLES = {
   EVIDENCE_ITEM: 'evidence_item',
   COST_NOTE: 'cost_note',
   RUN: 'run',
-  MODEL_VERSION: 'model_version'
+  MODEL_VERSION: 'model_version',
+  TENSION: 'tension',
+  TENSION_CONDITION: 'tension_condition',
+  TENSION_REVIEW: 'tension_review',
+  TENSION_LINK: 'tension_link'
 } as const;
 
 /**
@@ -45,7 +49,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.EVIDENCE_ITEM,
   DB_TABLES.DECISION_RECORD,
   DB_TABLES.RUN,
-  DB_TABLES.MODEL_VERSION
+  DB_TABLES.MODEL_VERSION,
+  DB_TABLES.TENSION
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -69,6 +74,10 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.DECISION_RECORD,
   DB_TABLES.RUN,
   DB_TABLES.MODEL_VERSION,
+  DB_TABLES.TENSION_CONDITION,
+  DB_TABLES.TENSION_REVIEW,
+  DB_TABLES.TENSION_LINK,
+  DB_TABLES.TENSION,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -114,6 +123,46 @@ export const MODEL_VERSION_COLS = {
   COVERAGE: 'coverage',
   STATUS: 'status',
   LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the tension tables. */
+export const TENSION_COLS = {
+  ID: 'id',
+  SIDE_A: 'side_a',
+  SIDE_B: 'side_b',
+  NATURE: 'nature',
+  // rank is a SQLite window-function keyword; the column carries a prefix.
+  RANK: 'tension_rank',
+  JUDGED_AT: 'judged_at',
+  JUDGE_BASIS: 'judge_basis',
+  STATUS: 'status',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+export const TENSION_CONDITION_COLS = {
+  ID: 'id',
+  TENSION_ID: 'tension_id',
+  TEXT: 'text',
+  INDICATOR_KIND: 'indicator_kind',
+  INDICATOR_ID: 'indicator_id',
+  FIRED_AT: 'fired_at'
+} as const;
+
+export const TENSION_REVIEW_COLS = {
+  ID: 'id',
+  TENSION_ID: 'tension_id',
+  REVIEWED_AT: 'reviewed_at',
+  ACTUAL_TENSION_ID: 'actual_tension_id',
+  MISS_REASON: 'miss_reason'
+} as const;
+
+export const TENSION_LINK_COLS = {
+  ID: 'id',
+  TENSION_ID: 'tension_id',
+  MODULE: 'module',
+  TARGET_ID: 'target_id',
   CREATED_AT: 'created_at'
 } as const;
 

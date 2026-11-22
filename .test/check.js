@@ -1612,9 +1612,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 26 且包含新增列', () => {
+test('数据库版本为 27 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*26;/.test(source), 'DB_VERSION 不是 26');
+  assert.ok(/export const DB_VERSION\s*=\s*27;/.test(source), 'DB_VERSION 不是 27');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -2365,6 +2365,31 @@ test('矛盾决定度排序与主次识别命中率', () => {
   assert.strictEqual(primaryShare(0), 0);
   assert.strictEqual(primaryShare(1), 1);
   assert.strictEqual(primaryShare(2), 0.5);
+});
+
+test('矛盾四张表与保留字规避', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  const constants = fs.readFileSync('entry/src/main/ets/db/DbConstants.ts', 'utf8');
+  assert.ok(schema.includes('DB_TABLES.TENSION'));
+  assert.ok(schema.includes('DB_TABLES.TENSION_CONDITION'));
+  assert.ok(schema.includes('DB_TABLES.TENSION_REVIEW'));
+  assert.ok(schema.includes('DB_TABLES.TENSION_LINK'));
+  assert.ok(schema.includes("tension_rank TEXT NOT NULL DEFAULT 'secondary'"));
+  assert.strictEqual(schema.includes('    rank TEXT'), false);
+  assert.ok(constants.includes("RANK: 'tension_rank'"));
+  const { createTension, tensionLabel, tensionRankText, tensionNatureText, toTensionRank } =
+    require('./out2/model/Tension');
+  const tension = createTension('我的时间', '对方的期待', 1000);
+  assert.strictEqual(tension.rank, 'secondary');
+  assert.strictEqual(tension.nature, 'non_antagonistic');
+  assert.strictEqual(tensionLabel(tension), '我的时间 ↔ 对方的期待');
+  assert.strictEqual(tensionRankText('primary'), '主要');
+  assert.strictEqual(tensionNatureText('antagonistic'), '对抗性');
+  assert.strictEqual(toTensionRank('nonsense'), 'secondary');
+  const service = fs.readFileSync('entry/src/main/ets/tension/TensionService.ts', 'utf8');
+  assert.ok(service.includes('rankTensions(refs, now)'));
+  assert.ok(service.includes('rankAccuracy(pairs)'));
+  assert.ok(service.includes('judgedPrimary: row.tensionId'));
 });
 
 if (failures.length > 0) {
