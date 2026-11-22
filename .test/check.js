@@ -3811,6 +3811,50 @@ test('速记详情显示轨间往返', () => {
   assert.ok(focus.includes('this.lastTrack !== track'));
 });
 
+test('内化三量由应用行为产生，不描述人', () => {
+  const { mandatoryStepCount, metaSecondsOf, repeatedPromptCount, internalization } =
+    require('./out2/analysis/meta/Internalization');
+  const { STEP_REGULATION, STEP_SCENE } = require('./out2/analysis/run/Scheduler');
+  // 强制步骤数读自应用自己的保存规则。
+  assert.strictEqual(mandatoryStepCount(false, false), 1);
+  assert.strictEqual(mandatoryStepCount(true, false), 2);
+  assert.strictEqual(mandatoryStepCount(true, true), 3);
+  assert.strictEqual(mandatoryStepCount(false, true), 1);
+
+  const path = [
+    { step: STEP_SCENE, enteredAt: 0, leftAt: 60000 },
+    { step: STEP_REGULATION, enteredAt: 60000, leftAt: 90000 },
+    { step: STEP_REGULATION, enteredAt: 90000, leftAt: 90000 },
+    { step: STEP_REGULATION, enteredAt: 120000, leftAt: 110000 }
+  ];
+  assert.strictEqual(metaSecondsOf(path), 30);
+  assert.strictEqual(metaSecondsOf([]), 0);
+
+  const now = 40 * 86400000;
+  const asks = [
+    { promptKey: 'q1', shownAt: now },
+    { promptKey: 'q1', shownAt: now - 1000 },
+    { promptKey: 'q1', shownAt: now - 2000 },
+    { promptKey: 'q2', shownAt: now },
+    { promptKey: 'q3', shownAt: now - 40 * 86400000 },
+    { promptKey: '', shownAt: now }
+  ];
+  assert.strictEqual(repeatedPromptCount(asks, now), 2);
+  assert.strictEqual(repeatedPromptCount([], now), 0);
+
+  const quiet = internalization(1, 0, 30, 120);
+  assert.strictEqual(quiet.mandatorySteps, 1);
+  assert.strictEqual(quiet.metaShare, 0.25);
+  assert.strictEqual(quiet.notice, '');
+  assert.ok(quiet.cannotSay.some((line) => line.includes('不描述人的状态')));
+  assert.ok(quiet.cannotSay.some((line) => line.includes('不自动增加监控')));
+  assert.ok(quiet.cannotSay.some((line) => line.includes('不能宣布达成')));
+  // 没有运行时长时占比留空，不显示零。
+  assert.strictEqual(internalization(1, 0, 0, 0).metaShare, null);
+  const forcing = internalization(3, 2, 30, 120);
+  assert.ok(forcing.notice.includes('可以选择降低监控强度'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
