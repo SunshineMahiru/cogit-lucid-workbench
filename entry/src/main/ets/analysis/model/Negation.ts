@@ -172,3 +172,43 @@ export function modelScopeOf(scopes: ClaimScope[]): ClaimScope {
   }
   return widest;
 }
+
+/** Counts of the three coverage states, plus how many lost cases carry no stated limit. */
+export interface CoverageSummary {
+  still: number;
+  narrowed: number;
+  noLonger: number;
+  unexplained: number;
+}
+
+export function coverageSummary(items: CoverageItem[]): CoverageSummary {
+  const summary: CoverageSummary = { still: 0, narrowed: 0, noLonger: 0, unexplained: 0 };
+  for (const item of items) {
+    if (item.state === 'still') {
+      summary.still += 1;
+    } else if (item.state === 'narrowed') {
+      summary.narrowed += 1;
+    } else {
+      summary.noLonger += 1;
+      if (item.note.trim().length === 0) {
+        summary.unexplained += 1;
+      }
+    }
+  }
+  return summary;
+}
+
+/** Edge label between two versions: what the failure came from, or that it is the first. */
+export function edgeLabel(sources: FailureSource[], isFirst: boolean): string {
+  if (isFirst) {
+    return '首次写下';
+  }
+  if (sources.length === 0) {
+    return '未标失效来源';
+  }
+  const parts: string[] = [];
+  for (const source of sources) {
+    parts.push(failureSourceText(source));
+  }
+  return parts.join('、');
+}

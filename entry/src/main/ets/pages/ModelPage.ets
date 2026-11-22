@@ -3,6 +3,7 @@ import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { NegationGate, CaseOption } from '../components/NegationGate';
+import { ModelVersionTree } from '../components/charts/ModelVersionTree';
 import { ModelService } from '../claim/ModelService';
 import { ModelVersion, ModelVariable, createModelVersion, modelStatusText } from '../model/ModelVersion';
 import { ClaimScope, CLAIM_SCOPES, claimScopeText } from '../model/ClaimScope';
@@ -285,13 +286,11 @@ export struct ModelPage {
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
             .width('100%')
-          ForEach(this.versions, (item: ModelVersion) => {
-            Text(`v${item.version} · ${modelStatusText(item.status)}` +
-              (item.revisionReason.length > 0 ? ` · ${item.revisionReason}` : ''))
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
-          }, (item: ModelVersion) => item.id)
+          ModelVersionTree({ versions: this.versions, idPrefix: 'model_tree' })
+          Text('实心节点是正式版本，空心是草稿修订；连线上标的是这次失效来源。')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
 
           if (!this.revising) {
             Text('写一次修订')

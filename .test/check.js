@@ -2184,6 +2184,71 @@ test('模型页与五步门已接入路由与入口', () => {
   assert.ok(gate.includes('第 4 步「重新定位」'));
 });
 
+test('版本树与覆盖回归统计', () => {
+  const { coverageSummary, edgeLabel } = require('./out2/analysis/model/Negation');
+  const empty = coverageSummary([]);
+  assert.strictEqual(empty.still + empty.narrowed + empty.noLonger, 0);
+  const mixed = coverageSummary([
+    { claimId: 'a', state: 'still', note: '' },
+    { claimId: 'b', state: 'narrowed', note: '只在任务情境' },
+    { claimId: 'c', state: 'no_longer', note: '' },
+    { claimId: 'd', state: 'no_longer', note: '已超出范围' }
+  ]);
+  assert.strictEqual(mixed.still, 1);
+  assert.strictEqual(mixed.narrowed, 1);
+  assert.strictEqual(mixed.noLonger, 2);
+  assert.strictEqual(mixed.unexplained, 1);
+  assert.strictEqual(edgeLabel([], true), '首次写下');
+  assert.strictEqual(edgeLabel([], false), '未标失效来源');
+  assert.strictEqual(edgeLabel(['other_response', 'time_factor'], false), '他者反应、时间因素');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
+  const tree = fs.readFileSync('entry/src/main/ets/components/charts/ModelVersionTree.ets', 'utf8');
+  assert.ok(page.includes('ModelVersionTree({ versions: this.versions'));
+  assert.ok(tree.includes('Canvas(this.context)'));
+  assert.ok(tree.includes('coverageSummary(model.coverage)'));
+  assert.ok(page.includes('实心节点是正式版本，空心是草稿修订'));
+});
+
+test('校准三项分解与区间', () => {
+  const { decompose, wilsonInterval, coverageWeight, rateWithInterval } =
+    require('./out2/analysis/calibration/CalibrationStats');
+  const bins = [
+    { label: '低', predicted: 0.45, actual: 0.38, samples: 25 },
+    { label: '中', predicted: 0.65, actual: 0.58, samples: 38 },
+    { label: '高', predicted: 0.85, actual: 0.71, samples: 22 }
+  ];
+  const result = decompose(bins, 1000);
+  assert.strictEqual(result.samples, 85);
+  assert.strictEqual(result.computedAt, 1000);
+  assert.ok(result.cannotSay.length > 0);
+  const v = result.value;
+  assert.ok(Math.abs(v.brier - (v.reliability - v.resolution + v.uncertainty)) < 1e-9);
+  assert.ok(v.reliability > 0);
+  assert.ok(v.resolution > 0);
+  assert.ok(v.uncertainty > 0 && v.uncertainty <= 0.25);
+
+  const empty = decompose([], 0);
+  assert.strictEqual(empty.samples, 0);
+  assert.ok(empty.cannotSay.length > 0);
+  const withEmptyBin = decompose([{ label: 'x', predicted: 0.5, actual: 0.5, samples: 0 }], 0);
+  assert.strictEqual(withEmptyBin.excluded, 1);
+  assert.ok(withEmptyBin.excludeReasons.length > 0);
+
+  const interval = wilsonInterval(8, 10);
+  assert.strictEqual(Math.round(interval.low * 100), 49);
+  assert.strictEqual(Math.round(interval.high * 100), 94);
+  assert.ok(interval.center > 0.7 && interval.center < 0.75);
+  const zero = wilsonInterval(0, 0);
+  assert.strictEqual(zero.low, 0);
+  assert.strictEqual(rateWithInterval(0, 0), '—（无样本）');
+  assert.strictEqual(rateWithInterval(8, 10), '80%（区间 49%–94%，n=10）');
+
+  assert.strictEqual(coverageWeight(0, 100), 0);
+  assert.strictEqual(coverageWeight(50, 100), 0.5);
+  assert.strictEqual(coverageWeight(200, 100), 1);
+  assert.strictEqual(coverageWeight(10, 0), 0);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
