@@ -17,6 +17,7 @@ import {
   vowStatusText
 } from '../model/Vow';
 import { FatigueCondition, FatigueSignal, REDUCTION_ACTIONS, defaultThresholds } from '../analysis/meta/Fatigue';
+import { ROUTES } from '../navigation/Routes';
 
 /** Vows started where no ready narrative fits, and the signal that tells the app to step back. */
 @ComponentV2
@@ -31,6 +32,7 @@ export struct VowPage {
   @Local rejectedTemplates: boolean = false;
   @Local pleasureText: string = '';
   @Local inner: Internalization | null = null;
+  private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
     this.load();
@@ -164,6 +166,9 @@ export struct VowPage {
       this.getUIContext().getPromptAction().showToast({
         message: on ? '已进无理由模式：不再询问意义' : '已恢复完整监控'
       });
+      if (on && this.navStack !== null) {
+        this.navStack.pushPathByName(ROUTES.QUIET_ROOM, null);
+      }
     } catch (error) {
       this.getUIContext().getPromptAction().showToast({ message: '切换失败' });
     }
@@ -536,6 +541,9 @@ export struct VowPage {
       title: '承诺',
       content: () => {
         this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        this.navStack = context.pathStack;
       }
     })
   }

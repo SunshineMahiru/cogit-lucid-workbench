@@ -41,5 +41,6 @@ export const ROUTES = {
   LEXICON: 'lexicon',
   RUN_TEMPLATE: 'run_template',
   FREE_WRITE: 'free_write',
-  YEAR_RINGS: 'year_rings'
+  YEAR_RINGS: 'year_rings',
+  QUIET_ROOM: 'quiet_room'
 } as const;

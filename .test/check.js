@@ -4387,6 +4387,29 @@ test('到期读刻字两栏并置，重读可给过去回信', () => {
   assert.ok(drift.includes("id('drift_letter_send')"));
 });
 
+test('安静房间只留纸与笔', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/QuietRoomPage.ets', 'utf8');
+  const vow = fs.readFileSync('entry/src/main/ets/pages/VowPage.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(routes.includes("QUIET_ROOM: 'quiet_room'"));
+  assert.ok(index.includes('QuietRoomPage()'));
+  assert.ok(page.includes('今天不讲道理。'));
+  assert.ok(page.includes("placeholder: '做了什么'"));
+  assert.ok(page.includes("kind: 'existing_action'"));
+  assert.ok(page.includes('store.setNoReasonMode(false)'));
+  assert.ok(page.includes("store.setMonitorLevel('full')"));
+  assert.ok(vow.includes('this.navStack.pushPathByName(ROUTES.QUIET_ROOM, null)'));
+  // 没有数字、图表、徽标、进度条与计数，也没有倒计时。
+  for (const banned of ['MetricBar', 'ScissorChart', 'Progress(', 'LoadingProgress',
+    'setInterval', 'budgetSeconds', 'ForEach']) {
+    assert.strictEqual(page.includes(banned), false, `安静房间不该出现 ${banned}`);
+  }
+  // 不询问意义、不要求理由。
+  assert.strictEqual(page.includes('意义'), false);
+  assert.strictEqual(page.includes('为什么'), false);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
