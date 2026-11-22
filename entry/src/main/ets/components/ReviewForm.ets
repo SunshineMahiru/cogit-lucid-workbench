@@ -33,6 +33,8 @@ import { ReviewDraftStore } from '../review/ReviewDraftStore';
 import { RecentDecisionItem } from '../review/ReviewService';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { RunHeader } from './RunHeader';
+import { RunService } from '../run/RunService';
+import { Run, RunEndKind, RunExtension, RunPathStep, createRun } from '../model/Run';
 import {
   RunBreadth,
   RunPlan,
@@ -126,6 +128,10 @@ export struct ReviewForm {
   @Local breadth: RunBreadth = 'full';
   @Local runElapsed: number = 0;
   @Local runStopped: boolean = false;
+  @Local terminateOpen: boolean = false;
+  @Local endReason: string = '';
+  @Local runPath: RunPathStep[] = [];
+  @Local runExtensions: RunExtension[] = [];
   private runTimer: number = -1;
   @Local planItems: PlanItem[] = [];
   @Local planItemId: string = '';
@@ -156,7 +162,7 @@ export struct ReviewForm {
       this.runElapsed += 1;
       if (budgetExhausted(this.runElapsed, this.runPlan().budgetSeconds)) {
         this.runStopped = true;
-        this.getUIContext().getPromptAction().showToast({ message: '预算用完了：保存现有、舍弃，或写明理由再追加' });
+        this.terminateOpen = true;
       }
     }, 1000);
   }
@@ -203,9 +209,80 @@ export struct ReviewForm {
       },
       onTerminate: () => {
         this.runStopped = true;
-        this.complete();
+        this.terminateOpen = true;
       }
     })
+  }
+
+  @Builder
+  terminatePanel() {
+    if (this.terminateOpen) {
+      Column({ space: AppTheme.spacing.s8 }) {
+        Text('这次到这里')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        Text(`已投入 ${Math.floor(this.runElapsed / 60)} 分 ${this.runElapsed % 60} 秒`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+        TextInput({ text: this.endReason, placeholder: '舍弃原因，或追加一次的理由' })
+          .id('review_run_reason')
+          .fontSize(AppTheme.font.caption)
+          .padding(AppTheme.spacing.s8)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.endReason = value;
+          })
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text('保存现有')
+            .id('review_run_save')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.primary)
+            .padding(AppTheme.spacing.s10)
+            .onClick(() => {
+              this.complete();
+            })
+          Text('舍弃')
+            .id('review_run_discard')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.textSecondary)
+            .padding(AppTheme.spacing.s10)
+            .onClick(() => {
+              this.discardRun();
+            })
+          Text('追加一次')
+            .id('review_run_extend')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.textSecondary)
+            .padding(AppTheme.spacing.s10)
+            .onClick(() => {
+              this.extendRun();
+            })
+          Blank().layoutWeight(1)
+          Text('继续写')
+            .id('review_run_dismiss')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .padding(AppTheme.spacing.s10)
+            .onClick(() => {
+              this.terminateOpen = false;
+              this.runStopped = false;
+            })
+        }
+        .width('100%')
+        Text('舍弃不是失败：投入时长与原因会留在记录里，不再出现在待办。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .padding(AppTheme.spacing.s16)
+      .backgroundColor(AppTheme.color.surfaceWarm)
+      .borderRadius(AppTheme.radius.md)
+      .alignItems(HorizontalAlign.Start)
+    }
   }
 
   private async load(): Promise<void> {
@@ -495,6 +572,7 @@ export struct ReviewForm {
 
   /** Scrolls the continuous page to the zone whose top offset was measured at layout time. */
   private scrollToZone(index: number): void {
+    this.enterZone(index);
     this.activeZone = index;
     if (this.zoneOffsets[LAST_ZONE] <= 0) {
       return;
@@ -528,8 +606,80 @@ export struct ReviewForm {
       }
     }
     if (zone !== this.activeZone) {
+      this.enterZone(zone);
       this.activeZone = zone;
     }
+  }
+
+  /** Closes the visit to the previous step and opens one for the next; order is kept as walked. */
+  private enterZone(index: number): void {
+    if (index === this.activeZone && this.runPath.length > 0) {
+      return;
+    }
+    const next = this.runPath.slice();
+    if (next.length > 0) {
+      const last = next[next.length - 1];
+      next[next.length - 1] = { step: last.step, enteredAt: last.enteredAt, leftAt: this.runElapsed };
+    }
+    next.push({ step: index, enteredAt: this.runElapsed, leftAt: this.runElapsed });
+    this.runPath = next;
+  }
+
+  private closedPath(): RunPathStep[] {
+    const next = this.runPath.slice();
+    if (next.length > 0) {
+      const last = next[next.length - 1];
+      next[next.length - 1] = { step: last.step, enteredAt: last.enteredAt, leftAt: this.runElapsed };
+    }
+    return next;
+  }
+
+  private async recordRun(endKind: RunEndKind, reviewId: string, reason: string): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined || this.isPreview) {
+      return;
+    }
+    const plan = this.runPlan();
+    const run: Run = createRun(this.period, Date.now());
+    run.reviewId = reviewId;
+    run.situation = this.situation;
+    run.depth = plan.depth;
+    run.breadth = plan.breadth;
+    run.budgetSeconds = plan.budgetSeconds;
+    run.elapsedSeconds = this.runElapsed;
+    run.endKind = endKind;
+    run.discardReason = reason;
+    run.path = this.closedPath();
+    run.extensions = this.runExtensions.slice();
+    try {
+      const service = await RunService.open(hostContext);
+      await service.record(run);
+    } catch (error) {
+      // A failed run record never blocks the review itself from being saved.
+    }
+  }
+
+  private async discardRun(): Promise<void> {
+    await this.recordRun('discarded', '', this.endReason.trim());
+    this.terminateOpen = false;
+    this.runStopped = true;
+    this.endReason = '';
+    this.getUIContext().getPromptAction().showToast({ message: '已舍弃，投入时长与原因留在记录里' });
+    this.restart();
+  }
+
+  private extendRun(): void {
+    const reason = this.endReason.trim();
+    if (reason.length === 0) {
+      this.getUIContext().getPromptAction().showToast({ message: '追加要写一句理由' });
+      return;
+    }
+    const next = this.runExtensions.slice();
+    next.push({ atSecond: this.runElapsed, reason: reason });
+    this.runExtensions = next;
+    this.endReason = '';
+    this.runStopped = false;
+    this.terminateOpen = false;
   }
 
   private appendRelation(text: string): void {
@@ -816,7 +966,9 @@ export struct ReviewForm {
     }
     this.isSaving = true;
     try {
-      await this.service.save(this.period, this.buildDraft(), this.stats.rangeLabel, this.planId, this.planNodeId);
+      const savedId = await this.service.save(this.period, this.buildDraft(), this.stats.rangeLabel, this.planId, this.planNodeId);
+      await this.recordRun('saved', savedId, '');
+      this.terminateOpen = false;
       if (this.draftStore !== null) {
         await this.draftStore.clearFor(this.period, this.planNodeId);
       }
@@ -1846,6 +1998,7 @@ export struct ReviewForm {
               .borderRadius(AppTheme.radius.md)
 
               this.runHeader()
+              this.terminatePanel()
 
               this.depthEditor()
 

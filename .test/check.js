@@ -1610,9 +1610,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 24 且包含新增列', () => {
+test('数据库版本为 25 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*24;/.test(source), 'DB_VERSION 不是 24');
+  assert.ok(/export const DB_VERSION\s*=\s*25;/.test(source), 'DB_VERSION 不是 25');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -1983,6 +1983,51 @@ test('复盘接入运行条与计时终止', () => {
   assert.ok(header.includes('够了'));
   assert.ok(header.includes("_terminate`"));
   assert.ok(header.includes('未设预算'));
+});
+
+test('运行记录保存舍弃与路径', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  assert.ok(schema.includes('end_kind TEXT NOT NULL DEFAULT'));
+  assert.ok(schema.includes('discard_reason TEXT NOT NULL'));
+  assert.ok(schema.includes('elapsed_seconds INTEGER NOT NULL DEFAULT 0'));
+  const { createRun, runEndText, toRunEndKind, pathDwellSeconds, pathOrder } = require('./out2/model/Run');
+  const run = createRun('week', 1000);
+  assert.strictEqual(run.endKind, 'saved');
+  assert.strictEqual(run.level, 'local_only');
+  assert.deepStrictEqual(run.path, []);
+  assert.strictEqual(runEndText('discarded'), '舍弃');
+  assert.strictEqual(toRunEndKind('nonsense'), 'saved');
+  const path = [
+    { step: 5, enteredAt: 0, leftAt: 30 },
+    { step: 0, enteredAt: 30, leftAt: 90 },
+    { step: 5, enteredAt: 90, leftAt: 120 }
+  ];
+  assert.strictEqual(pathDwellSeconds(path), 120);
+  assert.deepStrictEqual(pathOrder(path), [5, 0]);
+  const { parseRunPath, parseRunExtensions } = require('./out2/db/SafeJson');
+  assert.deepStrictEqual(parseRunPath('not json'), []);
+  assert.strictEqual(parseRunPath(JSON.stringify(path)).length, 3);
+  assert.strictEqual(parseRunPath(JSON.stringify([{ step: 'x' }])).length, 0);
+  assert.strictEqual(parseRunExtensions(JSON.stringify([{ atSecond: 120, reason: '还差一条证据' }])).length, 1);
+  assert.strictEqual(parseRunExtensions(JSON.stringify([{ atSecond: 120 }])).length, 0);
+});
+
+test('终止三出口与路径记录已接线', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  assert.ok(form.includes('this.terminatePanel()'));
+  assert.ok(form.includes("id('review_run_save')"));
+  assert.ok(form.includes("id('review_run_discard')"));
+  assert.ok(form.includes("id('review_run_extend')"));
+  assert.ok(form.includes('this.discardRun()'));
+  assert.ok(form.includes('this.extendRun()'));
+  assert.ok(form.includes('追加要写一句理由'));
+  assert.ok(form.includes('舍弃不是失败'));
+  assert.ok(form.includes('this.enterZone(index)'));
+  assert.ok(form.includes('this.enterZone(zone)'));
+  assert.ok(form.includes('this.closedPath()'));
+  assert.ok(form.includes("this.recordRun('saved', savedId, '')"));
+  assert.ok(form.includes("this.recordRun('discarded', '', this.endReason.trim())"));
+  assert.ok(form.includes('RunService.open(hostContext)'));
 });
 
 if (failures.length > 0) {

@@ -1,0 +1,89 @@
+import { relationalStore } from '@kit.ArkData';
+import { Run, RunBreadth, RunDepth, RunEndKind, RunPrecision, Situation, toRunEndKind } from '../../model/Run';
+import { SecurityLevel } from '../../model/SecurityLevel';
+import { DB_TABLES, RUN_COLS } from '../DbConstants';
+import { parseRunExtensions, parseRunPath } from '../SafeJson';
+import { queryCount } from '../QuerySupport';
+
+/** Append-only access to the run table; a run is never edited after it ends. */
+export class RunDao {
+  private store: relationalStore.RdbStore;
+
+  constructor(store: relationalStore.RdbStore) {
+    this.store = store;
+  }
+
+  async insert(run: Run): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [RUN_COLS.ID]: run.id,
+      [RUN_COLS.PERIOD]: run.period,
+      [RUN_COLS.REVIEW_ID]: run.reviewId,
+      [RUN_COLS.SITUATION]: run.situation,
+      [RUN_COLS.DEPTH]: run.depth,
+      [RUN_COLS.BREADTH]: run.breadth,
+      [RUN_COLS.PRECISION]: run.precision,
+      [RUN_COLS.BUDGET_SECONDS]: run.budgetSeconds,
+      [RUN_COLS.ELAPSED_SECONDS]: run.elapsedSeconds,
+      [RUN_COLS.END_KIND]: run.endKind,
+      [RUN_COLS.DISCARD_REASON]: run.discardReason,
+      [RUN_COLS.PATH]: JSON.stringify(run.path),
+      [RUN_COLS.EXTENSIONS]: JSON.stringify(run.extensions),
+      [RUN_COLS.PRINCIPLE]: run.principle,
+      [RUN_COLS.LEVEL]: run.level,
+      [RUN_COLS.CREATED_AT]: run.createdAt
+    };
+    return this.store.insert(DB_TABLES.RUN, values);
+  }
+
+  /** Newest runs first, sealed rows excluded. */
+  async queryRecent(limit: number): Promise<Run[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);
+    predicates.notEqualTo(RUN_COLS.LEVEL, SecurityLevel.SEALED);
+    predicates.orderByDesc(RUN_COLS.CREATED_AT);
+    predicates.limitAs(limit);
+    const resultSet = await this.store.query(predicates);
+    const rows: Run[] = [];
+    while (resultSet.goToNextRow()) {
+      rows.push(RunDao.read(resultSet));
+    }
+    resultSet.close();
+    return rows;
+  }
+
+  async countByEndKind(kind: RunEndKind): Promise<number> {
+    return queryCount(this.store,
+      `SELECT COUNT(*) AS total FROM ${DB_TABLES.RUN} WHERE ${RUN_COLS.END_KIND} = '${kind}' ` +
+      `AND ${RUN_COLS.LEVEL} <> 'sealed'`);
+  }
+
+  private static readText(resultSet: relationalStore.ResultSet, column: string): string {
+    const index = resultSet.getColumnIndex(column);
+    return index < 0 ? '' : resultSet.getString(index);
+  }
+
+  private static readLong(resultSet: relationalStore.ResultSet, column: string): number {
+    const index = resultSet.getColumnIndex(column);
+    return index < 0 ? 0 : resultSet.getLong(index);
+  }
+
+  private static read(resultSet: relationalStore.ResultSet): Run {
+    return {
+      id: RunDao.readText(resultSet, RUN_COLS.ID),
+      period: RunDao.readText(resultSet, RUN_COLS.PERIOD),
+      reviewId: RunDao.readText(resultSet, RUN_COLS.REVIEW_ID),
+      situation: RunDao.readText(resultSet, RUN_COLS.SITUATION) as Situation,
+      depth: RunDao.readText(resultSet, RUN_COLS.DEPTH) as RunDepth,
+      breadth: RunDao.readText(resultSet, RUN_COLS.BREADTH) as RunBreadth,
+      precision: RunDao.readText(resultSet, RUN_COLS.PRECISION) as RunPrecision,
+      budgetSeconds: RunDao.readLong(resultSet, RUN_COLS.BUDGET_SECONDS),
+      elapsedSeconds: RunDao.readLong(resultSet, RUN_COLS.ELAPSED_SECONDS),
+      endKind: toRunEndKind(RunDao.readText(resultSet, RUN_COLS.END_KIND)),
+      discardReason: RunDao.readText(resultSet, RUN_COLS.DISCARD_REASON),
+      path: parseRunPath(RunDao.readText(resultSet, RUN_COLS.PATH)),
+      extensions: parseRunExtensions(RunDao.readText(resultSet, RUN_COLS.EXTENSIONS)),
+      principle: RunDao.readText(resultSet, RUN_COLS.PRINCIPLE),
+      level: RunDao.readText(resultSet, RUN_COLS.LEVEL) as SecurityLevel,
+      createdAt: RunDao.readLong(resultSet, RUN_COLS.CREATED_AT)
+    };
+  }
+}

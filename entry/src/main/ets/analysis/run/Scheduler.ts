@@ -1,8 +1,6 @@
-/** What the session is mainly about; it sets the default weight order. */
-export type Situation = 'task' | 'relation' | 'mixed';
-export type RunDepth = 'surface' | 'deep';
-export type RunBreadth = 'local' | 'full';
-export type RunPrecision = 'estimate' | 'exact';
+import { RunBreadth, RunDepth } from '../../model/Run';
+
+export type { Situation, RunDepth, RunBreadth, RunPrecision } from '../../model/Run';
 
 /** Step indices: 0 scene, 1 relations, 2 model, 3 evidence, 4 cost, 5 regulation. */
 export const STEP_SCENE = 0;

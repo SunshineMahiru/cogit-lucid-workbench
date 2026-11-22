@@ -5,6 +5,7 @@ import { SecurityLevel } from '../model/SecurityLevel';
 import { EvidenceDraft, EvidenceEffect, EvidenceSource } from '../model/EvidenceItem';
 import { AnchorCitation, MotivationKind, MOTIVATION_KINDS, ReviewPayload, ReviewStanding } from '../model/ReviewPayload';
 import { WorkDepth } from '../model/WorkDepth';
+import { RunExtension, RunPathStep } from '../model/Run';
 
 /** 整个进程累计的字段解析异常次数，供首页提示使用。 */
 let issueCount: number = 0;
@@ -86,6 +87,57 @@ export function parseInteractionLog(raw: string): InteractionLog[] {
         log.level = level as SecurityLevel;
       }
       result.push(log);
+    } else {
+      issueCount += 1;
+    }
+  }
+  return result;
+}
+
+/** Reads the visit list of one run; a malformed entry is skipped and counted. */
+export function parseRunPath(raw: string): RunPathStep[] {
+  const value = readJson(raw);
+  if (value === null) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    issueCount += 1;
+    return [];
+  }
+  const items: Object[] = value as Object[];
+  const result: RunPathStep[] = [];
+  for (const item of items) {
+    const entry = item as Record<string, Object>;
+    const step = entry.step;
+    const enteredAt = entry.enteredAt;
+    const leftAt = entry.leftAt;
+    if (typeof step === 'number' && typeof enteredAt === 'number' && typeof leftAt === 'number') {
+      result.push({ step: step, enteredAt: enteredAt, leftAt: leftAt });
+    } else {
+      issueCount += 1;
+    }
+  }
+  return result;
+}
+
+/** Reads the budget extensions of one run; an entry without a reason is skipped. */
+export function parseRunExtensions(raw: string): RunExtension[] {
+  const value = readJson(raw);
+  if (value === null) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    issueCount += 1;
+    return [];
+  }
+  const items: Object[] = value as Object[];
+  const result: RunExtension[] = [];
+  for (const item of items) {
+    const entry = item as Record<string, Object>;
+    const atSecond = entry.atSecond;
+    const reason = entry.reason;
+    if (typeof atSecond === 'number' && typeof reason === 'string') {
+      result.push({ atSecond: atSecond, reason: reason });
     } else {
       issueCount += 1;
     }

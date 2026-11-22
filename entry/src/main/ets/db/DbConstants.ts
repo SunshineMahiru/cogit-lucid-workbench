@@ -18,7 +18,8 @@ export const DB_TABLES = {
   REQUEST_AUDIT: 'request_audit',
   EXPERIENCE_MATERIAL: 'experience_material',
   EVIDENCE_ITEM: 'evidence_item',
-  COST_NOTE: 'cost_note'
+  COST_NOTE: 'cost_note',
+  RUN: 'run'
 } as const;
 
 /**
@@ -41,7 +42,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.PLAN_ITEM,
   DB_TABLES.EXPERIENCE_MATERIAL,
   DB_TABLES.EVIDENCE_ITEM,
-  DB_TABLES.DECISION_RECORD
+  DB_TABLES.DECISION_RECORD,
+  DB_TABLES.RUN
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -63,8 +65,29 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.STATUS_RECORD,
   DB_TABLES.REVIEW_DECISION,
   DB_TABLES.DECISION_RECORD,
+  DB_TABLES.RUN,
   DB_TABLES.REVIEW_RESULT
 ];
+
+/** Column names for the run table. */
+export const RUN_COLS = {
+  ID: 'id',
+  PERIOD: 'period',
+  REVIEW_ID: 'review_id',
+  SITUATION: 'situation',
+  DEPTH: 'depth',
+  BREADTH: 'breadth',
+  PRECISION: 'precision',
+  BUDGET_SECONDS: 'budget_seconds',
+  ELAPSED_SECONDS: 'elapsed_seconds',
+  END_KIND: 'end_kind',
+  DISCARD_REASON: 'discard_reason',
+  PATH: 'path',
+  EXTENSIONS: 'extensions',
+  PRINCIPLE: 'principle',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
 
 /** Column names for the event table. */
 export const EVENT_COLS = {

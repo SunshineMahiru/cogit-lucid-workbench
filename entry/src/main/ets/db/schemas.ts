@@ -263,5 +263,23 @@ export const TABLE_CREATE_SQLS: string[] = [
     text TEXT NOT NULL,
     bearable INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RUN} (
+    id TEXT PRIMARY KEY,
+    period TEXT NOT NULL,
+    review_id TEXT NOT NULL DEFAULT '',
+    situation TEXT NOT NULL DEFAULT 'task',
+    depth TEXT NOT NULL DEFAULT 'deep',
+    breadth TEXT NOT NULL DEFAULT 'full',
+    precision TEXT NOT NULL DEFAULT 'exact',
+    budget_seconds INTEGER NOT NULL DEFAULT 0,
+    elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+    end_kind TEXT NOT NULL DEFAULT 'saved',
+    discard_reason TEXT NOT NULL DEFAULT '',
+    path TEXT NOT NULL DEFAULT '',
+    extensions TEXT NOT NULL DEFAULT '',
+    principle TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL
   )`
 ];
