@@ -1461,12 +1461,27 @@ test('身份区头像缩到 48', () => {
   assert.ok(source.includes('this.avatar(48)'));
 });
 
-test('关系页不再出现未加工测试', () => {
-  const edit = fs.readFileSync('entry/src/main/ets/pages/RelationEditPage.ets', 'utf8');
+test('旧关系模块只读，不出现未加工测试', () => {
+  const list = fs.readFileSync('entry/src/main/ets/pages/RelationListPage.ets', 'utf8');
   const detail = fs.readFileSync('entry/src/main/ets/pages/RelationDetailPage.ets', 'utf8');
-  assert.strictEqual(edit.includes('rawMaterialTest'), false);
-  assert.strictEqual(edit.includes('未加工'), false);
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.strictEqual(list.includes('未加工'), false);
   assert.strictEqual(detail.includes('未加工'), false);
+  assert.strictEqual(detail.includes('rawMaterialTest: false'), true);
+  // 两个页面都不再写入 relation 表，编辑页已删除。
+  for (const source of [list, detail]) {
+    assert.strictEqual(source.includes('addInteraction'), false);
+    assert.strictEqual(source.includes('updateInteractionScope'), false);
+    assert.strictEqual(source.includes('seedDemoRelations'), false);
+    assert.strictEqual(source.includes('softDelete'), false);
+    assert.strictEqual(source.includes('RELATION_EDIT'), false);
+  }
+  assert.strictEqual(index.includes('RelationEditPage'), false);
+  assert.strictEqual(fs.existsSync('entry/src/main/ets/pages/RelationEditPage.ets'), false);
+  assert.ok(list.includes('旧关系记录只读'));
+  assert.ok(list.includes('this.openOther()'));
+  assert.ok(detail.includes('旧关系记录，只读'));
+  assert.ok(detail.includes('this.openOther()'));
 });
 
 test('计划图显示四类清单计数', () => {
@@ -2983,6 +2998,20 @@ test('他者页三区分列，禁推断分区可见', () => {
   const pick = mine.substring(mine.indexOf('private async pickZone('), mine.indexOf('private async add('));
   assert.ok(pick.includes('this.notice ='));
   assert.ok(pick.includes('return;'));
+});
+
+test('待回应计数读新表，首页入口指向他者页', () => {
+  const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  assert.ok(home.includes('this.awaitingReply = await service.awaitingReplyCount()'));
+  assert.ok(home.includes('this.loadAwaitingReply()'));
+  assert.ok(home.includes('route: ROUTES.OTHER'));
+  assert.strictEqual(home.includes('value: `${this.agendaReply}`'), false);
+  assert.ok(drawer.includes('this.replyText = String(await service.awaitingReplyCount())'));
+  assert.ok(drawer.includes("title: '旧关系', hint: '只读历史'"));
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/OtherDao.ts', 'utf8');
+  assert.ok(dao.includes('async countAwaitingReply()'));
+  assert.ok(dao.includes('predicates.equalTo(MY_INFERENCE_COLS.AWAITING_REPLY, 1)'));
 });
 
 if (failures.length > 0) {

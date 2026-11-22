@@ -184,6 +184,20 @@ export class OtherDao {
     return rows;
   }
 
+  /** Accounts still waiting for an answer; sealed rows never count. */
+  async countAwaitingReply(): Promise<number> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.MY_INFERENCE);
+    predicates.equalTo(MY_INFERENCE_COLS.AWAITING_REPLY, 1);
+    predicates.notEqualTo(MY_INFERENCE_COLS.LEVEL, SecurityLevel.SEALED);
+    const resultSet = await this.store.query(predicates);
+    let count = 0;
+    while (resultSet.goToNextRow()) {
+      count += 1;
+    }
+    resultSet.close();
+    return count;
+  }
+
   async insertReply(reply: OtherReply): Promise<number> {
     const values: relationalStore.ValuesBucket = {
       [OTHER_REPLY_COLS.ID]: reply.id,

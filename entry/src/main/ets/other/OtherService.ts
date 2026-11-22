@@ -140,4 +140,8 @@ export class OtherService {
     const all = await this.others.queryAll();
     return all.filter((item: Other): boolean => item.lookBackAt > 0 && now >= item.lookBackAt);
   }
+
+  async awaitingReplyCount(): Promise<number> {
+    return this.others.countAwaitingReply();
+  }
 }

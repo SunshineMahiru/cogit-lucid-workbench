@@ -4,6 +4,7 @@ import { TabHeader } from '../components/TabHeader';
 import { SectionCard } from '../components/SectionCard';
 import { ReadingCard } from '../components/ReadingCard';
 import { HomeSnapshotService } from '../data/HomeSnapshotService';
+import { OtherService } from '../other/OtherService';
 import { HomeSnapshot } from '../model/HomeSnapshot';
 import { BodyReading, formatHitRate } from '../model/HomeModel';
 import { TabKey } from '../navigation/TabItems';
@@ -32,7 +33,7 @@ const NO_VALUE = '—';
 /** Module entries; plan and relation live here now that they left the bottom bar. */
 const DRAWER_ENTRIES: DrawerEntry[] = [
   { id: 'drawer_plan', title: '计划', hint: '周节点与清单', route: ROUTES.PLAN },
-  { id: 'drawer_relation', title: '关系', hint: '披露层级与纠正', route: ROUTES.RELATION },
+  { id: 'drawer_relation', title: '旧关系', hint: '只读历史', route: ROUTES.RELATION },
   { id: 'drawer_anchor', title: '价值锚点', hint: '只读对照', route: ROUTES.ANCHOR },
   { id: 'drawer_model', title: '模型', hint: '可失效的假设与修订', route: ROUTES.MODEL },
   { id: 'drawer_tension', title: '矛盾', hint: '主次判定与转化', route: ROUTES.TENSION },
@@ -113,6 +114,7 @@ export struct DrawerView {
       }
       this.applySnapshot(snapshot);
       this.failed = snapshot.partial;
+      await this.loadAwaitingReply();
     } catch (error) {
       if (token !== this.loadToken) {
         return;
@@ -125,6 +127,20 @@ export struct DrawerView {
       // A real read failure keeps the placeholders and offers a retry instead of demo numbers.
       this.failed = true;
       this.loaded = true;
+    }
+  }
+
+  /** Waiting answers come from the separated other-person tables, not the old agenda. */
+  private async loadAwaitingReply(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const service = await OtherService.open(context);
+      this.replyText = String(await service.awaitingReplyCount());
+    } catch (error) {
+      this.replyText = NO_VALUE;
     }
   }
 

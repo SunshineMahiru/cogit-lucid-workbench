@@ -52,11 +52,6 @@ export interface RelationDetailParams {
   relationId: string;
 }
 
-/** Parameters accepted by the relation editor; null creates a new relation. */
-export interface RelationEditParams {
-  relationId: string | null;
-}
-
 /** Parameters accepted by the plan editor; null creates a new goal. */
 export interface PlanEditParams {
   planId: string | null;

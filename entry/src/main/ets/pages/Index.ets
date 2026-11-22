@@ -34,7 +34,6 @@ import { GatePage } from './GatePage';
 import { OtherPage } from './OtherPage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
-import { RelationEditPage } from './RelationEditPage';
 import { StatusPage } from './StatusPage';
 import { StatusHistoryPage } from './StatusHistoryPage';
 import { StatusEditPage } from './StatusEditPage';
@@ -152,8 +151,6 @@ struct Index {
       RelationListPage()
     } else if (name === ROUTES.RELATION_DETAIL) {
       RelationDetailPage()
-    } else if (name === ROUTES.RELATION_EDIT) {
-      RelationEditPage()
     } else if (name === ROUTES.STATUS) {
       StatusPage()
     } else if (name === ROUTES.STATUS_HISTORY) {

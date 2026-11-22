@@ -6,19 +6,17 @@ import { NoteEmptyState } from '../components/NoteEmptyState';
 import { TagChip } from '../components/TagChip';
 import { RelationListItem, RelationService, trustLevelText } from '../relation';
 import { TrustLevel } from '../model/TrustLevel';
-import { RelationDetailParams, RelationEditParams } from '../navigation/RouteParams';
+import { RelationDetailParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { PREVIEW_RELATION_ITEMS } from '../preview/PreviewData';
-import { PREVIEW_WRITE_BLOCKED } from '../preview/PreviewMode';
 
-/** Read-only relation list with trust tier filters and an explicit demo seed. */
+/** History list of relations recorded before the other-person tables; nothing here writes. */
 @ComponentV2
 export struct RelationListPage {
   @Local service: RelationService | null = null;
   @Local items: RelationListItem[] = [];
   @Local filter: TrustLevel | null = null;
   @Local isLoading: boolean = true;
-  @Local isSeeding: boolean = false;
   @Local isPreview: boolean = false;
   @Local showHelp: boolean = false;
   @Local listVersion: number = 0;
@@ -78,28 +76,6 @@ export struct RelationListPage {
     this.refresh();
   }
 
-  private async seed(): Promise<void> {
-    if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
-      return;
-    }
-    if (this.service === null || this.isSeeding) {
-      return;
-    }
-    this.isSeeding = true;
-    try {
-      const added = await this.service.seedDemoRelations();
-      await this.refresh();
-      this.getUIContext().getPromptAction().showToast({
-        message: added > 0 ? `已载入 ${added} 条示例关系` : '已有关系记录，未重复载入'
-      });
-    } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '载入失败，请重试' });
-    } finally {
-      this.isSeeding = false;
-    }
-  }
-
   private openDetail(relationId: string): void {
     if (this.navStack === null) {
       return;
@@ -108,18 +84,11 @@ export struct RelationListPage {
     this.navStack.pushPathByName(ROUTES.RELATION_DETAIL, params);
   }
 
-  private openEditor(): void {
-    if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
-      return;
-    }
+  private openOther(): void {
     if (this.navStack === null) {
       return;
     }
-    const params: RelationEditParams = { relationId: null };
-    this.navStack.pushPathByName(ROUTES.RELATION_EDIT, params, () => {
-      this.refresh();
-    });
+    this.navStack.pushPathByName(ROUTES.OTHER, null);
   }
 
   @Builder
@@ -148,19 +117,19 @@ export struct RelationListPage {
           Text(`${this.items.length} 人`)
             .fontSize(AppTheme.font.body)
             .fontColor(AppTheme.color.textSecondary)
-          Text('＋ 新建')
+          Text('＋ 他者页')
             .fontSize(AppTheme.font.bodyStrong)
             .fontColor(AppTheme.color.primary)
             .padding({ left: AppTheme.spacing.s8 })
-            .accessibilityText('新建关系')
+            .accessibilityText('去他者页记录新的内容')
             .onClick(() => {
-              this.openEditor();
+              this.openOther();
             })
         }
         .width('100%')
 
         Row({ space: AppTheme.spacing.s8 }) {
-          Text('他者叙述是纠正的来源：先记下对方怎样纠正你，再补一条自己的回应。')
+          Text('旧关系记录只读。对方自述、我的记录与对方回应现在分三张表，新的内容记在他者页。')
             .fontSize(AppTheme.font.body)
             .lineHeight(18)
             .fontColor(AppTheme.color.textSecondary)
@@ -176,17 +145,17 @@ export struct RelationListPage {
 
         if (this.showHelp) {
           Column({ space: AppTheme.spacing.s4 }) {
-            Text('1. 新建：起一个化名，再选友好、真诚或透明。')
+            Text('1. 查阅：点开任一条看披露层级、引用边界与当时的互动记录。')
               .fontSize(AppTheme.font.caption)
               .lineHeight(16)
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
-            Text('2. 记录：把对方明确说过的话或一次纠正写进互动记录。')
+            Text('2. 投影：对方说过的话进对方自述，其余进我的记录，分区一律未标注。')
               .fontSize(AppTheme.font.caption)
               .lineHeight(16)
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
-            Text('3. 回应：读完后补一条本人观察，待回应数归零。')
+            Text('3. 新记录：去他者页，先选分区再写，禁推断的分区写不进去。')
               .fontSize(AppTheme.font.caption)
               .lineHeight(16)
               .fontColor(AppTheme.color.textSecondary)
@@ -257,13 +226,9 @@ export struct RelationListPage {
         } else if (this.items.length === 0) {
           Column() {
             NoteEmptyState({
-              title: this.filter === null ? '还没有关系记录' : `没有${trustLevelText(this.filter)}层级的关系`,
-              hint: '先记下一个人的化名，再把他者的纠正写进详情页',
-              actionLabel: this.isSeeding ? '载入中…' : '载入示例关系',
-              dashed: true,
-              onAction: () => {
-                this.seed();
-              }
+              title: this.filter === null ? '还没有旧关系记录' : `没有${trustLevelText(this.filter)}层级的关系`,
+              hint: '新的内容记在他者页：对方自述、我的记录与对方回应分开存放。',
+              dashed: true
             })
           }
           .width('100%')

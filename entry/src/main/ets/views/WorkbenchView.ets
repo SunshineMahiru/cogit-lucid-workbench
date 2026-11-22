@@ -3,6 +3,7 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { HomeSnapshotService } from '../data/HomeSnapshotService';
 import { GateService } from '../gate/GateService';
+import { OtherService } from '../other/OtherService';
 import { Inscription } from '../model/Gate';
 import { HomeSnapshot } from '../model/HomeSnapshot';
 import { BodyReading, HomeSummary, formatHitRate, todayLabel } from '../model/HomeModel';
@@ -111,6 +112,7 @@ export struct WorkbenchView {
   @Local promptStats: PromptStats = { shown: 0, refused: 0 };
   @Local recentMaterials: ExperienceMaterial[] = [];
   @Local dueLetters: Inscription[] = [];
+  @Local awaitingReply: number = 0;
   @Local subtractionExited: boolean = false;
   private promptStore: PromptStatsStore | null = null;
   private snapshotService: HomeSnapshotService | null = null;
@@ -266,6 +268,20 @@ export struct WorkbenchView {
     }
   }
 
+  /** Accounts waiting for the other person's answer, read from the separated tables. */
+  private async loadAwaitingReply(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const service = await OtherService.open(context);
+      this.awaitingReply = await service.awaitingReplyCount();
+    } catch (error) {
+      this.awaitingReply = 0;
+    }
+  }
+
   private async openSnapshot(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
@@ -344,6 +360,7 @@ export struct WorkbenchView {
       }
       this.applySnapshot(snapshot);
       this.loadDueLetters();
+      this.loadAwaitingReply();
       this.loadFailed = false;
       this.dataPartial = snapshot.partial;
       this.dataNotice = consumeJsonIssues() > 0 ? '部分记录格式异常，已跳过' : '';
@@ -577,11 +594,11 @@ export struct WorkbenchView {
       },
       {
         icon: $r('sys.symbol.person_2'),
-        title: '关系',
-        value: `${this.agendaReply}`,
+        title: '他者',
+        value: `${this.awaitingReply}`,
         caption: '待回应',
         tone: AppTheme.color.evPublic,
-        route: ROUTES.RELATION,
+        route: ROUTES.OTHER,
         tabKey: null
       },
       {

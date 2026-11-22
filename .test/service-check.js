@@ -2940,6 +2940,22 @@ async function main() {
     assert.strictEqual((await service.dueLookBacks(99999)).length, 1);
   });
 
+  await test('待回应计数排除封存行', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const other = await service.create('例：一位同事', 1000);
+    await service.addInference(other, 'course', '例：第一条', 1100);
+    await service.addInference(other, 'course', '例：第二条', 1200);
+    const rows = await service.inferences(other.id);
+    await service.markAwaiting(rows[0], true);
+    await service.markAwaiting(rows[1], true);
+    assert.strictEqual(await service.awaitingReplyCount(), 2);
+    await service.answer(rows[0], '例：对方的回应', 1300);
+    assert.strictEqual(await service.awaitingReplyCount(), 1);
+    store.rows('my_inference').find((row) => row.id === rows[1].id).level = 'sealed';
+    assert.strictEqual(await service.awaitingReplyCount(), 0);
+  });
+
   if (failures.length > 0) {
     console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
     for (const failure of failures) {
