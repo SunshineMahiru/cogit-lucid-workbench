@@ -45,6 +45,10 @@ export interface StrengthInput {
   minSpanDays: number;
   hasTestableForm: boolean;
   hasAlternative: boolean;
+  /** True when the reach needs the five-step conversion before it can conclude. */
+  requiresConversion?: boolean;
+  /** True once that conversion is complete. */
+  converted?: boolean;
 }
 
 export interface StrengthVerdict {
@@ -124,6 +128,13 @@ export function computeStrength(input: StrengthInput, now: number): AnalysisResu
       cap = STRENGTH_HINT;
     }
     excludeReasons.push('公共规律需要可检验命题与至少一条替代解释');
+  }
+  if (input.requiresConversion === true && input.converted !== true) {
+    if (cap > STRENGTH_HINT) {
+      cap = STRENGTH_HINT;
+    }
+    excludeReasons.push('这条主张还没有改写成可检验假设，只作线索');
+    cannotSay.push('未转换的强主张不进命中率与校准曲线，也不作为模型的解释依据');
   }
 
   const basis: string[] = [];

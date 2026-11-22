@@ -23,6 +23,9 @@ import { ClaimScope } from '../model/ClaimScope';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { ModelService } from '../claim/ModelService';
 import { settlementVeto } from '../analysis/model/Veto';
+import { ConversionDao } from '../db/dao/ConversionDao';
+import { ClaimConversion, createConversion } from '../model/ClaimConversion';
+import { ConversionVerdict, checkConversion, needsConversion } from '../analysis/claim/Conversion';
 import { AnalysisResult } from '../analysis/types';
 import {
   StrengthEvidence,
@@ -39,11 +42,13 @@ export class PredictionService {
   private store: relationalStore.RdbStore;
   private predictionDao: PredictionDao;
   private evidenceItemDao: EvidenceItemDao;
+  private conversions: ConversionDao;
 
   private constructor(store: relationalStore.RdbStore) {
     this.store = store;
     this.predictionDao = new PredictionDao(store);
     this.evidenceItemDao = new EvidenceItemDao(store);
+    this.conversions = new ConversionDao(store);
   }
 
   /** Opens the database and returns a service bound to it. */
@@ -145,9 +150,44 @@ export class PredictionService {
       observedSpanDays: Math.max(0, Math.floor((now - prediction.createdAt) / 86400000)),
       minSpanDays: MIN_SPAN_DAYS,
       hasTestableForm: (prediction.falsification ?? '').trim().length > 0,
-      hasAlternative: false
+      hasAlternative: false,
+      requiresConversion: needsConversion(scope),
+      converted: await this.isConverted(id)
     };
     return computeStrength(input, now);
+  }
+
+  /** True once the five-step conversion for this claim is complete. */
+  async isConverted(id: string): Promise<boolean> {
+    const conversion = await this.conversions.queryFor(id);
+    return conversion !== null && conversion.status === 'converted';
+  }
+
+  async conversionFor(id: string): Promise<ClaimConversion | null> {
+    return this.conversions.queryFor(id);
+  }
+
+  async startConversion(id: string, now: number = Date.now()): Promise<ClaimConversion> {
+    const existing = await this.conversions.queryFor(id);
+    if (existing !== null) {
+      return existing;
+    }
+    const item = createConversion(id, now);
+    await this.conversions.insert(item);
+    return item;
+  }
+
+  /** The draft is always kept; only a complete one turns the assertion into a hypothesis. */
+  async saveConversion(item: ClaimConversion): Promise<ConversionVerdict> {
+    const verdict = checkConversion(item);
+    item.status = verdict.accepted ? 'converted' : 'draft';
+    await this.conversions.update(item);
+    return verdict;
+  }
+
+  /** Type language is recorded as a lead; it takes no part in the strength input. */
+  async setTypeLabel(id: string, label: string): Promise<void> {
+    await this.predictionDao.setTypeLabel(id, label.trim());
   }
 
   /** Validates and inserts one prediction; returns the stored detail. */

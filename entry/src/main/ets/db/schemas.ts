@@ -565,5 +565,19 @@ export const TABLE_CREATE_SQLS: string[] = [
     promoted_to TEXT NOT NULL DEFAULT '',
     level TEXT NOT NULL DEFAULT 'local_only',
     created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.CLAIM_CONVERSION} (
+    id TEXT PRIMARY KEY,
+    claim_id TEXT NOT NULL,
+    observed_scope TEXT NOT NULL DEFAULT '',
+    alternative TEXT NOT NULL DEFAULT '',
+    other_input TEXT NOT NULL DEFAULT '',
+    other_voice_id TEXT NOT NULL DEFAULT '',
+    criterion TEXT NOT NULL DEFAULT '',
+    due_at TEXT NOT NULL DEFAULT '',
+    reach_confirmed INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'draft',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

@@ -3446,6 +3446,57 @@ async function main() {
     assert.strictEqual(await service.promoteAbstraction(candidates[0].id, 1400), null);
   });
 
+  await test('未转换的强主张只作线索，转换后恢复上限', async () => {
+    reset();
+    const service = await PredictionService.open({});
+    const now = new Date(2026, 9, 27, 12, 0).getTime();
+    const created = await service.create({
+      target: '例：关于对方的判断', judgment: '例：他一定会耗竭然后断联', confidence: 80,
+      reason: '', falsification: '若三个月内仍正常往来则不成立', settlementDate: '2026-12-31'
+    }, now);
+    store.rows('evidence_item').push({
+      id: 'ev_long', target_type: 'prediction', target_id: created.id,
+      source_type: 'time', note: '例：长期观察', effect: 'supports',
+      level: 'local_only', zone: 0, created_at: now
+    });
+    const before = await service.strength(created.id, 'other_inner', now + 200 * 86400000);
+    assert.ok(before !== null);
+    assert.strictEqual(before.value.cap, 1);
+    assert.ok(before.excludeReasons.some((line) => line.includes('还没有改写成可检验假设')));
+
+    const conversion = await service.startConversion(created.id, now);
+    conversion.observedScope = '例：三条现场';
+    conversion.alternative = '例：另一种解释';
+    conversion.otherInput = 'not_provided';
+    conversion.criterion = '例：若三个月内仍正常往来则不成立';
+    conversion.dueAt = '2026-12-31';
+    const partial = await service.saveConversion(conversion);
+    assert.strictEqual(partial.accepted, false);
+    assert.strictEqual((await service.conversionFor(created.id)).status, 'draft');
+    conversion.reachConfirmed = true;
+    assert.strictEqual((await service.saveConversion(conversion)).accepted, true);
+    assert.strictEqual((await service.conversionFor(created.id)).status, 'converted');
+    const after = await service.strength(created.id, 'other_inner', now + 200 * 86400000);
+    assert.strictEqual(after.value.cap, 2);
+    // 现场事实范围不需要转换。
+    const scene = await service.strength(created.id, 'scene_fact', now + 200 * 86400000);
+    assert.strictEqual(scene.value.cap, 2);
+  });
+
+  await test('类型标记单独保存，不改动判断其他字段', async () => {
+    reset();
+    const service = await PredictionService.open({});
+    const created = await service.create({
+      target: '例：自我观察', judgment: '例：我在这类情境里会退缩', confidence: 50,
+      reason: '', falsification: '若下次没有退缩则不成立', settlementDate: '2026-12-31'
+    });
+    await service.setTypeLabel(created.id, '例：四字母标签');
+    const row = store.rows('prediction').find((item) => item.id === created.id);
+    assert.strictEqual(row.type_label, '例：四字母标签');
+    assert.strictEqual(row.judgment, '例：我在这类情境里会退缩');
+    assert.strictEqual(row.confidence, 50);
+  });
+
   if (failures.length > 0) {
     console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
     for (const failure of failures) {

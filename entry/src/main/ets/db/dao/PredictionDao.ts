@@ -53,6 +53,7 @@ export class PredictionDao {
       [PREDICTION_COLS.DOWNGRADE_REASON]: prediction.downgradeReason ?? '',
       [PREDICTION_COLS.MODEL_ID]: prediction.modelId ?? '',
       [PREDICTION_COLS.OCCURRED_AT]: prediction.occurredAt ?? '',
+      [PREDICTION_COLS.TYPE_LABEL]: prediction.typeLabel ?? '',
       [PREDICTION_COLS.CREATED_AT]: prediction.createdAt
     };
     return this.store.insert(DB_TABLES.PREDICTION, values);
@@ -95,6 +96,16 @@ export class PredictionDao {
     }
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.PREDICTION);
     predicates.equalTo(PREDICTION_COLS.ID, latest.id);
+    return this.store.update(values, predicates);
+  }
+
+  /** Records type language as a lead; it changes no other field of the judgment. */
+  async setTypeLabel(id: string, label: string): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [PREDICTION_COLS.TYPE_LABEL]: label
+    };
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.PREDICTION);
+    predicates.equalTo(PREDICTION_COLS.ID, id);
     return this.store.update(values, predicates);
   }
 
@@ -203,6 +214,7 @@ export class PredictionDao {
       downgradeReason: PredictionDao.readText(resultSet, PREDICTION_COLS.DOWNGRADE_REASON),
       modelId: PredictionDao.readText(resultSet, PREDICTION_COLS.MODEL_ID),
       occurredAt: PredictionDao.readText(resultSet, PREDICTION_COLS.OCCURRED_AT),
+      typeLabel: PredictionDao.readText(resultSet, PREDICTION_COLS.TYPE_LABEL),
       createdAt: resultSet.getLong(resultSet.getColumnIndex(PREDICTION_COLS.CREATED_AT))
     };
   }

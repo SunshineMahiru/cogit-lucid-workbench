@@ -50,6 +50,8 @@ export interface Prediction {
   modelId?: string;
   /** Local date the event actually resolved; empty reads as the date the claim names */
   occurredAt?: string;
+  /** Type language used as a lead about oneself; it never raises a strength cap */
+  typeLabel?: string;
   /** Security level controlling aggregation and export; absent values are local-only */
   level?: SecurityLevel;
   /** Commit timestamp in milliseconds */

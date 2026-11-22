@@ -44,7 +44,8 @@ export const DB_TABLES = {
   CRITIQUE: 'critique',
   TRACK_SWITCH: 'track_switch',
   PROMPT_ASK: 'prompt_ask',
-  RELATION_ABSTRACTION: 'relation_abstraction'
+  RELATION_ABSTRACTION: 'relation_abstraction',
+  CLAIM_CONVERSION: 'claim_conversion'
 } as const;
 
 /**
@@ -86,7 +87,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.JOINT_PRACTICE,
   DB_TABLES.CRITIQUE,
   DB_TABLES.TRACK_SWITCH,
-  DB_TABLES.RELATION_ABSTRACTION
+  DB_TABLES.RELATION_ABSTRACTION,
+  DB_TABLES.CLAIM_CONVERSION
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -134,6 +136,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.TRACK_SWITCH,
   DB_TABLES.PROMPT_ASK,
   DB_TABLES.RELATION_ABSTRACTION,
+  DB_TABLES.CLAIM_CONVERSION,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -462,6 +465,22 @@ export const ABSTRACTION_COLS = {
   CREATED_AT: 'created_at'
 } as const;
 
+/** Column names for turning an assertion into a testable hypothesis. */
+export const CONVERSION_COLS = {
+  ID: 'id',
+  CLAIM_ID: 'claim_id',
+  OBSERVED_SCOPE: 'observed_scope',
+  ALTERNATIVE: 'alternative',
+  OTHER_INPUT: 'other_input',
+  OTHER_VOICE_ID: 'other_voice_id',
+  CRITERION: 'criterion',
+  DUE_AT: 'due_at',
+  REACH_CONFIRMED: 'reach_confirmed',
+  STATUS: 'status',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
 /** Column names for the critique entries. */
 export const CRITIQUE_COLS = {
   ID: 'id',
@@ -556,6 +575,7 @@ export const PREDICTION_COLS = {
   DOWNGRADE_REASON: 'downgrade_reason',
   MODEL_ID: 'model_id',
   OCCURRED_AT: 'occurred_at',
+  TYPE_LABEL: 'type_label',
   CREATED_AT: 'created_at'
 } as const;
 

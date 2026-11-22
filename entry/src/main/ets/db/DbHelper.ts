@@ -630,6 +630,12 @@ export class DbHelper {
       await store.executeSql(`ALTER TABLE act ADD COLUMN beneficiary TEXT NOT NULL DEFAULT ''`);
     } catch (error) {
     }
+    // DB 43: type language is marked as a lead about oneself; it never raises a cap and
+    // never stands in for a concrete person.
+    try {
+      await store.executeSql(`ALTER TABLE prediction ADD COLUMN type_label TEXT NOT NULL DEFAULT ''`);
+    } catch (error) {
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(
