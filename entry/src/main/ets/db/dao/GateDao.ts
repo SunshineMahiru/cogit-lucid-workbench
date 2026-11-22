@@ -1,5 +1,5 @@
 import { relationalStore } from '@kit.ArkData';
-import { Gate, Inscription, toGateStatus } from '../../model/Gate';
+import { Gate, Inscription, toGateStatus, toSealShape } from '../../model/Gate';
 import { Reread, RereadTarget, toRereadTarget } from '../../model/Reread';
 import { SecurityLevel } from '../../model/SecurityLevel';
 import { DB_TABLES, GATE_COLS, INSCRIPTION_COLS, MATERIAL_COLS, REREAD_COLS } from '../DbConstants';
@@ -106,6 +106,7 @@ export class GateDao {
       [INSCRIPTION_COLS.TEXT]: item.text,
       [INSCRIPTION_COLS.WRITTEN_AT]: item.writtenAt,
       [INSCRIPTION_COLS.SEALED_AT]: item.sealedAt,
+      [INSCRIPTION_COLS.SEAL_SHAPE]: item.sealShape,
       [INSCRIPTION_COLS.UNLOCK_AT]: item.unlockAt,
       [INSCRIPTION_COLS.REPLY_TO]: item.replyTo,
       [INSCRIPTION_COLS.RECORD_TYPE]: item.recordType,
@@ -128,9 +129,10 @@ export class GateDao {
     return this.store.update(values, predicates);
   }
 
-  async seal(id: string, at: number): Promise<number> {
+  async seal(id: string, at: number, shape: string = 'round'): Promise<number> {
     const values: relationalStore.ValuesBucket = {
-      [INSCRIPTION_COLS.SEALED_AT]: at
+      [INSCRIPTION_COLS.SEALED_AT]: at,
+      [INSCRIPTION_COLS.SEAL_SHAPE]: shape
     };
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.INSCRIPTION);
     predicates.equalTo(INSCRIPTION_COLS.ID, id);
@@ -209,6 +211,7 @@ export class GateDao {
         text: GateDao.text(resultSet, INSCRIPTION_COLS.TEXT),
         writtenAt: GateDao.long(resultSet, INSCRIPTION_COLS.WRITTEN_AT),
         sealedAt: GateDao.long(resultSet, INSCRIPTION_COLS.SEALED_AT),
+        sealShape: toSealShape(GateDao.text(resultSet, INSCRIPTION_COLS.SEAL_SHAPE)),
         unlockAt: GateDao.long(resultSet, INSCRIPTION_COLS.UNLOCK_AT),
         replyTo: GateDao.text(resultSet, INSCRIPTION_COLS.REPLY_TO),
         recordType: GateDao.text(resultSet, INSCRIPTION_COLS.RECORD_TYPE),

@@ -1629,7 +1629,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*46;/.test(source), 'DB_VERSION 不是 46');
+  assert.ok(/export const DB_VERSION\s*=\s*47;/.test(source), 'DB_VERSION 不是 47');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -4408,6 +4408,30 @@ test('安静房间只留纸与笔', () => {
   // 不询问意义、不要求理由。
   assert.strictEqual(page.includes('意义'), false);
   assert.strictEqual(page.includes('为什么'), false);
+});
+
+test('封蜡长按五百毫秒，印记纯装饰且受减少动效控制', () => {
+  const gate = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
+  const haptics = fs.readFileSync('entry/src/main/ets/app/Haptics.ts', 'utf8');
+  const manifest = fs.readFileSync('entry/src/main/module.json5', 'utf8');
+  const settings = fs.readFileSync('entry/src/main/ets/pages/SettingsPage.ets', 'utf8');
+  const model = fs.readFileSync('entry/src/main/ets/model/Gate.ts', 'utf8');
+  assert.ok(gate.includes('LongPressGesture({ duration: 500 })'));
+  assert.ok(gate.includes('await sealFeedback(!this.reduceMotion)'));
+  assert.ok(gate.includes('长按刻字 500 毫秒封口，或点上面的封口按钮'));
+  assert.ok(gate.includes('印记形状纯装饰，无含义'));
+  assert.ok(gate.includes('gate_seal_shape_'));
+  assert.ok(gate.includes('gate_seal_mark_'));
+  assert.ok(gate.includes('duration: this.reduceMotion ? 0 : 250'));
+  // 手势有等价的可见控件。
+  assert.ok(gate.includes('buttonId: `gate_seal_${item.id}`'));
+  assert.ok(model.includes("SEAL_SHAPES: string[] = ['round', 'square', 'notched']"));
+  assert.ok(haptics.includes('vibrator.isSupportEffectSync(SEAL_EFFECT)'));
+  assert.ok(haptics.includes("usage: 'touch'"));
+  assert.ok(haptics.includes('if (!enabled) {'));
+  assert.ok(manifest.includes('ohos.permission.VIBRATE'));
+  assert.ok(settings.includes("id('settings_reduce_motion')"));
+  assert.ok(settings.includes('默认关。开启后封蜡、收束等仪式仍然发生'));
 });
 
 if (failures.length > 0) {

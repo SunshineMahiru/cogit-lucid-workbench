@@ -648,6 +648,11 @@ export class DbHelper {
       } catch (error) {
       }
     }
+    // DB 47: the seal carries a decorative mark shape; it changes no rule and no meaning.
+    try {
+      await store.executeSql(`ALTER TABLE inscription ADD COLUMN seal_shape TEXT NOT NULL DEFAULT 'round'`);
+    } catch (error) {
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

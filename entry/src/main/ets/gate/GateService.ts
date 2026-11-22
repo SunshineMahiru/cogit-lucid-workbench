@@ -135,8 +135,8 @@ export class GateService {
     return (await this.gates.updateDraft(item)) > 0;
   }
 
-  async seal(id: string, now: number = Date.now()): Promise<boolean> {
-    return (await this.gates.seal(id, now)) > 0;
+  async seal(id: string, now: number = Date.now(), shape: string = 'round'): Promise<boolean> {
+    return (await this.gates.seal(id, now, shape)) > 0;
   }
 
   async inscriptions(gateId: string): Promise<Inscription[]> {

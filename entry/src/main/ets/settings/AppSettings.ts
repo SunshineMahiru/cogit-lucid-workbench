@@ -26,6 +26,8 @@ export interface AppSettings {
   subtractionDemo: boolean;
   /** One line from the author's own old traces on the first screen; off removes the line */
   dailyLineEnabled: boolean;
+  /** When true, rituals keep their state change but drop motion and haptics */
+  reduceMotion: boolean;
 }
 
 /** Upper bound accepted for the monthly budget, in yuan. */
@@ -43,7 +45,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   monitorPaused: false,
   subtractionEnabled: true,
   subtractionDemo: false,
-  dailyLineEnabled: true
+  dailyLineEnabled: true,
+  reduceMotion: false
 };
 
 /** Returns a fresh copy of the defaults so callers cannot mutate the shared constant. */
@@ -59,7 +62,8 @@ export function defaultAppSettings(): AppSettings {
     monitorPaused: DEFAULT_SETTINGS.monitorPaused,
     subtractionEnabled: DEFAULT_SETTINGS.subtractionEnabled,
     subtractionDemo: DEFAULT_SETTINGS.subtractionDemo,
-    dailyLineEnabled: DEFAULT_SETTINGS.dailyLineEnabled
+    dailyLineEnabled: DEFAULT_SETTINGS.dailyLineEnabled,
+    reduceMotion: DEFAULT_SETTINGS.reduceMotion
   };
 }
 
@@ -83,7 +87,8 @@ export function sanitizeAppSettings(settings: AppSettings): AppSettings {
     monitorPaused: settings.monitorPaused === true,
     subtractionEnabled: settings.subtractionEnabled !== false,
     subtractionDemo: settings.subtractionDemo === true,
-    dailyLineEnabled: settings.dailyLineEnabled !== false
+    dailyLineEnabled: settings.dailyLineEnabled !== false,
+    reduceMotion: settings.reduceMotion === true
   };
 }
 

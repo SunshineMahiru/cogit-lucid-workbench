@@ -45,6 +45,7 @@ export class SettingsStore {
     const subtractionEnabled = await this.prefs.get(SETTINGS_KEYS.SUBTRACTION_ENABLED, defaults.subtractionEnabled);
     const subtractionDemo = await this.prefs.get(SETTINGS_KEYS.SUBTRACTION_DEMO, defaults.subtractionDemo);
     const dailyLine = await this.prefs.get(SETTINGS_KEYS.DAILY_LINE_ENABLED, defaults.dailyLineEnabled);
+    const reduceMotion = await this.prefs.get(SETTINGS_KEYS.REDUCE_MOTION, defaults.reduceMotion);
     let providerValue = typeof provider === 'string' ? provider as LlmProvider : defaults.llmProvider;
     // Legacy installs only had llm_enabled; preserve "on" as the local mock provider.
     if (enabled === true && providerValue === 'template') {
@@ -61,7 +62,8 @@ export class SettingsStore {
       monitorPaused: typeof monitorPaused === 'boolean' ? monitorPaused : defaults.monitorPaused,
       subtractionEnabled: typeof subtractionEnabled === 'boolean' ? subtractionEnabled : defaults.subtractionEnabled,
       subtractionDemo: typeof subtractionDemo === 'boolean' ? subtractionDemo : defaults.subtractionDemo,
-      dailyLineEnabled: typeof dailyLine === 'boolean' ? dailyLine : defaults.dailyLineEnabled
+      dailyLineEnabled: typeof dailyLine === 'boolean' ? dailyLine : defaults.dailyLineEnabled,
+      reduceMotion: typeof reduceMotion === 'boolean' ? reduceMotion : defaults.reduceMotion
     });
   }
 
@@ -79,6 +81,7 @@ export class SettingsStore {
     await prefs.put(SETTINGS_KEYS.SUBTRACTION_ENABLED, safe.subtractionEnabled);
     await prefs.put(SETTINGS_KEYS.SUBTRACTION_DEMO, safe.subtractionDemo);
     await prefs.put(SETTINGS_KEYS.DAILY_LINE_ENABLED, safe.dailyLineEnabled);
+    await prefs.put(SETTINGS_KEYS.REDUCE_MOTION, safe.reduceMotion);
     await prefs.flush();
   }
 
@@ -100,6 +103,7 @@ export class SettingsStore {
     await this.prefs.put(SETTINGS_KEYS.SUBTRACTION_ENABLED, safe.subtractionEnabled);
     await this.prefs.put(SETTINGS_KEYS.SUBTRACTION_DEMO, safe.subtractionDemo);
     await this.prefs.put(SETTINGS_KEYS.DAILY_LINE_ENABLED, safe.dailyLineEnabled);
+    await this.prefs.put(SETTINGS_KEYS.REDUCE_MOTION, safe.reduceMotion);
     await this.prefs.flush();
   }
 

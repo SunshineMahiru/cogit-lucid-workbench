@@ -27,6 +27,8 @@ export interface Inscription {
   writtenAt: number;
   /** Non-zero once sealed; a sealed text is never rewritten. */
   sealedAt: number;
+  /** Decorative mark shape: round, square or notched. It carries no meaning. */
+  sealShape: string;
   unlockAt: number;
   /** Id of the letter this one answers or continues. */
   replyTo: string;
@@ -60,6 +62,7 @@ export function createInscription(gateId: string, title: string, text: string,
     text: text.trim(),
     writtenAt: now,
     sealedAt: 0,
+    sealShape: 'round',
     unlockAt: unlockAt,
     replyTo: '',
     recordType: '',
@@ -74,4 +77,18 @@ export function gateStatusText(value: GateStatus): string {
 
 export function toGateStatus(value: string): GateStatus {
   return value === 'answered' ? 'answered' : 'outside';
+}
+
+/** The three mark shapes; choosing one changes nothing but the mark. */
+export const SEAL_SHAPES: string[] = ['round', 'square', 'notched'];
+export const SEAL_SHAPE_LABELS: string[] = ['圆', '方', '缺角'];
+
+export function sealShapeLabel(value: string): string {
+  const index = SEAL_SHAPES.indexOf(value);
+  return index < 0 ? SEAL_SHAPE_LABELS[0] : SEAL_SHAPE_LABELS[index];
+}
+
+export function toSealShape(value: string): string {
+  const index = SEAL_SHAPES.indexOf(value);
+  return index < 0 ? 'round' : SEAL_SHAPES[index];
 }

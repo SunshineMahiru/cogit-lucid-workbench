@@ -288,6 +288,7 @@ export const INSCRIPTION_COLS = {
   TEXT: 'text',
   WRITTEN_AT: 'written_at',
   SEALED_AT: 'sealed_at',
+  SEAL_SHAPE: 'seal_shape',
   UNLOCK_AT: 'unlock_at',
   REPLY_TO: 'reply_to',
   RECORD_TYPE: 'record_type',

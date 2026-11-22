@@ -919,7 +919,8 @@ async function main() {
       monitorPaused: false,
       subtractionEnabled: true,
       subtractionDemo: false,
-      dailyLineEnabled: true
+      dailyLineEnabled: true,
+      reduceMotion: false
     });
   });
 

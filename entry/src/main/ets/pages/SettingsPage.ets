@@ -181,7 +181,8 @@ export struct SettingsPage {
       monitorPaused: this.settings.monitorPaused,
       subtractionEnabled: this.settings.subtractionEnabled,
       subtractionDemo: this.settings.subtractionDemo,
-      dailyLineEnabled: this.settings.dailyLineEnabled
+      dailyLineEnabled: this.settings.dailyLineEnabled,
+      reduceMotion: this.settings.reduceMotion
     };
   }
 
@@ -1154,6 +1155,23 @@ export struct SettingsPage {
                   }
                   .width('100%')
                   Text('默认开。只取本人的现场与感受，优先一百八十天以前；同一天多次打开是同一条。关掉之后首屏少一行，其余不变。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  Row() {
+                    Text('减少动效（仪式保留状态变化，去掉动效与触感）')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.text)
+                      .layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.reduceMotion })
+                      .id('settings_reduce_motion')
+                      .onChange((on: boolean) => {
+                        this.settings.reduceMotion = on;
+                        this.isDirty = true;
+                      })
+                  }
+                  .width('100%')
+                  Text('默认关。开启后封蜡、收束等仪式仍然发生，只是不再播放动效，也不触发振动。')
                     .fontSize(AppTheme.font.caption)
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')

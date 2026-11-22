@@ -6,6 +6,10 @@ import { TextButton } from '../components/TextButton';
 import { ModelPicker } from '../components/ModelPicker';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
+import { SEAL_SHAPES, sealShapeLabel } from '../model/Gate';
+import { ChoiceChip } from '../components/ChoiceChip';
+import { sealFeedback } from '../app/Haptics';
+import { SettingsStore } from '../settings/SettingsStore';
 import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
 import { distanceText } from '../analysis/time/Distance';
 import { DriftPanel } from '../components/DriftPanel';
@@ -28,6 +32,8 @@ export struct GatePage {
   @Local conclusionText: string = '';
   @Local refusal: string = '';
   @Local replyTarget: Inscription | null = null;
+  @Local sealShape: string = 'round';
+  @Local reduceMotion: boolean = false;
 
   aboutToAppear(): void {
     this.load();
@@ -50,6 +56,8 @@ export struct GatePage {
     try {
       const service = await GateService.open(hostContext);
       this.gates = await service.list();
+      const settings = await SettingsStore.open(hostContext);
+      this.reduceMotion = (await settings.load()).reduceMotion;
       if (this.selected !== null) {
         const current = this.gates.find((item: Gate): boolean => item.id === this.selected?.id);
         if (current !== undefined) {
@@ -138,7 +146,11 @@ export struct GatePage {
     }
     try {
       const service = await GateService.open(hostContext);
-      await service.seal(item.id);
+      const sealed = await service.seal(item.id, Date.now(), this.sealShape);
+      if (!sealed) {
+        return;
+      }
+      await sealFeedback(!this.reduceMotion);
       this.letters = await service.inscriptions(this.selected.id);
       this.getUIContext().getPromptAction().showToast({ message: '已封口：正文不再改动，到期才可读' });
     } catch (error) {
@@ -297,10 +309,24 @@ export struct GatePage {
   @Builder
   letterRow(item: Inscription) {
     Column({ space: AppTheme.spacing.s2 }) {
-      Text(item.title)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
+      Row({ space: AppTheme.spacing.s6 }) {
+        Text(item.title)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        if (item.sealedAt > 0) {
+          Stack()
+            .id(`gate_seal_mark_${item.id}`)
+            .width(20)
+            .height(20)
+            .backgroundColor(AppTheme.color.tint)
+            .border({ width: 1, color: AppTheme.color.primary })
+            .borderRadius(this.markRadius(item.sealShape))
+            .transition(TransitionEffect.scale({ x: 0.2, y: 0.2 })
+              .animation({ duration: this.reduceMotion ? 0 : 250, curve: Curve.EaseOut }))
+        }
+      }
+      .width('100%')
       Text(this.letterSummary(item))
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
@@ -344,6 +370,23 @@ export struct GatePage {
     .padding(AppTheme.spacing.s8)
     .backgroundColor(AppTheme.color.surfaceAlt)
     .borderRadius(AppTheme.radius.sm)
+    .gesture(LongPressGesture({ duration: 500 })
+      .onAction(() => {
+        if (item.sealedAt === 0) {
+          this.sealLetter(item);
+        }
+      }))
+  }
+
+  /** Three decorative marks; the shape carries no meaning. */
+  private markRadius(shape: string): BorderRadiuses | Length {
+    if (shape === 'square') {
+      return 2;
+    }
+    if (shape === 'notched') {
+      return { topLeft: 10, topRight: 10, bottomLeft: 10, bottomRight: 0 };
+    }
+    return 10;
   }
 
   @Builder
@@ -556,6 +599,23 @@ export struct GatePage {
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
             .width('100%')
+          Text('长按刻字 500 毫秒封口，或点上面的封口按钮。印记形状纯装饰，无含义。')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+          Flex({ wrap: FlexWrap.Wrap }) {
+            ForEach(SEAL_SHAPES, (shape: string) => {
+              ChoiceChip({
+                label: sealShapeLabel(shape),
+                chipId: `gate_seal_shape_${shape}`,
+                selected: this.sealShape === shape,
+                onTap: () => {
+                  this.sealShape = shape;
+                }
+              })
+            }, (shape: string) => `${shape}_${this.sealShape === shape ? 1 : 0}`)
+          }
+          .width('100%')
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
