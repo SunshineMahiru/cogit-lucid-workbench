@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { CoverageDay, buildCoverage } from './Coverage';
 import { DbHelper } from '../db/DbHelper';
 import { EvidenceItemDao } from '../db/dao/EvidenceItemDao';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
@@ -122,6 +123,8 @@ export interface LocalStatsReport {
   evidence: EvidenceView;
   correction: CorrectionView;
   revision: RevisionView;
+  /** Last two months of days with a scene record; empty days stay empty */
+  coverage: CoverageDay[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -475,7 +478,7 @@ function buildRevisionView(predictions: Prediction[]): RevisionView {
 }
 
 /** Builds the whole dashboard from one read-only snapshot. */
-export function buildLocalStats(input: LocalStatsInput): LocalStatsReport {
+export function buildLocalStats(input: LocalStatsInput, now: number = Date.now()): LocalStatsReport {
   const stats = buildPredictionStats(input.predictions);
   const months: MonthlyRatePoint[] = [];
   for (const month of stats.months) {
@@ -506,7 +509,8 @@ export function buildLocalStats(input: LocalStatsInput): LocalStatsReport {
     interpretation: buildInterpretationView(input.materials),
     evidence: buildEvidenceView(input.evidence),
     correction: buildCorrectionView(input.relations),
-    revision: buildRevisionView(input.predictions)
+    revision: buildRevisionView(input.predictions),
+    coverage: buildCoverage(input.materials, now, 60)
   };
 }
 

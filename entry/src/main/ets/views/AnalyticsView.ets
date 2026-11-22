@@ -7,6 +7,8 @@ import { ChartPoint, ChartSeries, ChartSlice, HeatCell, HeatmapData, ScatterBuck
 import { HeatmapGrid } from '../components/charts/HeatmapGrid';
 import { CalibrationScatter } from '../components/charts/CalibrationScatter';
 import { MetricBar } from '../components/charts/MetricBar';
+import { CalendarDay, YearCalendar } from '../components/charts/YearCalendar';
+import { CoverageDay } from '../analytics/Coverage';
 import { EvidenceChip } from '../components/EvidenceChip';
 import { AppTheme } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
@@ -421,6 +423,30 @@ export struct AnalyticsView {
     return this.remoteStats === null ? [] : this.remoteStats.coverage.slice(-30);
   }
 
+  private remoteCalendar(): CalendarDay[] {
+    return this.remoteCoverage().map((item: StatsCoverage): CalendarDay => {
+      const day: CalendarDay = { date: item.date, count: item.recorded ? 1 : 0 };
+      return day;
+    });
+  }
+
+  private localCalendar(report: LocalStatsReport): CalendarDay[] {
+    return report.coverage.map((item: CoverageDay): CalendarDay => {
+      const day: CalendarDay = { date: item.date, count: item.count };
+      return day;
+    });
+  }
+
+  private localCalendarMax(report: LocalStatsReport): number {
+    let max = 1;
+    report.coverage.forEach((item: CoverageDay) => {
+      if (item.count > max) {
+        max = item.count;
+      }
+    });
+    return max;
+  }
+
   private remoteMonths(): StatsMonthDetail[] {
     return this.remoteStats === null ? [] : this.remoteStats.monthly;
   }
@@ -799,6 +825,24 @@ export struct AnalyticsView {
   }
 
   @Builder
+  localCoverageCard(report: LocalStatsReport) {
+    ChartSection({
+      title: '本机记录覆盖',
+      hint: '最近六十天里哪些日子留下过现场',
+      footer: '按材料的观察日计数，封存材料不参与；空白格不是中断，也不需要补齐。',
+      demoTag: this.usingDemo,
+      collapsible: this.collapsibleNotes,
+      sectionId: `${this.idPrefix}_local_cover`
+    }) {
+      YearCalendar({
+        days: this.localCalendar(report),
+        maxValue: this.localCalendarMax(report),
+        idPrefix: `${this.idPrefix}_local_cover_day`
+      })
+    }
+  }
+
+  @Builder
   remoteCalibrationBlock() {
     Column({ space: AppTheme.spacing.s4 }) {
       Text('校准对照')
@@ -1007,21 +1051,11 @@ export struct AnalyticsView {
         .fontSize(AppTheme.font.bodyStrong)
         .fontColor(AppTheme.color.text)
         .width('100%')
-      Flex({ wrap: FlexWrap.Wrap }) {
-        ForEach(this.remoteCoverage(), (item: StatsCoverage) => {
-          Row()
-            .width(10)
-            .height(10)
-            .margin({ right: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-            .backgroundColor(item.recorded ? AppTheme.color.heatHigh : AppTheme.color.heatEmpty)
-            .accessibilityText(`${item.date} ${item.recorded ? '有记录' : '无记录'}`)
-        }, (item: StatsCoverage) => item.date)
-      }
-      .width('100%')
-      Text('空白格是没有记录的日子，不是中断，也不需要补齐。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .width('100%')
+      YearCalendar({
+        days: this.remoteCalendar(),
+        maxValue: 1,
+        idPrefix: `${this.idPrefix}_remote_cover`
+      })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -1170,6 +1204,7 @@ export struct AnalyticsView {
       this.stateCard()
       if (this.report !== null) {
         this.metricCards(this.report)
+        this.localCoverageCard(this.report)
       }
       this.remoteSection()
     }
