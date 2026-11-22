@@ -3,6 +3,7 @@ import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { NegationGate, CaseOption } from '../components/NegationGate';
+import { CritiqueSection } from '../components/CritiqueSection';
 import { ModelVersionTree } from '../components/charts/ModelVersionTree';
 import { ModelService } from '../claim/ModelService';
 import { ModelVersion, ModelVariable, createModelVersion, modelStatusText } from '../model/ModelVersion';
@@ -477,6 +478,9 @@ export struct ModelPage {
 
         this.detailCard()
         this.challengeCard()
+        if (this.selected !== null) {
+          CritiqueSection({ modelId: this.selected.id })
+        }
         this.revisionCard()
       }
       .width('100%')

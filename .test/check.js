@@ -3728,6 +3728,25 @@ test('自审比例与对立材料配额只在样本够时提示', () => {
   assert.ok(unmarked.cannotSay.some((line) => line.includes('未表态的材料不计入')));
 });
 
+test('模型页接入批判入口与两个比值', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
+  const section = fs.readFileSync('entry/src/main/ets/components/CritiqueSection.ets', 'utf8');
+  assert.ok(page.includes('CritiqueSection({ modelId: this.selected.id })'));
+  assert.ok(section.includes('凡事先批判'));
+  assert.ok(section.includes('哪一步不成立'));
+  assert.ok(section.includes('如果它对，会看到什么'));
+  assert.ok(section.includes('如果它错，会看到什么'));
+  assert.ok(section.includes('只有否定也可以保存'));
+  assert.ok(section.includes('未完成的批判'));
+  assert.ok(section.includes('service.selfReview()'));
+  assert.ok(section.includes('service.stanceQuota()'));
+  assert.ok(section.includes('还没有批判条目，自审比例留空'));
+  assert.ok(section.includes('近期没有阅读材料，立场配额留空'));
+  const service = fs.readFileSync('entry/src/main/ets/claim/CritiqueService.ts', 'utf8');
+  assert.ok(service.includes('countsAsGrounds(item)'));
+  assert.ok(service.includes("item.source === 'reading'"));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
