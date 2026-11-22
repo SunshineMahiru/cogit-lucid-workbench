@@ -6,6 +6,8 @@ import { EvidenceDraft, EvidenceEffect, EvidenceSource } from '../model/Evidence
 import { AnchorCitation, MotivationKind, MOTIVATION_KINDS, ReviewPayload, ReviewStanding } from '../model/ReviewPayload';
 import { WorkDepth } from '../model/WorkDepth';
 import { RunExtension, RunPathStep } from '../model/Run';
+import { ModelVariable } from '../model/ModelVersion';
+import { CoverageItem, PreservedItem } from '../analysis/model/Negation';
 
 /** 整个进程累计的字段解析异常次数，供首页提示使用。 */
 let issueCount: number = 0;
@@ -138,6 +140,79 @@ export function parseRunExtensions(raw: string): RunExtension[] {
     const reason = entry.reason;
     if (typeof atSecond === 'number' && typeof reason === 'string') {
       result.push({ atSecond: atSecond, reason: reason });
+    } else {
+      issueCount += 1;
+    }
+  }
+  return result;
+}
+
+/** Reads a model's variable list; an entry without a key is skipped and counted. */
+export function parseModelVariables(raw: string): ModelVariable[] {
+  const value = readJson(raw);
+  if (value === null) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    issueCount += 1;
+    return [];
+  }
+  const result: ModelVariable[] = [];
+  for (const item of value as Object[]) {
+    const entry = item as Record<string, Object>;
+    const key = entry.key;
+    const statement = entry.statement;
+    if (typeof key === 'string' && typeof statement === 'string') {
+      result.push({ key: key, statement: statement });
+    } else {
+      issueCount += 1;
+    }
+  }
+  return result;
+}
+
+/** Reads the preserved elements of a revision. */
+export function parsePreservedItems(raw: string): PreservedItem[] {
+  const value = readJson(raw);
+  if (value === null) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    issueCount += 1;
+    return [];
+  }
+  const result: PreservedItem[] = [];
+  for (const item of value as Object[]) {
+    const entry = item as Record<string, Object>;
+    const key = entry.variableKey;
+    const reposition = entry.reposition;
+    if (typeof key === 'string' && typeof reposition === 'string') {
+      result.push({ variableKey: key, reposition: reposition as PreservedItem['reposition'] });
+    } else {
+      issueCount += 1;
+    }
+  }
+  return result;
+}
+
+/** Reads the coverage regression list of a revision. */
+export function parseCoverageItems(raw: string): CoverageItem[] {
+  const value = readJson(raw);
+  if (value === null) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    issueCount += 1;
+    return [];
+  }
+  const result: CoverageItem[] = [];
+  for (const item of value as Object[]) {
+    const entry = item as Record<string, Object>;
+    const claimId = entry.claimId;
+    const state = entry.state;
+    const note = entry.note;
+    if (typeof claimId === 'string' && typeof state === 'string' && typeof note === 'string') {
+      result.push({ claimId: claimId, state: state as CoverageItem['state'], note: note });
     } else {
       issueCount += 1;
     }

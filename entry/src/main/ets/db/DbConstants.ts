@@ -19,7 +19,8 @@ export const DB_TABLES = {
   EXPERIENCE_MATERIAL: 'experience_material',
   EVIDENCE_ITEM: 'evidence_item',
   COST_NOTE: 'cost_note',
-  RUN: 'run'
+  RUN: 'run',
+  MODEL_VERSION: 'model_version'
 } as const;
 
 /**
@@ -43,7 +44,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.EXPERIENCE_MATERIAL,
   DB_TABLES.EVIDENCE_ITEM,
   DB_TABLES.DECISION_RECORD,
-  DB_TABLES.RUN
+  DB_TABLES.RUN,
+  DB_TABLES.MODEL_VERSION
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -66,6 +68,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.REVIEW_DECISION,
   DB_TABLES.DECISION_RECORD,
   DB_TABLES.RUN,
+  DB_TABLES.MODEL_VERSION,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -85,6 +88,31 @@ export const RUN_COLS = {
   PATH: 'path',
   EXTENSIONS: 'extensions',
   PRINCIPLE: 'principle',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the model version table. */
+export const MODEL_VERSION_COLS = {
+  ID: 'id',
+  ROOT_ID: 'root_id',
+  VERSION: 'version',
+  TITLE: 'title',
+  STATEMENT: 'statement',
+  VARIABLES: 'variables',
+  SCOPE: 'scope',
+  FALSIFICATION: 'falsification',
+  UNKNOWNS: 'unknowns',
+  SUPERSEDES: 'supersedes',
+  REVISION_REASON: 'revision_reason',
+  FAILURE_TARGET: 'failure_target',
+  FAILURE_SOURCES: 'failure_sources',
+  FAILURE_NOTE: 'failure_note',
+  PRESERVED: 'preserved',
+  KEPT_CASES: 'kept_cases',
+  FAILING_CASE: 'failing_case',
+  COVERAGE: 'coverage',
+  STATUS: 'status',
   LEVEL: 'level',
   CREATED_AT: 'created_at'
 } as const;

@@ -281,5 +281,28 @@ export const TABLE_CREATE_SQLS: string[] = [
     principle TEXT NOT NULL DEFAULT '',
     level TEXT NOT NULL DEFAULT 'local_only',
     created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.MODEL_VERSION} (
+    id TEXT PRIMARY KEY,
+    root_id TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    title TEXT NOT NULL,
+    statement TEXT NOT NULL DEFAULT '',
+    variables TEXT NOT NULL DEFAULT '',
+    scope TEXT NOT NULL DEFAULT 'my_model',
+    falsification TEXT NOT NULL DEFAULT '',
+    unknowns TEXT NOT NULL DEFAULT '',
+    supersedes TEXT NOT NULL DEFAULT '',
+    revision_reason TEXT NOT NULL DEFAULT '',
+    failure_target TEXT NOT NULL DEFAULT '',
+    failure_sources TEXT NOT NULL DEFAULT '',
+    failure_note TEXT NOT NULL DEFAULT '',
+    preserved TEXT NOT NULL DEFAULT '',
+    kept_cases TEXT NOT NULL DEFAULT '',
+    failing_case TEXT NOT NULL DEFAULT '',
+    coverage TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL
   )`
 ];

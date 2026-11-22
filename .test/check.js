@@ -1610,9 +1610,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 25 且包含新增列', () => {
+test('数据库版本为 26 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*25;/.test(source), 'DB_VERSION 不是 25');
+  assert.ok(/export const DB_VERSION\s*=\s*26;/.test(source), 'DB_VERSION 不是 26');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -2081,6 +2081,88 @@ test('主色与危险色上的文字全量走语义色', () => {
   assert.ok(contrastRatio('#FFFFFF', '#2E6F9E') >= MIN_BODY_CONTRAST);
   const anchor = fs.readFileSync('entry/src/main/ets/pages/AnchorPage.ets', 'utf8');
   assert.ok(anchor.includes('this.isRetiring ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onDanger'));
+});
+
+test('规定性否定五步门按结构判定', () => {
+  const { checkNegation, revisionStatusLabel, modelScopeOf,
+    failureTargetText, repositionText, coverageStateText } = require('./out2/analysis/model/Negation');
+  const empty = {
+    target: '', sources: [], sourceNote: '', preserved: [],
+    keptCases: [], failingCase: '', coverage: []
+  };
+  const none = checkNegation(empty);
+  assert.strictEqual(none.passes, false);
+  assert.deepStrictEqual(none.missingSteps, [1, 2, 3, 4, 5]);
+  assert.ok(revisionStatusLabel(none).includes('草稿修订'));
+
+  const full = {
+    target: 'one_premise',
+    sources: ['other_response'],
+    sourceNote: '对方明确说了不同的理解',
+    preserved: [{ variableKey: 'v1', reposition: 'narrow' }],
+    keptCases: ['c1'],
+    failingCase: 'c2',
+    coverage: [{ claimId: 'c1', state: 'still', note: '' }]
+  };
+  const pass = checkNegation(full);
+  assert.strictEqual(pass.passes, true);
+  assert.deepStrictEqual(pass.missingSteps, []);
+  assert.strictEqual(revisionStatusLabel(pass), '可生成新版本');
+
+  const unplaced = checkNegation(Object.assign({}, full, {
+    preserved: [{ variableKey: 'v1', reposition: '' }]
+  }));
+  assert.deepStrictEqual(unplaced.missingSteps, [4]);
+
+  const noCase = checkNegation(Object.assign({}, full, { keptCases: ['  '] }));
+  assert.deepStrictEqual(noCase.missingSteps, [5]);
+
+  const noNote = checkNegation(Object.assign({}, full, { sourceNote: '  ' }));
+  assert.deepStrictEqual(noNote.missingSteps, [2]);
+
+  const regress = checkNegation(Object.assign({}, full, {
+    coverage: [{ claimId: 'c3', state: 'no_longer', note: '' }]
+  }));
+  assert.deepStrictEqual(regress.regressions, ['c3']);
+  const explained = checkNegation(Object.assign({}, full, {
+    coverage: [{ claimId: 'c3', state: 'no_longer', note: '只在任务情境成立' }]
+  }));
+  assert.deepStrictEqual(explained.regressions, []);
+
+  assert.strictEqual(failureTargetText('unbounded_use'), '无边界适用的主张');
+  assert.strictEqual(repositionText('conditional'), '改为条件');
+  assert.strictEqual(coverageStateText('narrowed'), '需限定');
+  assert.strictEqual(modelScopeOf(['scene_fact', 'other_inner']), 'other_inner');
+  assert.strictEqual(modelScopeOf([]), 'scene_fact');
+});
+
+test('模型版本按五步门决定是否为正式版本', () => {
+  const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
+  assert.ok(schema.includes('DB_TABLES.MODEL_VERSION'));
+  assert.ok(schema.includes('failure_target TEXT NOT NULL'));
+  assert.ok(schema.includes('kept_cases TEXT NOT NULL'));
+  const { createModelVersion, hasModelBoundary, modelStatusText, toModelStatus } =
+    require('./out2/model/ModelVersion');
+  const model = createModelVersion('例：对方的评价体系', 1000);
+  assert.strictEqual(model.version, 1);
+  assert.strictEqual(model.rootId, model.id);
+  assert.strictEqual(model.status, 'active');
+  assert.strictEqual(hasModelBoundary(model), false);
+  model.statement = '一段解释';
+  model.falsification = '若对方主动回应则削弱';
+  assert.strictEqual(hasModelBoundary(model), true);
+  assert.strictEqual(modelStatusText('draft_revision'), '草稿修订');
+  assert.strictEqual(toModelStatus('nonsense'), 'active');
+  const { parseModelVariables, parsePreservedItems, parseCoverageItems } = require('./out2/db/SafeJson');
+  assert.strictEqual(parseModelVariables('bad').length, 0);
+  assert.strictEqual(parseModelVariables(JSON.stringify([{ key: 'v1', statement: 's' }])).length, 1);
+  assert.strictEqual(parseModelVariables(JSON.stringify([{ key: 1 }])).length, 0);
+  assert.strictEqual(parsePreservedItems(JSON.stringify([{ variableKey: 'v1', reposition: 'narrow' }])).length, 1);
+  assert.strictEqual(parseCoverageItems(JSON.stringify([{ claimId: 'c1', state: 'still', note: '' }])).length, 1);
+  assert.strictEqual(parseCoverageItems(JSON.stringify([{ claimId: 'c1' }])).length, 0);
+  const service = fs.readFileSync('entry/src/main/ets/claim/ModelService.ts', 'utf8');
+  assert.ok(service.includes("verdict.passes ? 'active' : 'draft_revision'"));
+  assert.ok(service.includes('next.supersedes = previous.id'));
 });
 
 if (failures.length > 0) {
