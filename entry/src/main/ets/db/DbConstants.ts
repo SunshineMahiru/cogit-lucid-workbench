@@ -48,7 +48,8 @@ export const DB_TABLES = {
   CLAIM_CONVERSION: 'claim_conversion',
   RULE: 'rule',
   RULE_TRIAL: 'rule_trial',
-  RULE_POSITION_CHANGE: 'rule_position_change'
+  RULE_POSITION_CHANGE: 'rule_position_change',
+  RUN_TEMPLATE: 'run_template'
 } as const;
 
 /**
@@ -92,7 +93,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.TRACK_SWITCH,
   DB_TABLES.RELATION_ABSTRACTION,
   DB_TABLES.CLAIM_CONVERSION,
-  DB_TABLES.RULE
+  DB_TABLES.RULE,
+  DB_TABLES.RUN_TEMPLATE
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -144,6 +146,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.RULE_TRIAL,
   DB_TABLES.RULE_POSITION_CHANGE,
   DB_TABLES.RULE,
+  DB_TABLES.RUN_TEMPLATE,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -518,6 +521,23 @@ export const RULE_CHANGE_COLS = {
   TO_POSITION: 'to_position',
   REASON: 'reason',
   CHANGED_AT: 'changed_at'
+} as const;
+
+/** Column names for the runs the author arranged themselves. */
+export const RUN_TEMPLATE_COLS = {
+  ID: 'id',
+  NAME: 'name',
+  ENTRY: 'entry',
+  STEPS: 'steps',
+  SITUATION: 'situation',
+  DEPTH: 'depth',
+  BREADTH: 'breadth',
+  PRECISION: 'precision',
+  BUDGET_SECONDS: 'budget_seconds',
+  SHOW_TIMER: 'show_timer',
+  SORT_ORDER: 'sort_order',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
 } as const;
 
 /** Column names for the critique entries. */

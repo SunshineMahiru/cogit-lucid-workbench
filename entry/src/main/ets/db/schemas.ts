@@ -607,5 +607,20 @@ export const TABLE_CREATE_SQLS: string[] = [
     to_position TEXT NOT NULL DEFAULT 'dominated',
     reason TEXT NOT NULL DEFAULT '',
     changed_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RUN_TEMPLATE} (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    entry TEXT NOT NULL DEFAULT 'scene',
+    steps TEXT NOT NULL DEFAULT '',
+    situation TEXT NOT NULL DEFAULT 'task',
+    depth TEXT NOT NULL DEFAULT 'surface',
+    breadth TEXT NOT NULL DEFAULT 'local',
+    precision TEXT NOT NULL DEFAULT 'estimate',
+    budget_seconds INTEGER NOT NULL DEFAULT 120,
+    show_timer INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

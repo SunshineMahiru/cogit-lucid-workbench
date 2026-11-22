@@ -357,6 +357,7 @@ const { CritiqueService } = require('./out2/claim/CritiqueService');
 const { TrackService } = require('./out2/note/TrackService');
 const { MetaMetricsService } = require('./out2/settings/MetaMetricsService');
 const { RuleService } = require('./out2/rule/RuleService');
+const { RunTemplateService } = require('./out2/run/RunTemplateService');
 const { createPrediction } = require('./out2/model/factories');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
@@ -3527,6 +3528,39 @@ async function main() {
     assert.strictEqual(ladder.rungs.find((r) => r.position === 'using').count, 1);
     assert.strictEqual(ladder.making, 0);
     assert.ok(ladder.cannotSay.some((line) => line.includes('不是评分')));
+  });
+
+  await test('运行模板可存可排可删，不记使用次数', async () => {
+    reset();
+    const service = await RunTemplateService.open({});
+    const first = await service.create('例：睡前五分钟', 1000);
+    first.showTimer = false;
+    first.budgetSeconds = 0;
+    first.steps = [];
+    assert.strictEqual((await service.save(first)).accepted, true);
+    const second = await service.create('例：周日盘一遍', 2000);
+    second.entry = 'claim';
+    second.depth = 'deep';
+    second.breadth = 'full';
+    second.steps = [2, 0, 3];
+    second.budgetSeconds = 1200;
+    await service.save(second);
+    const stored = await service.list();
+    assert.strictEqual(stored.length, 2);
+    assert.deepStrictEqual(stored[1].steps, [2, 0, 3]);
+    assert.strictEqual(stored[0].showTimer, false);
+    assert.strictEqual(stored[0].budgetSeconds, 0);
+
+    await service.move(second.id, -1);
+    const reordered = await service.list();
+    assert.strictEqual(reordered[0].name, '例：周日盘一遍');
+    assert.deepStrictEqual(reordered.map((item) => item.sortOrder), [0, 1]);
+    await service.remove(first.id);
+    assert.strictEqual((await service.list()).length, 1);
+    // 表里没有任何使用次数列。
+    const columns = Object.keys(store.rows('run_template')[0]);
+    assert.strictEqual(columns.includes('use_count'), false);
+    assert.strictEqual(columns.includes('usage'), false);
   });
 
   if (failures.length > 0) {
