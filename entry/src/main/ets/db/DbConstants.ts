@@ -352,6 +352,7 @@ export const ACT_COLS = {
   BOTTOM_LINES: 'bottom_lines',
   POSTURE: 'posture',
   BEARER: 'bearer',
+  BENEFICIARY: 'beneficiary',
   WHO_WHAT_WHEN: 'who_what_when',
   RESOLUTION_EVIDENCE: 'resolution_evidence',
   EXPECTED_CONSEQUENCE: 'expected_consequence',

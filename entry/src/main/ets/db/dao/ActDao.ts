@@ -170,6 +170,7 @@ export class ActDao {
     values[ACT_COLS.BOTTOM_LINES] = JSON.stringify(act.bottomLines);
     values[ACT_COLS.POSTURE] = act.posture;
     values[ACT_COLS.BEARER] = act.bearer;
+    values[ACT_COLS.BENEFICIARY] = act.beneficiary;
     values[ACT_COLS.WHO_WHAT_WHEN] = act.whoWhatWhen;
     values[ACT_COLS.RESOLUTION_EVIDENCE] = act.resolutionEvidence;
     values[ACT_COLS.EXPECTED_CONSEQUENCE] = act.expectedConsequence;
@@ -204,6 +205,7 @@ export class ActDao {
       bottomLines: parseBottomLines(ActDao.text(resultSet, ACT_COLS.BOTTOM_LINES)),
       posture: toPosture(ActDao.text(resultSet, ACT_COLS.POSTURE)),
       bearer: ActDao.text(resultSet, ACT_COLS.BEARER) as ActBearer,
+      beneficiary: ActDao.text(resultSet, ACT_COLS.BENEFICIARY),
       whoWhatWhen: ActDao.text(resultSet, ACT_COLS.WHO_WHAT_WHEN),
       resolutionEvidence: ActDao.text(resultSet, ACT_COLS.RESOLUTION_EVIDENCE),
       expectedConsequence: ActDao.text(resultSet, ACT_COLS.EXPECTED_CONSEQUENCE),

@@ -22,6 +22,7 @@ import {
   situationLabel
 } from '../model/Act';
 import { PostureOutcome, PostureReport } from '../analysis/act/Posture';
+import { beneficiaryWarning } from '../analysis/act/BottomLines';
 
 const WEIGHT_KEYS: string[] = ['efficiency', 'meaning', 'sincerity', 'strategy', 'self', 'other'];
 const WEIGHT_LABELS: string[] = ['效率', '意义', '真诚', '策略', '自己', '他者'];
@@ -260,6 +261,24 @@ export struct ActPage {
         }, (value: string) => `${value}_${this.selected?.bearer === value ? 1 : 0}`)
       }
       .width('100%')
+      TextInput({ text: this.selected.beneficiary, placeholder: '这件事服务谁（涉及他者或公开时必填）' })
+        .id('act_beneficiary')
+        .fontSize(AppTheme.font.caption)
+        .padding(AppTheme.spacing.s8)
+        .backgroundColor(AppTheme.color.surfaceAlt)
+        .borderRadius(AppTheme.radius.sm)
+        .onChange((value: string) => {
+          if (this.selected !== null) {
+            this.selected.beneficiary = value;
+          }
+        })
+      if (beneficiaryWarning(this.selected).length > 0) {
+        Text(beneficiaryWarning(this.selected))
+          .id('act_beneficiary_warning')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.warning)
+          .width('100%')
+      }
       Text('动机')
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)

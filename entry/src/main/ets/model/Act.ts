@@ -58,6 +58,8 @@ export interface Act {
   bottomLines: BottomLine[];
   posture: Posture;
   bearer: ActBearer;
+  /** Who the act serves; a concrete person rather than an abstract collective. */
+  beneficiary: string;
   /** Who does what by when; the half of an A3 that makes the act executable. */
   whoWhatWhen: string;
   /** Evidence the problem is actually settled; the judgement basis for looking back. */
@@ -99,6 +101,7 @@ export function createAct(situation: ActSituation, now: number): Act {
     bottomLines: emptyBottomLines(),
     posture: 'direct',
     bearer: 'unclear',
+    beneficiary: '',
     whoWhatWhen: '',
     resolutionEvidence: '',
     expectedConsequence: '',

@@ -3019,9 +3019,14 @@ async function main() {
     assert.strictEqual(noReason.accepted, false);
     assert.ok(noReason.reason.includes('这样分配的理由'));
     act.weightReason = '例：这次以意义为先';
+    const noBeneficiary = await service.save(act);
+    assert.strictEqual(noBeneficiary.accepted, false);
+    assert.ok(noBeneficiary.reason.includes('这件事服务谁'));
+    act.beneficiary = '例：一位具体的人';
     assert.strictEqual((await service.save(act)).accepted, true);
     const stored = await service.find(act.id);
     assert.strictEqual(stored.weights.meaning, 4);
+    assert.strictEqual(stored.beneficiary, '例：一位具体的人');
     assert.strictEqual(stored.bottomLines.length, 5);
     assert.strictEqual(stored.bottomLines[0].verdict, 'pass');
   });
@@ -3035,6 +3040,7 @@ async function main() {
       for (const line of act.bottomLines) {
         line.verdict = 'pass';
       }
+      act.beneficiary = '例：一位具体的人';
     }
     first.posture = 'soft';
     second.posture = 'soft';
@@ -3049,6 +3055,7 @@ async function main() {
     for (const line of third.bottomLines) {
       line.verdict = 'pass';
     }
+    third.beneficiary = '例：一位具体的人';
     await service.save(third);
     assert.strictEqual((await service.postureReport()).excluded, 1);
   });

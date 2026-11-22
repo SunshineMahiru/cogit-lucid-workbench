@@ -1629,7 +1629,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*40;/.test(source), 'DB_VERSION 不是 40');
+  assert.ok(/export const DB_VERSION\s*=\s*41;/.test(source), 'DB_VERSION 不是 41');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -3892,6 +3892,32 @@ test('结算按事件发生时间，判断不可撤回', () => {
   // 判断不可撤回：预测没有删除路径。
   assert.strictEqual(/async\s+delete/.test(dao), false);
   assert.strictEqual(/async\s+delete/.test(service), false);
+});
+
+test('行动受益人涉及他者时必填，集合词只提示', () => {
+  const { createAct } = require('./out2/model/Act');
+  const { checkBeneficiary, beneficiaryWarning } = require('./out2/analysis/act/BottomLines');
+  const task = createAct('task', 1000);
+  assert.strictEqual(checkBeneficiary(task).accepted, true);
+  const relation = createAct('relation', 1000);
+  const blank = checkBeneficiary(relation);
+  assert.strictEqual(blank.accepted, false);
+  assert.ok(blank.reason.includes('这件事服务谁'));
+  relation.beneficiary = '例：为了群众';
+  assert.strictEqual(checkBeneficiary(relation).accepted, true);
+  assert.ok(beneficiaryWarning(relation).includes('没有指向具体的人'));
+  relation.beneficiary = '例：一位具体的人';
+  assert.strictEqual(beneficiaryWarning(relation), '');
+  const publicTask = createAct('task', 1000);
+  publicTask.publicFacing = true;
+  assert.strictEqual(checkBeneficiary(publicTask).accepted, false);
+
+  const page = fs.readFileSync('entry/src/main/ets/pages/ActPage.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/act/ActService.ts', 'utf8');
+  assert.ok(page.includes("id('act_beneficiary')"));
+  assert.ok(page.includes('act_beneficiary_warning'));
+  assert.ok(page.includes('beneficiaryWarning(this.selected)'));
+  assert.ok(service.includes('checkBeneficiary(act)'));
 });
 
 if (failures.length > 0) {

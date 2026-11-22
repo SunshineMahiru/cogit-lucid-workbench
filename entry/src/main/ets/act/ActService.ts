@@ -4,7 +4,7 @@ import { ActDao } from '../db/dao/ActDao';
 import { Act, ActOutcome, ActSituation, createAct } from '../model/Act';
 import { ThreeLayerCheck, Translation, createTranslation } from '../model/Expression';
 import { Scale, ScaleView, createScaleView } from '../model/ScaleView';
-import { ActVerdict, checkBottomLines, checkWeights } from '../analysis/act/BottomLines';
+import { ActVerdict, beneficiaryWarning, checkBeneficiary, checkBottomLines, checkWeights } from '../analysis/act/BottomLines';
 import { PostureReport, postureOutcomes } from '../analysis/act/Posture';
 import { ExpressionVerdict, LayerReport, checkLayers, checkPublicCopy } from '../analysis/act/Expression';
 import { ScaleCoverage, ScaleThresholds, defaultScaleThresholds, scaleCoverage } from '../analysis/act/ScaleCoverage';
@@ -36,7 +36,7 @@ export class ActService {
     return this.acts.queryById(id);
   }
 
-  /** The five lines and the weight reason are conditions on saving, not reminders. */
+  /** The five lines, the weight reason and the beneficiary are conditions on saving. */
   async save(act: Act): Promise<ActVerdict> {
     const lines = checkBottomLines(act);
     if (!lines.accepted) {
@@ -45,6 +45,10 @@ export class ActService {
     const weights = checkWeights(act.weights, act.weightReason);
     if (!weights.accepted) {
       return weights;
+    }
+    const beneficiary = checkBeneficiary(act);
+    if (!beneficiary.accepted) {
+      return beneficiary;
     }
     await this.acts.update(act);
     return { accepted: true, reason: '', missing: [] };

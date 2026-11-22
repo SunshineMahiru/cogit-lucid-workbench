@@ -624,6 +624,12 @@ export class DbHelper {
       await store.executeSql(`ALTER TABLE prediction ADD COLUMN occurred_at TEXT NOT NULL DEFAULT ''`);
     } catch (error) {
     }
+    // DB 41: an act names who it serves, so an abstract goal comes back to a concrete
+    // person. Old rows read as unnamed and the check asks for it on the next save.
+    try {
+      await store.executeSql(`ALTER TABLE act ADD COLUMN beneficiary TEXT NOT NULL DEFAULT ''`);
+    } catch (error) {
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

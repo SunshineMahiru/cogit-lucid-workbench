@@ -7,6 +7,7 @@ import {
   bottomLineLabel,
   needsFullChecks
 } from '../../model/Act';
+import { abstractTermsIn } from '../../model/Expression';
 
 export interface ActVerdict {
   accepted: boolean;
@@ -53,6 +54,27 @@ export function checkBottomLines(act: Act): ActVerdict {
 /** A crossed legal line keeps the record but never lets it become a public copy. */
 export function publicCopyAllowed(act: Act): boolean {
   return lineOf(act, 'law').verdict !== 'crossed';
+}
+
+/**
+ * An abstract goal has to come back to a concrete person. Once the act touches another
+ * person or goes outside, the beneficiary must be named; a collective word only draws a
+ * notice, because the author keeps the right to write an abstract sentence.
+ */
+export function checkBeneficiary(act: Act): ActVerdict {
+  if (!needsFullChecks(act)) {
+    return { accepted: true, reason: '', missing: [] };
+  }
+  if (act.beneficiary.trim().length === 0) {
+    return { accepted: false, reason: '涉及他者或面向公开时写下这件事服务谁。', missing: [] };
+  }
+  return { accepted: true, reason: '', missing: [] };
+}
+
+/** Collective words in the beneficiary field; they warn, they never block on their own. */
+export function beneficiaryWarning(act: Act): string {
+  const terms = abstractTermsIn(act.beneficiary);
+  return terms.length === 0 ? '' : `「${terms.join('、')}」没有指向具体的人。`;
 }
 
 /** Weights are emphasis. An uneven allocation has to say why it was made. */
