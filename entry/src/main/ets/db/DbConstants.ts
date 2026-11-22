@@ -718,6 +718,7 @@ export const DECISION_RECORD_COLS = {
 export const COST_COLS = {
   ID: 'id',
   REVIEW_ID: 'review_id',
+  JOINT_ID: 'joint_id',
   DIMENSION: 'dimension',
   TEXT: 'text',
   BEARABLE: 'bearable',

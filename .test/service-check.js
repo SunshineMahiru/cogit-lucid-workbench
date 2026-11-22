@@ -352,6 +352,7 @@ const { ActDao } = require('./out2/db/dao/ActDao');
 const { ModelService } = require('./out2/claim/ModelService');
 const { PredictionDao } = require('./out2/db/dao/PredictionDao');
 const { GateService } = require('./out2/gate/GateService');
+const { CostService } = require('./out2/cost/CostService');
 const { createPrediction } = require('./out2/model/factories');
 const { migrateRelationsToOthers } = require('./out2/other/OtherMigration');
 const { createPlan } = require('./out2/plan/PlanFactory');
@@ -3221,6 +3222,42 @@ async function main() {
     second.myInput = '例：投入';
     await service.saveJoint(second);
     assert.strictEqual((await service.jointEvidence(person.id)).length, 1);
+  });
+
+  await test('共同实践双方代价进同一个账本，重复保存不翻倍', async () => {
+    reset();
+    const service = await OtherService.open({});
+    const person = await service.create('例：一位同事', 1000);
+    const practice = await service.startJoint(person.id, '例：一起做一件事', 1100);
+    practice.participationMode = '例：方式';
+    practice.modeSource = 'stated';
+    practice.myInput = '例：投入';
+    practice.myCost = '例：我付出的代价';
+    practice.otherCost = '例：对方付出的代价';
+    await service.saveJoint(practice);
+    const rows = store.rows('cost_note');
+    assert.strictEqual(rows.length, 2);
+    assert.deepStrictEqual(rows.map((row) => row.bearer).sort(), ['me', 'other']);
+    assert.strictEqual(rows[0].joint_id, practice.id);
+    assert.strictEqual(rows[0].review_id, '');
+    assert.strictEqual(rows[0].dimension, 'relationship');
+    assert.strictEqual(rows[0].magnitude, null);
+
+    practice.myCost = '例：改写后的代价';
+    await service.saveJoint(practice);
+    assert.strictEqual(store.rows('cost_note').length, 2);
+    const mine = store.rows('cost_note').find((row) => row.bearer === 'me');
+    assert.strictEqual(mine.text, '例：改写后的代价');
+
+    // 清空一侧就删掉那一行，空代价不是零代价。
+    practice.otherCost = '';
+    await service.saveJoint(practice);
+    assert.strictEqual(store.rows('cost_note').length, 1);
+
+    const costs = await CostService.open({});
+    const report = await costs.report();
+    assert.strictEqual(report.flow.me, 1);
+    assert.strictEqual(report.flow.other, 0);
   });
 
   if (failures.length > 0) {

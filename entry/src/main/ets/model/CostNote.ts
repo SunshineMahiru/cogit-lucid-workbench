@@ -73,6 +73,8 @@ export interface CostNote {
   id: string;
   /** Id of the review this cost belongs to. */
   reviewId: string;
+  /** Id of the joint practice this cost belongs to; empty for review costs. */
+  jointId?: string;
   dimension: CostDimension;
   text: string;
   /** True when the cost was judged tolerable. */

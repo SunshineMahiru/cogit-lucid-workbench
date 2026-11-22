@@ -612,6 +612,12 @@ export class DbHelper {
       await store.executeSql(`ALTER TABLE evidence_item ADD COLUMN form TEXT NOT NULL DEFAULT ''`);
     } catch (error) {
     }
+    // DB 36: a cost can belong to a joint practice instead of a review, so both sides'
+    // costs reach the same ledger and the bearer flow counts them.
+    try {
+      await store.executeSql(`ALTER TABLE cost_note ADD COLUMN joint_id TEXT NOT NULL DEFAULT ''`);
+    } catch (error) {
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

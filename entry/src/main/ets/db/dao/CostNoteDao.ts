@@ -15,6 +15,7 @@ export class CostNoteDao {
     const values: relationalStore.ValuesBucket = {
       [COST_COLS.ID]: note.id,
       [COST_COLS.REVIEW_ID]: note.reviewId,
+      [COST_COLS.JOINT_ID]: note.jointId ?? '',
       [COST_COLS.DIMENSION]: note.dimension,
       [COST_COLS.TEXT]: note.text,
       [COST_COLS.BEARABLE]: note.bearable ? 1 : 0,
@@ -66,6 +67,31 @@ export class CostNoteDao {
     return this.store.delete(predicates);
   }
 
+  /** Writes one cost under a fixed id, replacing the previous text of that same cost. */
+  async upsert(note: CostNote): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [COST_COLS.TEXT]: note.text,
+      [COST_COLS.BEARER]: note.bearer ?? 'unclear',
+      [COST_COLS.MAGNITUDE]: note.magnitude ?? null,
+      [COST_COLS.REVERSIBILITY]: note.reversibility ?? 'recoverable'
+    };
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.COST_NOTE);
+    predicates.equalTo(COST_COLS.ID, note.id);
+    const changed = await this.store.update(values, predicates);
+    return changed > 0 ? changed : this.insert(note);
+  }
+
+  async deleteById(id: string): Promise<number> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.COST_NOTE);
+    predicates.equalTo(COST_COLS.ID, id);
+    return this.store.delete(predicates);
+  }
+
+  private static optionalText(resultSet: relationalStore.ResultSet, column: string): string {
+    const index = resultSet.getColumnIndex(column);
+    return index < 0 ? '' : resultSet.getString(index);
+  }
+
   private mapRow(resultSet: relationalStore.ResultSet): CostNote {
     const magnitudeIndex = resultSet.getColumnIndex(COST_COLS.MAGNITUDE);
     const bearerIndex = resultSet.getColumnIndex(COST_COLS.BEARER);
@@ -74,6 +100,7 @@ export class CostNoteDao {
     return {
       id: resultSet.getString(resultSet.getColumnIndex(COST_COLS.ID)),
       reviewId: resultSet.getString(resultSet.getColumnIndex(COST_COLS.REVIEW_ID)),
+      jointId: CostNoteDao.optionalText(resultSet, COST_COLS.JOINT_ID),
       dimension: toCostDimension(resultSet.getString(resultSet.getColumnIndex(COST_COLS.DIMENSION))),
       text: resultSet.getString(resultSet.getColumnIndex(COST_COLS.TEXT)),
       bearable: resultSet.getLong(resultSet.getColumnIndex(COST_COLS.BEARABLE)) === 1,

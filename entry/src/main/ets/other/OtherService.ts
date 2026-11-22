@@ -3,6 +3,8 @@ import { relationalStore } from '@kit.ArkData';
 import { DbHelper } from '../db/DbHelper';
 import { OtherDao } from '../db/dao/OtherDao';
 import { PredictionDao } from '../db/dao/PredictionDao';
+import { CostNoteDao } from '../db/dao/CostNoteDao';
+import { CostNote } from '../model/CostNote';
 import { ModelService } from '../claim/ModelService';
 import { replyVeto } from '../analysis/model/Veto';
 import {
@@ -36,16 +38,20 @@ export class OtherService {
   private store: relationalStore.RdbStore;
   private others: OtherDao;
   private predictions: PredictionDao;
+  private costs: CostNoteDao;
 
-  private constructor(store: relationalStore.RdbStore, others: OtherDao, predictions: PredictionDao) {
+  private constructor(store: relationalStore.RdbStore, others: OtherDao, predictions: PredictionDao,
+    costs: CostNoteDao) {
     this.store = store;
     this.others = others;
     this.predictions = predictions;
+    this.costs = costs;
   }
 
   static async open(context: common.Context): Promise<OtherService> {
     const store = await DbHelper.init(context);
-    return new OtherService(store, new OtherDao(store), new PredictionDao(store));
+    return new OtherService(store, new OtherDao(store), new PredictionDao(store),
+      new CostNoteDao(store));
   }
 
   async create(alias: string, now: number = Date.now()): Promise<Other> {
@@ -187,7 +193,38 @@ export class OtherService {
       return verdict;
     }
     await this.others.updateJoint(practice);
+    await this.syncJointCosts(practice);
     return verdict;
+  }
+
+  /**
+   * Both sides' costs enter the same ledger under fixed ids, so saving twice replaces
+   * rather than doubles them. Clearing a side's text removes its row: an empty cost is
+   * not a zero cost.
+   */
+  private async syncJointCosts(practice: JointPractice): Promise<void> {
+    const sides: string[] = ['me', 'other'];
+    const texts: string[] = [practice.myCost, practice.otherCost];
+    for (let index = 0; index < sides.length; index += 1) {
+      const id = `cn_joint_${practice.id}_${sides[index]}`;
+      const text = texts[index].trim();
+      if (text.length === 0) {
+        await this.costs.deleteById(id);
+        continue;
+      }
+      const note: CostNote = {
+        id: id,
+        reviewId: '',
+        jointId: practice.id,
+        dimension: 'relationship',
+        text: text,
+        bearable: true,
+        magnitude: null,
+        bearer: sides[index],
+        createdAt: practice.createdAt
+      };
+      await this.costs.upsert(note);
+    }
   }
 
   async joints(otherId: string): Promise<JointPractice[]> {
