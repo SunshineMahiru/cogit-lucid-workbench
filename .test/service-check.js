@@ -3413,6 +3413,39 @@ async function main() {
     assert.ok(withRun.cannotSay.some((line) => line.includes('不描述人的状态')));
   });
 
+  await test('关系抽象须并置两条现场，取用后成草稿修订', async () => {
+    reset();
+    const service = await ModelService.open({});
+    const model = await service.create('例：一个可失效的假设', 1000);
+    const one = await service.addAbstraction(['s1'], '例：重复出现的关系', model.id, 1100);
+    assert.strictEqual(one.accepted, false);
+    assert.ok(one.reason.includes('至少并置两条'));
+    const same = await service.addAbstraction(['s1', 's1'], '例：关系', model.id, 1100);
+    assert.strictEqual(same.accepted, false);
+    const noText = await service.addAbstraction(['s1', 's2'], '  ', model.id, 1100);
+    assert.strictEqual(noText.accepted, false);
+    assert.ok(noText.reason.includes('应用不替你抽取'));
+    const noModel = await service.addAbstraction(['s1', 's2'], '例：关系', '', 1100);
+    assert.strictEqual(noModel.accepted, false);
+    assert.strictEqual((await service.addAbstraction(['s1', 's2'], '例：重复出现的关系', model.id, 1200)).accepted, true);
+    const candidates = await service.abstractionsFor(model.id);
+    assert.strictEqual(candidates.length, 1);
+    assert.strictEqual(candidates[0].status, 'candidate');
+    assert.deepStrictEqual(candidates[0].sceneIds, ['s1', 's2']);
+
+    const revised = await service.promoteAbstraction(candidates[0].id, 1300);
+    assert.ok(revised !== null);
+    // 五步未齐，取用后仍是草稿，不生成新版本号的使用态。
+    assert.strictEqual(revised.status, 'draft_revision');
+    assert.strictEqual(revised.variables.length, 1);
+    assert.strictEqual(revised.variables[0].statement, '例：重复出现的关系');
+    const after = await service.abstractionsFor(model.id);
+    assert.strictEqual(after[0].status, 'promoted');
+    assert.strictEqual(after[0].promotedTo, revised.id);
+    // 已取用的不再重复取用。
+    assert.strictEqual(await service.promoteAbstraction(candidates[0].id, 1400), null);
+  });
+
   if (failures.length > 0) {
     console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
     for (const failure of failures) {

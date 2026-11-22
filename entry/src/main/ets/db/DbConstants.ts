@@ -43,7 +43,8 @@ export const DB_TABLES = {
   JOINT_PRACTICE: 'joint_practice',
   CRITIQUE: 'critique',
   TRACK_SWITCH: 'track_switch',
-  PROMPT_ASK: 'prompt_ask'
+  PROMPT_ASK: 'prompt_ask',
+  RELATION_ABSTRACTION: 'relation_abstraction'
 } as const;
 
 /**
@@ -84,7 +85,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.MODEL_CHALLENGE,
   DB_TABLES.JOINT_PRACTICE,
   DB_TABLES.CRITIQUE,
-  DB_TABLES.TRACK_SWITCH
+  DB_TABLES.TRACK_SWITCH,
+  DB_TABLES.RELATION_ABSTRACTION
 ];
 
 export const DB_TABLES_CHILD_FIRST: string[] = [
@@ -131,6 +133,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.CRITIQUE,
   DB_TABLES.TRACK_SWITCH,
   DB_TABLES.PROMPT_ASK,
+  DB_TABLES.RELATION_ABSTRACTION,
   DB_TABLES.REVIEW_RESULT
 ];
 
@@ -445,6 +448,18 @@ export const PROMPT_ASK_COLS = {
   ID: 'id',
   PROMPT_KEY: 'prompt_key',
   SHOWN_AT: 'shown_at'
+} as const;
+
+/** Column names for the relation sentences written across scenes. */
+export const ABSTRACTION_COLS = {
+  ID: 'id',
+  SCENE_IDS: 'scene_ids',
+  STATEMENT: 'statement',
+  MODEL_ID: 'model_id',
+  STATUS: 'status',
+  PROMOTED_TO: 'promoted_to',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
 } as const;
 
 /** Column names for the critique entries. */

@@ -555,5 +555,15 @@ export const TABLE_CREATE_SQLS: string[] = [
     id TEXT PRIMARY KEY,
     prompt_key TEXT NOT NULL,
     shown_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RELATION_ABSTRACTION} (
+    id TEXT PRIMARY KEY,
+    scene_ids TEXT NOT NULL DEFAULT '',
+    statement TEXT NOT NULL DEFAULT '',
+    model_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'candidate',
+    promoted_to TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
   )`
 ];

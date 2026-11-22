@@ -1629,7 +1629,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本为 29 且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*41;/.test(source), 'DB_VERSION 不是 41');
+  assert.ok(/export const DB_VERSION\s*=\s*42;/.test(source), 'DB_VERSION 不是 42');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -3918,6 +3918,27 @@ test('行动受益人涉及他者时必填，集合词只提示', () => {
   assert.ok(page.includes('act_beneficiary_warning'));
   assert.ok(page.includes('beneficiaryWarning(this.selected)'));
   assert.ok(service.includes('checkBeneficiary(act)'));
+});
+
+test('关系抽象只并置不抽取，取用后走五步门', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
+  const section = fs.readFileSync('entry/src/main/ets/components/AbstractionSection.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/claim/ModelService.ts', 'utf8');
+  const rules = fs.readFileSync('entry/src/main/ets/analysis/model/Abstraction.ts', 'utf8');
+  assert.ok(page.includes('AbstractionSection({ modelId: this.selected.id })'));
+  assert.ok(section.includes('应用只并置，不替你抽取'));
+  assert.ok(section.includes('ABSTRACTION_CANNOT_SAY'));
+  assert.ok(section.includes('service.promoteAbstraction(item.id)'));
+  assert.ok(section.includes('五步齐备后才生成新版本'));
+  assert.ok(rules.includes('unique.length < 2'));
+  assert.ok(rules.includes('表面相似不等于同一条关系'));
+  assert.ok(service.includes("status: 'draft_revision',"));
+  assert.ok(service.includes('await this.abstractions.markPromoted(item.id, revised.id)'));
+  // 候选句与并置的现场写入后不再改动。
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/AbstractionDao.ts', 'utf8');
+  const mark = dao.substring(dao.indexOf('async markPromoted('), dao.indexOf('async queryFor('));
+  assert.strictEqual(mark.includes('STATEMENT]:'), false);
+  assert.strictEqual(mark.includes('SCENE_IDS]:'), false);
 });
 
 if (failures.length > 0) {
