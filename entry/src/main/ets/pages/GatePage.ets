@@ -3,6 +3,7 @@ import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { TextButton } from '../components/TextButton';
+import { ModelPicker } from '../components/ModelPicker';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
 import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
@@ -173,6 +174,23 @@ export struct GatePage {
       }
     } catch (error) {
       this.getUIContext().getPromptAction().showToast({ message: '结论保存失败' });
+    }
+  }
+
+  private async linkModel(modelId: string): Promise<void> {
+    if (this.selected === null) {
+      return;
+    }
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await GateService.open(hostContext);
+      await service.linkModel(this.selected.id, modelId);
+      await this.load();
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '模型链接失败' });
     }
   }
 
@@ -422,6 +440,13 @@ export struct GatePage {
             })
           }
           .width('100%')
+          ModelPicker({
+            selectedId: this.selected.modelId,
+            idPrefix: 'gate_model',
+            onPick: (modelId: string) => {
+              this.linkModel(modelId);
+            }
+          })
           ForEach(this.gateView.cannotSay, (line: string) => {
             Text(`· ${line}`)
               .fontSize(AppTheme.font.caption)

@@ -6,6 +6,8 @@ import { NegationGate, CaseOption } from '../components/NegationGate';
 import { ModelVersionTree } from '../components/charts/ModelVersionTree';
 import { ModelService } from '../claim/ModelService';
 import { ModelVersion, ModelVariable, createModelVersion, modelStatusText } from '../model/ModelVersion';
+import { ModelChallenge, vetoSourceLabel } from '../model/ModelChallenge';
+import { CHALLENGE_CANNOT_SAY } from '../analysis/model/Veto';
 import { ClaimScope, CLAIM_SCOPES, claimScopeText } from '../model/ClaimScope';
 import { NegationInput } from '../analysis/model/Negation';
 import { PredictionService } from '../prediction/PredictionService';
@@ -19,6 +21,7 @@ export struct ModelPage {
   @Local models: ModelVersion[] = [];
   @Local selected: ModelVersion | null = null;
   @Local versions: ModelVersion[] = [];
+  @Local challenges: ModelChallenge[] = [];
   @Local cases: CaseOption[] = [];
   @Local isLoading: boolean = true;
   @Local isPreview: boolean = false;
@@ -63,13 +66,16 @@ export struct ModelPage {
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
       this.versions = [model];
+      this.challenges = [];
       return;
     }
     try {
       const service = await ModelService.open(hostContext);
       this.versions = await service.versions(model.rootId);
+      this.challenges = await service.challengesFor(model.id);
     } catch (error) {
       this.versions = [model];
+      this.challenges = [];
     }
   }
 
@@ -206,6 +212,54 @@ export struct ModelPage {
     .onClick(() => {
       this.openModel(model);
     })
+  }
+
+  @Builder
+  challengeCard() {
+    if (this.selected !== null && this.challenges.length > 0) {
+      SectionCard() {
+        Column({ space: AppTheme.spacing.s8 }) {
+          Text('三类否决权留下的挑战')
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          ForEach(this.challenges, (item: ModelChallenge) => {
+            Column({ space: AppTheme.spacing.s2 }) {
+              Text(vetoSourceLabel(item.source))
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.warning)
+                .width('100%')
+              Text(item.note)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textSecondary)
+                .width('100%')
+            }
+            .id(`model_challenge_${item.id}`)
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+            .padding(AppTheme.spacing.s8)
+            .backgroundColor(AppTheme.color.surfaceAlt)
+            .borderRadius(AppTheme.radius.sm)
+          }, (item: ModelChallenge) => item.id)
+          ForEach(CHALLENGE_CANNOT_SAY, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
+          Text('去修订')
+            .id('model_start_revision')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.primary)
+            .padding(AppTheme.spacing.s10)
+            .onClick(() => {
+              this.startRevision();
+            })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
   }
 
   @Builder
@@ -414,7 +468,7 @@ export struct ModelPage {
             Column({ space: AppTheme.spacing.s8 }) {
               ForEach(this.models, (item: ModelVersion) => {
                 this.modelRow(item)
-              }, (item: ModelVersion) => item.id)
+              }, (item: ModelVersion) => `${item.id}_${item.status}`)
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
@@ -422,6 +476,7 @@ export struct ModelPage {
         }
 
         this.detailCard()
+        this.challengeCard()
         this.revisionCard()
       }
       .width('100%')

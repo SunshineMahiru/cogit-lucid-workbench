@@ -3447,6 +3447,30 @@ test('三类否决权各自成立，证据不足不算否决', () => {
   assert.ok(CHALLENGE_CANNOT_SAY.some((line) => line.includes('挑战本身不改版本号')));
 });
 
+test('模型页显示挑战，门页可指定它检验的模型', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
+  const gate = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
+  const picker = fs.readFileSync('entry/src/main/ets/components/ModelPicker.ets', 'utf8');
+  assert.ok(page.includes('this.challengeCard()'));
+  assert.ok(page.includes('service.challengesFor(model.id)'));
+  assert.ok(page.includes('vetoSourceLabel(item.source)'));
+  assert.ok(page.includes('CHALLENGE_CANNOT_SAY'));
+  assert.ok(page.includes('`${item.id}_${item.status}`'));
+  assert.ok(gate.includes('ModelPicker({'));
+  assert.ok(gate.includes('service.linkModel(this.selected.id, modelId)'));
+  assert.ok(picker.includes('service.recent(20)'));
+  assert.ok(picker.includes('未指定模型时，结算、回应与结论都不会触及任何模型'));
+  assert.ok(picker.includes('还没有模型，先去模型页写一个可失效的假设'));
+  // 三条否决路径都经同一个挑战入口。
+  for (const file of ['prediction/PredictionService.ts', 'other/OtherService.ts', 'gate/GateService.ts']) {
+    const source = fs.readFileSync(`entry/src/main/ets/${file}`, 'utf8');
+    assert.ok(source.includes('models.challenge('), `${file} 未接入挑战入口`);
+    assert.ok(source.includes('ModelService.fromStore(this.store)'), `${file} 未复用已有 store`);
+  }
+  const claim = fs.readFileSync('entry/src/main/ets/model/Claim.ts', 'utf8');
+  assert.ok(claim.includes("modelId: prediction.modelId ?? ''"));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
