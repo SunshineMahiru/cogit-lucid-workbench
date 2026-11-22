@@ -12,15 +12,15 @@ export struct NoteSaveBar {
         LoadingProgress()
           .width(18)
           .height(18)
-          .color(Color.White)
+          .color(AppTheme.color.onPrimaryDisabled)
         Text('保存中')
           .fontSize(AppTheme.font.subtitle)
-          .fontColor(Color.White)
+          .fontColor(AppTheme.color.onPrimaryDisabled)
       } else {
         Text('保存')
           .fontSize(AppTheme.font.subtitle)
           .fontWeight(FontWeight.Medium)
-          .fontColor(Color.White)
+          .fontColor(AppTheme.color.onPrimary)
       }
     }
     .width('100%')

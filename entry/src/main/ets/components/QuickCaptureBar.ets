@@ -84,7 +84,8 @@ export struct QuickCaptureBar {
           Text(this.saving ? '保存中' : '保存')
             .id(this.saveId)
             .fontSize(AppTheme.font.body)
-            .fontColor(Color.White)
+            .fontColor(this.captureText.trim().length > 0 && !this.saving ?
+              AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
             .padding({
               left: AppTheme.spacing.s12,
               right: AppTheme.spacing.s12,

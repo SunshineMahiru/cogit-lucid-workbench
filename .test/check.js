@@ -2040,6 +2040,25 @@ test('完成页展示路径回放', () => {
   assert.ok(replay.includes('追加 ${this.extensions.length} 次'));
 });
 
+test('主色按钮文字在深浅两态都达到正文对比度', () => {
+  const { contrastRatio, MIN_BODY_CONTRAST } = require('./out2/theme/Contrast');
+  const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
+  assert.ok(theme.includes("onPrimary: '#FFFFFF'"));
+  assert.ok(theme.includes("onPrimary: '#10233A'"));
+  assert.ok(theme.includes("onPrimaryDisabled: '#10233A'"));
+  assert.ok(theme.includes("onPrimaryDisabled: '#E8EEF6'"));
+  assert.ok(contrastRatio('#FFFFFF', '#4A6FA5') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#10233A', '#8FB4E3') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#E8EEF6', '#586574') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#10233A', '#8FA6C4') >= MIN_BODY_CONTRAST);
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const bar = fs.readFileSync('entry/src/main/ets/components/NoteSaveBar.ets', 'utf8');
+  const quick = fs.readFileSync('entry/src/main/ets/components/QuickCaptureBar.ets', 'utf8');
+  assert.ok(form.includes('this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary'));
+  assert.ok(bar.includes('AppTheme.color.onPrimaryDisabled'));
+  assert.ok(quick.includes('AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

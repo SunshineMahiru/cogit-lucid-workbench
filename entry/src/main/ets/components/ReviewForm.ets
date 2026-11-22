@@ -2048,7 +2048,7 @@ export struct ReviewForm {
             .id('review_save')
             .fontSize(AppTheme.font.subtitle)
             .fontWeight(FontWeight.Medium)
-            .fontColor(Color.White)
+            .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
             .textAlign(TextAlign.Center)
             .layoutWeight(1)
             .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })

@@ -22,6 +22,10 @@ export interface ThemePalette {
   chip: ResourceColor;
   track: ResourceColor;
   primaryDisabled: string;
+  /** Label colour on the active primary fill; dark ink in dark mode keeps it above 4.5:1. */
+  onPrimary: string;
+  /** Label colour on the disabled primary fill, which stays dark in dark mode. */
+  onPrimaryDisabled: string;
   accentPurple: string;
   accentGold: string;
   warning: string;
@@ -55,6 +59,8 @@ interface RetainedPalette {
   borderSelected: string;
   surfaceWarm: string;
   primaryDisabled: string;
+  onPrimary: string;
+  onPrimaryDisabled: string;
   accentPurple: string;
   accentGold: string;
   warning: string;
@@ -155,6 +161,8 @@ const LIGHT: RetainedPalette = {
   borderSelected: '#B7CDE8',
   surfaceWarm: '#FFFDF5',
   primaryDisabled: '#8FA6C4',
+  onPrimary: '#FFFFFF',
+  onPrimaryDisabled: '#10233A',
   accentPurple: '#6B5B95',
   accentGold: '#E8A93C',
   warning: '#B0761E',
@@ -187,6 +195,8 @@ const DARK: RetainedPalette = {
   borderSelected: '#4F6F91',
   surfaceWarm: '#2A2418',
   primaryDisabled: '#586574',
+  onPrimary: '#10233A',
+  onPrimaryDisabled: '#E8EEF6',
   accentPurple: '#A99BD2',
   accentGold: '#D8B25E',
   warning: '#E0A85C',
@@ -339,6 +349,8 @@ function createColor(): ThemePalette {
     chip: $r('sys.color.comp_background_secondary'),
     track: $r('sys.color.comp_background_gray'),
     primaryDisabled: LIGHT.primaryDisabled,
+    onPrimary: LIGHT.onPrimary,
+    onPrimaryDisabled: LIGHT.onPrimaryDisabled,
     accentPurple: LIGHT.accentPurple,
     accentGold: LIGHT.accentGold,
     warning: LIGHT.warning,
@@ -404,6 +416,8 @@ export function applyTheme(dark: boolean): void {
   target.borderSelected = source.borderSelected;
   target.surfaceWarm = source.surfaceWarm;
   target.primaryDisabled = source.primaryDisabled;
+  target.onPrimary = source.onPrimary;
+  target.onPrimaryDisabled = source.onPrimaryDisabled;
   target.accentPurple = source.accentPurple;
   target.accentGold = source.accentGold;
   target.warning = source.warning;
