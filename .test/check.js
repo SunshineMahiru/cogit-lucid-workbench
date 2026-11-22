@@ -2948,6 +2948,43 @@ test('他者五表与旧关系确定分流', () => {
   assert.strictEqual(state.includes('MY_INFERENCE_COLS.ZONE]:'), false);
 });
 
+test('他者页三区分列，禁推断分区可见', () => {
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/OtherPage.ets', 'utf8');
+  const voice = fs.readFileSync('entry/src/main/ets/components/OtherVoiceSection.ets', 'utf8');
+  const mine = fs.readFileSync('entry/src/main/ets/components/MyInferenceSection.ets', 'utf8');
+  assert.ok(routes.includes("OTHER: 'other'"));
+  assert.ok(index.includes('name === ROUTES.OTHER'));
+  assert.ok(index.includes('OtherPage()'));
+  assert.ok(drawer.includes("id: 'drawer_other'"));
+  assert.ok(page.includes('OtherVoiceSection({ otherId: this.selected.id })'));
+  assert.ok(page.includes('MyInferenceSection({ other: this.selected })'));
+  assert.ok(page.includes('披露层级只描述范围，不产生任何推断许可'));
+  assert.ok(page.includes('任何路径不得放宽'));
+  assert.ok(page.includes('到期只在痕迹里列一行，不发通知'));
+  assert.ok(page.includes('代称，不写真实姓名'));
+  assert.ok(page.includes('service.changeDisclosure(this.selected, tier, this.evidenceLink)'));
+
+  assert.ok(voice.includes('只放对方自己说过的'));
+  assert.ok(voice.includes("if (value === 'hidden') {"));
+  assert.ok(voice.includes('this.allowContext = false;'));
+  assert.ok(voice.includes('service.addVoice(this.otherId, this.text, this.scope, this.allowContext)'));
+
+  assert.ok(mine.includes('任何一条都不会被显示成对方说过'));
+  assert.ok(mine.includes('（禁）'));
+  assert.ok(mine.includes('这与对方自己的运行逻辑一致吗'));
+  assert.ok(mine.includes('我的记录'));
+  assert.ok(mine.includes('对方回应'));
+  assert.ok(mine.includes('还没有两侧都评过的检查，均值留空，不按零计'));
+  assert.ok(mine.includes('service.markAwaiting(this.selected, awaiting)'));
+  // 分区禁止时不写入，只给出理由。
+  const pick = mine.substring(mine.indexOf('private async pickZone('), mine.indexOf('private async add('));
+  assert.ok(pick.includes('this.notice ='));
+  assert.ok(pick.includes('return;'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
