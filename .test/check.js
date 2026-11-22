@@ -3578,6 +3578,43 @@ test('材料条与导出都带文体和它能支持什么', () => {
   assert.strictEqual(edit.includes("form: 'first_person'"), false);
 });
 
+test('共同实践的参与方式只能来自对方', () => {
+  const { createJointPractice, MODE_SOURCES, modeSourceLabel, toModeSource } =
+    require('./out2/model/JointPractice');
+  const { checkJointPractice, jointEvidence, otherInputUnknown, JOINT_CANNOT_SAY } =
+    require('./out2/analysis/other/JointPractice');
+  assert.strictEqual(MODE_SOURCES.length, 2);
+  assert.strictEqual(modeSourceLabel('stated'), '对方明确陈述');
+  assert.strictEqual(modeSourceLabel('jointly_agreed'), '双方共同确认');
+  assert.strictEqual(modeSourceLabel(''), '未标注来源');
+  assert.strictEqual(toModeSource('inferred'), '');
+
+  const practice = createJointPractice('other_1', '例：一起做一件事', 1000);
+  assert.strictEqual(checkJointPractice(practice).accepted, false);
+  practice.participationMode = '例：对方可接受的方式';
+  const noSource = checkJointPractice(practice);
+  assert.strictEqual(noSource.accepted, false);
+  assert.ok(noSource.reason.includes('不能由我推断'));
+  practice.modeSource = 'stated';
+  assert.strictEqual(checkJointPractice(practice).accepted, false);
+  practice.myInput = '例：我投入的部分';
+  assert.strictEqual(checkJointPractice(practice).accepted, true);
+  // 对方投入留空合法。
+  assert.strictEqual(otherInputUnknown(practice), true);
+  assert.strictEqual(checkJointPractice(practice).accepted, true);
+
+  // 没有实际结果时不产出证据。
+  assert.strictEqual(jointEvidence(practice), null);
+  practice.outcome = '例：实际结果';
+  const evidence = jointEvidence(practice);
+  assert.strictEqual(evidence.source, 'other');
+  assert.strictEqual(evidence.effect, 'supports');
+  practice.modeSource = '';
+  assert.strictEqual(jointEvidence(practice), null);
+  assert.ok(JOINT_CANNOT_SAY.some((line) => line.includes('不要求对方配合证明我的模型')));
+  assert.ok(JOINT_CANNOT_SAY.some((line) => line.includes('留空就是不知道')));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {
