@@ -119,13 +119,32 @@ const { planLegacyPredictionMerges } = require('./out2/prediction/PredictionLega
 const { mergeWeeklyDraft } = require('./out2/review/ReviewDraftMerge');
 
 let passed = 0;
+let skipped = 0;
 const failures = [];
+
+// Batch runs skip the source-text checks; the milestone run leaves them on.
+// A skipped case is counted and reported, never silently dropped.
+const SKIP_SOURCE = process.env.SKIP_SOURCE_TESTS === '1';
+const SKIP_SIGNAL = '__skip_source_test__';
+const realReadFileSync = fs.readFileSync;
+if (SKIP_SOURCE) {
+  fs.readFileSync = function (target, options) {
+    if (typeof target === 'string' && target.replace(/\\/g, '/').startsWith('entry/src/main/ets')) {
+      throw new Error(SKIP_SIGNAL);
+    }
+    return realReadFileSync.call(fs, target, options);
+  };
+}
 
 function test(name, fn) {
   try {
     fn();
     passed += 1;
   } catch (error) {
+    if (error.message === SKIP_SIGNAL) {
+      skipped += 1;
+      return;
+    }
     failures.push(`${name}: ${error.message}`);
   }
 }
@@ -5057,11 +5076,11 @@ test('已放下一栏与完成同等保留，不显示舍弃率', () => {
 });
 
 if (failures.length > 0) {
-  console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
+  console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
   for (const failure of failures) {
     console.error(`  - ${failure}`);
   }
   process.exit(1);
 }
 
-console.log(`PASSED ${passed} / ${passed}`);
+console.log(`PASSED ${passed} / ${passed} (skipped ${skipped})`);
