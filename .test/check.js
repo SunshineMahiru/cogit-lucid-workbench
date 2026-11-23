@@ -2118,6 +2118,125 @@ test('只有材料也能保存', () => {
   assert.strictEqual(saveGate(emptyReviewPayload(), ['m1']).allowed, true);
 });
 
+// A0: behavior coverage on the four extracted pure functions. Assertion names and expected
+// values are copied from the frozen contract, contracts-01.md clause 5, table "A0".
+//
+// Registered gap, two endings without a write point: RunEndKind has four values, and
+// ReviewForm.ets writes only two of them ('discarded' at 821, 'saved' at 1127).
+// 'terminated' has no write point anywhere in the component: a run that reaches the end of
+// its budget and then saves still writes 'saved', so the data cannot tell it apart from a
+// voluntary save. 'paused' has no write point either. Neither is asserted in this batch;
+// a later batch adds the write points and their assertions.
+// An extension writes no Run record, and that is correct: it lengthens the same run and only
+// pushes { atSecond, reason } onto runExtensions. Of the three exits at the end of a budget,
+// only saving what exists and discarding write a Run.
+
+test('自愿保存写 saved', () => {
+  const { runOutcomeFor } = require('./out2/analysis/run/RunOutcome');
+  const path = [
+    { step: 0, enteredAt: 0, leftAt: 60 },
+    { step: 5, enteredAt: 60, leftAt: 120 }
+  ];
+  const run = runOutcomeFor('saved', 'r1', '', 120, path, [], 'decided', 'solo');
+  assert.strictEqual(run.endKind, 'saved');
+  assert.strictEqual(run.reviewId, 'r1');
+});
+
+test('舍弃写 discarded 并带原因', () => {
+  const { runOutcomeFor } = require('./out2/analysis/run/RunOutcome');
+  const path = [
+    { step: 0, enteredAt: 0, leftAt: 60 },
+    { step: 5, enteredAt: 60, leftAt: 120 }
+  ];
+  const run = runOutcomeFor('discarded', '', '想不清楚', 120, path, [], 'stop_analysis', 'solo');
+  assert.strictEqual(run.endKind, 'discarded');
+  assert.strictEqual(run.discardReason, '想不清楚');
+  assert.strictEqual(run.reviewId, '');
+});
+
+test('草稿序列化经真实解析函数往返一致', () => {
+  const { emptyReviewPayload } = require('./out2/model/ReviewPayload');
+  const { parseReviewPayload } = require('./out2/db/SafeJson');
+  const p = emptyReviewPayload();
+  p.scene = '周一的会上他没有回话';
+  p.model = '我以为他在忙';
+  p.relation = '主要矛盾是我在等一个回话';
+  p.evidence = '他者说他当天在开会';
+  p.cost = '认知上耗掉一个晚上';
+  p.revision = '把预测改成两天内给回话';
+  p.materialIds = ['mt_1', 'mt_2', 'mt_3'];
+  p.evidenceDrafts = [
+    { sourceType: 'other_person', note: '他当天在开会', effect: 'challenges' },
+    { sourceType: 'time', note: '三天后仍然没有回话', effect: 'supports' }
+  ];
+  p.costDrafts = [{ dimension: 'cognition', text: '想了一个晚上', bearable: false }];
+  p.anchorCitations = [
+    {
+      anchorId: 'an_1',
+      reason: '当天记下的一句',
+      supports: '支持我在等待',
+      limits: '排除当面冲突',
+      notApplicable: '不适用工作场合'
+    },
+    {
+      anchorId: 'an_2',
+      reason: '上周的一次回话',
+      supports: '支持他会回话',
+      limits: '排除长期沉默',
+      notApplicable: '不适用陌生人'
+    }
+  ];
+  // parseReviewPayload always emits every optional key. Declare the absent ones so both sides
+  // carry the same key set: JSON.stringify drops keys whose value is undefined.
+  p.decisionDraft = undefined;
+  p.motivation = undefined;
+  p.depth = undefined;
+  p.timeBudget = undefined;
+  p.standing = undefined;
+  assert.deepStrictEqual(parseReviewPayload(JSON.stringify(p)), p);
+});
+
+test('只有现场也能保存', () => {
+  const { saveGate } = require('./out2/review/ReviewSaveGate');
+  const { emptyReviewPayload } = require('./out2/model/ReviewPayload');
+  const payload = Object.assign({}, emptyReviewPayload(), { scene: '只写了现场' });
+  assert.strictEqual(saveGate(payload, []).allowed, true);
+});
+
+// EXPECTED RED. The judgment is right and the code is wrong; do not change these expected
+// values to make it pass. Blueprint 5.3 and the frozen flow.md section 3 make the scene zone
+// the lower bound for saving a review. Today hasAnyZone (model/ReviewPayload.ts:123) accepts
+// text in any one of the six zones, so saveGate lets a model-only review through and the
+// history gains a review with no scene. A later batch turns this green by fixing saveGate.
+// Registered in contracts-01.md clause 5 and in the workflow spec, "允许预期红".
+test('缺现场时拒绝保存并给理由', () => {
+  const { saveGate } = require('./out2/review/ReviewSaveGate');
+  const { emptyReviewPayload } = require('./out2/model/ReviewPayload');
+  const payload = Object.assign({}, emptyReviewPayload(), { model: '我以为他在忙' });
+  const result = saveGate(payload, []);
+  assert.strictEqual(result.allowed, false);
+  assert.ok(result.reason.includes('现场'));
+});
+
+// Only the step-number to zone-name correspondence lives here. The four stepsFor groups and
+// the pathOrder fold-back ordering already have equivalent assertions above.
+test('路径步号与六区顺序一致', () => {
+  const { STEP_SCENE, STEP_RELATION, STEP_MODEL, STEP_EVIDENCE, STEP_COST, STEP_REGULATION } =
+    require('./out2/analysis/run/Scheduler');
+  assert.deepStrictEqual(
+    [STEP_SCENE, STEP_RELATION, STEP_MODEL, STEP_EVIDENCE, STEP_COST, STEP_REGULATION],
+    [0, 1, 2, 3, 4, 5]);
+  const zoneName = {};
+  zoneName[STEP_SCENE] = '现场';
+  zoneName[STEP_RELATION] = '关系';
+  zoneName[STEP_MODEL] = '模型';
+  zoneName[STEP_EVIDENCE] = '证据';
+  zoneName[STEP_COST] = '代价';
+  zoneName[STEP_REGULATION] = '调节';
+  assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((step) => zoneName[step]),
+    ['现场', '关系', '模型', '证据', '代价', '调节']);
+});
+
 test('终止三出口与路径记录已接线', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   assert.ok(form.includes('this.terminatePanel()'));
