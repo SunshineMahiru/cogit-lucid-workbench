@@ -1472,7 +1472,7 @@ test('首页以今日议程聚合五类对象', () => {
   const mapper = fs.readFileSync('entry/src/main/ets/home/AgendaMapper.ts', 'utf8');
   const agenda = fs.readFileSync('entry/src/main/ets/views/dashboard/AgendaCard.ets', 'utf8');
   const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   assert.ok(source.includes('AgendaCard'));
   assert.ok(source.includes('buildAgenda'));
   assert.strictEqual(source.includes('home_todo_quiet'), false);
@@ -1483,7 +1483,7 @@ test('首页以今日议程聚合五类对象', () => {
   }
   assert.ok(shell.includes('TabContent'));
   assert.ok(shell.includes('TAB_ITEMS'));
-  assert.ok(drawer.includes('ROUTES.PLAN'));
+  assert.ok(placement.includes('ROUTES.PLAN'));
 });
 
 test('首页读数可关闭且复盘提示可忽略', () => {
@@ -2450,13 +2450,13 @@ test('模型版本按五步门决定是否为正式版本', () => {
 test('模型页与五步门已接入路由与入口', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
   const gate = fs.readFileSync('entry/src/main/ets/components/NegationGate.ets', 'utf8');
   assert.ok(routes.includes("MODEL: 'model'"));
   assert.ok(index.includes('name === ROUTES.MODEL'));
   assert.ok(index.includes('ModelPage()'));
-  assert.ok(drawer.includes("id: 'drawer_model'"));
+  assert.ok(placement.includes("id: 'drawer_model'"));
   assert.ok(page.includes('NegationGate({'));
   assert.ok(page.includes('service.revise(this.selected.id, next)'));
   assert.ok(page.includes('五步已齐，已生成新版本'));
@@ -2690,12 +2690,12 @@ test('矛盾四张表与保留字规避', () => {
 test('矛盾页接入路由与判定交互', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/TensionPage.ets', 'utf8');
   assert.ok(routes.includes("TENSION: 'tension'"));
   assert.ok(index.includes('name === ROUTES.TENSION'));
   assert.ok(index.includes('TensionPage()'));
-  assert.ok(drawer.includes("id: 'drawer_tension'"));
+  assert.ok(placement.includes("id: 'drawer_tension'"));
   assert.ok(page.includes('当前起决定作用的是哪一条，由你判定'));
   assert.ok(page.includes('按决定度排序，判定权在你'));
   assert.ok(page.includes('把所有矛盾都当成主要矛盾，会让精力分散'));
@@ -2814,14 +2814,14 @@ test('裁决三问按承受能力与依据给建议', () => {
 test('代价页接入账本、流向、剪刀差与裁决', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/CostPage.ets', 'utf8');
   const chart = fs.readFileSync('entry/src/main/ets/components/charts/ScissorChart.ets', 'utf8');
   const service = fs.readFileSync('entry/src/main/ets/cost/CostService.ts', 'utf8');
   assert.ok(routes.includes("COST: 'cost'"));
   assert.ok(index.includes('name === ROUTES.COST'));
   assert.ok(index.includes('CostPage()'));
-  assert.ok(drawer.includes("id: 'drawer_cost'"));
+  assert.ok(placement.includes("id: 'drawer_cost'"));
   assert.ok(page.includes('ScissorChart({ points: this.report.scissor })'));
   assert.ok(page.includes('adjudicate(input)'));
   assert.ok(page.includes('this.report.flow.cannotSay'));
@@ -2925,12 +2925,12 @@ test('承诺三表与元状态存储', () => {
 test('承诺页接入六步、循环与无理由模式', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/VowPage.ets', 'utf8');
   assert.ok(routes.includes("VOW: 'vow'"));
   assert.ok(index.includes('name === ROUTES.VOW'));
   assert.ok(index.includes('VowPage()'));
-  assert.ok(drawer.includes("id: 'drawer_vow'"));
+  assert.ok(placement.includes("id: 'drawer_vow'"));
   assert.ok(page.includes('都不适用'));
   assert.ok(page.includes('系统不提供逆袭或成功模板'));
   assert.ok(page.includes('今天不讲道理'));
@@ -3100,13 +3100,13 @@ test('重读漂移两次理解都保留且不排先后', () => {
 test('门页与重读面板接入时间闸', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
   const panel = fs.readFileSync('entry/src/main/ets/components/DriftPanel.ets', 'utf8');
   assert.ok(routes.includes("GATE: 'gate'"));
   assert.ok(index.includes('name === ROUTES.GATE'));
   assert.ok(index.includes('GatePage()'));
-  assert.ok(drawer.includes("id: 'drawer_gate'"));
+  assert.ok(placement.includes("id: 'drawer_gate'"));
   assert.ok(page.includes('checkConclusion(this.selected, this.conclusionText, now)'));
   assert.ok(page.includes('结论（未开放）'));
   assert.ok(page.includes('等待只能延长，不能缩短'));
@@ -3272,14 +3272,14 @@ test('他者五表与旧关系确定分流', () => {
 test('他者页三区分列，禁推断分区可见', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/OtherPage.ets', 'utf8');
   const voice = fs.readFileSync('entry/src/main/ets/components/OtherVoiceSection.ets', 'utf8');
   const mine = fs.readFileSync('entry/src/main/ets/components/MyInferenceSection.ets', 'utf8');
   assert.ok(routes.includes("OTHER: 'other'"));
   assert.ok(index.includes('name === ROUTES.OTHER'));
   assert.ok(index.includes('OtherPage()'));
-  assert.ok(drawer.includes("id: 'drawer_other'"));
+  assert.ok(placement.includes("id: 'drawer_other'"));
   assert.ok(page.includes('OtherVoiceSection({ otherId: this.selected.id })'));
   assert.ok(page.includes('MyInferenceSection({ other: this.selected })'));
   assert.ok(page.includes('披露层级只描述范围，不产生任何推断许可'));
@@ -3308,13 +3308,15 @@ test('他者页三区分列，禁推断分区可见', () => {
 
 test('待回应计数读新表，首页入口指向他者页', () => {
   const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   assert.ok(home.includes('this.awaitingReply = await service.awaitingReplyCount()'));
   assert.ok(home.includes('this.loadAwaitingReply()'));
   assert.ok(home.includes('route: ROUTES.OTHER'));
   assert.strictEqual(home.includes('value: `${this.agendaReply}`'), false);
-  assert.ok(drawer.includes('this.replyText = String(await service.awaitingReplyCount())'));
-  assert.ok(drawer.includes("title: '旧关系', hint: '只读历史'"));
+  assert.ok(placement.includes("id: 'drawer_other'"));
+  const mine = fs.readFileSync('entry/src/main/ets/views/MineView.ets', 'utf8');
+  assert.ok(mine.includes("'旧关系'"));
+  assert.ok(mine.includes("'只读历史'"));
   const dao = fs.readFileSync('entry/src/main/ets/db/dao/OtherDao.ts', 'utf8');
   assert.ok(dao.includes('async countAwaitingReply()'));
   assert.ok(dao.includes('predicates.equalTo(MY_INFERENCE_COLS.AWAITING_REPLY, 1)'));
@@ -3584,14 +3586,14 @@ test('尺度覆盖度按现场计数，空缺不算退步', () => {
 test('行动页接入底线、姿态与双栏翻译', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/ActPage.ets', 'utf8');
   const lines = fs.readFileSync('entry/src/main/ets/components/BottomLineEditor.ets', 'utf8');
   const translation = fs.readFileSync('entry/src/main/ets/components/TranslationSection.ets', 'utf8');
   assert.ok(routes.includes("ACT: 'act'"));
   assert.ok(index.includes('name === ROUTES.ACT'));
   assert.ok(index.includes('ActPage()'));
-  assert.ok(drawer.includes("id: 'drawer_act'"));
+  assert.ok(placement.includes("id: 'drawer_act'"));
   assert.ok(page.includes('BottomLineEditor({'));
   assert.ok(page.includes('TranslationSection({ actId: this.selected.id, act: this.selected })'));
   assert.ok(page.includes('needsFullChecks(this.selected)'));
@@ -3651,7 +3653,6 @@ test('降低监控后计数收起，静默才停追问', () => {
   assert.strictEqual(asksQuestions('full', true), false);
 
   const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
   assert.ok(home.includes('quietIndicators(this.meta.monitorLevel, this.meta.noReasonMode)'));
   assert.ok(home.includes('asksQuestions(this.meta.monitorLevel, this.meta.noReasonMode)'));
   assert.ok(home.includes('this.loadMetaState()'));
@@ -3663,12 +3664,6 @@ test('降低监控后计数收起，静默才停追问', () => {
   // 模块本身仍然可达，收起的只是数字。
   assert.ok(home.includes('route: item.route'));
   assert.ok(home.includes('tabKey: item.tabKey'));
-
-  assert.ok(drawer.includes('quietIndicators(this.meta.monitorLevel, this.meta.noReasonMode)'));
-  assert.ok(drawer.includes('this.badge(this.hitRateText)'));
-  assert.ok(drawer.includes('this.badge(this.replyText)'));
-  assert.ok(drawer.includes('drawer_reduction_notice'));
-  assert.ok(drawer.includes('return this.quiet() ? NO_VALUE : value;'));
 });
 
 test('圆角与热区按官方角色取值', () => {
@@ -4375,12 +4370,12 @@ test('规则阶梯只显示事实分布，位置变化须写理由', () => {
 test('规则页显示阶梯与位置变化，不作等级宣告', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/RulePage.ets', 'utf8');
   assert.ok(routes.includes("RULE: 'rule'"));
   assert.ok(index.includes('name === ROUTES.RULE'));
   assert.ok(index.includes('RulePage()'));
-  assert.ok(drawer.includes("id: 'drawer_rule'"));
+  assert.ok(placement.includes("id: 'drawer_rule'"));
   assert.ok(page.includes('记录人与规则的关系，不是记录任务'));
   assert.ok(page.includes('位置为什么变了（移动前必填）'));
   assert.ok(page.includes('service.move(this.selected, to, this.moveReason)'));
@@ -4425,9 +4420,9 @@ test('词典改称呼，清空后每个概念仍有默认词', () => {
   clearLexicon();
 });
 
-test('底栏与抽屉的称呼走词典', () => {
+test('底栏的称呼走词典', () => {
   const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/LexiconPage.ets', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
@@ -4435,11 +4430,7 @@ test('底栏与抽屉的称呼走词典', () => {
   assert.ok(shell.includes('this.refreshLabels()'));
   assert.ok(shell.includes('term(item.key)'));
   assert.ok(shell.includes('Text(this.tabLabel(index))'));
-  assert.ok(drawer.includes('this.refreshTitles()'));
-  assert.ok(drawer.includes('term(entry.termKey)'));
-  assert.ok(drawer.includes('Text(this.entryTitle(entry))'));
-  assert.ok(drawer.includes("termKey: 'review'"));
-  assert.ok(drawer.includes("id: 'drawer_lexicon'"));
+  assert.ok(placement.includes("id: 'drawer_lexicon'"));
   assert.ok(routes.includes("LEXICON: 'lexicon'"));
   assert.ok(index.includes('LexiconPage()'));
   assert.ok(page.includes('应用的语言也属于你'));
@@ -4494,12 +4485,12 @@ test('运行模板由本人编排，不按使用次数排序', () => {
 
 test('我的走法页把编排权交给本人', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/RunTemplatePage.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   assert.ok(routes.includes("RUN_TEMPLATE: 'run_template'"));
   assert.ok(index.includes('RunTemplatePage()'));
-  assert.ok(drawer.includes("id: 'drawer_run_template'"));
+  assert.ok(placement.includes("id: 'drawer_run_template'"));
   assert.ok(page.includes('写自己的方法'));
   assert.ok(page.includes('三种起手是预设，不是模具'));
   assert.ok(page.includes('走哪几步，按点击顺序排列'));
@@ -4577,12 +4568,12 @@ test('今日一签上首屏，可关且不催', () => {
 
 test('随便想想零结构，离开只问一次', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/FreeWritePage.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   assert.ok(routes.includes("FREE_WRITE: 'free_write'"));
   assert.ok(index.includes('FreeWritePage()'));
-  assert.ok(drawer.includes("id: 'drawer_free_write'"));
+  assert.ok(placement.includes("id: 'drawer_free_write'"));
   assert.ok(page.includes('没有步骤，没有预算，没有倒计时，也不要求产出'));
   assert.ok(page.includes('留下还是丢掉？'));
   assert.ok(page.includes('丢掉不留记录，也不留计数'));
@@ -4667,12 +4658,12 @@ test('年轮页面画圈可点，不作年度评级', () => {
   const chart = fs.readFileSync('entry/src/main/ets/components/charts/YearRingsChart.ets', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/YearRingsPage.ets', 'utf8');
   const dao = fs.readFileSync('entry/src/main/ets/db/dao/ExperienceMaterialDao.ts', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   assert.ok(routes.includes("YEAR_RINGS: 'year_rings'"));
   assert.ok(index.includes('YearRingsPage()'));
-  assert.ok(drawer.includes("id: 'drawer_year_rings'"));
+  assert.ok(placement.includes("id: 'drawer_year_rings'"));
   assert.ok(chart.includes('this.context.arc(this.centre(), this.centre()'));
   assert.ok(chart.includes('this.context.setLineDash(gap <= 0 ? [] : [4 * scale, gap * scale])'));
   assert.ok(chart.includes("@Monitor('data', 'diameter')"));
@@ -4802,12 +4793,12 @@ test('偶然相遇只取相隔九十天的两条本人痕迹', () => {
 
 test('偶然相遇三个出口，连关系走变量候选', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/EncounterPage.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   assert.ok(routes.includes("ENCOUNTER: 'encounter'"));
   assert.ok(index.includes('EncounterPage()'));
-  assert.ok(drawer.includes("id: 'drawer_encounter'"));
+  assert.ok(placement.includes("id: 'drawer_encounter'"));
   assert.ok(page.includes('它们有关系吗？'));
   assert.ok(page.includes("buttonId: 'encounter_link'"));
   assert.ok(page.includes("buttonId: 'encounter_next'"));
@@ -5243,10 +5234,10 @@ test('运行模板真正驱动一次运行，应用不推荐也不按次数排�
   assert.strictEqual(page.includes('推荐'), false);
   assert.strictEqual(page.includes('使用次数'), false);
   // 长按开始运行的入口打开走法列表，另有等价可见按钮。
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
-  assert.ok(drawer.includes('LongPressGesture({ repeat: false, duration: 500 })'));
-  assert.ok(drawer.includes('if (entry.route === ROUTES.REVIEW) {'));
-  assert.ok(drawer.includes('this.push(ROUTES.RUN_TEMPLATE);'));
+  const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
+  assert.ok(shell.includes('LongPressGesture({ repeat: false, duration: 500 })'));
+  assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
+  assert.ok(shell.includes("id('run.start.template')"));
 });
 
 test('未转换的强主张不进命中率与校准', () => {
@@ -5285,11 +5276,11 @@ test('已放下一栏与完成同等保留，不显示舍弃率', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/LetGoPage.ets', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const review = fs.readFileSync('entry/src/main/ets/pages/ReviewPage.ets', 'utf8');
   assert.ok(routes.includes("LET_GO: 'let_go'"));
   assert.ok(index.includes('LetGoPage()'));
-  assert.ok(drawer.includes("id: 'drawer_let_go'"));
+  assert.ok(placement.includes("id: 'drawer_let_go'"));
   assert.ok(review.includes("id('review_open_let_go')"));
   assert.ok(page.includes('已投入'));
   assert.ok(page.includes('item.discardReason'));
@@ -5328,6 +5319,32 @@ test('外壳不再挂页签抽屉，运行键越出底栏', () => {
   assert.ok(shell.includes('LongPressGesture({ repeat: false, duration: 500 })'));
   assert.ok(shell.includes("id('run.start.template')"));
   assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
+});
+
+test('二十三个抽屉入口全部有归处', () => {
+  const { ENTRY_PLACEMENTS } = require('./out2/navigation/EntryPlacement');
+  assert.strictEqual(ENTRY_PLACEMENTS.length, 23);
+  const ids = ENTRY_PLACEMENTS.map((item) => item.id).sort();
+  assert.deepStrictEqual(ids, [
+    'drawer_act', 'drawer_anchor', 'drawer_background', 'drawer_cost', 'drawer_encounter',
+    'drawer_free_write', 'drawer_gate', 'drawer_let_go', 'drawer_lexicon', 'drawer_model',
+    'drawer_other', 'drawer_plan', 'drawer_relation', 'drawer_review', 'drawer_review_history',
+    'drawer_rule', 'drawer_run_template', 'drawer_settings', 'drawer_status', 'drawer_tension',
+    'drawer_vow', 'drawer_weekly', 'drawer_year_rings'
+  ]);
+  assert.strictEqual(ENTRY_PLACEMENTS.filter((item) => item.status === 'placed').length, 23);
+  assert.strictEqual(ENTRY_PLACEMENTS.filter((item) => item.status === 'pending').length, 0);
+});
+
+test('归位目标要么是根位置要么是既有路由', () => {
+  const { ENTRY_PLACEMENTS } = require('./out2/navigation/EntryPlacement');
+  const { ROUTES } = require('./out2/navigation/Routes');
+  const roots = ['trace', 'run', 'limit', 'mine'];
+  const routes = Object.keys(ROUTES).map((key) => ROUTES[key]);
+  for (const item of ENTRY_PLACEMENTS) {
+    assert.ok(roots.includes(item.destination) || routes.includes(item.destination),
+      `${item.id} 指向未知目标 ${item.destination}`);
+  }
 });
 
 if (failures.length > 0) {

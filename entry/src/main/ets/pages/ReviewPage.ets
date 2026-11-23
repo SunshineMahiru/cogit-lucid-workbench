@@ -67,6 +67,14 @@ export struct ReviewPage {
     .alignItems(VerticalAlign.Center)
   }
 
+  /** Opens a page named by the step that uses it; the step keeps its draft on return. */
+  private openRoute(route: string): void {
+    if (this.navStack === null) {
+      return;
+    }
+    this.navStack.pushPathByName(route, null);
+  }
+
   private openPlanNode(): void {
     if (this.navStack === null || this.planNodeId.length === 0) {
       return;
@@ -114,13 +122,22 @@ export struct ReviewPage {
             template: this.chosen,
             onBackToPlan: () => {
               this.openPlanNode();
+            },
+            onOpenRoute: (route: string) => {
+              this.openRoute(route);
             }
           })
         }
         .tabBar('周复盘')
 
         TabContent() {
-          ReviewForm({ period: ReviewPeriod.MONTH, template: this.chosen })
+          ReviewForm({
+            period: ReviewPeriod.MONTH,
+            template: this.chosen,
+            onOpenRoute: (route: string) => {
+              this.openRoute(route);
+            }
+          })
         }
         .tabBar('月复盘')
       }

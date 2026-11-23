@@ -92,7 +92,11 @@ export struct MineView {
             Column() {
               this.entryRow('mine_entry_identity', '身份编辑', '头像、昵称与签名', ROUTES.IDENTITY_EDIT, true, true)
               this.entryRow('mine_entry_settings', '设置', '模型、密级与数据导出', ROUTES.SETTINGS, false, true)
-              this.entryRow('mine_entry_background', '页面背景', '按页面分组设置本机图片', ROUTES.BACKGROUND_APPLY, false, false)
+              this.entryRow('mine_entry_background', '页面背景', '按页面分组设置本机图片', ROUTES.BACKGROUND_APPLY, false, true)
+              this.entryRow('mine_entry_lexicon', '我的词典', '改应用里的称呼', ROUTES.LEXICON, false, true)
+              this.entryRow('mine_entry_relation', '旧关系', '只读历史', ROUTES.RELATION, false, true)
+              this.entryRow('mine_entry_rule', '规则', '五档位置与试用', ROUTES.RULE, false, true)
+              this.entryRow('mine_entry_encounter', '偶然相遇', '两条旧痕迹并置', ROUTES.ENCOUNTER, false, false)
             }
             .width('100%')
           }

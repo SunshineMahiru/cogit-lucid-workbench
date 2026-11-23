@@ -2,6 +2,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { SectionCard } from './SectionCard';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { NoteDepth, NoteDraft } from '../note/NoteDraft';
+import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { previewStore } from '../preview/PreviewStore';
 
@@ -17,12 +18,20 @@ export struct QuickCaptureBar {
   /** Element ids; hosts sharing the screen pass distinct values. */
   @Param inputId: string = 'quick_capture_input';
   @Param saveId: string = 'quick_capture_save';
+  /** Free mode keeps the words as a trace and counts as nothing produced. */
+  @Param unproductive: boolean = false;
   @Event onSaved: () => void = () => {
   };
   @Local captureText: string = '';
   @Local saving: boolean = false;
 
   private draft(text: string): NoteDraft {
+    if (this.unproductive) {
+      const free: NoteDraft = createFreeformNoteDraft();
+      free.content = text;
+      free.materials = [{ kind: 'feeling', text: text, source: 'direct', form: '', unproductive: true }];
+      return free;
+    }
     return {
       templateId: null,
       title: '',

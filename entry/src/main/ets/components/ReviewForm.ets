@@ -7,6 +7,7 @@ import { PlanItem } from '../model/PlanItem';
 import { ReviewPeriod } from '../model/ReviewPeriod';
 import { SecurityLevel, strictestSecurityLevel } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
+import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
 import { formatHitRate } from '../model/HomeModel';
 import { isPlanDate } from '../plan/PlanValidation';
@@ -93,6 +94,9 @@ export struct ReviewForm {
   /** The author's own arrangement; when present it decides the steps, their order and the budget. */
   @Param template: RunTemplate | null = null;
   @Event onBackToPlan: () => void = () => {};
+  /** Opens one of the pages this step needs; the host owns the stack. */
+  @Event onOpenRoute: (route: string) => void = () => {};
+  private lastEntryPushAt: number = 0;
   @Local stats: ReviewStats = emptyReviewStats();
   @Local anchors: Anchor[] = [];
   @Local materials: ExperienceMaterial[] = [];
@@ -1294,6 +1298,32 @@ export struct ReviewForm {
     .alignItems(HorizontalAlign.Center)
   }
 
+  /** One page this step needs, visible in the step that uses it. */
+  @Builder
+  stepEntry(label: string, entryId: string, route: string) {
+    Row({ space: AppTheme.spacing.s6 }) {
+      Text(label)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.primary)
+        .layoutWeight(1)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(14)
+        .fontColor([AppTheme.color.primary])
+    }
+    .id(entryId)
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+    .accessibilityText(label)
+    .onClick(() => {
+      const now = Date.now();
+      if (now - this.lastEntryPushAt < 600) {
+        return;
+      }
+      this.lastEntryPushAt = now;
+      this.onOpenRoute(route);
+    })
+  }
+
   @Builder
   zoneSection(index: number) {
     Column() {
@@ -1325,6 +1355,24 @@ export struct ReviewForm {
             .onChange((value: string) => {
               this.updateZone(index, value);
             })
+
+          if (index === 1) {
+            this.stepEntry('矛盾与转化', 'run.entry.tension', ROUTES.TENSION)
+            this.stepEntry('他者：自述与我的推断', 'run.entry.other', ROUTES.OTHER)
+          }
+
+          if (index === 2) {
+            this.stepEntry('模型版本树', 'run.entry.model', ROUTES.MODEL)
+          }
+
+          if (index === 4) {
+            this.stepEntry('价值锚点', 'run.entry.anchor', ROUTES.ANCHOR)
+          }
+
+          if (index === LAST_ZONE) {
+            this.stepEntry('行动与表达', 'run.entry.act', ROUTES.ACT)
+            this.stepEntry('计划（旧表只读）', 'run.entry.plan', ROUTES.PLAN)
+          }
 
           if (index === 0) {
             MaterialPicker({

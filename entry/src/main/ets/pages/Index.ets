@@ -2,6 +2,7 @@ import { applyTheme, refreshBrand } from '../theme/AppTheme';
 import { BrandStore } from '../settings/BrandStore';
 import { resourceManager } from '@kit.LocalizationKit';
 import { WorkbenchShell } from './WorkbenchShell';
+import { MinePage } from './MinePage';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey, tabIndex } from '../navigation/TabItems';
 import { activeTab, requestActiveTabRefresh, setActiveTab } from '../app/TabRefreshBus';
@@ -195,6 +196,8 @@ struct Index {
       StatusEditPage()
     } else if (name === ROUTES.SETTINGS) {
       SettingsPage()
+    } else if (name === ROUTES.MINE) {
+      MinePage()
     } else if (name === ROUTES.IDENTITY_EDIT) {
       IdentityEditPage()
     } else if (name === ROUTES.BACKGROUND_APPLY) {

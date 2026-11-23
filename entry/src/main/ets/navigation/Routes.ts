@@ -28,6 +28,7 @@ export const ROUTES = {
   PLAN_LINK_PICKER: 'plan_link_picker',
   PLAN_ATTACH: 'plan_attach',
   SETTINGS: 'settings',
+  MINE: 'mine',
   IDENTITY_EDIT: 'identity_edit',
   BACKGROUND_APPLY: 'background_apply',
   MODEL: 'model',

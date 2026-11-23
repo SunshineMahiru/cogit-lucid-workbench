@@ -25,6 +25,8 @@ const CELL_HEIGHT = 18;
 export struct TraceView {
   @Require @Param pathStack: NavPathStack;
   @Local pageTab: number = 0;
+  /** Free mode: the input keeps what is written and produces nothing. */
+  @Local freeMode: boolean = false;
   @Local refreshToken: number = 0;
   @Local todayFunction: number | null = null;
   @Local todayPleasure: number | null = null;
@@ -186,6 +188,39 @@ export struct TraceView {
   }
 
   @Builder
+  linkText(label: string, entryId: string, route: string) {
+    Text(label)
+      .id(entryId)
+      .fontSize(AppTheme.font.caption)
+      .fontColor(AppTheme.color.primary)
+      .height(AppTheme.spacing.touchMin)
+      .accessibilityText(label)
+      .onClick(() => {
+        this.open(route);
+      })
+  }
+
+  /** The timeline's own entries: past runs, what was let go, and the free mode of the input. */
+  @Builder
+  timelineLinks() {
+    Row({ space: AppTheme.spacing.s16 }) {
+      this.linkText('复盘历史', 'trace.entry.review_history', ROUTES.REVIEW_HISTORY)
+      this.linkText('已放下', 'trace.entry.let_go', ROUTES.LET_GO)
+      Text('随便想想')
+        .id('trace.mode.free')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(this.freeMode ? AppTheme.color.primaryDeep : AppTheme.color.textMuted)
+        .height(AppTheme.spacing.touchMin)
+        .accessibilityText('随便想想')
+        .onClick(() => {
+          this.freeMode = !this.freeMode;
+        })
+    }
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+  }
+
+  @Builder
   pageTabs() {
     Row() {
       ForEach(PAGE_LABELS, (label: string, index: number) => {
@@ -268,8 +303,10 @@ export struct TraceView {
       QuickCaptureBar({
         inputId: 'trace_capture_input',
         saveId: 'trace_capture_save',
-        placeholder: '此刻发生了什么',
-        hint: '一句现场、一种感受、一个身体信号都可以。不必解释。',
+        unproductive: this.freeMode,
+        placeholder: this.freeMode ? '随便想想，不产出任何东西' : '此刻发生了什么',
+        hint: this.freeMode ? '写下的字留在这里，不算完成任何事。' :
+          '一句现场、一种感受、一个身体信号都可以。不必解释。',
         onSaved: () => {
           this.afterCapture();
         }
@@ -292,6 +329,7 @@ export struct TraceView {
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
+        this.linkText('这一周的结算', 'trace.entry.weekly', ROUTES.REVIEW_WEEKLY)
 
         Grid() {
           ForEach(MONTH_LABELS, (label: string) => {
@@ -373,6 +411,18 @@ export struct TraceView {
         .onClick(() => {
           this.open(ROUTES.YEAR_RINGS);
         })
+      Text('我的形状')
+        .id('trace.entry.mine')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.primary)
+        .width('100%')
+        .height(AppTheme.spacing.touch)
+        .textAlign(TextAlign.Center)
+        .backgroundColor(AppTheme.color.surface)
+        .borderRadius(AppTheme.radius.md)
+        .onClick(() => {
+          this.open(ROUTES.MINE);
+        })
     }
     .width('100%')
     .layoutWeight(1)
@@ -397,13 +447,18 @@ export struct TraceView {
       this.pageTabs()
 
       if (this.pageTab === 0) {
-        NoteListView({
-          pathStack: this.pathStack,
-          refreshToken: this.refreshToken,
-          initialFilter: '',
-          showFab: false
-        })
-          .layoutWeight(1)
+        Column() {
+          this.timelineLinks()
+          NoteListView({
+            pathStack: this.pathStack,
+            refreshToken: this.refreshToken,
+            initialFilter: '',
+            showFab: false
+          })
+            .layoutWeight(1)
+        }
+        .width('100%')
+        .layoutWeight(1)
       } else if (this.pageTab === 1) {
         this.calendarTab()
       } else {
