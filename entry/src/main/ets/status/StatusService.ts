@@ -30,6 +30,10 @@ export interface StatusDraft {
   capacity: CapacityJudgment;
   functionGain: string;
   costPaid: string;
+  /** Today's function, 0-4; null means the author left it unrated. */
+  functionScore: number | null;
+  /** Today's natural and intellectual pleasure, 0-4; null means unrated. */
+  pleasureScore: number | null;
 }
 
 /** Reads status records for the panel and the history page. */
@@ -124,6 +128,8 @@ export class StatusService {
     record.functionGain = draft.functionGain.trim();
     record.costPaid = draft.costPaid.trim();
     record.unknownReadings = draft.unknownReadings;
+    record.functionScore = draft.functionScore;
+    record.pleasureScore = draft.pleasureScore;
     if (existing === null) {
       await this.statusDao.insert(record);
     } else {
@@ -183,7 +189,9 @@ export function emptyStatusDraft(date: string): StatusDraft {
     environment: '',
     capacity: '',
     functionGain: '',
-    costPaid: ''
+    costPaid: '',
+    functionScore: null,
+    pleasureScore: null
   };
 }
 

@@ -353,6 +353,7 @@ const { ModelService } = require('./out2/claim/ModelService');
 const { PredictionDao } = require('./out2/db/dao/PredictionDao');
 const { GateService } = require('./out2/gate/GateService');
 const { CostService } = require('./out2/cost/CostService');
+const { emptyStatusDraft } = require('./out2/status/StatusService');
 const { CritiqueService } = require('./out2/claim/CritiqueService');
 const { TrackService } = require('./out2/note/TrackService');
 const { ActionReasonService } = require('./out2/note/ActionReasonService');
@@ -981,6 +982,40 @@ async function main() {
     await dao.clampLevelsByEvent('ev_1', 'sealed');
     assert.deepStrictEqual(store.rows('experience_material').map((row) => row.level),
       ['sealed', 'sealed', 'sealed']);
+  });
+
+  await test('身体两个自评两次点击写入，剪刀差因此有数据', async () => {
+    reset();
+    const statusService = await StatusService.open({});
+    const day = (date, functionScore, pleasureScore) => {
+      const draft = emptyStatusDraft(date);
+      draft.sleepHours = 7;
+      draft.functionScore = functionScore;
+      draft.pleasureScore = pleasureScore;
+      return draft;
+    };
+    await statusService.save(day('2026-11-20', 4, 2), 1000);
+    await statusService.save(day('2026-11-21', 3, 1), 2000);
+    // 未评的一天保持空缺，不写成零。
+    await statusService.save(day('2026-11-22', null, null), 3000);
+    const rated = await statusService.findRecord('2026-11-20');
+    assert.strictEqual(rated.functionScore, 4);
+    assert.strictEqual(rated.pleasureScore, 2);
+    const unrated = await statusService.findRecord('2026-11-22');
+    assert.ok(unrated.functionScore === null || unrated.functionScore === undefined);
+    assert.ok(unrated.pleasureScore === null || unrated.pleasureScore === undefined);
+
+    const costs = await CostService.open({});
+    const report = await costs.report(14, 4000);
+    // 七日均值向后带：未评那天仍显示窗口内已评两天的均值，不补零。
+    assert.strictEqual(report.scissor.length, 3);
+    assert.strictEqual(report.scissor[0].functionScore, 4);
+    assert.strictEqual(report.scissor[1].functionScore, 3.5);
+    assert.strictEqual(report.scissor[1].pleasureScore, 1.5);
+    assert.strictEqual(report.scissor[2].functionSamples, 2);
+    assert.strictEqual(report.scissor[2].pleasureSamples, 2);
+    assert.strictEqual(report.scissor[2].functionScore, 3.5);
+    assert.ok(report.gap > 0);
   });
 
   await test('同日更正保留原读数并记住观察规则', async () => {    reset();

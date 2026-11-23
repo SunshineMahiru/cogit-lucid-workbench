@@ -1,6 +1,7 @@
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
+import { ChoiceChip } from '../components/ChoiceChip';
 import { StatusService, StatusDraft, emptyStatusDraft } from '../status';
 import { StatusRecord } from '../model/StatusRecord';
 import { CapacityJudgment, CAPACITY_OPTIONS, capacityText } from '../model/CapacityJudgment';
@@ -13,6 +14,9 @@ import { PlanStatus } from '../model/PlanStatus';
 import { PlanService } from '../plan';
 import { Plan } from '../model/Plan';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
+
+/** The five steps of each self-rating; unrated stays a separate choice. */
+const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 
 /** Creates or edits one day's readings, body evidence and capacity judgment. */
 @ComponentV2
@@ -29,6 +33,8 @@ export struct StatusEditPage {
   @Local capacity: CapacityJudgment = '';
   @Local functionGain: string = '';
   @Local costPaid: string = '';
+  @Local functionScore: number | null = null;
+  @Local pleasureScore: number | null = null;
   @Local statusMoreOpen: boolean = false;
   @Local unknownReadings: string = '';
   @Local hasExisting: boolean = false;
@@ -87,6 +93,8 @@ export struct StatusEditPage {
     this.capacity = record.capacity ?? '';
     this.functionGain = record.functionGain ?? '';
     this.costPaid = record.costPaid ?? '';
+    this.functionScore = record.functionScore ?? null;
+    this.pleasureScore = record.pleasureScore ?? null;
     this.statusMoreOpen = this.bodySignals.length > 0 || this.functionState.length > 0
       || this.emotion.length > 0 || this.environment.length > 0
       || this.functionGain.length > 0 || this.costPaid.length > 0 || this.note.length > 0;
@@ -106,6 +114,8 @@ export struct StatusEditPage {
     draft.capacity = this.capacity;
     draft.functionGain = this.functionGain;
     draft.costPaid = this.costPaid;
+    draft.functionScore = this.functionScore;
+    draft.pleasureScore = this.pleasureScore;
     return draft;
   }
 
@@ -278,6 +288,40 @@ export struct StatusEditPage {
     }
     .height(56)
     .alignItems(VerticalAlign.Center)
+  }
+
+  /** One self-rating: five steps plus an explicit unrated choice, one tap each. */
+  @Builder
+  scoreRow(label: string, idPrefix: string, value: number | null, onChange: (value: number | null) => void) {
+    Column({ space: 4 }) {
+      Text(label)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.textSecondary)
+        .width('100%')
+      Flex({ wrap: FlexWrap.Wrap }) {
+        ForEach(SCORE_STEPS, (step: number) => {
+          ChoiceChip({
+            label: `${step}`,
+            chipId: `${idPrefix}_${step}`,
+            selected: value === step,
+            onTap: () => {
+              onChange(value === step ? null : step);
+            }
+          })
+        }, (step: number) => `${idPrefix}_${step}`)
+        ChoiceChip({
+          label: '不清楚',
+          chipId: `${idPrefix}_unknown`,
+          selected: value === null,
+          onTap: () => {
+            onChange(null);
+          }
+        })
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -515,6 +559,29 @@ export struct StatusEditPage {
                     this.date = value;
                     this.isDirty = true;
                   })
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            SectionCard() {
+              Column({ space: 10 }) {
+                Text('两次点击')
+                  .fontSize(AppTheme.font.bodyStrong)
+                  .fontColor(AppTheme.color.text)
+                  .width('100%')
+                Text('当下功能与自然愉悦各点一格。不点就是不清楚，不会当成零。')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+                this.scoreRow('当下功能', 'status_function', this.functionScore, (value: number | null) => {
+                  this.functionScore = value;
+                  this.isDirty = true;
+                })
+                this.scoreRow('自然愉悦', 'status_pleasure', this.pleasureScore, (value: number | null) => {
+                  this.pleasureScore = value;
+                  this.isDirty = true;
+                })
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
