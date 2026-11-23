@@ -579,8 +579,8 @@ export struct ReviewDetailPage {
               if (this.cited.length > 0) {
                 this.citedSection()
               }
-              this.zoneSection('2. 当前模型', this.payload.model)
-              this.zoneSection('3. 关系与主要矛盾', this.payload.relation)
+              this.zoneSection('2. 关系与主要矛盾', this.payload.relation)
+              this.zoneSection('3. 当前模型', this.payload.model)
               this.zoneSection('4. 多源校正', this.payload.evidence)
               if (this.evidence.length > 0) {
                 this.evidenceSection()

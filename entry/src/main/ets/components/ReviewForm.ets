@@ -47,32 +47,32 @@ import {
 
 const ZONE_LABELS: string[] = [
   '现场与既有行动',
-  '当前模型',
   '关系与主要矛盾',
+  '当前模型',
   '多源校正',
   '成本与动机',
   '调节与修订'
 ];
 const ZONE_HINTS: string[] = [
   '先写现场：发生了什么，我已经做了什么。',
-  '我现在的解释、预测、适用范围，以及什么能证明它错。',
   '这件事牵涉哪些人，主要矛盾在哪一条关系上。',
+  '我现在的解释、预测、适用范围，以及什么能证明它错。',
   '实践、他人、身体、时间、书里的说法，哪里和我的模型不一致。',
   '维持现状的代价是什么，我为什么要改。',
   '下一次遇到类似情况，准备怎么做。'
 ];
 const ZONE_PLACEHOLDERS: string[] = [
   '例如：连续四天睡不到 7 小时，周三临时改期两次。',
-  '例如：我把它归因于「最近状态差」，但没有具体证据。',
   '例如：我答应同事的事一拖再拖，和我在意的可靠冲突。',
+  '例如：我把它归因于「最近状态差」，但没有具体证据。',
   '例如：记录显示熬夜后的第二天效率更低。',
   '例如：拖延让我每天多耗两小时，代价是不被信任。',
   '例如：晚上十点后不再安排需要集中注意力的事。'
 ];
 const LAST_ZONE: number = 5;
 /** Dominant evidence source per zone; drives the chip colour shared with prediction and relation. */
-const ZONE_SOURCES: EvidenceSource[] = ['practice', 'book', 'other_person', 'public', 'body', 'time'];
-const ZONE_SHORT_LABELS: string[] = ['现场', '模型', '关系', '校正', '成本', '修订'];
+const ZONE_SOURCES: EvidenceSource[] = ['practice', 'other_person', 'book', 'public', 'body', 'time'];
+const ZONE_SHORT_LABELS: string[] = ['现场', '关系', '模型', '校正', '成本', '修订'];
 
 /** Six-zone review form for one period, written as one continuous page; each tab owns its own draft. */
 @ComponentV2
@@ -541,10 +541,10 @@ export struct ReviewForm {
       return this.zoneScene;
     }
     if (index === 1) {
-      return this.zoneModel;
+      return this.zoneRelation;
     }
     if (index === 2) {
-      return this.zoneRelation;
+      return this.zoneModel;
     }
     if (index === 3) {
       return this.zoneEvidence;
@@ -559,9 +559,9 @@ export struct ReviewForm {
     if (index === 0) {
       this.zoneScene = value;
     } else if (index === 1) {
-      this.zoneModel = value;
-    } else if (index === 2) {
       this.zoneRelation = value;
+    } else if (index === 2) {
+      this.zoneModel = value;
     } else if (index === 3) {
       this.zoneEvidence = value;
     } else if (index === 4) {
@@ -1039,7 +1039,7 @@ export struct ReviewForm {
 
   private zoneFilled(index: number): boolean {
     const payload = this.currentPayload();
-    const texts: string[] = [payload.scene, payload.model, payload.relation, payload.evidence, payload.cost, payload.revision];
+    const texts: string[] = [payload.scene, payload.relation, payload.model, payload.evidence, payload.cost, payload.revision];
     if (texts[index].trim().length > 0) {
       return true;
     }
@@ -1156,7 +1156,7 @@ export struct ReviewForm {
             })
           }
 
-          if (index === 2) {
+          if (index === 1) {
             if (this.anchors.length > 0) {
               Column({ space: 8 }) {
                 Text('对照锚点 · 点击选择本次真正用到的')

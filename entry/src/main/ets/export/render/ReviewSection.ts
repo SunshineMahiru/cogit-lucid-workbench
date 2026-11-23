@@ -43,8 +43,8 @@ export function renderReviewSection(reviews: ReviewResult[], anchors: Anchor[],
     }
     if (payload !== undefined) {
       lines.push(`- 现场：${fieldText(payload.scene)}`);
-      lines.push(`- 模型：${fieldText(payload.model)}`);
       lines.push(`- 关系与矛盾：${fieldText(payload.relation)}`);
+      lines.push(`- 模型：${fieldText(payload.model)}`);
       lines.push(`- 多源校正：${fieldText(payload.evidence)}`);
       lines.push(`- 成本与动机：${fieldText(payload.cost)}`);
       lines.push(`- 调节与修订：${fieldText(payload.revision)}`);
