@@ -158,6 +158,9 @@ export interface ScissorPoint {
   pleasureScore: number;
   /** Function minus pleasure; a widening gap is the long-term price of high tolerance. */
   gap: number;
+  /** Rated days behind each mean; the two may differ when one side was left unrated. */
+  functionSamples: number;
+  pleasureSamples: number;
 }
 
 /** One day's two self-ratings; unrated days are left out rather than filled with zero. */
@@ -167,17 +170,43 @@ export interface DayScores {
   pleasureScore: number | null;
 }
 
+/** Days averaged into each point of the two lines. */
+export const SCISSOR_WINDOW_DAYS = 7;
+
+function windowMean(days: DayScores[], end: number, pick: (day: DayScores) => number | null):
+  { mean: number; samples: number } {
+  let total = 0;
+  let samples = 0;
+  const start = Math.max(0, end - SCISSOR_WINDOW_DAYS + 1);
+  for (let index = start; index <= end; index += 1) {
+    const value = pick(days[index]);
+    if (value !== null) {
+      total += value;
+      samples += 1;
+    }
+  }
+  return { mean: samples === 0 ? 0 : total / samples, samples: samples };
+}
+
+/**
+ * Two trailing seven-day means, one per day. A day only appears once both sides have at
+ * least one rated day behind them; an unrated day is never read as a zero.
+ */
 export function scissorSeries(days: DayScores[]): ScissorPoint[] {
   const points: ScissorPoint[] = [];
-  for (const day of days) {
-    if (day.functionScore === null || day.pleasureScore === null) {
+  for (let index = 0; index < days.length; index += 1) {
+    const functionSide = windowMean(days, index, (day: DayScores) => day.functionScore);
+    const pleasureSide = windowMean(days, index, (day: DayScores) => day.pleasureScore);
+    if (functionSide.samples === 0 || pleasureSide.samples === 0) {
       continue;
     }
     points.push({
-      label: day.label,
-      functionScore: day.functionScore,
-      pleasureScore: day.pleasureScore,
-      gap: day.functionScore - day.pleasureScore
+      label: days[index].label,
+      functionScore: functionSide.mean,
+      pleasureScore: pleasureSide.mean,
+      gap: functionSide.mean - pleasureSide.mean,
+      functionSamples: functionSide.samples,
+      pleasureSamples: pleasureSide.samples
     });
   }
   return points;

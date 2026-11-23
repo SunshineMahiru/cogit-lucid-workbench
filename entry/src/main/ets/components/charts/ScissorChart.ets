@@ -26,6 +26,15 @@ export struct ScissorChart {
     return index * width / (this.points.length - 1);
   }
 
+  /** Each point is a trailing seven-day mean; the last point states how many days fed it. */
+  private windowText(): string {
+    if (this.points.length === 0) {
+      return '两条线各取七日均值，还没有已评的日子。';
+    }
+    const last = this.points[this.points.length - 1];
+    return `两条线各取七日均值。最近一点：功能 ${last.functionSamples} 天、愉悦 ${last.pleasureSamples} 天。`;
+  }
+
   private yAt(value: number, height: number): number {
     const ratio = Math.min(1, Math.max(0, value / Math.max(1, this.maxValue)));
     return height - ratio * height;
@@ -111,6 +120,11 @@ export struct ScissorChart {
           }
         }
         .width('100%')
+        Text(this.windowText())
+          .id('scissor_window')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textSecondary)
+          .width('100%')
         Text('这只描述本人记录的自评，不构成健康判断。')
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
