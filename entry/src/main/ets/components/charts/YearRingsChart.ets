@@ -1,10 +1,9 @@
 import { AppTheme } from '../../theme/AppTheme';
 import { Ring, YearRings } from '../../analysis/note/Rings';
 
-const SIZE = 280;
-const CENTRE = SIZE / 2;
-const INNER = 12;
-const OUTER = CENTRE - 8;
+const BASE_SIZE = 280;
+const INNER_SHARE = 12 / BASE_SIZE;
+const EDGE_SHARE = 8 / BASE_SIZE;
 
 /**
  * A year drawn as concentric rings. Width comes from how much was recorded, the grain
@@ -14,33 +13,42 @@ const OUTER = CENTRE - 8;
 export struct YearRingsChart {
   @Param data: YearRings | null = null;
   @Param idPrefix: string = 'rings';
+  /** Drawn size in vp; strokes scale with it so a thumbnail keeps the same grain. */
+  @Param diameter: number = BASE_SIZE;
   @Event onPick: (ring: Ring) => void = () => {
   };
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
 
-  @Monitor('data')
+  @Monitor('data', 'diameter')
   onDataChange(): void {
     this.draw();
   }
 
+  private centre(): number {
+    return this.diameter / 2;
+  }
+
   private radiusOf(index: number, total: number): number {
+    const inner = this.diameter * INNER_SHARE;
     if (total <= 1) {
-      return INNER;
+      return inner;
     }
-    return INNER + (OUTER - INNER) * (index / (total - 1));
+    const outer = this.centre() - this.diameter * EDGE_SHARE;
+    return inner + (outer - inner) * (index / (total - 1));
   }
 
   private draw(): void {
-    this.context.clearRect(0, 0, SIZE, SIZE);
+    this.context.clearRect(0, 0, this.diameter, this.diameter);
     if (this.data === null) {
       return;
     }
+    const scale = this.diameter / BASE_SIZE;
     const rings = this.data.rings;
     for (let index = 0; index < rings.length; index += 1) {
       const ring = rings[index];
       this.context.beginPath();
-      this.context.lineWidth = ring.width;
+      this.context.lineWidth = ring.width * scale;
       if (ring.count === 0) {
         this.context.strokeStyle = AppTheme.color.primaryDisabled;
         this.context.setLineDash([]);
@@ -48,9 +56,9 @@ export struct YearRingsChart {
         this.context.strokeStyle = AppTheme.color.borderSelected;
         // More scene than feeling reads as a solid grain; more feeling leaves gaps.
         const gap = Math.round((1 - ring.density) * 6);
-        this.context.setLineDash(gap <= 0 ? [] : [4, gap]);
+        this.context.setLineDash(gap <= 0 ? [] : [4 * scale, gap * scale]);
       }
-      this.context.arc(CENTRE, CENTRE, this.radiusOf(index, rings.length), 0, Math.PI * 2);
+      this.context.arc(this.centre(), this.centre(), this.radiusOf(index, rings.length), 0, Math.PI * 2);
       this.context.stroke();
     }
     this.context.setLineDash([]);
@@ -61,7 +69,8 @@ export struct YearRingsChart {
     if (this.data === null) {
       return;
     }
-    const distance = Math.sqrt((x - CENTRE) * (x - CENTRE) + (y - CENTRE) * (y - CENTRE));
+    const distance = Math.sqrt((x - this.centre()) * (x - this.centre())
+      + (y - this.centre()) * (y - this.centre()));
     const rings = this.data.rings;
     let best = 0;
     let bestGap = Number.MAX_VALUE;
@@ -78,8 +87,8 @@ export struct YearRingsChart {
   build() {
     Canvas(this.context)
       .id(this.idPrefix)
-      .width(SIZE)
-      .height(SIZE)
+      .width(this.diameter)
+      .height(this.diameter)
       .onReady(() => {
         this.draw();
       })
