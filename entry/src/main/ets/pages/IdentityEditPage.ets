@@ -2,12 +2,8 @@ import { fileUri } from '@kit.CoreFileKit';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { ImageSourceSheet } from '../components/ImageSourceSheet';
-import {
-  DEFAULT_PROFILE,
-  Profile,
-  ProfileStore,
-  sanitizeProfile
-} from '../profile/ProfileStore';
+import { DEFAULT_PROFILE, Profile, sanitizeProfile } from '../profile/Profile';
+import { ProfileStore } from '../profile/ProfileStore';
 import { pickAvatarUri, removeAvatar, saveAvatar } from '../profile/AvatarService';
 import { BackgroundImageSource } from '../settings/PageBackgroundService';
 import { notifyProfileRefresh } from '../app/ProfileRefreshBus';
@@ -17,7 +13,7 @@ import { profileCache } from '../profile/ProfileCache';
 @ComponentV2
 export struct IdentityEditPage {
   @Local profile: Profile = {
-    nickname: '记录者',
+    nickname: '',
     signature: '把判断留下来，过一段时间再看',
     title: '未命名',
     avatarPath: ''
@@ -167,6 +163,11 @@ export struct IdentityEditPage {
           this.field('昵称', this.draftNickname, 12, (value: string) => {
             this.draftNickname = value;
           })
+          Text('留空就不用称呼。')
+            .id('identity_nickname_hint')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
           this.field('签名', this.draftSignature, 24, (value: string) => {
             this.draftSignature = value;
           })

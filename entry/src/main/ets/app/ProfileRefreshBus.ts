@@ -1,4 +1,4 @@
-import { Profile } from '../profile/ProfileStore';
+import { Profile } from '../profile/Profile';
 
 type ProfileListener = (profile?: Profile) => void;
 

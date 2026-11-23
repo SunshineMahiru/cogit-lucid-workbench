@@ -1,40 +1,12 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
+import { DEFAULT_PROFILE, Profile, sanitizeProfile } from './Profile';
 
 const STORE_NAME = 'cogit_profile';
 const KEY_NICKNAME = 'nickname';
 const KEY_SIGNATURE = 'signature';
 const KEY_TITLE = 'title';
 const KEY_AVATAR = 'avatar_path';
-
-/** Text the home header shows before the user edits anything. */
-export const DEFAULT_PROFILE: Profile = {
-  nickname: '记录者',
-  signature: '把判断留下来，过一段时间再看',
-  title: '未命名',
-  avatarPath: ''
-};
-
-/** Optional identity shown at the top of the home page. */
-export interface Profile {
-  nickname: string;
-  signature: string;
-  title: string;
-  avatarPath: string;
-}
-
-/** Trims each field and keeps the header from overflowing. */
-export function sanitizeProfile(input: Profile): Profile {
-  const nickname = input.nickname.trim().slice(0, 12);
-  const signature = input.signature.trim().slice(0, 24);
-  const title = input.title.trim().slice(0, 8);
-  return {
-    nickname: nickname.length > 0 ? nickname : DEFAULT_PROFILE.nickname,
-    signature: signature,
-    title: title.length > 0 ? title : DEFAULT_PROFILE.title,
-    avatarPath: input.avatarPath
-  };
-}
 
 /** Stores the home page identity in Preferences; no field here is secret. */
 export class ProfileStore {

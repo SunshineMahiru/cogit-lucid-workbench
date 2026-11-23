@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import { DEFAULT_PROFILE, Profile, ProfileStore } from '../profile/ProfileStore';
+import { DEFAULT_PROFILE, Profile } from './Profile';
+import { ProfileStore } from './ProfileStore';
 
 /** Plain cache shared by the band, the editor and the backup service. */
 class ProfileCache {

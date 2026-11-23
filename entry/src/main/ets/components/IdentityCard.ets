@@ -2,7 +2,7 @@ import { fileUri } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { AppTheme, avatarGlyphSize } from '../theme/AppTheme';
 import { profileCache } from '../profile/ProfileCache';
-import { Profile } from '../profile/ProfileStore';
+import { Profile } from '../profile/Profile';
 import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
 
 /**
@@ -106,13 +106,15 @@ export struct IdentityCard {
         }
         Column({ space: AppTheme.spacing.s2 }) {
           Row({ space: AppTheme.spacing.s6 }) {
-            Text(this.profile.nickname)
-              .fontSize(AppTheme.font.title)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(AppTheme.color.text)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .flexShrink(1)
+            if (this.profile.nickname.length > 0) {
+              Text(this.profile.nickname)
+                .fontSize(AppTheme.font.title)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(AppTheme.color.text)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .flexShrink(1)
+            }
             Text(this.profile.title)
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.accentGold)
