@@ -129,7 +129,7 @@ export struct TranslationSection {
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
-      Text(item.publicText.length === 0 ? '公共语言还没写' : '两栏都有')
+      Text(item.publicText.length === 0 ? '公共语言一栏空着' : '两栏都有')
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
         .width('100%')

@@ -55,7 +55,7 @@ export struct WelcomeCard {
       .width('100%')
 
       Column({ space: AppTheme.spacing.s10 }) {
-        Text('一页说明，可以随时跳过。五件事构成同一个循环，不需要每天打卡。')
+        Text('一页说明，可以随时跳过。五件事构成同一个循环，不必天天写。')
           .fontSize(AppTheme.font.bodyStrong)
           .lineHeight(19)
           .fontColor(AppTheme.color.textSecondary)
