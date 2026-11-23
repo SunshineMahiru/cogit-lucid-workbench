@@ -194,18 +194,29 @@ export struct CostPage {
             .fontSize(AppTheme.font.subtitle)
             .fontColor(AppTheme.color.text)
             .width('100%')
-          Text(`${bearerText('me')} ${this.report.flow.me} · ${bearerText('other')} ${this.report.flow.other}` +
-            ` · ${bearerText('both')} ${this.report.flow.both} · ${bearerText('unclear')} ${this.report.flow.unclear}`)
+          Text(`${bearerText('me')} ${this.report.flow.value.me} · ${bearerText('other')} ${this.report.flow.value.other}` +
+            ` · ${bearerText('both')} ${this.report.flow.value.both} · ${bearerText('unclear')} ${this.report.flow.value.unclear}`)
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textSecondary)
             .width('100%')
           MetricBar({
             label: '已记录的承担偏向',
-            ratio: (this.report.flow.imbalance + 1) / 2,
-            caption: this.report.flow.imbalance.toFixed(2)
+            ratio: (this.report.flow.value.imbalance + 1) / 2,
+            caption: this.report.flow.value.imbalance.toFixed(2)
           })
-          Text('只表示已记录的承担次数，不表示关系质量、亲密程度或对方投入。' +
-            '关系走向属于需要更强证据的主张，走判断的强度闸门。')
+          ForEach(this.report.flow.excludeReasons, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
+          ForEach(this.report.flow.cannotSay, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
+          Text('关系走向属于需要更强证据的主张，走判断的强度闸门。')
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
             .width('100%')

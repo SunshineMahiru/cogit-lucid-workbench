@@ -21,6 +21,7 @@ import { RankAccuracy, TensionScore, tooManyPrimary } from '../analysis/tension/
 export struct TensionPage {
   @Local tensions: Tension[] = [];
   @Local scores: TensionScore[] = [];
+  @Local scoreLimits: string[] = [];
   @Local accuracy: RankAccuracy = { hits: 0, total: 0, rate: 0, missed: [] };
   @Local selected: Tension | null = null;
   @Local conditions: TensionCondition[] = [];
@@ -45,7 +46,9 @@ export struct TensionPage {
     try {
       const service = await TensionService.open(hostContext);
       this.tensions = await service.list();
-      this.scores = await service.ranked();
+      const ranked = await service.ranked();
+      this.scores = ranked.value;
+      this.scoreLimits = ranked.cannotSay;
       this.accuracy = await service.accuracy();
     } catch (error) {
       this.tensions = [];
@@ -477,6 +480,12 @@ export struct TensionPage {
                 .fontSize(AppTheme.font.caption)
                 .fontColor(AppTheme.color.textMuted)
                 .width('100%')
+              ForEach(this.scoreLimits, (line: string) => {
+                Text(`· ${line}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }, (line: string) => line)
               ForEach(this.tensions, (item: Tension) => {
                 this.tensionRow(item)
               }, (item: Tension) => `${item.id}_${item.rank}_${item.status}`)

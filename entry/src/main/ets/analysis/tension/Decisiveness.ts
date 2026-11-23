@@ -1,3 +1,5 @@
+import { AnalysisResult } from '../types';
+
 /** One record that points at a tension: a claim, an act, a plan item. */
 export interface TensionRef {
   tensionId: string;
@@ -20,7 +22,7 @@ const DAY_MS = 86400000;
  * candidate; deciding which tension is primary stays with the author.
  */
 export function rankTensions(refs: TensionRef[], now: number,
-  halfLifeDays: number = 14): TensionScore[] {
+  halfLifeDays: number = 14): AnalysisResult<TensionScore[]> {
   const counts = new Map<string, number>();
   const weights = new Map<string, number>();
   const half = halfLifeDays > 0 ? halfLifeDays : 14;
@@ -39,8 +41,22 @@ export function rankTensions(refs: TensionRef[], now: number,
     });
   });
   scores.sort((a: TensionScore, b: TensionScore): number => b.decisiveness - a.decisiveness);
-  return scores;
+  return {
+    value: scores,
+    samples: refs.length,
+    excluded: 0,
+    excludeReasons: [],
+    basis: ['判断、行动与计划里指向该矛盾的链接', `近期活跃度按 ${half} 天半衰期衰减`],
+    cannotSay: DECISIVENESS_CANNOT_SAY,
+    computedAt: now
+  };
 }
+
+export const DECISIVENESS_CANNOT_SAY: string[] = [
+  '排序只给主要矛盾候选，判定权在本人',
+  '决定度不衡量矛盾的重要性，只衡量当前有多少记录挂在它上面',
+  '没有链接的矛盾不出现在排序里，不等于它已经消失'
+];
 
 /** One look-back: what was judged primary at the time, and what actually decided it. */
 export interface RankReview {

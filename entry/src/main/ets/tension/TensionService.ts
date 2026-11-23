@@ -12,6 +12,7 @@ import {
   createTension
 } from '../model/Tension';
 import { RankAccuracy, RankReview, TensionScore, rankAccuracy, rankTensions } from '../analysis/tension/Decisiveness';
+import { AnalysisResult } from '../analysis/types';
 
 /** Tensions, their conditions and look-backs; the ranking only proposes a candidate. */
 export class TensionService {
@@ -37,7 +38,7 @@ export class TensionService {
   }
 
   /** Decisiveness ranking over the records that actually point at each tension. */
-  async ranked(now: number = Date.now()): Promise<TensionScore[]> {
+  async ranked(now: number = Date.now()): Promise<AnalysisResult<TensionScore[]>> {
     const refs = await this.dao.links();
     return rankTensions(refs, now);
   }

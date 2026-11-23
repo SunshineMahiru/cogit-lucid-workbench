@@ -14,6 +14,8 @@ const NODE_RADIUS = 7;
 export struct ModelVersionTree {
   @Param versions: ModelVersion[] = [];
   @Param idPrefix: string = 'mtree';
+  /** Clock from the page; the coverage verdict is stamped with it. */
+  @Param now: number = 0;
   @Local canvasHeight: number = ROW_HEIGHT;
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
@@ -57,7 +59,7 @@ export struct ModelVersionTree {
   }
 
   private summaryFor(model: ModelVersion): CoverageSummary {
-    return coverageSummary(model.coverage);
+    return coverageSummary(model.coverage, this.now).value;
   }
 
   private coverageText(model: ModelVersion): string {

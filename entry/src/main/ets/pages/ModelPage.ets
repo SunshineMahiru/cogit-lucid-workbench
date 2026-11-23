@@ -11,7 +11,7 @@ import { ModelVersion, ModelVariable, createModelVersion, modelStatusText } from
 import { ModelChallenge, vetoSourceLabel } from '../model/ModelChallenge';
 import { CHALLENGE_CANNOT_SAY } from '../analysis/model/Veto';
 import { ClaimScope, CLAIM_SCOPES, claimScopeText } from '../model/ClaimScope';
-import { NegationInput } from '../analysis/model/Negation';
+import { COVERAGE_CANNOT_SAY, NegationInput } from '../analysis/model/Negation';
 import { PredictionService } from '../prediction/PredictionService';
 import { PredictionStatus } from '../model/PredictionStatus';
 import { PredictionListItem } from '../prediction/PredictionListItem';
@@ -23,6 +23,7 @@ export struct ModelPage {
   @Local models: ModelVersion[] = [];
   @Local selected: ModelVersion | null = null;
   @Local versions: ModelVersion[] = [];
+  @Local treeNow: number = Date.now();
   @Local challenges: ModelChallenge[] = [];
   @Local cases: CaseOption[] = [];
   @Local isLoading: boolean = true;
@@ -342,7 +343,13 @@ export struct ModelPage {
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
             .width('100%')
-          ModelVersionTree({ versions: this.versions, idPrefix: 'model_tree' })
+          ModelVersionTree({ versions: this.versions, idPrefix: 'model_tree', now: this.treeNow })
+          ForEach(COVERAGE_CANNOT_SAY, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
           Text('实心节点是正式版本，空心是草稿修订；连线上标的是这次失效来源。')
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)

@@ -5,6 +5,7 @@ import { StatusRecordDao } from '../db/dao/StatusRecordDao';
 import { CostNote, COST_DIMENSIONS } from '../model/CostNote';
 import { StatusRecord } from '../model/StatusRecord';
 import { SecurityLevel } from '../model/SecurityLevel';
+import { AnalysisResult } from '../analysis/types';
 import {
   BearerFlow,
   DayScores,
@@ -21,7 +22,7 @@ import {
 
 export interface CostReport {
   dimensions: DimensionTotal[];
-  flow: BearerFlow;
+  flow: AnalysisResult<BearerFlow>;
   scissor: ScissorPoint[];
   gap: number;
   costSamples: number;
@@ -43,7 +44,7 @@ export class CostService {
     return new CostService(new CostNoteDao(store), new StatusRecordDao(store));
   }
 
-  async report(dayLimit: number = 14): Promise<CostReport> {
+  async report(dayLimit: number = 14, now: number = Date.now()): Promise<CostReport> {
     const rows = await this.costs.queryAll();
     const rated: RatedCost[] = [];
     for (const note of rows) {
@@ -66,7 +67,7 @@ export class CostService {
     const scissor = scissorSeries(window);
     return {
       dimensions: sumByDimension(rated, COST_DIMENSIONS),
-      flow: bearerFlow(rated),
+      flow: bearerFlow(rated, now),
       scissor: scissor,
       gap: meanGap(scissor),
       costSamples: rated.length,

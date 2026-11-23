@@ -1,4 +1,5 @@
 import { CostDimension } from '../../model/CostNote';
+import { AnalysisResult } from '../types';
 
 /** Who carried a cost; unclear stays a value rather than being guessed. */
 export type CostBearer = 'me' | 'other' | 'both' | 'unclear';
@@ -130,11 +131,17 @@ export interface BearerFlow {
   imbalance: number;
 }
 
+export const FLOW_CANNOT_SAY: string[] = [
+  '只表示已记录的承担次数，不表示关系质量或亲密程度',
+  '不表示对方投入了多少，未记录的承担不计入',
+  '未标注承担者的条目单列，不摊到任何一方'
+];
+
 /**
  * Counts who carried what. It reports recorded counts only: it does not rate the
  * relationship, its closeness, or the other person's investment.
  */
-export function bearerFlow(costs: RatedCost[]): BearerFlow {
+export function bearerFlow(costs: RatedCost[], now: number): AnalysisResult<BearerFlow> {
   const flow: BearerFlow = { me: 0, other: 0, both: 0, unclear: 0, imbalance: 0 };
   for (const cost of costs) {
     if (cost.bearer === 'me') {
@@ -149,7 +156,22 @@ export function bearerFlow(costs: RatedCost[]): BearerFlow {
   }
   const named = flow.me + flow.other;
   flow.imbalance = named > 0 ? (flow.me - flow.other) / named : 0;
-  return flow;
+  const excludeReasons: string[] = [];
+  if (flow.unclear > 0) {
+    excludeReasons.push(`${flow.unclear} 条未标注承担者，不进流向比`);
+  }
+  if (flow.both > 0) {
+    excludeReasons.push(`${flow.both} 条共同承担，不进流向比`);
+  }
+  return {
+    value: flow,
+    samples: named,
+    excluded: flow.unclear + flow.both,
+    excludeReasons: excludeReasons,
+    basis: ['代价账本里已标注承担者的条目'],
+    cannotSay: FLOW_CANNOT_SAY,
+    computedAt: now
+  };
 }
 
 export interface ScissorPoint {

@@ -1,4 +1,5 @@
 import { ClaimScope } from '../../model/ClaimScope';
+import { AnalysisResult } from '../types';
 
 /** What the failure actually hit. */
 export type FailureTarget = 'whole_model' | 'one_premise' | 'unbounded_use';
@@ -181,7 +182,13 @@ export interface CoverageSummary {
   unexplained: number;
 }
 
-export function coverageSummary(items: CoverageItem[]): CoverageSummary {
+export const COVERAGE_CANNOT_SAY: string[] = [
+  '逐条表态由本人写下，应用不自动判定新版本退步',
+  '不再解释且未写限定说明只是风险提示，不构成否决',
+  '覆盖回归只比对旧版曾解释成立的判断，不衡量新模型为真'
+];
+
+export function coverageSummary(items: CoverageItem[], now: number): AnalysisResult<CoverageSummary> {
   const summary: CoverageSummary = { still: 0, narrowed: 0, noLonger: 0, unexplained: 0 };
   for (const item of items) {
     if (item.state === 'still') {
@@ -195,7 +202,19 @@ export function coverageSummary(items: CoverageItem[]): CoverageSummary {
       }
     }
   }
-  return summary;
+  const excludeReasons: string[] = [];
+  if (summary.unexplained > 0) {
+    excludeReasons.push(`${summary.unexplained} 条不再解释未写限定说明`);
+  }
+  return {
+    value: summary,
+    samples: items.length,
+    excluded: 0,
+    excludeReasons: excludeReasons,
+    basis: ['旧版本里曾解释成立的判断逐条表态'],
+    cannotSay: COVERAGE_CANNOT_SAY,
+    computedAt: now
+  };
 }
 
 /** Edge label between two versions: what the failure came from, or that it is the first. */
