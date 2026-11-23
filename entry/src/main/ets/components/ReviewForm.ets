@@ -667,7 +667,7 @@ export struct ReviewForm {
     this.terminateOpen = false;
     this.runStopped = true;
     this.endReason = '';
-    this.getUIContext().getPromptAction().showToast({ message: '已舍弃，投入时长与原因留在记录里' });
+    this.getUIContext().getPromptAction().showToast({ message: '放下了。' });
     this.restart();
   }
 
