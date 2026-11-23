@@ -14,6 +14,8 @@ export struct RunHeader {
   @Param remaining: number = 1;
   @Param loweredByBody: boolean = false;
   @Param idPrefix: string = 'run';
+  /** The author may run without a visible clock; the terminate key stays either way. */
+  @Param showTimer: boolean = true;
   @Event onSituation: (value: Situation) => void = () => {};
   @Event onTerminate: () => void = () => {};
 
@@ -83,22 +85,30 @@ export struct RunHeader {
       .width('100%')
 
       Row({ space: AppTheme.spacing.s8 }) {
-        Text(this.clock())
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
-        Stack({ alignContent: Alignment.Start }) {
-          Row()
-            .width('100%')
-            .height(6)
-            .backgroundColor(AppTheme.color.track)
-            .borderRadius(AppTheme.radius.xs)
-          Row()
-            .width(this.barWidth())
-            .height(6)
-            .backgroundColor(AppTheme.color.primary)
-            .borderRadius(AppTheme.radius.xs)
+        if (this.showTimer) {
+          Text(this.clock())
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontColor(AppTheme.color.text)
+          Stack({ alignContent: Alignment.Start }) {
+            Row()
+              .width('100%')
+              .height(6)
+              .backgroundColor(AppTheme.color.track)
+              .borderRadius(AppTheme.radius.xs)
+            Row()
+              .width(this.barWidth())
+              .height(6)
+              .backgroundColor(AppTheme.color.primary)
+              .borderRadius(AppTheme.radius.xs)
+          }
+          .layoutWeight(1)
+        } else {
+          Text('这次不看时间')
+            .id(`${this.idPrefix}_no_timer`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+          Blank().layoutWeight(1)
         }
-        .layoutWeight(1)
         Text('够了')
           .id(`${this.idPrefix}_terminate`)
           .fontSize(AppTheme.font.body)

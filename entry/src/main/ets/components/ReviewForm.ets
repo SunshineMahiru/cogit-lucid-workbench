@@ -35,6 +35,7 @@ import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { RunHeader } from './RunHeader';
 import { RunService } from '../run/RunService';
 import { Run, RunEndKind, RunExtension, RunPathStep, createRun } from '../model/Run';
+import { RunTemplate } from '../model/RunTemplate';
 import { RunPathReplay } from './RunPathReplay';
 import {
   RunBreadth,
@@ -80,6 +81,8 @@ export struct ReviewForm {
   @Param period: ReviewPeriod = ReviewPeriod.WEEK;
   @Param planId: string = '';
   @Param planNodeId: string = '';
+  /** The author's own arrangement; when present it decides the steps, their order and the budget. */
+  @Param template: RunTemplate | null = null;
   @Event onBackToPlan: () => void = () => {};
   @Local stats: ReviewStats = emptyReviewStats();
   @Local anchors: Anchor[] = [];
@@ -90,6 +93,9 @@ export struct ReviewForm {
   @Local costDrafts: CostDraft[] = [];
   @Local costRevision: number = 0;
   @Local activeZone: number = 0;
+  /** Zones open this session, in the order they are walked. */
+  @Local openSteps: number[] = [0, 1, 2, 3, 4, LAST_ZONE];
+  @Local showTimer: boolean = true;
   @Local zoneOffsets: number[] = [0, 0, 0, 0, 0, 0];
   private scroller: Scroller = new Scroller();
   @Local promptVisible: boolean = true;
@@ -144,8 +150,41 @@ export struct ReviewForm {
   private draftStore: ReviewDraftStore | null = null;
 
   aboutToAppear(): void {
+    this.applyTemplate();
     this.load();
     this.startRunClock();
+  }
+
+  /** Switching arrangement reopens its steps; what was already written stays. */
+  @Monitor('template')
+  onTemplateChange(): void {
+    if (this.template === null) {
+      this.openSteps = [0, 1, 2, 3, 4, LAST_ZONE];
+      this.showTimer = true;
+      this.activeZone = 0;
+      return;
+    }
+    this.applyTemplate();
+  }
+
+  /**
+   * A saved arrangement replaces the defaults for this session. The app never picks one
+   * for the author and never reorders them by how often they were used.
+   */
+  private applyTemplate(): void {
+    const template = this.template;
+    if (template === null) {
+      return;
+    }
+    const steps = template.steps.filter((step: number): boolean => step >= 0 && step <= LAST_ZONE);
+    this.openSteps = steps.length > 0 ? steps : [0];
+    this.situation = template.situation;
+    this.breadth = template.breadth;
+    this.depth = template.depth === 'deep' ? 'deep' : 'quick';
+    this.showTimer = template.showTimer;
+    this.timeBudgetText = template.budgetSeconds > 0 ?
+      `${Math.max(1, Math.round(template.budgetSeconds / 60))}` : '';
+    this.activeZone = this.openSteps[0];
   }
 
   aboutToDisappear(): void {
@@ -179,12 +218,23 @@ export struct ReviewForm {
   /** The plan for this session; an explicit budget overrides the default for the combination. */
   private runPlan(): RunPlan {
     const base = planFor(this.depth === 'quick' ? 'surface' : 'deep', this.breadth);
+    const steps = this.template !== null ? this.openSteps : base.steps;
     const typed = this.budgetValue();
     if (typed !== undefined && typed > 0) {
       const seconds = typed * 60;
       return {
-        steps: base.steps,
+        steps: steps,
         budgetSeconds: seconds,
+        perStepSeconds: base.perStepSeconds,
+        depth: base.depth,
+        breadth: base.breadth,
+        loweredByBody: base.loweredByBody
+      };
+    }
+    if (this.template !== null) {
+      return {
+        steps: steps,
+        budgetSeconds: this.template.budgetSeconds,
         perStepSeconds: base.perStepSeconds,
         depth: base.depth,
         breadth: base.breadth,
@@ -205,6 +255,7 @@ export struct ReviewForm {
       remaining: budgetRemaining(this.runElapsed, this.runPlan().budgetSeconds),
       loweredByBody: this.runPlan().loweredByBody,
       idPrefix: 'review_run',
+      showTimer: this.showTimer,
       onSituation: (value: Situation) => {
         this.situation = value;
         this.persistDraft();
@@ -1085,7 +1136,7 @@ export struct ReviewForm {
   @Builder
   zoneRail() {
     Column({ space: AppTheme.spacing.s6 }) {
-      ForEach(ZONE_LABELS, (label: string, index: number) => {
+      ForEach(this.openSteps, (index: number) => {
         Column({ space: AppTheme.spacing.s2 }) {
           Circle()
             .width(8)
@@ -1107,7 +1158,7 @@ export struct ReviewForm {
         .onClick(() => {
           this.scrollToZone(index);
         })
-      }, (label: string) => label)
+      }, (index: number) => `rail_${index}`)
     }
     .width(48)
     .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
@@ -2015,12 +2066,9 @@ export struct ReviewForm {
 
               this.depthEditor()
 
-              this.zoneSection(0)
-              this.zoneSection(1)
-              this.zoneSection(2)
-              this.zoneSection(3)
-              this.zoneSection(4)
-              this.zoneSection(LAST_ZONE)
+              ForEach(this.openSteps, (step: number) => {
+                this.zoneSection(step)
+              }, (step: number) => `zone_${step}`)
             }
             .width('100%')
             .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s8, top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s16 })

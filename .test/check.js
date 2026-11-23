@@ -1636,8 +1636,8 @@ test('复盘一等结果与锚点三问已接线', () => {
 
 test('复盘一屏连续六区与侧边跳转已接线', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
-  assert.ok(form.includes('this.zoneSection(0)'));
-  assert.ok(form.includes('this.zoneSection(LAST_ZONE)'));
+  assert.ok(form.includes('ForEach(this.openSteps, (step: number) => {'));
+  assert.ok(form.includes('this.zoneSection(step)'));
   assert.ok(form.includes('this.zoneRail()'));
   assert.ok(form.includes('evidenceStyle(ZONE_SOURCES[index]).color'));
   assert.ok(form.includes('.id(`zone_${index}`)'));
@@ -4954,6 +4954,41 @@ test('界面文案不出现催促表述，全文检索进断言', () => {
   };
   walk(root);
   assert.deepStrictEqual(hits, [], `催促表述命中：\n${hits.join('\n')}`);
+});
+
+test('运行模板真正驱动一次运行，应用不推荐也不按次数排序', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ReviewPage.ets', 'utf8');
+  const header = fs.readFileSync('entry/src/main/ets/components/RunHeader.ets', 'utf8');
+  assert.ok(form.includes('@Param template: RunTemplate | null = null;'));
+  assert.ok(form.includes('private applyTemplate(): void {'));
+  assert.ok(form.includes("@Monitor('template')"));
+  // 模板决定开哪几步、按什么顺序、预算多少、是否显示计时。
+  assert.ok(form.includes('this.openSteps = steps.length > 0 ? steps : [0];'));
+  assert.ok(form.includes('this.situation = template.situation;'));
+  assert.ok(form.includes('this.breadth = template.breadth;'));
+  assert.ok(form.includes('this.showTimer = template.showTimer;'));
+  assert.ok(form.includes('budgetSeconds: this.template.budgetSeconds,'));
+  assert.ok(form.includes('const steps = this.template !== null ? this.openSteps : base.steps;'));
+  // 换回默认恢复六步，已经写下的正文不动。
+  assert.ok(form.includes('this.openSteps = [0, 1, 2, 3, 4, LAST_ZONE];'));
+  assert.ok(page.includes('template: this.chosen'));
+  assert.ok(page.includes("chipId: 'review_template_default'"));
+  assert.ok(page.includes('chipId: `review_template_${item.id}`'));
+  assert.ok(page.includes("id('review_open_templates')"));
+  assert.ok(page.includes('还没有自己的走法，这次按默认六步。'));
+  // 不显示计时时终止键仍然常驻。
+  assert.ok(header.includes('@Param showTimer: boolean = true;'));
+  const terminateAt = header.indexOf('_terminate`');
+  const elseAt = header.indexOf('} else {');
+  assert.ok(elseAt > 0 && terminateAt > elseAt);
+  assert.strictEqual(page.includes('推荐'), false);
+  assert.strictEqual(page.includes('使用次数'), false);
+  // 长按开始运行的入口打开走法列表，另有等价可见按钮。
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  assert.ok(drawer.includes('LongPressGesture({ repeat: false, duration: 500 })'));
+  assert.ok(drawer.includes('if (entry.route === ROUTES.REVIEW) {'));
+  assert.ok(drawer.includes('this.push(ROUTES.RUN_TEMPLATE);'));
 });
 
 if (failures.length > 0) {

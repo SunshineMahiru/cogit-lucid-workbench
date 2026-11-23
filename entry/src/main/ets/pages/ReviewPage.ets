@@ -4,6 +4,9 @@ import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { ROUTES } from '../navigation/Routes';
 import { PlanNodeParams, PlanReviewParams } from '../navigation/RouteParams';
+import { ChoiceChip } from '../components/ChoiceChip';
+import { RunTemplate } from '../model/RunTemplate';
+import { RunTemplateService } from '../run/RunTemplateService';
 
 /** Review session shell: week and month tabs, each owning its own draft. */
 @ComponentV2
@@ -11,7 +14,13 @@ export struct ReviewPage {
   @Local activeTab: number = 0;
   @Local planId: string = '';
   @Local planNodeId: string = '';
+  @Local templates: RunTemplate[] = [];
+  @Local chosen: RunTemplate | null = null;
   private navStack: NavPathStack | null = null;
+
+  aboutToAppear(): void {
+    this.loadTemplates();
+  }
 
   @Builder
   actionsMenu() {
@@ -84,12 +93,15 @@ export struct ReviewPage {
 
   @Builder
   reviewBody() {
-      Tabs({ barPosition: BarPosition.Start, index: this.activeTab }) {
+      Column() {
+        this.templateBar()
+        Tabs({ barPosition: BarPosition.Start, index: this.activeTab }) {
         TabContent() {
           ReviewForm({
             period: ReviewPeriod.WEEK,
             planId: this.planId,
             planNodeId: this.planNodeId,
+            template: this.chosen,
             onBackToPlan: () => {
               this.openPlanNode();
             }
@@ -98,7 +110,7 @@ export struct ReviewPage {
         .tabBar('周复盘')
 
         TabContent() {
-          ReviewForm({ period: ReviewPeriod.MONTH })
+          ReviewForm({ period: ReviewPeriod.MONTH, template: this.chosen })
         }
         .tabBar('月复盘')
       }
@@ -108,7 +120,82 @@ export struct ReviewPage {
         this.activeTab = index;
       })
       .width('100%')
-      .height('100%')
+      .layoutWeight(1)
       .backgroundColor(Color.Transparent)
+      }
+      .width('100%')
+      .height('100%')
+  }
+
+  /** The author's own arrangements; picking one is optional and the app never recommends one. */
+  @Builder
+  templateBar() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text('按自己的走法开始')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+        Blank().layoutWeight(1)
+        Text('编排走法')
+          .id('review_open_templates')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.primary)
+          .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
+          .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+          .onClick(() => {
+            if (this.navStack !== null) {
+              this.navStack.pushPathByName(ROUTES.RUN_TEMPLATE, null, () => {
+                this.loadTemplates();
+              });
+            }
+          })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+      if (this.templates.length === 0) {
+        Text('还没有自己的走法，这次按默认六步。')
+          .id('review_no_template')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      } else {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ChoiceChip({
+            label: '默认六步',
+            chipId: 'review_template_default',
+            selected: this.chosen === null,
+            onTap: () => {
+              this.chosen = null;
+            }
+          })
+          ForEach(this.templates, (item: RunTemplate) => {
+            ChoiceChip({
+              label: item.name,
+              chipId: `review_template_${item.id}`,
+              selected: this.chosen !== null && this.chosen.id === item.id,
+              onTap: () => {
+                this.chosen = item;
+              }
+            })
+          }, (item: RunTemplate) => item.id)
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8 })
+  }
+
+  private async loadTemplates(): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await RunTemplateService.open(hostContext);
+      this.templates = await service.list();
+    } catch (error) {
+      this.templates = [];
+    }
   }
 }

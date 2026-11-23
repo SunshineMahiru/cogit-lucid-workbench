@@ -325,6 +325,15 @@ export struct DrawerView {
     .onClick(() => {
       this.push(entry.route);
     })
+    .gesture(
+      LongPressGesture({ repeat: false, duration: 500 })
+        .onAction(() => {
+          // Starting a run has a second door: the author's own arrangements.
+          if (entry.route === ROUTES.REVIEW) {
+            this.push(ROUTES.RUN_TEMPLATE);
+          }
+        })
+    )
   }
 
   /** A renamed concept shows the author's word; the rest keep their fixed title. */
