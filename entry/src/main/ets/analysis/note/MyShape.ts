@@ -2,6 +2,7 @@ import { ExperienceMaterial } from '../../model/ExperienceMaterial';
 import { SecurityLevel } from '../../model/SecurityLevel';
 import { LexiconEntry, isRenamed } from '../../model/Lexicon';
 import { YearRings } from './Rings';
+import { isAuthorTrace } from './AuthorTrace';
 
 /** How many lines and how many words the figure carries; every slot may stay empty. */
 export const SHAPE_SENTENCE_COUNT = 3;
@@ -75,10 +76,36 @@ export function resolveWords(keys: string[], entries: LexiconEntry[]): ShapeWord
   return words;
 }
 
-/** The words shown before the author picks any: the three renamed most recently. */
-export function defaultWordKeys(entries: LexiconEntry[]): string[] {
+/** How many times the author's own writing uses one word. Another person's words do not count. */
+export function termUseCount(term: string, materials: ExperienceMaterial[]): number {
+  const word = term.trim();
+  if (word.length === 0) {
+    return 0;
+  }
+  let count = 0;
+  for (const item of materials) {
+    if (!isAuthorTrace(item)) {
+      continue;
+    }
+    count += item.text.split(word).length - 1;
+  }
+  return count;
+}
+
+/**
+ * The words shown before the author picks any: the three they use most in their own writing.
+ * Equal counts fall back to the more recently renamed one; nothing here ranks the author.
+ */
+export function defaultWordKeys(entries: LexiconEntry[], materials: ExperienceMaterial[]): string[] {
   const renamed = entries.filter((entry: LexiconEntry) => isRenamed(entry));
-  renamed.sort((left: LexiconEntry, right: LexiconEntry) => right.createdAt - left.createdAt);
+  const uses: Map<string, number> = new Map<string, number>();
+  for (const entry of renamed) {
+    uses.set(entry.key, termUseCount(entry.term, materials));
+  }
+  renamed.sort((left: LexiconEntry, right: LexiconEntry) => {
+    const gap = (uses.get(right.key) ?? 0) - (uses.get(left.key) ?? 0);
+    return gap !== 0 ? gap : right.createdAt - left.createdAt;
+  });
   return renamed.slice(0, SHAPE_WORD_COUNT).map((entry: LexiconEntry) => entry.key);
 }
 

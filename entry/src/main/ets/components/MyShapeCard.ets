@@ -44,13 +44,14 @@ export struct MyShapeCard {
       const store = await DbHelper.init(hostContext);
       const dao = new ExperienceMaterialDao(store);
       const thisYear = await dao.queryYear(year);
+      const writing = await dao.queryAllVisible();
       const shapeStore = await ShapeStore.open(hostContext);
       const sentenceIds = await shapeStore.loadSentences();
       const savedWords = await shapeStore.loadWords();
       const lexicon = await LexiconStore.open(hostContext);
       const entries = await lexicon.load();
-      const wordKeys = savedWords === null ? defaultWordKeys(entries) : savedWords;
-      const pool = await this.poolFor(dao, thisYear, sentenceIds);
+      const wordKeys = savedWords === null ? defaultWordKeys(entries, writing) : savedWords;
+      const pool = await this.poolFor(dao, writing, sentenceIds);
       this.shape = buildShape(buildRings(thisYear, year), pool, sentenceIds, entries, wordKeys);
     } catch (error) {
       this.shape = buildShape(buildRings([], year), [], [], [], []);
@@ -60,11 +61,11 @@ export struct MyShapeCard {
   }
 
   /** A picked line stays on the figure however old it is, so each id is fetched by itself. */
-  private async poolFor(dao: ExperienceMaterialDao, thisYear: ExperienceMaterial[],
+  private async poolFor(dao: ExperienceMaterialDao, writing: ExperienceMaterial[],
     ids: string[]): Promise<ExperienceMaterial[]> {
-    const pool: ExperienceMaterial[] = thisYear.slice();
+    const pool: ExperienceMaterial[] = writing.slice();
     const seen: Set<string> = new Set<string>();
-    for (const item of thisYear) {
+    for (const item of writing) {
       seen.add(item.id);
     }
     for (const id of ids) {

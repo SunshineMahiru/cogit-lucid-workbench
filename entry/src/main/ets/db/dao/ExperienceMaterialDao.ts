@@ -136,6 +136,25 @@ export class ExperienceMaterialDao {
     }
   }
 
+  /** Every visible material, oldest first; used where a count must cover all writing. */
+  async queryAllVisible(): Promise<ExperienceMaterial[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.EXPERIENCE_MATERIAL);
+    predicates.equalTo(MATERIAL_COLS.DELETED, 0)
+      .and()
+      .notEqualTo(MATERIAL_COLS.LEVEL, SecurityLevel.SEALED)
+      .orderByAsc(MATERIAL_COLS.OBSERVED_AT);
+    const resultSet = await this.store.query(predicates);
+    try {
+      const results: ExperienceMaterial[] = [];
+      while (resultSet.goToNextRow()) {
+        results.push(this.mapRow(resultSet));
+      }
+      return results;
+    } finally {
+      resultSet.close();
+    }
+  }
+
   /** Returns one material by id, including deleted rows, or null when it never existed. */
   async queryById(id: string): Promise<ExperienceMaterial | null> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.EXPERIENCE_MATERIAL);

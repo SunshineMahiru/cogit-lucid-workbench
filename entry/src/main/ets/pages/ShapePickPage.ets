@@ -41,9 +41,11 @@ export struct ShapePickPage {
       const lexicon = await LexiconStore.open(hostContext);
       this.entries = (await lexicon.load()).filter((entry: LexiconEntry) => isRenamed(entry));
       const saved = await this.store.loadWords();
-      this.wordKeys = saved === null ? defaultWordKeys(this.entries) : saved;
       const db = await DbHelper.init(hostContext);
-      const recent = await new ExperienceMaterialDao(db).queryRecentVisible(200);
+      const dao = new ExperienceMaterialDao(db);
+      const writing = await dao.queryAllVisible();
+      this.wordKeys = saved === null ? defaultWordKeys(this.entries, writing) : saved;
+      const recent = await dao.queryRecentVisible(200);
       this.candidates = sentenceCandidates(recent, CANDIDATE_LIMIT);
     } catch (error) {
       this.candidates = [];
@@ -174,6 +176,11 @@ export struct ShapePickPage {
               .fontColor(AppTheme.color.text)
               .width('100%')
             Text(`只列词典里自己改过称呼的条目，最多 ${SHAPE_WORD_COUNT} 个。可以一个都不挑。`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+            Text('没挑过时，先放自己在正文里用得最多的三个。')
+              .id('shape_word_default_hint')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
