@@ -4,12 +4,10 @@ import { YearRingsChart } from './charts/YearRingsChart';
 import { DbHelper } from '../db/DbHelper';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
-import { LexiconEntry } from '../model/Lexicon';
 import { buildRings } from '../analysis/note/Rings';
 import { MyShape, ShapeSentence, ShapeWord, SHAPE_EMPTY_NOTICE, buildShape, defaultWordKeys } from '../analysis/note/MyShape';
 import { ShapeStore } from '../settings/ShapeStore';
 import { LexiconStore } from '../settings/LexiconStore';
-import { common } from '@kit.AbilityKit';
 
 const THUMB = 104;
 
@@ -46,12 +44,13 @@ export struct MyShapeCard {
       const store = await DbHelper.init(hostContext);
       const dao = new ExperienceMaterialDao(store);
       const thisYear = await dao.queryYear(year);
-      const recent = await dao.queryRecentVisible(200);
-      const sentenceIds = await this.readSentences(hostContext);
-      const entries = await this.readEntries(hostContext);
-      const savedWords = await this.readWords(hostContext);
+      const shapeStore = await ShapeStore.open(hostContext);
+      const sentenceIds = await shapeStore.loadSentences();
+      const savedWords = await shapeStore.loadWords();
+      const lexicon = await LexiconStore.open(hostContext);
+      const entries = await lexicon.load();
       const wordKeys = savedWords === null ? defaultWordKeys(entries) : savedWords;
-      const pool = this.merge(thisYear, recent);
+      const pool = await this.poolFor(dao, thisYear, sentenceIds);
       this.shape = buildShape(buildRings(thisYear, year), pool, sentenceIds, entries, wordKeys);
     } catch (error) {
       this.shape = buildShape(buildRings([], year), [], [], [], []);
@@ -60,32 +59,25 @@ export struct MyShapeCard {
     }
   }
 
-  /** A picked line may come from any year, so both queries feed the same lookup. */
-  private merge(thisYear: ExperienceMaterial[], recent: ExperienceMaterial[]): ExperienceMaterial[] {
-    const pool: ExperienceMaterial[] = [];
+  /** A picked line stays on the figure however old it is, so each id is fetched by itself. */
+  private async poolFor(dao: ExperienceMaterialDao, thisYear: ExperienceMaterial[],
+    ids: string[]): Promise<ExperienceMaterial[]> {
+    const pool: ExperienceMaterial[] = thisYear.slice();
     const seen: Set<string> = new Set<string>();
-    for (const item of thisYear.concat(recent)) {
-      if (!seen.has(item.id)) {
-        seen.add(item.id);
-        pool.push(item);
+    for (const item of thisYear) {
+      seen.add(item.id);
+    }
+    for (const id of ids) {
+      if (seen.has(id)) {
+        continue;
+      }
+      const found = await dao.queryById(id);
+      if (found !== null) {
+        seen.add(id);
+        pool.push(found);
       }
     }
     return pool;
-  }
-
-  private async readSentences(hostContext: common.Context): Promise<string[]> {
-    const store = await ShapeStore.open(hostContext);
-    return store.loadSentences();
-  }
-
-  private async readWords(hostContext: common.Context): Promise<string[] | null> {
-    const store = await ShapeStore.open(hostContext);
-    return store.loadWords();
-  }
-
-  private async readEntries(hostContext: common.Context): Promise<LexiconEntry[]> {
-    const store = await LexiconStore.open(hostContext);
-    return store.load();
   }
 
   private caption(): string {
