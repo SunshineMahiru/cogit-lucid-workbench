@@ -1,5 +1,5 @@
 import { ExperienceMaterial } from '../../model/ExperienceMaterial';
-import { SecurityLevel } from '../../model/SecurityLevel';
+import { isAuthorTrace } from './AuthorTrace';
 
 /** How old a trace must be before it is preferred for the daily line. */
 export const OLD_TRACE_DAYS = 180;
@@ -22,11 +22,9 @@ function dayIndex(dayKey: string, count: number): number {
 
 function eligible(materials: ExperienceMaterial[]): ExperienceMaterial[] {
   return materials.filter((item: ExperienceMaterial): boolean => {
-    if (item.deleted === true || item.level === SecurityLevel.SEALED) {
-      return false;
-    }
     // Only the author's own scene and felt tracks; another person's words never appear here.
-    return (item.kind === 'scene' || item.kind === 'feeling') && item.text.trim().length > 0;
+    return isAuthorTrace(item) &&
+      (item.kind === 'scene' || item.kind === 'feeling') && item.text.trim().length > 0;
   });
 }
 

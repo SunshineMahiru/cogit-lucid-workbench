@@ -1,5 +1,5 @@
 import { ExperienceMaterial } from '../../model/ExperienceMaterial';
-import { SecurityLevel } from '../../model/SecurityLevel';
+import { isAuthorTrace } from './AuthorTrace';
 
 /** Two traces must be at least this far apart for the pairing to be worth showing. */
 export const ENCOUNTER_GAP_DAYS = 90;
@@ -12,11 +12,9 @@ export interface Encounter {
 
 function usable(materials: ExperienceMaterial[]): ExperienceMaterial[] {
   return materials.filter((item: ExperienceMaterial): boolean => {
-    if (item.deleted === true || item.level === SecurityLevel.SEALED) {
-      return false;
-    }
     // The author's own scene and felt tracks only; another person's words never appear.
-    return (item.kind === 'scene' || item.kind === 'feeling') && item.text.trim().length > 0;
+    return isAuthorTrace(item) &&
+      (item.kind === 'scene' || item.kind === 'feeling') && item.text.trim().length > 0;
   });
 }
 
