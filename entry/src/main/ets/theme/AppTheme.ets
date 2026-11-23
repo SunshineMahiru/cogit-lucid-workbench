@@ -497,6 +497,8 @@ function applyBrand(): void {
   target.onPrimary = palette.onPrimary;
   target.primaryDisabled = palette.primaryDisabled;
   target.borderSelected = palette.borderSelected;
+  target.tint = palette.wash;
+  target.chip = palette.wash;
 }
 
 /** Re-derives the palette after the author's colour changes. */

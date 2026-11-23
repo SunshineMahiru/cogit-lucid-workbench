@@ -19,10 +19,25 @@ export interface BrandPalette {
   primaryDisabled: string;
   /** Border drawn around a selected control. */
   borderSelected: string;
+  /** Wash behind chips and tinted blocks; the deep label has to read on it. */
+  wash: string;
   /** Ratio the adjusted primary reaches on its surface. */
   ratio: number;
   /** True when the picked colour itself already clears the minimum. */
   compliant: boolean;
+}
+
+/** Moves a label colour toward ink or paper until it reads on the given background. */
+function labelOn(background: string, start: string, dark: boolean): string {
+  const target = dark ? PAPER : INK;
+  let current = start;
+  for (let step = 0; step <= 20; step += 1) {
+    if (contrastRatio(current, background) >= MIN_BODY_CONTRAST) {
+      return current;
+    }
+    current = mixHex(start, target, step / 20);
+  }
+  return current;
 }
 
 /**
@@ -52,7 +67,8 @@ export function derivePalette(brand: string, dark: boolean): BrandPalette {
   const surface = dark ? DARK_SURFACE : LIGHT_SURFACE;
   const primary = untilReadable(source, dark);
   const deepTarget = dark ? PAPER : INK;
-  const primaryDeep = mixHex(primary, deepTarget, dark ? 0.25 : 0.2);
+  const wash = mixHex(primary, surface, dark ? 0.82 : 0.88);
+  const primaryDeep = labelOn(wash, mixHex(primary, deepTarget, dark ? 0.25 : 0.2), dark);
   const onPrimary = dark ? INK : PAPER;
   return {
     brand: source,
@@ -61,6 +77,7 @@ export function derivePalette(brand: string, dark: boolean): BrandPalette {
     onPrimary: onPrimary,
     primaryDisabled: mixHex(primary, surface, 0.55),
     borderSelected: primary,
+    wash: wash,
     ratio: contrastRatio(primary, surface),
     compliant: contrastRatio(source, surface) >= MIN_BODY_CONTRAST &&
       contrastRatio(onPrimary, source) >= MIN_BODY_CONTRAST
