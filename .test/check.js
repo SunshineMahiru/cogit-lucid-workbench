@@ -5314,8 +5314,8 @@ test('外壳不再挂页签抽屉，运行键越出底栏', () => {
   const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
   assert.strictEqual(shell.includes('DrawerView'), false);
   assert.strictEqual(shell.includes('更多'), false);
-  assert.ok(shell.includes(".id('shell.tab.trace')"));
-  assert.ok(shell.includes(".id('shell.tab.limit')"));
+  assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.TRACE), 'shell.tab.trace')"));
+  assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit')"));
   assert.ok(shell.includes('LongPressGesture({ repeat: false, duration: 500 })'));
   assert.ok(shell.includes("id('run.start.template')"));
   assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));

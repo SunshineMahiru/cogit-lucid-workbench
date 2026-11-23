@@ -1300,7 +1300,7 @@ export struct ReviewForm {
 
   /** One page this step needs, visible in the step that uses it. */
   @Builder
-  stepEntry(label: string, entryId: string, route: string) {
+  entryLink(label: string, entryId: string, route: string) {
     Row({ space: AppTheme.spacing.s6 }) {
       Text(label)
         .fontSize(AppTheme.font.body)
@@ -1357,21 +1357,21 @@ export struct ReviewForm {
             })
 
           if (index === 1) {
-            this.stepEntry('矛盾与转化', 'run.entry.tension', ROUTES.TENSION)
-            this.stepEntry('他者：自述与我的推断', 'run.entry.other', ROUTES.OTHER)
+            this.entryLink('矛盾与转化', 'run.entry.tension', ROUTES.TENSION)
+            this.entryLink('他者：自述与我的推断', 'run.entry.other', ROUTES.OTHER)
           }
 
           if (index === 2) {
-            this.stepEntry('模型版本树', 'run.entry.model', ROUTES.MODEL)
+            this.entryLink('模型版本树', 'run.entry.model', ROUTES.MODEL)
           }
 
           if (index === 4) {
-            this.stepEntry('价值锚点', 'run.entry.anchor', ROUTES.ANCHOR)
+            this.entryLink('价值锚点', 'run.entry.anchor', ROUTES.ANCHOR)
           }
 
           if (index === LAST_ZONE) {
-            this.stepEntry('行动与表达', 'run.entry.act', ROUTES.ACT)
-            this.stepEntry('计划（旧表只读）', 'run.entry.plan', ROUTES.PLAN)
+            this.entryLink('行动与表达', 'run.entry.act', ROUTES.ACT)
+            this.entryLink('计划（旧表只读）', 'run.entry.plan', ROUTES.PLAN)
           }
 
           if (index === 0) {
