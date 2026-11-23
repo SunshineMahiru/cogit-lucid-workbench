@@ -1,6 +1,7 @@
 import { AppTheme } from '../theme/AppTheme';
 import { TabHeader } from '../components/TabHeader';
 import { IdentityCard } from '../components/IdentityCard';
+import { MyShapeCard } from '../components/MyShapeCard';
 import { SectionCard } from '../components/SectionCard';
 import { ROUTES } from '../navigation/Routes';
 
@@ -12,6 +13,7 @@ import { ROUTES } from '../navigation/Routes';
 export struct MineView {
   @Require @Param pathStack: NavPathStack;
   @Local identityVersion: number = 0;
+  @Local shapeVersion: number = 0;
   private lastPushAt: number = 0;
 
   private push(route: string, reloadIdentity: boolean): void {
@@ -65,6 +67,17 @@ export struct MineView {
 
       Scroll() {
         Column({ space: AppTheme.spacing.s12 }) {
+          SectionCard() {
+            MyShapeCard({
+              refreshToken: this.shapeVersion,
+              onPick: () => {
+                this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, null, () => {
+                  this.shapeVersion += 1;
+                });
+              }
+            })
+          }
+
           SectionCard() {
             IdentityCard({
               showAvatar: true,
