@@ -3,7 +3,6 @@ import { Run, RunBreadth, RunDepth, RunEndKind, RunPrecision, Situation, toRunEn
 import { SecurityLevel } from '../../model/SecurityLevel';
 import { DB_TABLES, RUN_COLS } from '../DbConstants';
 import { parseRunExtensions, parseRunPath } from '../SafeJson';
-import { queryCount } from '../QuerySupport';
 
 /** Append-only access to the run table; a run is never edited after it ends. */
 export class RunDao {
@@ -50,10 +49,33 @@ export class RunDao {
     return rows;
   }
 
+  /** Sessions that ended one particular way, newest first; sealed rows never appear. */
+  async queryByEndKind(kind: RunEndKind, limit: number): Promise<Run[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);
+    predicates.equalTo(RUN_COLS.END_KIND, kind);
+    predicates.notEqualTo(RUN_COLS.LEVEL, SecurityLevel.SEALED);
+    predicates.orderByDesc(RUN_COLS.CREATED_AT);
+    predicates.limitAs(limit);
+    const resultSet = await this.store.query(predicates);
+    const rows: Run[] = [];
+    while (resultSet.goToNextRow()) {
+      rows.push(RunDao.read(resultSet));
+    }
+    resultSet.close();
+    return rows;
+  }
+
   async countByEndKind(kind: RunEndKind): Promise<number> {
-    return queryCount(this.store,
-      `SELECT COUNT(*) AS total FROM ${DB_TABLES.RUN} WHERE ${RUN_COLS.END_KIND} = '${kind}' ` +
-      `AND ${RUN_COLS.LEVEL} <> 'sealed'`);
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);
+    predicates.equalTo(RUN_COLS.END_KIND, kind);
+    predicates.notEqualTo(RUN_COLS.LEVEL, SecurityLevel.SEALED);
+    const resultSet = await this.store.query(predicates);
+    let total = 0;
+    while (resultSet.goToNextRow()) {
+      total += 1;
+    }
+    resultSet.close();
+    return total;
   }
 
   private static readText(resultSet: relationalStore.ResultSet, column: string): string {

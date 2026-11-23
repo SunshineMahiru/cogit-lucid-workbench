@@ -34,6 +34,16 @@ export struct ReviewPage {
             this.openPlanNode();
           })
       }
+      Text('已放下')
+        .id('review_open_let_go')
+        .fontSize(AppTheme.font.subtitle)
+        .fontColor(AppTheme.color.primary)
+        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
+        .onClick(() => {
+          if (this.navStack !== null) {
+            this.navStack.pushPathByName(ROUTES.LET_GO, null);
+          }
+        })
       Text('历史')
         .fontSize(AppTheme.font.subtitle)
         .fontColor(AppTheme.color.primary)

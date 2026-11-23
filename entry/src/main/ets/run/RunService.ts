@@ -28,4 +28,9 @@ export class RunService {
   async discardedCount(): Promise<number> {
     return this.dao.countByEndKind('discarded');
   }
+
+  /** What was let go, with the reason and the time already invested. */
+  async letGo(limit: number = 50): Promise<Run[]> {
+    return this.dao.queryByEndKind('discarded', limit);
+  }
 }

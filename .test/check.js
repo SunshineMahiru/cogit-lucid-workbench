@@ -5023,6 +5023,29 @@ test('未转换的强主张不进命中率与校准', () => {
   assert.ok(view.includes('不进命中率与校准'));
 });
 
+test('已放下一栏与完成同等保留，不显示舍弃率', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/LetGoPage.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const drawer = fs.readFileSync('entry/src/main/ets/views/DrawerView.ets', 'utf8');
+  const review = fs.readFileSync('entry/src/main/ets/pages/ReviewPage.ets', 'utf8');
+  assert.ok(routes.includes("LET_GO: 'let_go'"));
+  assert.ok(index.includes('LetGoPage()'));
+  assert.ok(drawer.includes("id: 'drawer_let_go'"));
+  assert.ok(review.includes("id('review_open_let_go')"));
+  assert.ok(page.includes('已投入'));
+  assert.ok(page.includes('item.discardReason'));
+  assert.ok(page.includes('没有写原因，也可以。'));
+  assert.ok(page.includes('这里还没有东西。'));
+  assert.ok(page.includes('LET_GO_CANNOT_SAY'));
+  // 中性排版，不用失败色；页面上没有任何比率计算。
+  assert.strictEqual(page.includes('danger'), false);
+  assert.strictEqual(page.includes('rate'), false);
+  assert.strictEqual(page.includes('toFixed'), false);
+  assert.ok(page.includes('不显示舍弃率'));
+  assert.ok(page.includes('不是失败记录'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

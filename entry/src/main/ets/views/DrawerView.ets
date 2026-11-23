@@ -55,6 +55,7 @@ const DRAWER_ENTRIES: DrawerEntry[] = [
   { id: 'drawer_year_rings', title: '年轮', hint: '一年长成的纹理', route: ROUTES.YEAR_RINGS, termKey: '' },
   { id: 'drawer_encounter', title: '偶然相遇', hint: '两条旧痕迹并置', route: ROUTES.ENCOUNTER, termKey: '' },
   { id: 'drawer_review_history', title: '复盘历史', hint: '历次结果', route: ROUTES.REVIEW_HISTORY, termKey: '' },
+  { id: 'drawer_let_go', title: '已放下', hint: '舍弃与投入时长', route: ROUTES.LET_GO, termKey: '' },
   { id: 'drawer_weekly', title: '周结算', hint: '本周与上周', route: ROUTES.REVIEW_WEEKLY, termKey: '' },
   { id: 'drawer_lexicon', title: '我的词典', hint: '改称呼', route: ROUTES.LEXICON, termKey: '' },
   { id: 'drawer_run_template', title: '我的走法', hint: '自己编排运行', route: ROUTES.RUN_TEMPLATE, termKey: '' },

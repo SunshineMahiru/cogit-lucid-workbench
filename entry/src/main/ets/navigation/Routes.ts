@@ -44,5 +44,6 @@ export const ROUTES = {
   YEAR_RINGS: 'year_rings',
   QUIET_ROOM: 'quiet_room',
   ENCOUNTER: 'encounter',
-  SHAPE_PICK: 'shape_pick'
+  SHAPE_PICK: 'shape_pick',
+  LET_GO: 'let_go'
 } as const;

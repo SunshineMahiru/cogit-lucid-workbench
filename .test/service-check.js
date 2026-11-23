@@ -354,6 +354,7 @@ const { PredictionDao } = require('./out2/db/dao/PredictionDao');
 const { GateService } = require('./out2/gate/GateService');
 const { CostService } = require('./out2/cost/CostService');
 const { emptyStatusDraft } = require('./out2/status/StatusService');
+const { RunService } = require('./out2/run/RunService');
 const { CritiqueService } = require('./out2/claim/CritiqueService');
 const { TrackService } = require('./out2/note/TrackService');
 const { ActionReasonService } = require('./out2/note/ActionReasonService');
@@ -982,6 +983,34 @@ async function main() {
     await dao.clampLevelsByEvent('ev_1', 'sealed');
     assert.deepStrictEqual(store.rows('experience_material').map((row) => row.level),
       ['sealed', 'sealed', 'sealed']);
+  });
+
+  await test('已放下可回看，含原因与已投入时长', async () => {
+    reset();
+    const runs = await RunService.open({});
+    const make = (id, endKind, reason, elapsed, at) => {
+      return {
+        id: id, period: 'week', reviewId: '', situation: 'task',
+        depth: 'surface', breadth: 'local', precision: 'estimate',
+        budgetSeconds: 120, elapsedSeconds: elapsed, endKind: endKind,
+        discardReason: reason, path: [], extensions: [], principle: '',
+        level: 'local_only', createdAt: at
+      };
+    };
+    await runs.record(make('r1', 'discarded', '例：今天不想分析', 95, 1000));
+    await runs.record(make('r2', 'saved', '', 200, 2000));
+    await runs.record(make('r3', 'discarded', '', 40, 3000));
+    const sealed = make('r4', 'discarded', '例：封存', 10, 4000);
+    sealed.level = 'sealed';
+    await runs.record(sealed);
+    const list = await runs.letGo();
+    assert.strictEqual(list.length, 2);
+    // 新的在前，原因与投入时长都在。
+    assert.strictEqual(list[0].id, 'r3');
+    assert.strictEqual(list[0].elapsedSeconds, 40);
+    assert.strictEqual(list[1].discardReason, '例：今天不想分析');
+    assert.strictEqual(list[1].elapsedSeconds, 95);
+    assert.strictEqual(await runs.discardedCount(), 2);
   });
 
   await test('身体两个自评两次点击写入，剪刀差因此有数据', async () => {
