@@ -3493,7 +3493,7 @@ async function main() {
     const empty = await service.read(30, 30, now);
     assert.strictEqual(empty.repeatedPrompts, 0);
     assert.strictEqual(empty.metaShare, null);
-    assert.strictEqual(empty.mandatorySteps, 3);
+    assert.strictEqual(empty.mandatorySteps, 1);
 
     await service.recordAsk('q1', now);
     await service.recordAsk('q1', now - 1000);
@@ -3511,10 +3511,14 @@ async function main() {
         { step: 0, enteredAt: 0, leftAt: 150000 },
         { step: 5, enteredAt: 150000, leftAt: 200000 }
       ]),
-      extensions: '[]', principle: '', level: 'local_only', created_at: now
+      extensions: '[]', principle: '', level: 'local_only', created_at: now,
+      meta_seconds: 50, meta_answers: '["","",""]', meta_skipped: 0,
+      decided_recorded: 1, joint_recorded: 0
     });
     const withRun = await service.read(30, 30, now);
+    // 分子取元检查实际耗时，分母取运行总耗时。
     assert.strictEqual(withRun.metaShare, 0.25);
+    assert.strictEqual(withRun.mandatorySteps, 2);
     assert.ok(withRun.cannotSay.some((line) => line.includes('不描述人的状态')));
   });
 

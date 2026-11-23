@@ -16,6 +16,7 @@ import { RelationService } from '../relation/RelationService';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { EvidenceChip } from './EvidenceChip';
 import { SectionCard } from './SectionCard';
+import { TextButton } from './TextButton';
 import { MaterialPicker } from './MaterialPicker';
 import { ReviewPromptPanel } from './ReviewPromptPanel';
 import { ReviewAgentPanel } from './ReviewAgentPanel';
@@ -71,6 +72,12 @@ const ZONE_PLACEHOLDERS: string[] = [
   '例如：晚上十点后不再安排需要集中注意力的事。'
 ];
 const LAST_ZONE: number = 5;
+/** The three questions asked once after a run; the whole check can be skipped. */
+const META_QUESTIONS: string[] = [
+  '这次是自主选择，还是在执行一项不敢停止的内部命令？',
+  '认知、情绪、身体、关系、时间、公共生活各付出了什么？',
+  '现在继续、切换、暂停，还是退出？'
+];
 /** Dominant evidence source per zone; drives the chip colour shared with prediction and relation. */
 const ZONE_SOURCES: EvidenceSource[] = ['practice', 'other_person', 'book', 'public', 'body', 'time'];
 const ZONE_SHORT_LABELS: string[] = ['现场', '关系', '模型', '校正', '成本', '修订'];
@@ -140,6 +147,12 @@ export struct ReviewForm {
   @Local runPath: RunPathStep[] = [];
   @Local runExtensions: RunExtension[] = [];
   @Local lastRun: Run | null = null;
+  /** The run waits here while the post-run check is on screen; it is written once. */
+  @Local pendingRun: Run | null = null;
+  @Local metaOpen: boolean = false;
+  @Local metaAnswers: string[] = ['', '', ''];
+  private metaStartedAt: number = 0;
+  private afterMeta: string = 'none';
   private runTimer: number = -1;
   @Local planItems: PlanItem[] = [];
   @Local planItemId: string = '';
@@ -265,6 +278,66 @@ export struct ReviewForm {
         this.terminateOpen = true;
       }
     })
+  }
+
+  /** One check after the run. Three questions, any may stay empty, the whole thing skippable. */
+  @Builder
+  metaPanel() {
+    if (this.metaOpen) {
+      SectionCard({ contentPadding: AppTheme.spacing.s16 }) {
+        Column({ space: AppTheme.spacing.s8 }) {
+          Text('这次的元检查')
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          ForEach(META_QUESTIONS, (question: string, index: number) => {
+            Column({ space: AppTheme.spacing.s4 }) {
+              Text(question)
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.textSecondary)
+                .width('100%')
+              TextInput({ text: this.metaAnswers[index] })
+                .id(`review_meta_${index}`)
+                .fontSize(AppTheme.font.caption)
+                .padding(AppTheme.spacing.s8)
+                .backgroundColor(AppTheme.color.surfaceAlt)
+                .borderRadius(AppTheme.radius.sm)
+                .onChange((value: string) => {
+                  const next = this.metaAnswers.slice();
+                  next[index] = value;
+                  this.metaAnswers = next;
+                })
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }, (question: string) => question)
+          Row({ space: AppTheme.spacing.s8 }) {
+            TextButton({
+              label: '记下',
+              buttonId: 'review_meta_save',
+              onTap: () => {
+                this.finishMeta(false);
+              }
+            })
+            TextButton({
+              label: '整体跳过',
+              buttonId: 'review_meta_skip',
+              muted: true,
+              onTap: () => {
+                this.finishMeta(true);
+              }
+            })
+          }
+          .width('100%')
+          Text('完成一次运行不会自动再开一轮监控。')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
   }
 
   @Builder
@@ -690,6 +763,10 @@ export struct ReviewForm {
   private async recordRun(endKind: RunEndKind, reviewId: string, reason: string): Promise<void> {
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined || this.isPreview) {
+      if (this.afterMeta === 'restart') {
+        this.afterMeta = 'none';
+        this.restart();
+      }
       return;
     }
     const plan = this.runPlan();
@@ -704,22 +781,48 @@ export struct ReviewForm {
     run.discardReason = reason;
     run.path = this.closedPath();
     run.extensions = this.runExtensions.slice();
+    run.decidedRecorded = this.standing === 'decided';
+    run.jointRecorded = this.standing === 'decided' && this.decisionType === 'joint';
     this.lastRun = run;
-    try {
-      const service = await RunService.open(hostContext);
-      await service.record(run);
-    } catch (error) {
-      // A failed run record never blocks the review itself from being saved.
+    // The post-run check is part of the same run; the record is written once it is over.
+    this.pendingRun = run;
+    this.metaAnswers = ['', '', ''];
+    this.metaStartedAt = Date.now();
+    this.metaOpen = true;
+  }
+
+  /** One check after the run, skippable as a whole; it never opens another round. */
+  private async finishMeta(skipped: boolean): Promise<void> {
+    const run = this.pendingRun;
+    this.metaOpen = false;
+    this.pendingRun = null;
+    if (run !== null) {
+      run.metaSkipped = skipped;
+      run.metaSeconds = skipped ? 0 : Math.max(0, Math.round((Date.now() - this.metaStartedAt) / 1000));
+      run.metaAnswers = skipped ? ['', '', ''] : this.metaAnswers.slice();
+      const hostContext = this.getUIContext().getHostContext();
+      if (hostContext !== undefined) {
+        try {
+          const service = await RunService.open(hostContext);
+          await service.record(run);
+        } catch (error) {
+          // A failed run record never blocks the review itself from being saved.
+        }
+      }
+    }
+    if (this.afterMeta === 'restart') {
+      this.afterMeta = 'none';
+      this.restart();
     }
   }
 
   private async discardRun(): Promise<void> {
+    this.afterMeta = 'restart';
     await this.recordRun('discarded', '', this.endReason.trim());
     this.terminateOpen = false;
     this.runStopped = true;
     this.endReason = '';
     this.getUIContext().getPromptAction().showToast({ message: '放下了。' });
-    this.restart();
   }
 
   private extendRun(): void {
@@ -2063,6 +2166,7 @@ export struct ReviewForm {
 
               this.runHeader()
               this.terminatePanel()
+              this.metaPanel()
 
               this.depthEditor()
 

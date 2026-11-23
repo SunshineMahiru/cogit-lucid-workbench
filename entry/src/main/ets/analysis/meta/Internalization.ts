@@ -1,5 +1,4 @@
-import { RunPathStep } from '../../model/Run';
-import { STEP_REGULATION } from '../run/Scheduler';
+import { Run } from '../../model/Run';
 
 /** One time the app put a question in front of the author. */
 export interface PromptAsk {
@@ -33,14 +32,26 @@ export function mandatoryStepCount(decided: boolean, joint: boolean): number {
   return count;
 }
 
-/** Seconds spent in the regulation step, read from the path the run actually walked. */
-export function metaSecondsOf(path: RunPathStep[]): number {
+/**
+ * Mean number of steps the app refused to save without across the window. With no run
+ * recorded it is the floor of one: the scene alone is always enough.
+ */
+export function meanMandatorySteps(runs: Run[]): number {
+  if (runs.length === 0) {
+    return 1;
+  }
+  let total = 0;
+  for (const run of runs) {
+    total += mandatoryStepCount(run.decidedRecorded, run.jointRecorded);
+  }
+  return total / runs.length;
+}
+
+/** Seconds the post-run meta check actually took, summed over the window. */
+export function metaSecondsOf(runs: Run[]): number {
   let seconds = 0;
-  for (const step of path) {
-    if (step.step !== STEP_REGULATION || step.leftAt <= step.enteredAt) {
-      continue;
-    }
-    seconds += Math.floor((step.leftAt - step.enteredAt) / 1000);
+  for (const run of runs) {
+    seconds += Math.max(0, run.metaSeconds);
   }
   return seconds;
 }

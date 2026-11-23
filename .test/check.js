@@ -1648,7 +1648,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本随批次递增且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*48;/.test(source), 'DB_VERSION 不是 48');
+  assert.ok(/export const DB_VERSION\s*=\s*49;/.test(source), 'DB_VERSION 不是 49');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -3872,23 +3872,24 @@ test('速记详情显示轨间往返', () => {
 });
 
 test('内化三量由应用行为产生，不描述人', () => {
-  const { mandatoryStepCount, metaSecondsOf, repeatedPromptCount, internalization } =
+  const { mandatoryStepCount, meanMandatorySteps, metaSecondsOf, repeatedPromptCount, internalization } =
     require('./out2/analysis/meta/Internalization');
-  const { STEP_REGULATION, STEP_SCENE } = require('./out2/analysis/run/Scheduler');
   // 强制步骤数读自应用自己的保存规则。
   assert.strictEqual(mandatoryStepCount(false, false), 1);
   assert.strictEqual(mandatoryStepCount(true, false), 2);
   assert.strictEqual(mandatoryStepCount(true, true), 3);
   assert.strictEqual(mandatoryStepCount(false, true), 1);
-
-  const path = [
-    { step: STEP_SCENE, enteredAt: 0, leftAt: 60000 },
-    { step: STEP_REGULATION, enteredAt: 60000, leftAt: 90000 },
-    { step: STEP_REGULATION, enteredAt: 90000, leftAt: 90000 },
-    { step: STEP_REGULATION, enteredAt: 120000, leftAt: 110000 }
-  ];
-  assert.strictEqual(metaSecondsOf(path), 30);
+  // 没有运行记录时取下限一，有记录时按各次实际要求取均值。
+  assert.strictEqual(meanMandatorySteps([]), 1);
+  const runOf = (decided, joint, metaSeconds) => {
+    return { decidedRecorded: decided, jointRecorded: joint, metaSeconds: metaSeconds };
+  };
+  assert.strictEqual(meanMandatorySteps([runOf(false, false, 0), runOf(true, true, 0)]), 2);
+  assert.strictEqual(meanMandatorySteps([runOf(false, false, 0)]), 1);
+  // 监控占比的分子是元检查实际耗时，不是调节步耗时。
+  assert.strictEqual(metaSecondsOf([runOf(false, false, 30), runOf(false, false, 12)]), 42);
   assert.strictEqual(metaSecondsOf([]), 0);
+  assert.strictEqual(metaSecondsOf([runOf(false, false, -5)]), 0);
 
   const now = 40 * 86400000;
   const asks = [

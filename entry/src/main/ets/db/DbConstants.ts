@@ -166,6 +166,11 @@ export const RUN_COLS = {
   PATH: 'path',
   EXTENSIONS: 'extensions',
   PRINCIPLE: 'principle',
+  META_SECONDS: 'meta_seconds',
+  META_ANSWERS: 'meta_answers',
+  META_SKIPPED: 'meta_skipped',
+  DECIDED_RECORDED: 'decided_recorded',
+  JOINT_RECORDED: 'joint_recorded',
   LEVEL: 'level',
   CREATED_AT: 'created_at'
 } as const;

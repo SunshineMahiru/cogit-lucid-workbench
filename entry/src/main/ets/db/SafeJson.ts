@@ -97,6 +97,22 @@ export function parseInteractionLog(raw: string): InteractionLog[] {
   return result;
 }
 
+/** Reads the three meta-check answers; anything unreadable becomes three empty slots. */
+export function parseMetaAnswers(raw: string): string[] {
+  const value = readJson(raw);
+  const empty: string[] = ['', '', ''];
+  if (value === null || !Array.isArray(value)) {
+    return empty;
+  }
+  const items: Object[] = value as Object[];
+  const result: string[] = [];
+  for (let index = 0; index < 3; index += 1) {
+    const item = index < items.length ? items[index] : '';
+    result.push(typeof item === 'string' ? item : '');
+  }
+  return result;
+}
+
 /** Reads the visit list of one run; a malformed entry is skipped and counted. */
 export function parseRunPath(raw: string): RunPathStep[] {
   const value = readJson(raw);

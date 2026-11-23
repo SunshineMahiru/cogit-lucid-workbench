@@ -45,6 +45,14 @@ export interface Run {
   extensions: RunExtension[];
   /** One sentence that could trigger action on the spot; may stay empty */
   principle: string;
+  /** Seconds spent on the post-run meta check; 0 when it was skipped */
+  metaSeconds: number;
+  /** The three answers, any of which may stay empty */
+  metaAnswers: string[];
+  metaSkipped: boolean;
+  /** Whether this run recorded a decision, and whether that decision involved another person */
+  decidedRecorded: boolean;
+  jointRecorded: boolean;
   level: SecurityLevel;
   createdAt: number;
 }
@@ -65,6 +73,11 @@ export function createRun(period: string, now: number): Run {
     path: [],
     extensions: [],
     principle: '',
+    metaSeconds: 0,
+    metaAnswers: ['', '', ''],
+    metaSkipped: false,
+    decidedRecorded: false,
+    jointRecorded: false,
     level: SecurityLevel.LOCAL_ONLY,
     createdAt: now
   };

@@ -2,7 +2,7 @@ import { relationalStore } from '@kit.ArkData';
 import { Run, RunBreadth, RunDepth, RunEndKind, RunPrecision, Situation, toRunEndKind } from '../../model/Run';
 import { SecurityLevel } from '../../model/SecurityLevel';
 import { DB_TABLES, RUN_COLS } from '../DbConstants';
-import { parseRunExtensions, parseRunPath } from '../SafeJson';
+import { parseMetaAnswers, parseRunExtensions, parseRunPath } from '../SafeJson';
 
 /** Append-only access to the run table; a run is never edited after it ends. */
 export class RunDao {
@@ -28,6 +28,11 @@ export class RunDao {
       [RUN_COLS.PATH]: JSON.stringify(run.path),
       [RUN_COLS.EXTENSIONS]: JSON.stringify(run.extensions),
       [RUN_COLS.PRINCIPLE]: run.principle,
+      [RUN_COLS.META_SECONDS]: run.metaSeconds,
+      [RUN_COLS.META_ANSWERS]: JSON.stringify(run.metaAnswers),
+      [RUN_COLS.META_SKIPPED]: run.metaSkipped ? 1 : 0,
+      [RUN_COLS.DECIDED_RECORDED]: run.decidedRecorded ? 1 : 0,
+      [RUN_COLS.JOINT_RECORDED]: run.jointRecorded ? 1 : 0,
       [RUN_COLS.LEVEL]: run.level,
       [RUN_COLS.CREATED_AT]: run.createdAt
     };
@@ -104,6 +109,11 @@ export class RunDao {
       path: parseRunPath(RunDao.readText(resultSet, RUN_COLS.PATH)),
       extensions: parseRunExtensions(RunDao.readText(resultSet, RUN_COLS.EXTENSIONS)),
       principle: RunDao.readText(resultSet, RUN_COLS.PRINCIPLE),
+      metaSeconds: RunDao.readLong(resultSet, RUN_COLS.META_SECONDS),
+      metaAnswers: parseMetaAnswers(RunDao.readText(resultSet, RUN_COLS.META_ANSWERS)),
+      metaSkipped: RunDao.readLong(resultSet, RUN_COLS.META_SKIPPED) === 1,
+      decidedRecorded: RunDao.readLong(resultSet, RUN_COLS.DECIDED_RECORDED) === 1,
+      jointRecorded: RunDao.readLong(resultSet, RUN_COLS.JOINT_RECORDED) === 1,
       level: RunDao.readText(resultSet, RUN_COLS.LEVEL) as SecurityLevel,
       createdAt: RunDao.readLong(resultSet, RUN_COLS.CREATED_AT)
     };

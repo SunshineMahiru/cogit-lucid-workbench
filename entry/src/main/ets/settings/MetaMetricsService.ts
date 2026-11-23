@@ -5,7 +5,7 @@ import { RunDao } from '../db/dao/RunDao';
 import {
   Internalization,
   internalization,
-  mandatoryStepCount,
+  meanMandatorySteps,
   metaSecondsOf,
   repeatedPromptCount
 } from '../analysis/meta/Internalization';
@@ -33,20 +33,18 @@ export class MetaMetricsService {
   }
 
   /**
-   * The mandatory count comes from the strictest form the app can take: a recorded joint
-   * decision. Runs supply the meta share from the paths they actually walked.
+   * All three quantities come from what the app itself did: the steps it demanded, the
+   * questions it repeated, and the time its own post-run check took.
    */
   async read(windowDays: number = 30, runLimit: number = 30,
     now: number = Date.now()): Promise<Internalization> {
     const asks = await this.asks.querySince(now - windowDays * 86400000);
     const runs = await this.runs.queryRecent(runLimit);
-    let metaSeconds = 0;
     let totalSeconds = 0;
     for (const run of runs) {
-      metaSeconds += metaSecondsOf(run.path);
       totalSeconds += Math.max(0, run.elapsedSeconds);
     }
-    return internalization(mandatoryStepCount(true, true),
-      repeatedPromptCount(asks, now, windowDays), metaSeconds, totalSeconds);
+    return internalization(meanMandatorySteps(runs),
+      repeatedPromptCount(asks, now, windowDays), metaSecondsOf(runs), totalSeconds);
   }
 }

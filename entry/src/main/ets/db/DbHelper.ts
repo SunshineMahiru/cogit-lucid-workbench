@@ -664,6 +664,20 @@ export class DbHelper {
       } catch (error) {
       }
     }
+    // DB 49: the post-run meta check is timed, and the run records what the save rule demanded.
+    const db49Migrations: string[] = [
+      `ALTER TABLE run ADD COLUMN meta_seconds INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE run ADD COLUMN meta_answers TEXT NOT NULL DEFAULT '[]'`,
+      `ALTER TABLE run ADD COLUMN meta_skipped INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE run ADD COLUMN decided_recorded INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE run ADD COLUMN joint_recorded INTEGER NOT NULL DEFAULT 0`
+    ];
+    for (const sql of db49Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(
