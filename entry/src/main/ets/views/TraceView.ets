@@ -1,0 +1,426 @@
+import { AppTheme } from '../theme/AppTheme';
+import { TabHeader } from '../components/TabHeader';
+import { QuickCaptureBar } from '../components/QuickCaptureBar';
+import { NoteListView } from './NoteListView';
+import { QuickNoteService } from '../note';
+import { StatusService } from '../status';
+import { formatDate } from '../analysis/time/DateTime';
+import { ROUTES } from '../navigation/Routes';
+import { TabKey } from '../navigation/TabItems';
+import { activeTab, requestTabRefresh, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
+import { PREVIEW_WRITE_BLOCKED } from '../preview/PreviewMode';
+
+const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
+const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+const PAGE_LABELS: string[] = ['时间线', '年历', '年轮'];
+const YEAR_COLUMNS = '1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr';
+const CELL_HEIGHT = 18;
+
+/**
+ * Trace root position: the first screen is the action. A one-line input and two self-ratings sit
+ * below the timeline, so a trace is saved without leaving the screen. The page tabs switch to the
+ * year calendar and to the rings.
+ */
+@ComponentV2
+export struct TraceView {
+  @Require @Param pathStack: NavPathStack;
+  @Local pageTab: number = 0;
+  @Local refreshToken: number = 0;
+  @Local todayFunction: number | null = null;
+  @Local todayPleasure: number | null = null;
+  @Local traceYear: number = new Date().getFullYear();
+  @Local yearDensity: number[] = [];
+  @Local saving: boolean = false;
+  private tabListener: (() => void) | null = null;
+  private lastPushAt: number = 0;
+
+  aboutToAppear(): void {
+    if (this.tabListener === null) {
+      this.tabListener = () => {
+        if (activeTab() !== TabKey.TRACE) {
+          return;
+        }
+        this.refreshToken += 1;
+        this.loadToday();
+        this.loadYear();
+      };
+      subscribeTabRefresh(TabKey.TRACE, this.tabListener);
+    }
+    this.loadToday();
+    this.loadYear();
+  }
+
+  aboutToDisappear(): void {
+    if (this.tabListener !== null) {
+      unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
+      this.tabListener = null;
+    }
+  }
+
+  private async loadToday(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const service = await StatusService.open(context);
+      const record = await service.findRecord(formatDate(Date.now()));
+      this.todayFunction = record === null ? null : record.functionScore ?? null;
+      this.todayPleasure = record === null ? null : record.pleasureScore ?? null;
+    } catch (error) {
+      this.todayFunction = null;
+      this.todayPleasure = null;
+    }
+  }
+
+  /** One count per day of the current year, laid out month by month. */
+  private async loadYear(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    const now = Date.now();
+    const year = new Date(now).getFullYear();
+    this.traceYear = year;
+    if (context === undefined) {
+      this.yearDensity = [];
+      return;
+    }
+    try {
+      const service = await QuickNoteService.open(context);
+      const start = new Date(year, 0, 1).getTime();
+      const end = new Date(year + 1, 0, 1).getTime();
+      const stamps = await service.timestampsBetween(start, end);
+      const density: number[] = [];
+      for (let index = 0; index < 372; index += 1) {
+        density.push(0);
+      }
+      for (const stamp of stamps) {
+        const day = new Date(stamp);
+        const slot = day.getMonth() * 31 + day.getDate() - 1;
+        if (slot >= 0 && slot < 372) {
+          density[slot] = density[slot] + 1;
+        }
+      }
+      this.yearDensity = density;
+    } catch (error) {
+      this.yearDensity = [];
+    }
+  }
+
+  private densityAt(month: number, day: number): number {
+    const slot = month * 31 + day - 1;
+    if (slot < 0 || slot >= this.yearDensity.length) {
+      return 0;
+    }
+    return this.yearDensity[slot];
+  }
+
+  private densityColor(month: number, day: number): ResourceColor {
+    const count = this.densityAt(month, day);
+    if (count === 0) {
+      return AppTheme.color.heatEmpty;
+    }
+    if (count === 1) {
+      return AppTheme.color.heatLow;
+    }
+    if (count === 2) {
+      return AppTheme.color.heatMid;
+    }
+    return AppTheme.color.heatHigh;
+  }
+
+  private daysInMonth(month: number): number {
+    return new Date(this.traceYear, month + 1, 0).getDate();
+  }
+
+  private isSelected(kind: string, step: number): boolean {
+    const current = kind === 'function' ? this.todayFunction : this.todayPleasure;
+    return current === step;
+  }
+
+  private open(route: string): void {
+    const now = Date.now();
+    if (now - this.lastPushAt < 600) {
+      return;
+    }
+    this.lastPushAt = now;
+    this.pathStack.pushPathByName(route, null);
+  }
+
+  private afterCapture(): void {
+    this.refreshToken += 1;
+    this.loadYear();
+    requestTabRefresh(TabKey.LIMIT);
+  }
+
+  /** One tap on one cell; tapping the same cell again clears the rating, which is not zero. */
+  private async rate(kind: 'function' | 'pleasure', step: number): Promise<void> {
+    if (this.saving) {
+      return;
+    }
+    const current = kind === 'function' ? this.todayFunction : this.todayPleasure;
+    const next = current === step ? null : step;
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      return;
+    }
+    this.saving = true;
+    if (kind === 'function') {
+      this.todayFunction = next;
+    } else {
+      this.todayPleasure = next;
+    }
+    try {
+      const service = await StatusService.open(context);
+      await service.rateToday(kind, next);
+      requestTabRefresh(TabKey.LIMIT);
+    } catch (error) {
+      if (kind === 'function') {
+        this.todayFunction = current;
+      } else {
+        this.todayPleasure = current;
+      }
+      this.getUIContext().getPromptAction().showToast({ message: '读数没有存上，请重试' });
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  @Builder
+  pageTabs() {
+    Row() {
+      ForEach(PAGE_LABELS, (label: string, index: number) => {
+        Column() {
+          Text(label)
+            .fontSize(AppTheme.font.body)
+            .fontWeight(this.pageTab === index ? FontWeight.Medium : FontWeight.Regular)
+            .fontColor(this.pageTab === index ? AppTheme.color.text : AppTheme.color.textMuted)
+          Divider()
+            .strokeWidth(2)
+            .color(this.pageTab === index ? AppTheme.color.primary : Color.Transparent)
+            .width('60%')
+        }
+        .id(index === 0 ? 'trace.tab.timeline' : (index === 1 ? 'trace.tab.calendar' : 'trace.tab.rings'))
+        .layoutWeight(1)
+        .height(AppTheme.spacing.touch)
+        .justifyContent(FlexAlign.Center)
+        .accessibilityText(label)
+        .onClick(() => {
+          this.pageTab = index;
+        })
+      }, (label: string, index: number) => `${label}_${index}`)
+    }
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+  }
+
+  @Builder
+  scoreCell(kind: 'function' | 'pleasure', step: number) {
+    Text(`${step}`)
+      .id(`trace.rate.${kind}.${step}`)
+      .fontSize(AppTheme.font.caption)
+      .fontColor(this.isSelected(kind, step) ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+      .backgroundColor(this.isSelected(kind, step) ? AppTheme.color.tint : AppTheme.color.chip)
+      .textAlign(TextAlign.Center)
+      .width('100%')
+      .height(AppTheme.spacing.touchMin)
+      .borderRadius(AppTheme.radius.badge)
+      .accessibilityText(`${kind === 'function' ? '功能' : '愉悦'} ${step}`)
+      .onClick(() => {
+        this.rate(kind, step);
+      })
+  }
+
+  @Builder
+  captureBlock() {
+    Column({ space: AppTheme.spacing.s6 }) {
+      Grid() {
+        GridItem() {
+          Text('功能')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .width('100%')
+        }
+        ForEach(SCORE_STEPS, (step: number) => {
+          GridItem() {
+            this.scoreCell('function', step)
+          }
+        }, (step: number) => `function_${step}`)
+
+        GridItem() {
+          Text('愉悦')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .width('100%')
+        }
+        ForEach(SCORE_STEPS, (step: number) => {
+          GridItem() {
+            this.scoreCell('pleasure', step)
+          }
+        }, (step: number) => `pleasure_${step}`)
+      }
+      .columnsTemplate('1.4fr 1fr 1fr 1fr 1fr 1fr')
+      .rowsTemplate('1fr 1fr')
+      .columnsGap(AppTheme.spacing.s4)
+      .rowsGap(AppTheme.spacing.s6)
+      .width('100%')
+      .height(92)
+
+      QuickCaptureBar({
+        inputId: 'trace_capture_input',
+        saveId: 'trace_capture_save',
+        placeholder: '此刻发生了什么',
+        hint: '一句现场、一种感受、一个身体信号都可以。不必解释。',
+        onSaved: () => {
+          this.afterCapture();
+        }
+      })
+    }
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s8 })
+  }
+
+  @Builder
+  calendarTab() {
+    Scroll() {
+      Column({ space: AppTheme.spacing.s6 }) {
+        Text(`${this.traceYear} 年的痕迹`)
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        Text('一天一格，格子的深浅是那天的记录条数。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+
+        Grid() {
+          ForEach(MONTH_LABELS, (label: string) => {
+            GridItem() {
+              Text(label)
+                .fontSize(10)
+                .fontColor(AppTheme.color.textMuted)
+                .width('100%')
+                .textAlign(TextAlign.Center)
+            }
+          }, (label: string) => `month_${label}`)
+
+          ForEach(this.yearCells(), (cell: YearCell) => {
+            GridItem() {
+              if (cell.day <= cell.days) {
+                Text('')
+                  .width('100%')
+                  .height(CELL_HEIGHT)
+                  .backgroundColor(this.densityColor(cell.month, cell.day))
+                  .borderRadius(2)
+              }
+            }
+          }, (cell: YearCell) => `${cell.month}_${cell.day}`)
+        }
+        .columnsTemplate(YEAR_COLUMNS)
+        .rowsGap(2)
+        .columnsGap(2)
+        .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding({
+        left: AppTheme.spacing.s16,
+        right: AppTheme.spacing.s16,
+        top: AppTheme.spacing.s4,
+        bottom: AppTheme.spacing.s24
+      })
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .scrollBar(BarState.Auto)
+    .align(Alignment.Top)
+  }
+
+  /** Twelve months of thirty-one slots; a slot past the month's last day stays blank. */
+  private yearCells(): YearCell[] {
+    const cells: YearCell[] = [];
+    for (let month = 0; month < 12; month += 1) {
+      const days = this.daysInMonth(month);
+      for (let day = 1; day <= 31; day += 1) {
+        cells.push({ month: month, day: day, days: days });
+      }
+    }
+    return cells;
+  }
+
+  @Builder
+  ringsTab() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('年轮')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text(`${this.traceYear} 年共 ${this.recordedDays()} 天有记录。年轮把一年画成同心圆，一圈一周。`)
+        .fontSize(AppTheme.font.caption)
+        .lineHeight(18)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      Text('打开年轮')
+        .id('trace.entry.rings')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.primary)
+        .width('100%')
+        .height(AppTheme.spacing.touch)
+        .textAlign(TextAlign.Center)
+        .backgroundColor(AppTheme.color.surface)
+        .borderRadius(AppTheme.radius.md)
+        .onClick(() => {
+          this.open(ROUTES.YEAR_RINGS);
+        })
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s4 })
+  }
+
+  private recordedDays(): number {
+    let days = 0;
+    for (const count of this.yearDensity) {
+      if (count > 0) {
+        days += 1;
+      }
+    }
+    return days;
+  }
+
+  build() {
+    Column() {
+      TabHeader({ title: '痕迹' })
+
+      this.pageTabs()
+
+      if (this.pageTab === 0) {
+        NoteListView({
+          pathStack: this.pathStack,
+          refreshToken: this.refreshToken,
+          initialFilter: '',
+          showFab: false
+        })
+          .layoutWeight(1)
+      } else if (this.pageTab === 1) {
+        this.calendarTab()
+      } else {
+        this.ringsTab()
+      }
+
+      this.captureBlock()
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.Transparent)
+  }
+}
+
+/** One calendar slot: a month, a day, and how many days that month actually has. */
+interface YearCell {
+  month: number;
+  day: number;
+  days: number;
+}

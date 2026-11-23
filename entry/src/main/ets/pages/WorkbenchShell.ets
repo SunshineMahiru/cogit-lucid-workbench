@@ -5,7 +5,7 @@ import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt } from '../na
 import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
 import { requestTabRefresh, setActiveTab } from '../app/TabRefreshBus';
-import { LogsView } from '../views/LogsView';
+import { TraceView } from '../views/TraceView';
 import { LimitView } from '../views/LimitView';
 import { ROUTES } from '../navigation/Routes';
 import { RUN_ENTRIES, RunEntry, runEntryLabel } from '../model/RunTemplate';
@@ -293,7 +293,7 @@ export struct WorkbenchShell {
 
       Tabs({ index: this.activeIndex, controller: this.controller }) {
         TabContent() {
-          LogsView({ pathStack: this.pathStack })
+          TraceView({ pathStack: this.pathStack })
         }
 
         TabContent() {

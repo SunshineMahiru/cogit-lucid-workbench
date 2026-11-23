@@ -8,6 +8,7 @@ import { StatusRecord } from '../model/StatusRecord';
 import { CapacityJudgment } from '../model/CapacityJudgment';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { createStatusRecord } from '../model/factories';
+import { formatDate } from '../analysis/time/DateTime';
 import { DbHelper } from '../db/DbHelper';
 import { StatusRecordDao } from '../db/dao/StatusRecordDao';
 import { ObservationRuleStore } from '../settings/ObservationRuleStore';
@@ -136,6 +137,39 @@ export class StatusService {
       await this.statusDao.update(record);
     }
     return this.overview();
+  }
+
+  /**
+   * Records one of today's two self-ratings without touching anything else the day carries.
+   * A null value clears the rating, which stays different from a rating of zero.
+   */
+  async rateToday(kind: 'function' | 'pleasure', value: number | null, now: number = Date.now()): Promise<StatusOverview> {
+    const date = formatDate(now);
+    const existing = await this.statusDao.queryByDate(date);
+    const draft = emptyStatusDraft(date);
+    if (existing !== null) {
+      draft.sleepHours = existing.sleepHours;
+      draft.exerciseCount = existing.exerciseCount;
+      draft.alertCount = existing.alertCount;
+      draft.unknownReadings = existing.unknownReadings ?? '';
+      draft.note = existing.note;
+      draft.bodySignals = existing.bodySignals ?? '';
+      draft.functionState = existing.functionState ?? '';
+      draft.emotion = existing.emotion ?? '';
+      draft.environment = existing.environment ?? '';
+      draft.capacity = existing.capacity ?? '';
+      draft.functionGain = existing.functionGain ?? '';
+      draft.costPaid = existing.costPaid ?? '';
+      draft.functionScore = existing.functionScore ?? null;
+      draft.pleasureScore = existing.pleasureScore ?? null;
+    }
+    const score = value === null ? null : Math.max(0, Math.min(4, Math.round(value)));
+    if (kind === 'function') {
+      draft.functionScore = score;
+    } else {
+      draft.pleasureScore = score;
+    }
+    return this.save(draft, now);
   }
 
   /** Soft-deletes one day's reading while keeping it available for undo. */
