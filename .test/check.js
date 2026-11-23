@@ -5316,6 +5316,10 @@ test('外壳不再挂页签抽屉，运行键越出底栏', () => {
   assert.strictEqual(shell.includes('更多'), false);
   assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.TRACE), 'shell.tab.trace')"));
   assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit')"));
+  // 判据是节点真的带上 id，不只是调用点传了这个字符串。
+  const tabCellBody = shell.slice(shell.indexOf('tabCell(index: number, cellId: string)'),
+    shell.indexOf('tabCell(index: number, cellId: string)') + 900);
+  assert.ok(tabCellBody.includes('.id(cellId)'));
   assert.ok(shell.includes('LongPressGesture({ repeat: false, duration: 500 })'));
   assert.ok(shell.includes("id('run.start.template')"));
   assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
