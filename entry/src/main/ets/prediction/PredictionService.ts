@@ -33,6 +33,7 @@ import {
   StrengthVerdict,
   computeStrength
 } from '../analysis/evidence/StrengthMatrix';
+import { longTermSpanDays } from '../analysis/evidence/Span';
 
 /** Minimum days of record before long-term evidence counts. */
 const MIN_SPAN_DAYS = 90;
@@ -147,7 +148,7 @@ export class PredictionService {
       scope: scope,
       evidence: evidence,
       blockedScopes: [],
-      observedSpanDays: Math.max(0, Math.floor((now - prediction.createdAt) / 86400000)),
+      observedSpanDays: longTermSpanDays(rows),
       minSpanDays: MIN_SPAN_DAYS,
       hasTestableForm: (prediction.falsification ?? '').trim().length > 0,
       hasAlternative: false,
