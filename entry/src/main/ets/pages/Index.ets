@@ -41,6 +41,7 @@ import { FreeWritePage } from './FreeWritePage';
 import { YearRingsPage } from './YearRingsPage';
 import { QuietRoomPage } from './QuietRoomPage';
 import { EncounterPage } from './EncounterPage';
+import { ShapePickPage } from './ShapePickPage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { StatusPage } from './StatusPage';
@@ -169,6 +170,8 @@ struct Index {
       QuietRoomPage()
     } else if (name === ROUTES.ENCOUNTER) {
       EncounterPage()
+    } else if (name === ROUTES.SHAPE_PICK) {
+      ShapePickPage()
     } else if (name === ROUTES.COST) {
       CostPage()
     } else if (name === ROUTES.TENSION) {
