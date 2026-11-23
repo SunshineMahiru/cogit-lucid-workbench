@@ -44,6 +44,20 @@ export class ConversionDao {
     return found;
   }
 
+  /** Claim ids whose five steps are complete; only these may enter calibration. */
+  async queryConvertedIds(): Promise<string[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.CLAIM_CONVERSION);
+    predicates.equalTo(CONVERSION_COLS.STATUS, 'converted');
+    predicates.notEqualTo(CONVERSION_COLS.LEVEL, SecurityLevel.SEALED);
+    const resultSet = await this.store.query(predicates);
+    const ids: string[] = [];
+    while (resultSet.goToNextRow()) {
+      ids.push(resultSet.getString(resultSet.getColumnIndex(CONVERSION_COLS.CLAIM_ID)));
+    }
+    resultSet.close();
+    return ids;
+  }
+
   private writeFields(values: relationalStore.ValuesBucket, item: ClaimConversion): void {
     values[CONVERSION_COLS.OBSERVED_SCOPE] = item.observedScope;
     values[CONVERSION_COLS.ALTERNATIVE] = item.alternative;

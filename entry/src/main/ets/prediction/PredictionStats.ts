@@ -4,6 +4,7 @@ import { PredictionStatus } from '../model/PredictionStatus';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { CalibrationReport } from '../analysis/calibration/CalibrationAnalyzer';
 import { buildPredictionMetrics, SettledSample } from '../analysis/metrics/PredictionMetrics';
+import { needsConversion } from '../analysis/claim/Conversion';
 
 /** One month of settled predictions. */
 export interface PredictionMonthPoint {
@@ -31,6 +32,8 @@ export interface PredictionStats {
   calibration: CalibrationReport;
   /** Settled rows dropped because the outcome and the hit flag disagree */
   excluded?: number;
+  /** Settled strong claims still waiting for the five-step conversion */
+  unconverted?: number;
 }
 
 /** One counter per outcome value. */
@@ -42,13 +45,17 @@ export interface OutcomeCounts {
   undecidable: number;
 }
 
-/** Builds the chart payload from settled predictions only. */
+/**
+ * Builds the chart payload from settled predictions only. A strong claim that has not been
+ * rewritten into a testable hypothesis stays out of the hit rate and the calibration curve.
+ */
 export function buildPredictionStats(predictions: Prediction[], now: number,
-  monthLimit: number = 6): PredictionStats {
+  monthLimit: number = 6, convertedIds: string[] = []): PredictionStats {
   const samples: SettledSample[] = [];
   const outcomes: OutcomeCounts = { hold: 0, fail: 0, partial: 0, insufficient: 0, undecidable: 0 };
   let settledTotal = 0;
   let excluded = 0;
+  let unconverted = 0;
   for (const prediction of predictions) {
     if (prediction.status !== PredictionStatus.SETTLED || prediction.level === SecurityLevel.SEALED) {
       continue;
@@ -68,6 +75,11 @@ export function buildPredictionStats(predictions: Prediction[], now: number,
       outcomes[outcome] += 1;
     }
     if (!isBinaryOutcome(outcome)) {
+      continue;
+    }
+    const scope = prediction.claimScope;
+    if (scope !== undefined && needsConversion(scope) && !convertedIds.includes(prediction.id)) {
+      unconverted += 1;
       continue;
     }
     const month = prediction.settlementDate.length >= 7 ?
@@ -95,7 +107,8 @@ export function buildPredictionStats(predictions: Prediction[], now: number,
     outcomes: outcomes,
     months: months,
     calibration: metrics.calibration,
-    excluded: excluded
+    excluded: excluded,
+    unconverted: unconverted
   };
 }
 

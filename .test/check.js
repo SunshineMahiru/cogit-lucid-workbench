@@ -4991,6 +4991,38 @@ test('运行模板真正驱动一次运行，应用不推荐也不按次数排�
   assert.ok(drawer.includes('this.push(ROUTES.RUN_TEMPLATE);'));
 });
 
+test('未转换的强主张不进命中率与校准', () => {
+  const settled = (id, claimScope) => {
+    return {
+      id: id, status: 'settled', level: 'local_only', outcome: 'hold', hit: true,
+      confidence: 80, settlementDate: '2026-10-20', claimScope: claimScope
+    };
+  };
+  const rows = [
+    settled('a', 'scene_fact'),
+    settled('b', 'other_inner'),
+    settled('c', 'relation_course'),
+    settled('d', 'public_law')
+  ];
+  // 三条强主张未转换时只留现场那条进统计。
+  const before = buildPredictionStats(rows, METRICS_NOW);
+  assert.strictEqual(before.settled, 4);
+  assert.strictEqual(before.unconverted, 3);
+  assert.strictEqual(before.calibration.settled, 1);
+  assert.strictEqual(before.hits, 1);
+  // 转换完成后回到统计里。
+  const after = buildPredictionStats(rows, METRICS_NOW, 6, ['b', 'c']);
+  assert.strictEqual(after.unconverted, 1);
+  assert.strictEqual(after.calibration.settled, 3);
+  // 不需要转换的范围不受影响。
+  const sceneOnly = buildPredictionStats([settled('a', 'scene_fact')], METRICS_NOW);
+  assert.strictEqual(sceneOnly.unconverted, 0);
+  assert.strictEqual(sceneOnly.calibration.settled, 1);
+  const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
+  assert.ok(view.includes('report.unconverted'));
+  assert.ok(view.includes('不进命中率与校准'));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

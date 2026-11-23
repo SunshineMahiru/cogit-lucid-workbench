@@ -684,6 +684,8 @@ export struct AnalyticsView {
       verdict: report.calibration.verdict,
       footer: `已结算 ${report.settled} 条，其中可判断 ${report.binarySettled} 条，命中率 ${report.hitRate}%；` +
         `Brier ${report.calibration.brierScore.toFixed(3)}，校准样本 ${report.calibration.settled} 条。` +
+        (report.unconverted > 0 ?
+          `另有 ${report.unconverted} 条强主张尚未改写成可检验假设，只作线索，不进命中率与校准。` : '') +
         '未记录按缺失留空，不补零；封存记录不参与统计。',
       demoTag: this.usingDemo,
       collapsible: this.collapsibleNotes

@@ -3,6 +3,7 @@ import { CoverageDay, buildCoverage } from './Coverage';
 import { DomainRate, ScopedOutcome, judgmentCoverage, ratesByScope } from '../analysis/calibration/CalibrationStats';
 import { DbHelper } from '../db/DbHelper';
 import { EvidenceItemDao } from '../db/dao/EvidenceItemDao';
+import { ConversionDao } from '../db/dao/ConversionDao';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
 import { PredictionDao } from '../db/dao/PredictionDao';
 import { RelationDao } from '../db/dao/RelationDao';
@@ -23,6 +24,8 @@ export interface LocalStatsInput {
   materials: ExperienceMaterial[];
   relations: Relation[];
   evidence: EvidenceItem[];
+  /** Claims whose five-step conversion is complete; the rest stay out of calibration. */
+  convertedIds?: string[];
 }
 
 /** One band of a rate, with the sample size it rests on. */
@@ -133,6 +136,8 @@ export interface LocalStatsReport {
   /** Mean share of the window the settled judgments were actually held for */
   coverageMean: number;
   coverageSamples: number;
+  /** Settled strong claims kept out of the rate until their five steps are complete */
+  unconverted: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -543,7 +548,7 @@ function meanHeldCoverage(predictions: Prediction[]): HeldCoverage {
 }
 
 export function buildLocalStats(input: LocalStatsInput, now: number = Date.now()): LocalStatsReport {
-  const stats = buildPredictionStats(input.predictions, now);
+  const stats = buildPredictionStats(input.predictions, now, 6, input.convertedIds ?? []);
   const months: MonthlyRatePoint[] = [];
   for (const month of stats.months) {
     months.push({ month: month.month, label: month.label, settled: month.settled, hitRate: month.hitRate });
@@ -578,7 +583,8 @@ export function buildLocalStats(input: LocalStatsInput, now: number = Date.now()
     coverage: buildCoverage(input.materials, now, 60),
     domains: ratesByScope(scopedOutcomes(analyzablePredictions), now).value,
     coverageMean: heldCoverage.mean,
-    coverageSamples: heldCoverage.samples
+    coverageSamples: heldCoverage.samples,
+    unconverted: stats.unconverted ?? 0
   };
 }
 
@@ -589,10 +595,12 @@ export async function loadLocalStats(context: common.Context): Promise<LocalStat
   const materials = await new ExperienceMaterialDao(store).queryRecentVisible(MATERIAL_SAMPLE_LIMIT);
   const relations = await new RelationDao(store).queryAll();
   const evidence = await new EvidenceItemDao(store).queryAll();
+  const convertedIds = await new ConversionDao(store).queryConvertedIds();
   return buildLocalStats({
     predictions: predictions,
     materials: materials,
     relations: relations,
-    evidence: evidence
+    evidence: evidence,
+    convertedIds: convertedIds
   });
 }
