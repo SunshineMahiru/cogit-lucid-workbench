@@ -26,6 +26,8 @@ export class ExperienceMaterialDao {
       [MATERIAL_COLS.CLAIM_EVIDENCE]: material.claimEvidence ?? '',
       [MATERIAL_COLS.SCENE_GROUP]: material.sceneGroup ?? '',
       [MATERIAL_COLS.UNPRODUCTIVE]: material.unproductive === true ? 1 : 0,
+      [MATERIAL_COLS.REASON_TEXT]: material.reasonText ?? '',
+      [MATERIAL_COLS.REASON_ADDED_AT]: material.reasonAddedAt ?? 0,
       [MATERIAL_COLS.LEVEL]: material.level ?? SecurityLevel.LOCAL_ONLY,
       [MATERIAL_COLS.REVISION_OF]: material.revisionOf,
       [MATERIAL_COLS.DELETED]: material.deleted ? 1 : 0,
@@ -203,11 +205,29 @@ export class ExperienceMaterialDao {
     return this.store.update(values, predicates);
   }
 
+  /**
+   * Records why an existing action was taken. The action text and its timestamp stay untouched,
+   * so the gap between doing and explaining remains readable.
+   */
+  async setReason(id: string, text: string, at: number): Promise<number> {
+    const values: relationalStore.ValuesBucket = {
+      [MATERIAL_COLS.REASON_TEXT]: text,
+      [MATERIAL_COLS.REASON_ADDED_AT]: text.trim().length === 0 ? 0 : at
+    };
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.EXPERIENCE_MATERIAL);
+    predicates.equalTo(MATERIAL_COLS.ID, id)
+      .and()
+      .equalTo(MATERIAL_COLS.KIND, 'existing_action');
+    return this.store.update(values, predicates);
+  }
+
   private mapRow(resultSet: relationalStore.ResultSet): ExperienceMaterial {
     // Rows written before the column existed read back as unmarked.
     const interactionIndex = resultSet.getColumnIndex(MATERIAL_COLS.INTERACTION_SOURCE);
     const groupIndex = resultSet.getColumnIndex(MATERIAL_COLS.SCENE_GROUP);
     const unproductiveIndex = resultSet.getColumnIndex(MATERIAL_COLS.UNPRODUCTIVE);
+    const reasonIndex = resultSet.getColumnIndex(MATERIAL_COLS.REASON_TEXT);
+    const reasonAtIndex = resultSet.getColumnIndex(MATERIAL_COLS.REASON_ADDED_AT);
     return {
       id: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.ID)),
       eventId: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.EVENT_ID)),
@@ -221,6 +241,8 @@ export class ExperienceMaterialDao {
       claimEvidence: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.CLAIM_EVIDENCE)),
       sceneGroup: groupIndex < 0 ? '' : resultSet.getString(groupIndex),
       unproductive: unproductiveIndex < 0 ? false : resultSet.getLong(unproductiveIndex) === 1,
+      reasonText: reasonIndex < 0 ? '' : resultSet.getString(reasonIndex),
+      reasonAddedAt: reasonAtIndex < 0 ? 0 : resultSet.getLong(reasonAtIndex),
       level: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.LEVEL)) as SecurityLevel,
       revisionOf: resultSet.getString(resultSet.getColumnIndex(MATERIAL_COLS.REVISION_OF)),
       deleted: resultSet.getLong(resultSet.getColumnIndex(MATERIAL_COLS.DELETED)) === 1,

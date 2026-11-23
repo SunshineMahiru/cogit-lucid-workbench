@@ -65,6 +65,10 @@ export interface ExperienceMaterial {
   sceneGroup?: string;
   /** The author marked this stretch as needing no output; it never counts toward completion */
   unproductive?: boolean;
+  /** Why an existing action was taken; may be written later or stay empty */
+  reasonText?: string;
+  /** When that reason was written; 0 while it is still missing */
+  reasonAddedAt?: number;
   level: SecurityLevel;
   /** Points at the material this one revises; empty for originals. */
   revisionOf: string;

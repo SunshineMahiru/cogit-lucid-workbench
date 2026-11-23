@@ -653,6 +653,17 @@ export class DbHelper {
       await store.executeSql(`ALTER TABLE inscription ADD COLUMN seal_shape TEXT NOT NULL DEFAULT 'round'`);
     } catch (error) {
     }
+    // DB 48: an existing action may carry its reason later; the two timestamps stay apart.
+    const db48Migrations: string[] = [
+      `ALTER TABLE experience_material ADD COLUMN reason_text TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE experience_material ADD COLUMN reason_added_at INTEGER NOT NULL DEFAULT 0`
+    ];
+    for (const sql of db48Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
     // Existing sealed relations may predate snapshot clamping; clear their cited text once.
     try {
       await store.executeSql(

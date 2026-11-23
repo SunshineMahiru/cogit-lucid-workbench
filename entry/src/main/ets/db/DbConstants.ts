@@ -795,6 +795,8 @@ export const MATERIAL_COLS = {
   CLAIM_EVIDENCE: 'claim_evidence',
   SCENE_GROUP: 'scene_group',
   UNPRODUCTIVE: 'unproductive',
+  REASON_TEXT: 'reason_text',
+  REASON_ADDED_AT: 'reason_added_at',
   LEVEL: 'level',
   REVISION_OF: 'revision_of',
   DELETED: 'deleted',

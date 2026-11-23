@@ -17,6 +17,9 @@ import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ScalePanel } from '../components/ScalePanel';
 import { formSupportsText } from '../analysis/evidence/FormEvidence';
 import { TrackService } from '../note/TrackService';
+import { ActionReasonService } from '../note/ActionReasonService';
+import { ACTION_REASON_NOTICE, actionReasonGap } from '../analysis/note/ActionReason';
+import { TextButton } from '../components/TextButton';
 import { TrackRatio } from '../analysis/note/TrackRatio';
 import { previewStore } from '../preview/PreviewStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
@@ -34,6 +37,8 @@ export struct NoteDetailPage {
   @Local revisions: NoteListItem[] = [];
   @Local showRevisions: boolean = false;
   @Local pendingUndoId: string = '';
+  @Local reasonFor: string = '';
+  @Local reasonDraft: string = '';
   private navStack: NavPathStack | null = null;
   private undoTimer: number = -1;
   private undoing: boolean = false;
@@ -314,6 +319,76 @@ export struct NoteDetailPage {
     return { width: 0 };
   }
 
+  /** The action stands first; its reason follows with the gap between the two writings. */
+  @Builder
+  actionReason(material: ExperienceMaterial) {
+    if (actionReasonGap(material).length > 0) {
+      Text(actionReasonGap(material))
+        .id(`note_action_gap_${material.id}`)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textSecondary)
+        .width('100%')
+    }
+    if ((material.reasonText ?? '').trim().length > 0) {
+      Text(material.reasonText ?? '')
+        .id(`note_action_reason_${material.id}`)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.textSecondary)
+        .width('100%')
+    } else {
+      Text(ACTION_REASON_NOTICE)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    if (this.reasonFor === material.id) {
+      TextInput({ text: this.reasonDraft, placeholder: '当时为什么这么做' })
+        .id('note_action_reason_input')
+        .fontSize(AppTheme.font.caption)
+        .padding(AppTheme.spacing.s8)
+        .backgroundColor(AppTheme.color.surfaceAlt)
+        .borderRadius(AppTheme.radius.sm)
+        .onChange((value: string) => {
+          this.reasonDraft = value;
+        })
+      TextButton({
+        label: '记下理由',
+        buttonId: 'note_action_reason_save',
+        onTap: () => {
+          this.saveReason(material.id);
+        }
+      })
+    } else {
+      TextButton({
+        label: (material.reasonText ?? '').trim().length > 0 ? '改这句理由' : '补一句理由',
+        buttonId: `note_action_reason_open_${material.id}`,
+        muted: true,
+        onTap: () => {
+          this.reasonFor = material.id;
+          this.reasonDraft = material.reasonText ?? '';
+        }
+      })
+    }
+  }
+
+  private async saveReason(materialId: string): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const service = await ActionReasonService.open(hostContext);
+      await service.write(materialId, this.reasonDraft);
+      this.reasonFor = '';
+      this.reasonDraft = '';
+      if (this.detail !== null) {
+        await this.load(this.detail.id);
+      }
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: '没有记下，请重试' });
+    }
+  }
+
   @Builder
   trackBlock(kind: MaterialKind, title: string) {
     if (this.trackMaterials(kind).length > 0) {
@@ -342,6 +417,9 @@ export struct NoteDetailPage {
                 .fontSize(AppTheme.font.caption)
                 .fontColor(AppTheme.color.textMuted)
                 .width('100%')
+            }
+            if (kind === 'existing_action') {
+              this.actionReason(material)
             }
           }
           .id(`note_track_${material.id}`)
