@@ -16,8 +16,11 @@ export struct RunHeader {
   @Param idPrefix: string = 'run';
   /** The author may run without a visible clock; the terminate key stays either way. */
   @Param showTimer: boolean = true;
+  @Param paused: boolean = false;
   @Event onSituation: (value: Situation) => void = () => {};
   @Event onTerminate: () => void = () => {};
+  @Event onRest: () => void = () => {};
+  @Event onResume: () => void = () => {};
 
   private situationText(value: Situation): string {
     if (value === 'task') {
@@ -108,6 +111,29 @@ export struct RunHeader {
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
           Blank().layoutWeight(1)
+        }
+        if (this.paused) {
+          Text('继续')
+            .id(`${this.idPrefix}_resume`)
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.primary)
+            .textAlign(TextAlign.Center)
+            .height(AppTheme.spacing.touch)
+            .constraintSize({ minWidth: AppTheme.spacing.touch })
+            .onClick(() => {
+              this.onResume();
+            })
+        } else {
+          Text('休息')
+            .id(`${this.idPrefix}_rest`)
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.textSecondary)
+            .textAlign(TextAlign.Center)
+            .height(AppTheme.spacing.touch)
+            .constraintSize({ minWidth: AppTheme.spacing.touch })
+            .onClick(() => {
+              this.onRest();
+            })
         }
         Text('够了')
           .id(`${this.idPrefix}_terminate`)

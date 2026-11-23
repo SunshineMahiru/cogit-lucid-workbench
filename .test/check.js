@@ -2121,18 +2121,15 @@ test('只有材料也能保存', () => {
 // A0: behavior coverage on the four extracted pure functions. Assertion names and expected
 // values are copied from the frozen contract, contracts-01.md clause 5, table "A0".
 //
-// Registered gap, two endings without a write point: RunEndKind has four values, and
-// ReviewForm.ets writes only two of them ('discarded' at 821, 'saved' at 1127).
-// 'terminated' has no write point anywhere in the component: a run that reaches the end of
-// its budget and then saves still writes 'saved', so the data cannot tell it apart from a
-// voluntary save. 'paused' has no write point either. Neither is asserted in this batch;
-// a later batch adds the write points and their assertions.
+// Criterion E of contracts-02.md: the exit the author took and the reason the clock stopped
+// together decide which of the four RunEndKind values the run writes, so an exhausted budget
+// and a voluntary stop are distinguishable in the record.
 // An extension writes no Run record, and that is correct: it lengthens the same run and only
 // pushes { atSecond, reason } onto runExtensions. Of the three exits at the end of a budget,
 // only saving what exists and discarding write a Run.
 
 test('自愿保存写 saved', () => {
-  const { runOutcomeFor } = require('./out2/analysis/run/RunOutcome');
+  const { runOutcomeFor, endKindFor } = require('./out2/analysis/run/RunOutcome');
   const path = [
     { step: 0, enteredAt: 0, leftAt: 60 },
     { step: 5, enteredAt: 60, leftAt: 120 }
@@ -2140,6 +2137,7 @@ test('自愿保存写 saved', () => {
   const run = runOutcomeFor('saved', 'r1', '', 120, path, [], 'decided', 'solo');
   assert.strictEqual(run.endKind, 'saved');
   assert.strictEqual(run.reviewId, 'r1');
+  assert.strictEqual(endKindFor('save', 'none'), 'saved');
 });
 
 test('舍弃写 discarded 并带原因', () => {
@@ -2152,6 +2150,64 @@ test('舍弃写 discarded 并带原因', () => {
   assert.strictEqual(run.endKind, 'discarded');
   assert.strictEqual(run.discardReason, '想不清楚');
   assert.strictEqual(run.reviewId, '');
+});
+
+test('预算耗尽后保存写 terminated', () => {
+  const { endKindFor } = require('./out2/analysis/run/RunOutcome');
+  assert.strictEqual(endKindFor('save', 'budget'), 'terminated');
+});
+
+test('暂停后保存写 paused', () => {
+  const { endKindFor } = require('./out2/analysis/run/RunOutcome');
+  assert.strictEqual(endKindFor('save', 'pause'), 'paused');
+});
+
+test('舍弃一律写 discarded', () => {
+  const { endKindFor } = require('./out2/analysis/run/RunOutcome');
+  assert.strictEqual(endKindFor('discard', 'none'), 'discarded');
+  assert.strictEqual(endKindFor('discard', 'budget'), 'discarded');
+  assert.strictEqual(endKindFor('discard', 'pause'), 'discarded');
+});
+
+test('追加不产生结束方式', () => {
+  const { endKindFor } = require('./out2/analysis/run/RunOutcome');
+  assert.strictEqual(endKindFor('extend', 'budget'), null);
+});
+
+test('返回值都在既有四个取值之内', () => {
+  const { endKindFor } = require('./out2/analysis/run/RunOutcome');
+  const { RUN_END_KINDS } = require('./out2/model/Run');
+  const exits = ['save', 'discard', 'extend'];
+  const causes = ['none', 'budget', 'pause'];
+  for (const exit of exits) {
+    for (const cause of causes) {
+      const kind = endKindFor(exit, cause);
+      if (kind !== null) {
+        assert.ok(RUN_END_KINDS.includes(kind), `${exit}/${cause} 给出 ${kind}`);
+      }
+    }
+  }
+});
+
+test('terminated 透传到 Run', () => {
+  const { runOutcomeFor } = require('./out2/analysis/run/RunOutcome');
+  const run = runOutcomeFor('terminated', 'r1', '', 1200, [], [], 'decided', null);
+  assert.strictEqual(run.endKind, 'terminated');
+});
+
+test('paused 透传到 Run', () => {
+  const { runOutcomeFor } = require('./out2/analysis/run/RunOutcome');
+  const run = runOutcomeFor('paused', 'r1', '', 300, [], [], 'no_action', null);
+  assert.strictEqual(run.endKind, 'paused');
+});
+
+test('追加只增加一条扩展', () => {
+  const { runExtensionFor } = require('./out2/analysis/run/RunOutcome');
+  const result = runExtensionFor([], 1200, '再想五分钟');
+  assert.strictEqual(result.extensions.length, 1);
+  assert.deepStrictEqual(result.extensions, [{ atSecond: 1200, reason: '再想五分钟' }]);
+  // No Run comes back: the outcome carries only the extension list, the verdict and a notice.
+  assert.deepStrictEqual(Object.keys(result).sort(), ['accepted', 'extensions', 'notice']);
 });
 
 test('草稿序列化经真实解析函数往返一致', () => {
@@ -2251,8 +2307,8 @@ test('终止三出口与路径记录已接线', () => {
   assert.ok(form.includes('this.enterZone(index)'));
   assert.ok(form.includes('this.enterZone(zone)'));
   assert.ok(form.includes('this.closedPath()'));
-  assert.ok(form.includes("this.recordRun('saved', savedId, '')"));
-  assert.ok(form.includes("this.recordRun('discarded', '', this.endReason.trim())"));
+  assert.ok(form.includes("this.recordRun('save', savedId, '')"));
+  assert.ok(form.includes("this.recordRun('discard', '', this.endReason.trim())"));
   assert.ok(form.includes('RunService.open(hostContext)'));
 });
 

@@ -35,8 +35,8 @@ import { RecentDecisionItem } from '../review/ReviewService';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { RunHeader } from './RunHeader';
 import { RunService } from '../run/RunService';
-import { Run, RunEndKind, RunExtension, RunPathStep } from '../model/Run';
-import { metaOutcome, runExtensionFor, runOutcomeFor } from '../analysis/run/RunOutcome';
+import { Run, RunExtension, RunPathStep } from '../model/Run';
+import { RunExit, RunStopCause, endKindFor, metaOutcome, runExtensionFor, runOutcomeFor } from '../analysis/run/RunOutcome';
 import { saveGate } from '../review/ReviewSaveGate';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunPathReplay } from './RunPathReplay';
@@ -144,6 +144,7 @@ export struct ReviewForm {
   @Local breadth: RunBreadth = 'full';
   @Local runElapsed: number = 0;
   @Local runStopped: boolean = false;
+  @Local stopCause: RunStopCause = 'none';
   @Local terminateOpen: boolean = false;
   @Local endReason: string = '';
   @Local runPath: RunPathStep[] = [];
@@ -218,6 +219,7 @@ export struct ReviewForm {
       this.runElapsed += 1;
       if (budgetExhausted(this.runElapsed, this.runPlan().budgetSeconds)) {
         this.runStopped = true;
+        this.stopCause = 'budget';
         this.terminateOpen = true;
       }
     }, 1000);
@@ -271,15 +273,34 @@ export struct ReviewForm {
       loweredByBody: this.runPlan().loweredByBody,
       idPrefix: 'review_run',
       showTimer: this.showTimer,
+      paused: this.stopCause === 'pause',
       onSituation: (value: Situation) => {
         this.situation = value;
         this.persistDraft();
       },
       onTerminate: () => {
         this.runStopped = true;
+        this.stopCause = 'none';
         this.terminateOpen = true;
+      },
+      onRest: () => {
+        this.restRun();
+      },
+      onResume: () => {
+        this.resumeRun();
       }
     })
+  }
+
+  /** Resting stops the clock and keeps everything written; the run has not ended. */
+  private restRun(): void {
+    this.runStopped = true;
+    this.stopCause = 'pause';
+  }
+
+  private resumeRun(): void {
+    this.runStopped = false;
+    this.stopCause = 'none';
   }
 
   /** One check after the run. Three questions, any may stay empty, the whole thing skippable. */
@@ -762,7 +783,12 @@ export struct ReviewForm {
     return next;
   }
 
-  private async recordRun(endKind: RunEndKind, reviewId: string, reason: string): Promise<void> {
+  private async recordRun(exit: RunExit, reviewId: string, reason: string): Promise<void> {
+    // The stop cause is read once here, so the post-run check cannot change how this run ended.
+    const endKind = endKindFor(exit, this.stopCause);
+    if (endKind === null) {
+      return;
+    }
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined || this.isPreview) {
       if (this.afterMeta === 'restart') {
@@ -818,7 +844,7 @@ export struct ReviewForm {
 
   private async discardRun(): Promise<void> {
     this.afterMeta = 'restart';
-    await this.recordRun('discarded', '', this.endReason.trim());
+    await this.recordRun('discard', '', this.endReason.trim());
     this.terminateOpen = false;
     this.runStopped = true;
     this.endReason = '';
@@ -834,6 +860,7 @@ export struct ReviewForm {
     this.runExtensions = outcome.extensions;
     this.endReason = '';
     this.runStopped = false;
+    this.stopCause = 'none';
     this.terminateOpen = false;
   }
 
@@ -1123,7 +1150,7 @@ export struct ReviewForm {
     this.isSaving = true;
     try {
       const savedId = await this.service.save(this.period, this.buildDraft(), this.stats.rangeLabel, this.planId, this.planNodeId);
-      await this.recordRun('saved', savedId, '');
+      await this.recordRun('save', savedId, '');
       this.terminateOpen = false;
       if (this.draftStore !== null) {
         await this.draftStore.clearFor(this.period, this.planNodeId);

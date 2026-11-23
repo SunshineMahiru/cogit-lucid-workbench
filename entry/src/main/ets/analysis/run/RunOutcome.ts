@@ -16,6 +16,29 @@ export interface ExtensionOutcome {
   notice: string;
 }
 
+/** Which of the three exits the author took. */
+export type RunExit = 'save' | 'discard' | 'extend';
+
+/** Why the clock stopped: it did not, the budget ran out, or the author is resting. */
+export type RunStopCause = 'none' | 'budget' | 'pause';
+
+/** Pressing the stop key means the author judges the run enough; only an exhausted budget terminates. */
+export function endKindFor(exit: RunExit, stopCause: RunStopCause): RunEndKind | null {
+  if (exit === 'extend') {
+    return null;
+  }
+  if (exit === 'discard') {
+    return 'discarded';
+  }
+  if (stopCause === 'budget') {
+    return 'terminated';
+  }
+  if (stopCause === 'pause') {
+    return 'paused';
+  }
+  return 'saved';
+}
+
 /**
  * Fills a Run's non-platform fields for one ending. The caller keeps the platform
  * side: recording the run and advancing the component state.
