@@ -51,7 +51,8 @@ export class ThresholdCalibrationAnalyzer implements CalibrationAnalyzer {
       hits: hits,
       hitRate: hitRatePercent(hits, settled),
       brierScore: settled > 0 ? Math.round(brier / settled * 10000) / 10000 : 0,
-      buckets: buckets
+      buckets: buckets,
+      computedAt: context.now
     };
   }
 }

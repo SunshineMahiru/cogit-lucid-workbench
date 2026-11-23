@@ -43,7 +43,8 @@ export interface OutcomeCounts {
 }
 
 /** Builds the chart payload from settled predictions only. */
-export function buildPredictionStats(predictions: Prediction[], monthLimit: number = 6): PredictionStats {
+export function buildPredictionStats(predictions: Prediction[], now: number,
+  monthLimit: number = 6): PredictionStats {
   const samples: SettledSample[] = [];
   const outcomes: OutcomeCounts = { hold: 0, fail: 0, partial: 0, insufficient: 0, undecidable: 0 };
   let settledTotal = 0;
@@ -74,7 +75,7 @@ export function buildPredictionStats(predictions: Prediction[], monthLimit: numb
     samples.push({ confidence: prediction.confidence, hit: outcome === 'hold', month: month });
   }
 
-  const metrics = buildPredictionMetrics(samples, monthLimit);
+  const metrics = buildPredictionMetrics(samples, monthLimit, now);
   const months: PredictionMonthPoint[] = [];
   for (const month of metrics.months) {
     months.push({

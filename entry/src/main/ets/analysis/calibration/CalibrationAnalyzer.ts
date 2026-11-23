@@ -25,6 +25,8 @@ export interface CalibrationReport {
   /** Brier score over 0-1 probabilities; 0 when there is no sample */
   brierScore: number;
   buckets: CalibrationBucket[];
+  /** The clock the caller passed in; the analyzer never reads the system time. */
+  computedAt: number;
 }
 
 /** Contract for confidence calibration; implementation lands in 6.3. */

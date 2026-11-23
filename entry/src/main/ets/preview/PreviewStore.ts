@@ -31,7 +31,7 @@ import { PredictionStats, buildPredictionStats } from '../prediction/PredictionS
 import { PredictionDraft } from '../prediction/PredictionValidation';
 import { ReviewDetailView, ReviewHistoryItem, toReviewDetailView, toReviewHistoryItem } from '../review/ReviewHistory';
 import { ReviewDraft, ReviewStats } from '../review/ReviewDraft';
-import { PREVIEW_ANCHORS, PREVIEW_DECISION_RECORDS, PREVIEW_REVIEW_RESULT } from './PreviewData';
+import { PREVIEW_ANCHORS, PREVIEW_DECISION_RECORDS, PREVIEW_NOW, PREVIEW_REVIEW_RESULT } from './PreviewData';
 
 const FREE_NOTE_TYPE = '速记';
 
@@ -94,7 +94,7 @@ class PreviewStore {
   }
 
   predictionStats(): PredictionStats {
-    return buildPredictionStats(this.predictions);
+    return buildPredictionStats(this.predictions, PREVIEW_NOW);
   }
 
   findPrediction(id: string): PredictionDetail | null {

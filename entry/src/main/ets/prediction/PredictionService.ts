@@ -84,9 +84,9 @@ export class PredictionService {
   }
 
   /** Returns the settled-only aggregate used by the statistics page. */
-  async stats(): Promise<PredictionStats> {
+  async stats(now: number = Date.now()): Promise<PredictionStats> {
     const predictions = await this.predictionDao.queryAll();
-    return buildPredictionStats(predictions);
+    return buildPredictionStats(predictions, now);
   }
 
   /** Evidence rows recorded against one prediction. */

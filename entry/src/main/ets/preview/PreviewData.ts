@@ -39,7 +39,7 @@ import {
 import { ReviewStats } from '../review/ReviewDraft';
 import { AppSettings, defaultAppSettings } from '../settings/AppSettings';
 
-const PREVIEW_NOW = 1761609600000;
+export const PREVIEW_NOW = 1761609600000;
 
 /** Synthetic dashboard readings used only when no database context is available. */
 export const PREVIEW_READINGS: BodyReading[] = [
@@ -75,7 +75,7 @@ export const PREVIEW_ANCHORS: Anchor[] = MOCK_ANCHORS.slice();
 
 export const PREVIEW_PREDICTION_ITEMS: PredictionListItem[] = toPredictionListItems(MOCK_PREDICTIONS);
 export const PREVIEW_PREDICTION_SUMMARY: PredictionSummary = summarizePredictions(MOCK_PREDICTIONS);
-export const PREVIEW_PREDICTION_STATS: PredictionStats = buildPredictionStats(MOCK_PREDICTIONS);
+export const PREVIEW_PREDICTION_STATS: PredictionStats = buildPredictionStats(MOCK_PREDICTIONS, PREVIEW_NOW);
 export const PREVIEW_PREDICTION_DETAILS: PredictionDetail[] = MOCK_PREDICTIONS.map((prediction) =>
   toPredictionDetail(prediction));
 

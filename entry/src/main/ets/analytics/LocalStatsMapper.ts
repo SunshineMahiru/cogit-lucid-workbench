@@ -543,7 +543,7 @@ function meanHeldCoverage(predictions: Prediction[]): HeldCoverage {
 }
 
 export function buildLocalStats(input: LocalStatsInput, now: number = Date.now()): LocalStatsReport {
-  const stats = buildPredictionStats(input.predictions);
+  const stats = buildPredictionStats(input.predictions, now);
   const months: MonthlyRatePoint[] = [];
   for (const month of stats.months) {
     months.push({ month: month.month, label: month.label, settled: month.settled, hitRate: month.hitRate });

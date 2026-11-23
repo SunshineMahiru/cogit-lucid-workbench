@@ -39,7 +39,7 @@ interface MonthAccumulator {
 }
 
 /** Aggregates settled samples in one pass; the caller filters pending and sealed rows. */
-export function buildPredictionMetrics(samples: SettledSample[], monthLimit: number,
+export function buildPredictionMetrics(samples: SettledSample[], monthLimit: number, now: number,
   analyzer: CalibrationAnalyzer = new ThresholdCalibrationAnalyzer()): PredictionMetrics {
   const buckets: Map<string, MonthAccumulator> = new Map<string, MonthAccumulator>();
   const outcomes: PredictionOutcome[] = [];
@@ -83,6 +83,6 @@ export function buildPredictionMetrics(samples: SettledSample[], monthLimit: num
     misses: settled - hits,
     hitRate: hitRatePercent(hits, settled),
     months: limited,
-    calibration: analyzer.analyze(outcomes, { now: Date.now() })
+    calibration: analyzer.analyze(outcomes, { now: now })
   };
 }
