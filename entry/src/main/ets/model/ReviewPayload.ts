@@ -69,17 +69,17 @@ export function standingText(value: ReviewStanding): string {
 
 /** The six working zones of one review session; every field is optional by design. */
 export interface ReviewPayload {
-  /** 1. Scene and what was already done */
+  /** 0. Scene and what was already done */
   scene: string;
   /** 2. Current model: explanation, prediction, scope, falsification */
   model: string;
-  /** 3. Relations and the main contradiction */
+  /** 1. Relations and the main contradiction */
   relation: string;
-  /** 4. Multi-source correction: practice, other people, body, time, books */
+  /** 3. Multi-source correction: practice, other people, body, time, books */
   evidence: string;
-  /** 5. Cost and motivation */
+  /** 4. Cost and motivation */
   cost: string;
-  /** 6. Revision and the decision that follows */
+  /** 5. Revision and the decision that follows */
   revision: string;
   /** Material ids this session quotes, in the order they were cited */
   materialIds?: string[];
