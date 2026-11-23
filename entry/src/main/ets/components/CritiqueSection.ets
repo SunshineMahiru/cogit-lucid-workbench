@@ -48,7 +48,7 @@ export struct CritiqueSection {
       const service = await CritiqueService.open(hostContext);
       this.entries = await service.listFor('model', this.modelId);
       this.ratio = await service.selfReview();
-      this.quota = await service.stanceQuota();
+      this.quota = await service.stanceQuota(Date.now());
     } catch (error) {
       this.entries = [];
     }

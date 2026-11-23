@@ -84,8 +84,9 @@ export interface StanceQuota {
   cannotSay: string[];
 }
 
-/** Whether the last stretch of reading only brought back agreement. */
-export function stanceQuota(stances: MaterialStance[], minSamples: number = 5): StanceQuota {
+/** Whether the reading inside the window only brought back agreement. */
+export function stanceQuota(stances: MaterialStance[], minSamples: number = 5,
+  windowDays: number = 30): StanceQuota {
   let supporting = 0;
   let challenging = 0;
   let undecided = 0;
@@ -101,7 +102,7 @@ export function stanceQuota(stances: MaterialStance[], minSamples: number = 5): 
   const marked = supporting + challenging;
   const allSupporting = marked > 0 && challenging === 0;
   const notice = allSupporting && stances.length >= minSamples ?
-    '近期阅读材料全为支持立场，没有对立材料。' : '';
+    `近 ${windowDays} 天阅读材料全为支持立场，没有对立材料。` : '';
   return {
     readings: stances.length,
     supporting: supporting,

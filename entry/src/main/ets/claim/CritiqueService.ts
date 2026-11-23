@@ -63,13 +63,14 @@ export class CritiqueService {
     return selfReviewRatio(await this.critiques.queryRecent(limit));
   }
 
-  /** Reading stances of the recent window; unmarked readings stay unmarked. */
-  async stanceQuota(limit: number = 60): Promise<StanceQuota> {
-    const rows = await this.materials.queryRecentVisible(limit);
+  /** Reading stances inside a time window; unmarked readings stay unmarked. */
+  async stanceQuota(now: number, windowDays: number = 30): Promise<StanceQuota> {
+    const from = now - windowDays * 86400000;
+    const rows = await this.materials.querySince(from);
     const stances: MaterialStance[] = rows
       .filter((item: ExperienceMaterial): boolean => item.source === 'reading')
       .map((item: ExperienceMaterial): MaterialStance => item.sourceStance);
-    return stanceQuota(stances);
+    return stanceQuota(stances, 5, windowDays);
   }
 
   /** The testable form a prediction critique produces; empty until both sides are written. */
