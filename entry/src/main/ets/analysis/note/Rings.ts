@@ -94,6 +94,25 @@ export function buildRings(materials: ExperienceMaterial[], year: number): YearR
   return { year: year, rings: rings, total: total, maxCount: maxCount };
 }
 
+/** The visible traces of one week, oldest first; sealed and deleted rows never appear. */
+export function materialsInWeek(materials: ExperienceMaterial[], year: number,
+  week: number): ExperienceMaterial[] {
+  const picked: ExperienceMaterial[] = [];
+  for (const item of materials) {
+    if (item.deleted === true || item.level === SecurityLevel.SEALED) {
+      continue;
+    }
+    if (new Date(item.observedAt).getFullYear() !== year) {
+      continue;
+    }
+    if (weekOf(item.observedAt) === week) {
+      picked.push(item);
+    }
+  }
+  picked.sort((left: ExperienceMaterial, right: ExperienceMaterial) => left.observedAt - right.observedAt);
+  return picked;
+}
+
 /** The line shown when the year has nothing in it yet; it never urges anything. */
 export function ringsNotice(rings: YearRings): string {
   return rings.total === 0 ? '今年还是一圈空白。' : '';

@@ -5,7 +5,10 @@ import { TextButton } from '../components/TextButton';
 import { YearRingsChart } from '../components/charts/YearRingsChart';
 import { DbHelper } from '../db/DbHelper';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
-import { Ring, RINGS_CANNOT_SAY, YearRings, buildRings, ringsNotice } from '../analysis/note/Rings';
+import { Ring, RINGS_CANNOT_SAY, YearRings, buildRings, materialsInWeek, ringsNotice } from '../analysis/note/Rings';
+import { ExperienceMaterial } from '../model/ExperienceMaterial';
+import { NoteDetailParams } from '../navigation/RouteParams';
+import { ROUTES } from '../navigation/Routes';
 
 /** The shape a year of traces grew into; nothing here rates it. */
 @ComponentV2
@@ -13,7 +16,10 @@ export struct YearRingsPage {
   @Local data: YearRings | null = null;
   @Local year: number = new Date().getFullYear();
   @Local picked: Ring | null = null;
+  @Local weekRows: ExperienceMaterial[] = [];
   @Local isLoading: boolean = true;
+  private yearMaterials: ExperienceMaterial[] = [];
+  private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
     this.load();
@@ -29,6 +35,7 @@ export struct YearRingsPage {
     try {
       const store = await DbHelper.init(hostContext);
       const materials = await new ExperienceMaterialDao(store).queryYear(this.year);
+      this.yearMaterials = materials;
       this.data = buildRings(materials, this.year);
     } catch (error) {
       this.data = buildRings([], this.year);
@@ -106,6 +113,7 @@ export struct YearRingsPage {
                 idPrefix: 'rings_canvas',
                 onPick: (ring: Ring) => {
                   this.picked = ring;
+                  this.weekRows = materialsInWeek(this.yearMaterials, this.year, ring.week);
                 }
               })
             }
@@ -118,6 +126,29 @@ export struct YearRingsPage {
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
+            ForEach(this.weekRows, (item: ExperienceMaterial) => {
+              Column({ space: AppTheme.spacing.s2 }) {
+                Text(item.text)
+                  .fontSize(AppTheme.font.body)
+                  .fontColor(AppTheme.color.text)
+                  .width('100%')
+                  .maxLines(2)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .id(`rings_week_${item.id}`)
+              .width('100%')
+              .constraintSize({ minHeight: AppTheme.spacing.touch })
+              .padding(AppTheme.spacing.s8)
+              .backgroundColor(AppTheme.color.surfaceAlt)
+              .borderRadius(AppTheme.radius.sm)
+              .alignItems(HorizontalAlign.Start)
+              .onClick(() => {
+                if (this.navStack !== null) {
+                  const params: NoteDetailParams = { noteId: item.eventId };
+                  this.navStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
+                }
+              })
+            }, (item: ExperienceMaterial) => item.id)
             if (this.data !== null && ringsNotice(this.data).length > 0) {
               Text(ringsNotice(this.data))
                 .id('rings_notice')
@@ -153,6 +184,9 @@ export struct YearRingsPage {
       title: '年轮',
       content: () => {
         this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        this.navStack = context.pathStack;
       }
     })
   }

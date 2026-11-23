@@ -4407,6 +4407,11 @@ test('年轮五十二圈不断裂，空白周仍在圈上', () => {
   assert.ok(weekSix.width > rings.rings[10].width);
   assert.strictEqual(ringsNotice(rings), '');
   assert.strictEqual(rings.rings[0].weekStart, '2026-01-01');
+  // 一周的痕迹按时间取，封存与已删除不进。
+  const { materialsInWeek } = require('./out2/analysis/note/Rings');
+  assert.deepStrictEqual(materialsInWeek(materials, 2026, 0).map((item) => item.id), ['a', 'b', 'c']);
+  assert.strictEqual(materialsInWeek(materials, 2026, 20).length, 0);
+  assert.strictEqual(materialsInWeek(materials, 2025, 0).length, 1);
 });
 
 test('年轮页面画圈可点，不作年度评级', () => {
@@ -4428,6 +4433,10 @@ test('年轮页面画圈可点，不作年度评级', () => {
   assert.ok(page.includes('它仍然在圈上'));
   assert.ok(page.includes('RINGS_CANNOT_SAY'));
   assert.ok(page.includes("id('rings_notice')"));
+  // 点任一圈进入那一周的痕迹，逐条可点开原记录。
+  assert.ok(page.includes('materialsInWeek(this.yearMaterials, this.year, ring.week)'));
+  assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.NOTE_DETAIL, params)'));
+  assert.ok(page.includes('noteId: item.eventId'));
   // 不评级、不比较、不显示今天已记录的勾选态。
   assert.strictEqual(page.includes('更勤奋'), false);
   assert.strictEqual(page.includes('超过'), false);
