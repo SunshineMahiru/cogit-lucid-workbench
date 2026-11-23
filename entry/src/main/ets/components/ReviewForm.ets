@@ -20,7 +20,7 @@ import { TextButton } from './TextButton';
 import { MaterialPicker } from './MaterialPicker';
 import { ReviewPromptPanel } from './ReviewPromptPanel';
 import { ReviewAgentPanel } from './ReviewAgentPanel';
-import { AnchorCitation, hasAnyZone, MotivationKind, MOTIVATION_KINDS, motivationText, ReviewPayload, ReviewStanding, REVIEW_STANDINGS, standingText } from '../model/ReviewPayload';
+import { AnchorCitation, MotivationKind, MOTIVATION_KINDS, motivationText, ReviewPayload, ReviewStanding, REVIEW_STANDINGS, standingText } from '../model/ReviewPayload';
 import { WorkDepth, WORK_DEPTHS, workDepthText } from '../model/WorkDepth';
 import {
   ReviewDraft,
@@ -35,7 +35,9 @@ import { RecentDecisionItem } from '../review/ReviewService';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { RunHeader } from './RunHeader';
 import { RunService } from '../run/RunService';
-import { Run, RunEndKind, RunExtension, RunPathStep, createRun } from '../model/Run';
+import { Run, RunEndKind, RunExtension, RunPathStep } from '../model/Run';
+import { metaOutcome, runExtensionFor, runOutcomeFor } from '../analysis/run/RunOutcome';
+import { saveGate } from '../review/ReviewSaveGate';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunPathReplay } from './RunPathReplay';
 import {
@@ -770,19 +772,16 @@ export struct ReviewForm {
       return;
     }
     const plan = this.runPlan();
-    const run: Run = createRun(this.period, Date.now());
-    run.reviewId = reviewId;
+    const now = Date.now();
+    const run: Run = runOutcomeFor(endKind, reviewId, reason, this.runElapsed, this.closedPath(),
+      this.runExtensions, this.standing, this.decisionType);
+    run.id = `run_${now}`;
+    run.period = this.period;
+    run.createdAt = now;
     run.situation = this.situation;
     run.depth = plan.depth;
     run.breadth = plan.breadth;
     run.budgetSeconds = plan.budgetSeconds;
-    run.elapsedSeconds = this.runElapsed;
-    run.endKind = endKind;
-    run.discardReason = reason;
-    run.path = this.closedPath();
-    run.extensions = this.runExtensions.slice();
-    run.decidedRecorded = this.standing === 'decided';
-    run.jointRecorded = this.standing === 'decided' && this.decisionType === 'joint';
     this.lastRun = run;
     // The post-run check is part of the same run; the record is written once it is over.
     this.pendingRun = run;
@@ -797,9 +796,10 @@ export struct ReviewForm {
     this.metaOpen = false;
     this.pendingRun = null;
     if (run !== null) {
-      run.metaSkipped = skipped;
-      run.metaSeconds = skipped ? 0 : Math.max(0, Math.round((Date.now() - this.metaStartedAt) / 1000));
-      run.metaAnswers = skipped ? ['', '', ''] : this.metaAnswers.slice();
+      const outcome = metaOutcome(skipped, this.metaStartedAt, Date.now(), this.metaAnswers);
+      run.metaSkipped = outcome.metaSkipped;
+      run.metaSeconds = outcome.metaSeconds;
+      run.metaAnswers = outcome.metaAnswers;
       const hostContext = this.getUIContext().getHostContext();
       if (hostContext !== undefined) {
         try {
@@ -826,14 +826,12 @@ export struct ReviewForm {
   }
 
   private extendRun(): void {
-    const reason = this.endReason.trim();
-    if (reason.length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '追加要写一句理由' });
+    const outcome = runExtensionFor(this.runExtensions, this.runElapsed, this.endReason);
+    if (!outcome.accepted) {
+      this.getUIContext().getPromptAction().showToast({ message: outcome.notice });
       return;
     }
-    const next = this.runExtensions.slice();
-    next.push({ atSecond: this.runElapsed, reason: reason });
-    this.runExtensions = next;
+    this.runExtensions = outcome.extensions;
     this.endReason = '';
     this.runStopped = false;
     this.terminateOpen = false;
@@ -1105,9 +1103,10 @@ export struct ReviewForm {
       this.getUIContext().getPromptAction().showToast({ message: decisionError });
       return;
     }
-    if (!hasAnyZone(this.currentPayload()) && this.selectedMaterialIds.length === 0) {
+    const gate = saveGate(this.currentPayload(), this.selectedMaterialIds);
+    if (!gate.allowed) {
       this.scrollToZone(0);
-      this.getUIContext().getPromptAction().showToast({ message: '先写一句现场，或引用一条材料' });
+      this.getUIContext().getPromptAction().showToast({ message: gate.reason });
       return;
     }
     if (this.isPreview) {

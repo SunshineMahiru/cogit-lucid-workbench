@@ -2067,6 +2067,57 @@ test('运行记录保存舍弃与路径', () => {
   assert.strictEqual(parseRunExtensions(JSON.stringify([{ atSecond: 120 }])).length, 0);
 });
 
+// 省察行为底片 A0-pre：这四个纯函数的期望值取自 ReviewForm.ets 抽取前的字面逻辑，
+// 抽取之后这批断言必须仍然全绿，这是「行为不变」的主判据。
+test('元检查跳过写零秒与三条空答案', () => {
+  const { metaOutcome } = require('./out2/analysis/run/RunOutcome');
+  const t0 = 1000;
+  assert.deepStrictEqual(metaOutcome(true, t0, t0 + 90000, ['a', 'b', 'c']),
+    { metaSkipped: true, metaSeconds: 0, metaAnswers: ['', '', ''] });
+});
+
+test('元检查记下写实测秒数', () => {
+  const { metaOutcome } = require('./out2/analysis/run/RunOutcome');
+  const t0 = 1000;
+  assert.deepStrictEqual(metaOutcome(false, t0, t0 + 90000, ['a', 'b', 'c']),
+    { metaSkipped: false, metaSeconds: 90, metaAnswers: ['a', 'b', 'c'] });
+});
+
+test('元检查秒数不为负', () => {
+  const { metaOutcome } = require('./out2/analysis/run/RunOutcome');
+  const t0 = 1000;
+  assert.strictEqual(metaOutcome(false, t0, t0 - 5000, []).metaSeconds, 0);
+});
+
+test('空理由追加被拒绝且扩展不变', () => {
+  const { runExtensionFor } = require('./out2/analysis/run/RunOutcome');
+  const result = runExtensionFor([], 120, '   ');
+  assert.strictEqual(result.accepted, false);
+  assert.deepStrictEqual(result.extensions, []);
+  assert.strictEqual(result.notice, '追加要写一句理由');
+});
+
+test('有理由追加推入一项', () => {
+  const { runExtensionFor } = require('./out2/analysis/run/RunOutcome');
+  const result = runExtensionFor([], 120, '再想五分钟');
+  assert.strictEqual(result.accepted, true);
+  assert.deepStrictEqual(result.extensions, [{ atSecond: 120, reason: '再想五分钟' }]);
+});
+
+test('六区全空且无材料时拒绝保存', () => {
+  const { saveGate } = require('./out2/review/ReviewSaveGate');
+  const { emptyReviewPayload } = require('./out2/model/ReviewPayload');
+  const result = saveGate(emptyReviewPayload(), []);
+  assert.strictEqual(result.allowed, false);
+  assert.strictEqual(result.reason, '先写一句现场，或引用一条材料');
+});
+
+test('只有材料也能保存', () => {
+  const { saveGate } = require('./out2/review/ReviewSaveGate');
+  const { emptyReviewPayload } = require('./out2/model/ReviewPayload');
+  assert.strictEqual(saveGate(emptyReviewPayload(), ['m1']).allowed, true);
+});
+
 test('终止三出口与路径记录已接线', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   assert.ok(form.includes('this.terminatePanel()'));
