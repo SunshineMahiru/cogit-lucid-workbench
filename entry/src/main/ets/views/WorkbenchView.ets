@@ -141,7 +141,7 @@ export struct WorkbenchView {
       this.tabListener = () => {
         this.onTabActivated();
       };
-      subscribeTabRefresh(TabKey.WORKBENCH, this.tabListener);
+      subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
     if (this.backHandler === null) {
       this.backHandler = () => {
@@ -154,7 +154,7 @@ export struct WorkbenchView {
 
   aboutToDisappear(): void {
     if (this.tabListener !== null) {
-      unsubscribeTabRefresh(TabKey.WORKBENCH, this.tabListener);
+      unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
       this.tabListener = null;
     }
     if (this.backHandler !== null) {
@@ -183,7 +183,7 @@ export struct WorkbenchView {
   }
 
   private onTabActivated(): void {
-    if (activeTab() !== TabKey.WORKBENCH) {
+    if (activeTab() !== TabKey.TRACE) {
       return;
     }
     // A panel left open while another tab was shown does not reappear on return.
@@ -197,7 +197,7 @@ export struct WorkbenchView {
 
   /** Page-level back: close the panel or leave sort mode before the app exits. */
   private handleBack(): boolean {
-    if (activeTab() !== TabKey.WORKBENCH) {
+    if (activeTab() !== TabKey.TRACE) {
       return false;
     }
     if (this.panelVisible) {
@@ -507,7 +507,7 @@ export struct WorkbenchView {
     }
     notifyHomeRefresh();
     this.refresh();
-    requestTabRefresh(TabKey.PREDICTION);
+    requestTabRefresh(TabKey.LIMIT);
   }
 
   /** Recent writes as subtraction-mode samples, taken from the materials' own kind. */
@@ -671,7 +671,7 @@ export struct WorkbenchView {
         caption: '待结算',
         tone: AppTheme.color.evTime,
         route: '',
-        tabKey: TabKey.PREDICTION
+        tabKey: TabKey.LIMIT
       },
       {
         icon: $r('sys.symbol.person_2'),
@@ -689,7 +689,7 @@ export struct WorkbenchView {
         caption: '预测命中率',
         tone: AppTheme.color.evOther,
         route: '',
-        tabKey: TabKey.PREDICTION
+        tabKey: TabKey.LIMIT
       }
     ];
     if (!this.quiet()) {
@@ -1016,7 +1016,7 @@ export struct WorkbenchView {
         notes: this.recentNotes,
         dataVersion: this.dataVersion,
         onOpenAll: () => {
-          this.onSwitchTab(TabKey.LOGS);
+          this.onSwitchTab(TabKey.TRACE);
         },
         onNoteTap: (noteId: string) => {
           this.openNoteDetail(noteId);

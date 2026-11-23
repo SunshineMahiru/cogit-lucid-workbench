@@ -96,19 +96,19 @@ export struct DrawerView {
   aboutToAppear(): void {
     if (this.tabListener === null) {
       this.tabListener = () => {
-        if (activeTab() !== TabKey.DRAWER) {
+        if (activeTab() !== TabKey.LIMIT) {
           return;
         }
         this.load();
       };
-      subscribeTabRefresh(TabKey.DRAWER, this.tabListener);
+      subscribeTabRefresh(TabKey.LIMIT, this.tabListener);
     }
     this.load();
   }
 
   aboutToDisappear(): void {
     if (this.tabListener !== null) {
-      unsubscribeTabRefresh(TabKey.DRAWER, this.tabListener);
+      unsubscribeTabRefresh(TabKey.LIMIT, this.tabListener);
       this.tabListener = null;
     }
   }

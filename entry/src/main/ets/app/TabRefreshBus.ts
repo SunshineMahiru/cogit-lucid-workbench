@@ -4,7 +4,7 @@ type TabRefreshListener = () => void;
 
 const listeners: Map<string, TabRefreshListener[]> = new Map<string, TabRefreshListener[]>();
 
-let activeTabKey: TabKey = TabKey.WORKBENCH;
+let activeTabKey: TabKey = TabKey.TRACE;
 
 /** Registers one listener for a tab; duplicate registrations are ignored. */
 export function subscribeTabRefresh(key: TabKey, listener: TabRefreshListener): void {

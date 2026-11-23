@@ -77,7 +77,7 @@ struct Index {
       }
     } catch (error) {
     }
-    setActiveTab(TabKey.WORKBENCH);
+    setActiveTab(TabKey.TRACE);
   }
 
   /** Returning to the foreground refreshes the tab that is on screen. */
@@ -96,9 +96,9 @@ struct Index {
     if (runBackHandler()) {
       return true;
     }
-    if (activeTab() !== TabKey.WORKBENCH) {
-      setActiveTab(TabKey.WORKBENCH);
-      this.activeIndex = tabIndex(TabKey.WORKBENCH);
+    if (activeTab() !== TabKey.TRACE) {
+      setActiveTab(TabKey.TRACE);
+      this.activeIndex = tabIndex(TabKey.TRACE);
       return true;
     }
     return false;

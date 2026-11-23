@@ -26,18 +26,18 @@ export struct LogsView {
   aboutToAppear(): void {
     if (this.tabListener === null) {
       this.tabListener = () => {
-        if (activeTab() !== TabKey.LOGS) {
+        if (activeTab() !== TabKey.TRACE) {
           return;
         }
         this.refreshToken += 1;
       };
-      subscribeTabRefresh(TabKey.LOGS, this.tabListener);
+      subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
   }
 
   aboutToDisappear(): void {
     if (this.tabListener !== null) {
-      unsubscribeTabRefresh(TabKey.LOGS, this.tabListener);
+      unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
       this.tabListener = null;
     }
   }
@@ -56,8 +56,8 @@ export struct LogsView {
   private afterCapture(): void {
     this.refreshToken += 1;
     notifyHomeRefresh();
-    requestTabRefresh(TabKey.WORKBENCH);
-    requestTabRefresh(TabKey.PREDICTION);
+    requestTabRefresh(TabKey.TRACE);
+    requestTabRefresh(TabKey.LIMIT);
   }
 
   @Builder

@@ -1,13 +1,11 @@
-/** Keys of the five persistent main tabs; the order is fixed and never user-editable. */
+/** Keys of the three persistent root positions; the order is fixed and never user-editable. */
 export enum TabKey {
-  WORKBENCH = 'workbench',
-  LOGS = 'logs',
-  PREDICTION = 'prediction',
-  DRAWER = 'drawer',
-  MINE = 'mine'
+  TRACE = 'trace',
+  RUN = 'run',
+  LIMIT = 'limit'
 }
 
-/** One bottom-bar entry: label and the page-background group it follows. */
+/** One bottom-bar position: label and the page-background group it follows. */
 export interface TabItem {
   key: TabKey;
   label: string;
@@ -15,34 +13,35 @@ export interface TabItem {
   backgroundKey: string;
 }
 
-/** The five main tabs in their fixed order. */
+/**
+ * The three root positions in their fixed order. The middle one is the run key: it opens the
+ * start sheet instead of switching content, so no page sits behind it.
+ */
 export const TAB_ITEMS: TabItem[] = [
-  { key: TabKey.WORKBENCH, label: '工作台', backgroundKey: 'home' },
-  { key: TabKey.LOGS, label: '日志', backgroundKey: 'note' },
-  { key: TabKey.PREDICTION, label: '预测', backgroundKey: 'prediction' },
-  { key: TabKey.DRAWER, label: '抽屉', backgroundKey: 'home' },
-  { key: TabKey.MINE, label: '我的', backgroundKey: 'settings' }
+  { key: TabKey.TRACE, label: '痕迹', backgroundKey: 'note' },
+  { key: TabKey.RUN, label: '运行', backgroundKey: 'home' },
+  { key: TabKey.LIMIT, label: '限度', backgroundKey: 'status' }
 ];
 
-/** Index of a tab key; unknown keys fall back to the workbench. */
+/** Index of a tab key; unknown keys fall back to the trace position. */
 export function tabIndex(key: TabKey): number {
   for (let index = 0; index < TAB_ITEMS.length; index += 1) {
     if (TAB_ITEMS[index].key === key) {
       return index;
     }
   }
-  return 0;
+  return tabIndex(TabKey.TRACE);
 }
 
-/** Tab key at a position; out-of-range indexes fall back to the workbench. */
+/** Tab key at a position; out-of-range indexes fall back to the trace position. */
 export function tabKeyAt(index: number): TabKey {
   if (index < 0 || index >= TAB_ITEMS.length) {
-    return TabKey.WORKBENCH;
+    return TabKey.TRACE;
   }
   return TAB_ITEMS[index].key;
 }
 
-/** Tab item at a position; out-of-range indexes fall back to the workbench. */
+/** Tab item at a position; out-of-range indexes fall back to the trace position. */
 export function tabItemAt(index: number): TabItem {
   if (index < 0 || index >= TAB_ITEMS.length) {
     return TAB_ITEMS[0];

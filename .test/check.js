@@ -2611,8 +2611,10 @@ test('底栏按手势条高度留出安全区', () => {
   assert.ok(shell.includes('window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR'));
   assert.ok(shell.includes('getWindowAvoidArea'));
   assert.ok(shell.includes('px2vp(area.bottomRect.height)'));
-  assert.ok(shell.includes('.barHeight(56 + this.bottomInset)'));
+  assert.ok(shell.includes(".id('shell.bar')"));
   assert.ok(shell.includes('.padding({ bottom: this.bottomInset })'));
+  assert.ok(shell.includes(".id('shell.runkey')"));
+  assert.ok(shell.includes('.offset({ y: -RUN_KEY_LIFT })'));
 });
 
 test('矛盾决定度排序与主次识别命中率', () => {
@@ -5300,6 +5302,32 @@ test('已放下一栏与完成同等保留，不显示舍弃率', () => {
   assert.strictEqual(page.includes('toFixed'), false);
   assert.ok(page.includes('不显示舍弃率'));
   assert.ok(page.includes('不是失败记录'));
+});
+
+test('底栏恰好三项，顺序为痕迹运行限度', () => {
+  const { TAB_ITEMS } = require('./out2/navigation/TabItems');
+  assert.strictEqual(TAB_ITEMS.length, 3);
+  assert.deepStrictEqual(TAB_ITEMS.map((item) => item.key), ['trace', 'run', 'limit']);
+  assert.deepStrictEqual(TAB_ITEMS.map((item) => item.label), ['痕迹', '运行', '限度']);
+});
+
+test('未知键与越界位置回退到痕迹', () => {
+  const { TabKey, tabIndex, tabKeyAt, tabItemAt } = require('./out2/navigation/TabItems');
+  assert.strictEqual(tabIndex('unknown'), 0);
+  assert.strictEqual(tabKeyAt(-1), TabKey.TRACE);
+  assert.strictEqual(tabKeyAt(9), TabKey.TRACE);
+  assert.strictEqual(tabItemAt(1).key, TabKey.RUN);
+});
+
+test('外壳不再挂页签抽屉，运行键越出底栏', () => {
+  const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
+  assert.strictEqual(shell.includes('DrawerView'), false);
+  assert.strictEqual(shell.includes('更多'), false);
+  assert.ok(shell.includes(".id('shell.tab.trace')"));
+  assert.ok(shell.includes(".id('shell.tab.limit')"));
+  assert.ok(shell.includes('LongPressGesture({ repeat: false, duration: 500 })'));
+  assert.ok(shell.includes("id('run.start.template')"));
+  assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
 });
 
 if (failures.length > 0) {

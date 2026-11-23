@@ -23,18 +23,18 @@ export struct PredictionTabView {
   aboutToAppear(): void {
     if (this.tabListener === null) {
       this.tabListener = () => {
-        if (activeTab() !== TabKey.PREDICTION) {
+        if (activeTab() !== TabKey.LIMIT) {
           return;
         }
         this.refreshToken += 1;
       };
-      subscribeTabRefresh(TabKey.PREDICTION, this.tabListener);
+      subscribeTabRefresh(TabKey.LIMIT, this.tabListener);
     }
   }
 
   aboutToDisappear(): void {
     if (this.tabListener !== null) {
-      unsubscribeTabRefresh(TabKey.PREDICTION, this.tabListener);
+      unsubscribeTabRefresh(TabKey.LIMIT, this.tabListener);
       this.tabListener = null;
     }
   }

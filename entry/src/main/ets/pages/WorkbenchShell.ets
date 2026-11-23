@@ -5,31 +5,37 @@ import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt } from '../na
 import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
 import { requestTabRefresh, setActiveTab } from '../app/TabRefreshBus';
-import { WorkbenchView } from '../views/WorkbenchView';
-import { MineView } from '../views/MineView';
 import { LogsView } from '../views/LogsView';
-import { DrawerView } from '../views/DrawerView';
-import { PredictionTabView } from '../views/PredictionTabView';
+import { LimitView } from '../views/LimitView';
+import { ROUTES } from '../navigation/Routes';
+import { RUN_ENTRIES, RunEntry, runEntryLabel } from '../model/RunTemplate';
+
+const BAR_HEIGHT = 56;
+const RUN_KEY_SIZE = 56;
+const RUN_KEY_LIFT = 12;
 
 /**
- * Shell of the five main tabs: the bottom bar stays visible, switching replaces the content
- * without any horizontal slide, and pushed pages cover the whole screen because Navigation lives
- * outside this component. The selected index is owned by the host so a page-level back press can
- * return to the workbench tab.
+ * Shell of the three root positions: trace on the left, limit on the right, and a raised run key
+ * in the middle. The bar is drawn as its own layer on top of the content so the run key can rise
+ * above it. The selected index is owned by the host so a page-level back press can return to the
+ * trace position.
  */
 @ComponentV2
 export struct WorkbenchShell {
   @Require @Param pathStack: NavPathStack;
-  /** Currently selected tab, mirrored from the host entry page. */
+  /** Currently selected position, mirrored from the host entry page. */
   @Param activeIndex: number = 0;
   @Event onActiveChange: (index: number) => void = () => {
   };
   @Local backgroundKey: string = tabItemAt(0).backgroundKey;
-  /** Height of the bottom gesture bar in vp; the tab bar grows by it so labels stay above it. */
+  /** Height of the bottom gesture bar in vp; the bar grows by it so labels stay above it. */
   @Local bottomInset: number = 0;
   @Local tabLabels: string[] = TAB_ITEMS.map((item: TabItem): string => item.label);
-  /** Drives external switches, e.g. a page-level back press returning to the workbench. */
+  /** Whether the start sheet (R1) is open. */
+  @Local startVisible: boolean = false;
+  /** Drives external switches, e.g. a page-level back press returning to the trace position. */
   private controller: TabsController = new TabsController();
+  private lastPushAt: number = 0;
 
   @Monitor('activeIndex')
   onActiveIndexChanged(): void {
@@ -71,22 +77,16 @@ export struct WorkbenchShell {
     }
   }
 
-  /** Resolves a tab to its verified system symbol; only symbols already used in the app appear. */
+  /** Resolves a position to its verified system symbol; only symbols already used in the app appear. */
   private tabIcon(index: number): Resource {
     const key = tabKeyAt(index);
-    if (key === TabKey.LOGS) {
-      return $r('sys.symbol.calendar');
-    }
-    if (key === TabKey.PREDICTION) {
-      return $r('sys.symbol.scope');
-    }
-    if (key === TabKey.DRAWER) {
+    if (key === TabKey.LIMIT) {
       return $r('sys.symbol.diagnostic_analytics');
     }
-    if (key === TabKey.MINE) {
-      return $r('sys.symbol.person_2');
+    if (key === TabKey.RUN) {
+      return $r('sys.symbol.scope');
     }
-    return $r('sys.symbol.house');
+    return $r('sys.symbol.calendar');
   }
 
   /** Reports a new selection to the host; the guard keeps repeated taps from re-reporting. */
@@ -99,16 +99,6 @@ export struct WorkbenchShell {
     }
   }
 
-  /** Switches to another tab from inside a view, e.g. a module card on the workbench. */
-  private switchTab(key: TabKey): void {
-    const index = tabIndex(key);
-    if (index === this.activeIndex) {
-      return;
-    }
-    setActiveTab(key);
-    this.onActiveChange(index);
-  }
-
   private applyTab(index: number): void {
     const key = tabKeyAt(index);
     setActiveTab(key);
@@ -116,8 +106,33 @@ export struct WorkbenchShell {
     requestTabRefresh(key);
   }
 
+  /** One push per screen, so a repeated tap cannot open two copies of the same page. */
+  private push(route: string): void {
+    const now = Date.now();
+    if (now - this.lastPushAt < 600) {
+      return;
+    }
+    this.lastPushAt = now;
+    this.pathStack.pushPathByName(route, null);
+  }
+
+  private openStart(): void {
+    this.startVisible = true;
+  }
+
+  /** Where each start entry begins, from blueprint §5.1. */
+  private startHint(entry: RunEntry): string {
+    if (entry === 'act') {
+      return '从要做的那个决定起手';
+    }
+    if (entry === 'claim') {
+      return '从一条到期判断起手';
+    }
+    return '从一段现场起手';
+  }
+
   @Builder
-  tabBarItem(index: number) {
+  tabCell(index: number, cellId: string) {
     Column({ space: AppTheme.spacing.s2 }) {
       SymbolGlyph(this.tabIcon(index))
         .fontSize(22)
@@ -127,11 +142,14 @@ export struct WorkbenchShell {
         .fontColor(index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.textMuted)
         .maxLines(1)
     }
+    .id(cellId)
     .width('100%')
-    .height('100%')
-    .padding({ bottom: this.bottomInset })
+    .height(BAR_HEIGHT)
     .justifyContent(FlexAlign.Center)
     .accessibilityText(this.tabLabel(index))
+    .onClick(() => {
+      this.selectIndex(index);
+    })
   }
 
   /** The author's own word for each position, refreshed whenever the lexicon changes. */
@@ -144,62 +162,170 @@ export struct WorkbenchShell {
     this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.key));
   }
 
-  build() {
+  /** The raised key: a short press opens the start sheet, a long press opens the author's own walks. */
+  @Builder
+  runKey() {
     Stack() {
+      Circle({ width: RUN_KEY_SIZE, height: RUN_KEY_SIZE })
+        .fill(AppTheme.color.primary)
+        .shadow({ radius: 12, color: '#22000000', offsetX: 0, offsetY: 2 })
+      SymbolGlyph($r('sys.symbol.scope'))
+        .fontSize(24)
+        .fontColor([AppTheme.color.onPrimary])
+    }
+    .width(RUN_KEY_SIZE)
+    .height(RUN_KEY_SIZE)
+    .id('shell.runkey')
+    .offset({ y: -RUN_KEY_LIFT })
+    .accessibilityText(this.tabLabel(tabIndex(TabKey.RUN)))
+    .onClick(() => {
+      this.openStart();
+    })
+    .gesture(
+      LongPressGesture({ repeat: false, duration: 500 })
+        .onAction(() => {
+          this.push(ROUTES.RUN_TEMPLATE);
+        })
+    )
+  }
+
+  /** Three start lines and the visible equivalent of the long press. */
+  @Builder
+  startSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('从哪一处起手')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+
+      ForEach(RUN_ENTRIES, (entry: RunEntry) => {
+        Column({ space: AppTheme.spacing.s2 }) {
+          Text(runEntryLabel(entry))
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          Text(this.startHint(entry))
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+        .id(`run.start.${entry}`)
+        .width('100%')
+        .constraintSize({ minHeight: AppTheme.spacing.touch })
+        .padding(AppTheme.spacing.s12)
+        .backgroundColor(AppTheme.color.surfaceAlt)
+        .borderRadius(AppTheme.radius.md)
+        .accessibilityText(runEntryLabel(entry))
+        .onClick(() => {
+          this.startVisible = false;
+          this.push(ROUTES.REVIEW);
+        })
+      }, (entry: RunEntry) => entry)
+
+      Blank()
+
+      Text('按自己的走法开始')
+        .id('run.start.template')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.primary)
+        .width('100%')
+        .height(AppTheme.spacing.touch)
+        .textAlign(TextAlign.Center)
+        .onClick(() => {
+          this.startVisible = false;
+          this.push(ROUTES.RUN_TEMPLATE);
+        })
+    }
+    .width('100%')
+    .height('100%')
+    .padding({
+      left: AppTheme.spacing.s16,
+      right: AppTheme.spacing.s16,
+      top: AppTheme.spacing.s16,
+      bottom: AppTheme.spacing.s24
+    })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  bottomBar() {
+    Column() {
+      Stack({ alignContent: Alignment.Top }) {
+        Row()
+          .width('100%')
+          .height(BAR_HEIGHT)
+          .backgroundColor(AppTheme.color.surface)
+
+        Grid() {
+          GridItem() {
+            this.tabCell(tabIndex(TabKey.TRACE), 'shell.tab.trace')
+          }
+
+          GridItem() {
+          }
+
+          GridItem() {
+            this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit')
+          }
+        }
+        .columnsTemplate('1fr 1fr 1fr')
+        .rowsTemplate('1fr')
+        .width('100%')
+        .height(BAR_HEIGHT)
+
+        this.runKey()
+      }
+      .width('100%')
+      .height(BAR_HEIGHT)
+    }
+    .id('shell.bar')
+    .width('100%')
+    .padding({ bottom: this.bottomInset })
+    .backgroundColor(AppTheme.color.surface)
+    .border({ width: { top: 0.5 }, color: AppTheme.color.border })
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Bottom }) {
       PageBackground({ route: this.backgroundKey })
 
       Tabs({ index: this.activeIndex, controller: this.controller }) {
         TabContent() {
-          WorkbenchView({
-            pathStack: this.pathStack,
-            onSwitchTab: (key: TabKey) => {
-              this.switchTab(key);
-            }
-          })
-        }
-        .tabBar(this.tabBarItem(0))
-
-        TabContent() {
           LogsView({ pathStack: this.pathStack })
         }
-        .tabBar(this.tabBarItem(1))
 
         TabContent() {
-          PredictionTabView({ pathStack: this.pathStack })
+          Stack()
         }
-        .tabBar(this.tabBarItem(2))
 
         TabContent() {
-          DrawerView({ pathStack: this.pathStack })
+          LimitView({ pathStack: this.pathStack })
         }
-        .tabBar(this.tabBarItem(3))
-
-        TabContent() {
-          MineView({ pathStack: this.pathStack })
-        }
-        .tabBar(this.tabBarItem(4))
       }
-      .barPosition(BarPosition.End)
+      .barHeight(0)
       .barMode(BarMode.Fixed)
-      .barHeight(56 + this.bottomInset)
-      .barBackgroundColor(AppTheme.color.surface)
       .animationMode(AnimationMode.NO_ANIMATION)
       .animationDuration(0)
       .scrollable(false)
-      .onTabBarClick((index: number) => {
-        // Highlight follows the tap at once; onChange only finalises the switch.
-        setActiveTab(tabKeyAt(index));
-        this.selectIndex(index);
-      })
       .onChange((index: number) => {
         this.applyTab(index);
         this.selectIndex(index);
       })
       .width('100%')
       .height('100%')
+      .padding({ bottom: BAR_HEIGHT + this.bottomInset })
+
+      this.bottomBar()
     }
     .width('100%')
     .height('100%')
     .backgroundColor(AppTheme.color.page)
+    .bindSheet($$this.startVisible, this.startSheet(), {
+      height: 380,
+      dragBar: false,
+      backgroundColor: AppTheme.color.surface
+    })
   }
 }
