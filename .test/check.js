@@ -2126,7 +2126,8 @@ test('终止三出口与路径记录已接线', () => {
   assert.ok(form.includes("id('review_run_extend')"));
   assert.ok(form.includes('this.discardRun()'));
   assert.ok(form.includes('this.extendRun()'));
-  assert.ok(form.includes('追加要写一句理由'));
+  assert.ok(fs.readFileSync('entry/src/main/ets/analysis/run/RunOutcome.ts', 'utf8')
+    .includes('追加要写一句理由'));
   assert.ok(form.includes('舍弃不是失败'));
   assert.ok(form.includes('this.enterZone(index)'));
   assert.ok(form.includes('this.enterZone(zone)'));
