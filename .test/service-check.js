@@ -355,6 +355,7 @@ const { GateService } = require('./out2/gate/GateService');
 const { CostService } = require('./out2/cost/CostService');
 const { CritiqueService } = require('./out2/claim/CritiqueService');
 const { TrackService } = require('./out2/note/TrackService');
+const { ActionReasonService } = require('./out2/note/ActionReasonService');
 const { MetaMetricsService } = require('./out2/settings/MetaMetricsService');
 const { RuleService } = require('./out2/rule/RuleService');
 const { RunTemplateService } = require('./out2/run/RunTemplateService');
@@ -3300,8 +3301,8 @@ async function main() {
 
     const costs = await CostService.open({});
     const report = await costs.report();
-    assert.strictEqual(report.flow.me, 1);
-    assert.strictEqual(report.flow.other, 0);
+    assert.strictEqual(report.flow.value.me, 1);
+    assert.strictEqual(report.flow.value.other, 0);
   });
 
   await test('未完成的批判可以保存但不进入修订依据', async () => {
@@ -3348,15 +3349,53 @@ async function main() {
       deleted: 0, level: 'local_only'
     });
     const service = await CritiqueService.open({});
-    const quota = await service.stanceQuota();
+    const NOW = 100000;
+    const quota = await service.stanceQuota(NOW);
     assert.strictEqual(quota.readings, 5);
     assert.strictEqual(quota.supporting, 5);
     assert.strictEqual(quota.allSupporting, true);
-    assert.strictEqual(quota.notice, '近期阅读材料全为支持立场，没有对立材料。');
+    assert.strictEqual(quota.notice, '近 30 天阅读材料全为支持立场，没有对立材料。');
     store.rows('experience_material')[0].source_stance = 'challenge';
-    const mixed = await service.stanceQuota();
+    const mixed = await service.stanceQuota(NOW);
     assert.strictEqual(mixed.allSupporting, false);
     assert.strictEqual(mixed.challenging, 1);
+    // 窗口按时间取，超出 30 天的阅读不进配额。
+    const later = NOW + 31 * 86400000;
+    const outside = await service.stanceQuota(later);
+    assert.strictEqual(outside.readings, 0);
+    assert.strictEqual(outside.notice, '');
+    const wide = await service.stanceQuota(later, 60);
+    assert.strictEqual(wide.readings, 5);
+  });
+
+  await test('既有行动的理由后补，行动正文与时间不动', async () => {
+    reset();
+    store.rows('experience_material').push({
+      id: 'act_1', event_id: 'ev1', kind: 'existing_action', text: '例：先摸了备用钥匙',
+      observed_at: 1000, source: 'direct', source_stance: '',
+      deleted: 0, level: 'local_only', created_at: 1000,
+      reason_text: '', reason_added_at: 0
+    });
+    store.rows('experience_material').push({
+      id: 'scene_1', event_id: 'ev1', kind: 'scene', text: '例：现场',
+      observed_at: 1000, source: 'direct', source_stance: '',
+      deleted: 0, level: 'local_only', created_at: 1000,
+      reason_text: '', reason_added_at: 0
+    });
+    const service = await ActionReasonService.open({});
+    assert.strictEqual(await service.write('', '例：理由'), false);
+    // 非既有行动轨不接受理由。
+    assert.strictEqual(await service.write('scene_1', '例：理由', 5000), false);
+    assert.strictEqual(await service.write('act_1', '例：三条理由', 5000), true);
+    const row = store.rows('experience_material')[0];
+    assert.strictEqual(row.reason_text, '例：三条理由');
+    assert.strictEqual(row.reason_added_at, 5000);
+    assert.strictEqual(row.text, '例：先摸了备用钥匙');
+    assert.strictEqual(row.created_at, 1000);
+    // 清空理由同时清掉时间，行动仍然完整。
+    assert.strictEqual(await service.write('act_1', '   ', 9000), true);
+    assert.strictEqual(store.rows('experience_material')[0].reason_text, '');
+    assert.strictEqual(store.rows('experience_material')[0].reason_added_at, 0);
   });
 
   await test('轨间往返只存真正的换轨，同轨与空场景不存', async () => {
@@ -3456,10 +3495,16 @@ async function main() {
       target: '例：关于对方的判断', judgment: '例：他一定会耗竭然后断联', confidence: 80,
       reason: '', falsification: '若三个月内仍正常往来则不成立', settlementDate: '2026-12-31'
     }, now);
+    // 长期结果的跨度由两条已记录条目算出，判断自身年龄不算。
     store.rows('evidence_item').push({
       id: 'ev_long', target_type: 'prediction', target_id: created.id,
-      source_type: 'time', note: '例：长期观察', effect: 'supports',
+      source_type: 'time', note: '例：长期观察起点', effect: 'supports',
       level: 'local_only', zone: 0, created_at: now
+    });
+    store.rows('evidence_item').push({
+      id: 'ev_long2', target_type: 'prediction', target_id: created.id,
+      source_type: 'time', note: '例：长期观察终点', effect: 'supports',
+      level: 'local_only', zone: 0, created_at: now + 200 * 86400000
     });
     const before = await service.strength(created.id, 'other_inner', now + 200 * 86400000);
     assert.ok(before !== null);

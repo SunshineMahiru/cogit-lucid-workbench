@@ -90,6 +90,8 @@ const {
   CITATION_OPTIONS
 } = require('./out2/relation/InteractionSource');
 const { buildPredictionStats } = require('./out2/prediction/PredictionStats');
+// Fixed clock: the aggregation layer never reads the system time.
+const METRICS_NOW = new Date(2026, 10, 23, 12).getTime();
 const {
   toReviewHistoryItem,
   toReviewDetailView
@@ -418,7 +420,7 @@ test('命中率百分比：零样本为 0，其余四舍五入', () => {
   assert.strictEqual(hitRatePercent(0, 0), 0);
   assert.strictEqual(hitRatePercent(1, 3), 33);
   assert.strictEqual(hitRatePercent(2, 3), 67);
-  assert.strictEqual(buildPredictionMetrics([], 6).hitRate, 0);
+  assert.strictEqual(buildPredictionMetrics([], 6, METRICS_NOW).hitRate, 0);
 });
 
 test('预测聚合：月度分组与未知月份', () => {
@@ -427,7 +429,7 @@ test('预测聚合：月度分组与未知月份', () => {
     { confidence: 60, hit: false, month: '2026-09' },
     { confidence: 80, hit: true, month: '2026-10' },
     { confidence: 50, hit: true, month: '未知' }
-  ], 6);
+  ], 6, METRICS_NOW);
   assert.strictEqual(metrics.settled, 4);
   assert.strictEqual(metrics.hits, 3);
   assert.strictEqual(metrics.misses, 1);
@@ -441,7 +443,7 @@ test('预测聚合：monthLimit 保留最近的月份', () => {
   for (let index = 1; index <= 6; index += 1) {
     samples.push({ confidence: 60, hit: true, month: `2026-0${index}` });
   }
-  const metrics = buildPredictionMetrics(samples, 3);
+  const metrics = buildPredictionMetrics(samples, 3, METRICS_NOW);
   assert.deepStrictEqual(metrics.months.map((month) => month.month), ['2026-04', '2026-05', '2026-06']);
   assert.strictEqual(metrics.settled, 6);
   assert.strictEqual(metrics.hitRate, 100);
@@ -452,7 +454,7 @@ test('预测聚合：校准结果沿用置信度分档', () => {
     { confidence: 70, hit: true, month: '2026-09' },
     { confidence: 60, hit: false, month: '2026-09' },
     { confidence: 80, hit: true, month: '2026-10' }
-  ], 6);
+  ], 6, METRICS_NOW);
   assert.strictEqual(metrics.calibration.settled, 3);
   assert.strictEqual(metrics.calibration.hits, 2);
   assert.strictEqual(metrics.calibration.hitRate, 67);
@@ -462,6 +464,23 @@ test('预测聚合：校准结果沿用置信度分档', () => {
     { label: '50–69%', total: 1, hits: 0, hitRate: 0, meanPredicted: 0.6 });
   assert.deepStrictEqual(metrics.calibration.buckets[2],
     { label: '70–84%', total: 2, hits: 2, hitRate: 100, meanPredicted: 0.75 });
+});
+
+test('聚合层时钟显式传入，同一输入同一时钟结果可复现', () => {
+  const samples = [
+    { confidence: 70, hit: true, month: '2026-09' },
+    { confidence: 60, hit: false, month: '2026-10' }
+  ];
+  const first = buildPredictionMetrics(samples, 6, METRICS_NOW);
+  const second = buildPredictionMetrics(samples, 6, METRICS_NOW);
+  assert.deepStrictEqual(first, second);
+  assert.strictEqual(first.calibration.computedAt, METRICS_NOW);
+  // 分析层内部不取系统时间：时钟只从参数进来。
+  const metricsSource = fs.readFileSync('entry/src/main/ets/analysis/metrics/PredictionMetrics.ts', 'utf8');
+  const statsSource = fs.readFileSync('entry/src/main/ets/prediction/PredictionStats.ts', 'utf8');
+  assert.strictEqual(metricsSource.includes('Date.now()'), false);
+  assert.strictEqual(statsSource.includes('Date.now()'), false);
+  assert.ok(metricsSource.includes('analyzer.analyze(outcomes, { now: now })'));
 });
 
 test('复盘窗口：速记与决策按半开区间统计', () => {
@@ -1001,7 +1020,7 @@ test('预测统计按结算月份分组并过滤待结算', () => {
     prediction({ id: 'd', status: 'pending', hit: null, settlementDate: '2026-10-01' }),
     prediction({ id: 'e', status: 'settled', hit: true, settlementDate: '2026-10-20' })
   ];
-  const stats = buildPredictionStats(predictions);
+  const stats = buildPredictionStats(predictions, METRICS_NOW);
   assert.strictEqual(stats.settled, 4);
   assert.strictEqual(stats.hits, 3);
   assert.strictEqual(stats.misses, 1);
@@ -1009,7 +1028,7 @@ test('预测统计按结算月份分组并过滤待结算', () => {
   assert.deepStrictEqual(stats.months.map((point) => point.label), ['8月', '9月', '10月']);
   assert.deepStrictEqual(stats.months.map((point) => point.hitRate), [50, 100, 100]);
 
-  const limited = buildPredictionStats(predictions, 2);
+  const limited = buildPredictionStats(predictions, METRICS_NOW, 2);
   assert.deepStrictEqual(limited.months.map((point) => point.month), ['2026-09', '2026-10']);
   assert.strictEqual(limited.settled, 4);
 });
@@ -1017,7 +1036,7 @@ test('预测统计按结算月份分组并过滤待结算', () => {
 test('已结算但缺命中结果只进总数，不进二值统计', () => {
   const stats = buildPredictionStats([
     prediction({ id: 'a', status: 'settled', hit: null, settlementDate: '2026-10-25' })
-  ]);
+  ], METRICS_NOW);
   assert.strictEqual(stats.settled, 1);
   assert.strictEqual(stats.hits, 0);
   assert.strictEqual(stats.misses, 0);
@@ -1032,7 +1051,7 @@ test('统计分母只收二值结果，outcome 与 hit 冲突的行计入排除'
     prediction({ id: 'c', status: 'settled', outcome: 'partial', hit: null, settlementDate: '2026-10-03' }),
     prediction({ id: 'd', status: 'settled', outcome: 'partial', hit: true, settlementDate: '2026-10-04' }),
     prediction({ id: 'e', status: 'settled', outcome: 'hold', hit: null, settlementDate: '2026-10-05' })
-  ]);
+  ], METRICS_NOW);
   assert.strictEqual(stats.settled, 5);
   assert.strictEqual(stats.hits, 1);
   assert.strictEqual(stats.misses, 1);
@@ -1163,7 +1182,7 @@ test('样本下限统一为十，五档结果分别计数', () => {
   const stats = buildPredictionStats([
     prediction({ id: 'a', status: 'settled', hit: true, settlementDate: '2026-10-20' }),
     prediction({ id: 'b', status: 'settled', hit: null, settlementDate: '2026-10-21' })
-  ]);
+  ], METRICS_NOW);
   assert.strictEqual(stats.outcomes.hold, 1);
   assert.strictEqual(stats.outcomes.fail, 0);
   assert.strictEqual(stats.settled, 2);
@@ -1627,9 +1646,9 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
   assert.strictEqual(form.includes('this.step'), false);
 });
 
-test('数据库版本为 29 且包含新增列', () => {
+test('数据库版本随批次递增且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*47;/.test(source), 'DB_VERSION 不是 47');
+  assert.ok(/export const DB_VERSION\s*=\s*48;/.test(source), 'DB_VERSION 不是 48');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -2202,27 +2221,35 @@ test('模型页与五步门已接入路由与入口', () => {
 });
 
 test('版本树与覆盖回归统计', () => {
-  const { coverageSummary, edgeLabel } = require('./out2/analysis/model/Negation');
-  const empty = coverageSummary([]);
+  const { coverageSummary, edgeLabel, COVERAGE_CANNOT_SAY } = require('./out2/analysis/model/Negation');
+  const empty = coverageSummary([], METRICS_NOW).value;
   assert.strictEqual(empty.still + empty.narrowed + empty.noLonger, 0);
-  const mixed = coverageSummary([
+  const mixedResult = coverageSummary([
     { claimId: 'a', state: 'still', note: '' },
     { claimId: 'b', state: 'narrowed', note: '只在任务情境' },
     { claimId: 'c', state: 'no_longer', note: '' },
     { claimId: 'd', state: 'no_longer', note: '已超出范围' }
-  ]);
+  ], METRICS_NOW);
+  const mixed = mixedResult.value;
   assert.strictEqual(mixed.still, 1);
   assert.strictEqual(mixed.narrowed, 1);
   assert.strictEqual(mixed.noLonger, 2);
   assert.strictEqual(mixed.unexplained, 1);
+  assert.strictEqual(mixedResult.samples, 4);
+  assert.strictEqual(mixedResult.computedAt, METRICS_NOW);
+  assert.ok(mixedResult.cannotSay.length > 0);
+  assert.ok(mixedResult.excludeReasons.some((line) => line.includes('未写限定说明')));
+  assert.ok(COVERAGE_CANNOT_SAY.some((line) => line.includes('不自动判定新版本退步')));
   assert.strictEqual(edgeLabel([], true), '首次写下');
   assert.strictEqual(edgeLabel([], false), '未标失效来源');
   assert.strictEqual(edgeLabel(['other_response', 'time_factor'], false), '他者反应、时间因素');
   const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
   const tree = fs.readFileSync('entry/src/main/ets/components/charts/ModelVersionTree.ets', 'utf8');
   assert.ok(page.includes('ModelVersionTree({ versions: this.versions'));
+  assert.ok(page.includes('now: this.treeNow'));
+  assert.ok(page.includes('COVERAGE_CANNOT_SAY'));
   assert.ok(tree.includes('Canvas(this.context)'));
-  assert.ok(tree.includes('coverageSummary(model.coverage)'));
+  assert.ok(tree.includes('coverageSummary(model.coverage, this.now).value'));
   assert.ok(page.includes('实心节点是正式版本，空心是草稿修订'));
 });
 
@@ -2353,13 +2380,18 @@ test('矛盾决定度排序与主次识别命中率', () => {
     { tensionId: 'old', at: 2 * day },
     { tensionId: 'live', at: 29 * day }
   ];
-  const ranked = rankTensions(refs, now, 14);
+  const rankedResult = rankTensions(refs, now, 14);
+  const ranked = rankedResult.value;
   assert.strictEqual(ranked.length, 2);
   assert.strictEqual(ranked[0].tensionId, 'live');
   assert.strictEqual(ranked[1].refs, 3);
   assert.ok(ranked[0].decisiveness > ranked[1].decisiveness);
-  assert.deepStrictEqual(rankTensions([], now), []);
-  const zeroHalf = rankTensions([{ tensionId: 'x', at: now }], now, 0);
+  assert.strictEqual(rankedResult.samples, refs.length);
+  assert.strictEqual(rankedResult.computedAt, now);
+  assert.ok(rankedResult.cannotSay.some((line) => line.includes('判定权在本人')));
+  assert.deepStrictEqual(rankTensions([], now).value, []);
+  assert.ok(rankTensions([], now).cannotSay.length > 0);
+  const zeroHalf = rankTensions([{ tensionId: 'x', at: now }], now, 0).value;
   assert.strictEqual(zeroHalf[0].decisiveness, 1);
 
   const accuracy = rankAccuracy([
@@ -2461,21 +2493,46 @@ test('代价量纲与剪刀差', () => {
   assert.strictEqual(sums[1].unbearable, 1);
   assert.strictEqual(sums[2].total, 0);
 
-  const flow = bearerFlow(costs);
+  const flowResult = bearerFlow(costs, METRICS_NOW);
+  const flow = flowResult.value;
   assert.strictEqual(flow.me, 2);
   assert.strictEqual(flow.other, 1);
   assert.ok(Math.abs(flow.imbalance - 1 / 3) < 1e-9);
-  assert.strictEqual(bearerFlow([]).imbalance, 0);
+  assert.strictEqual(flowResult.samples, 3);
+  assert.strictEqual(flowResult.computedAt, METRICS_NOW);
+  assert.ok(flowResult.cannotSay.some((line) => line.includes('不表示关系质量')));
+  assert.ok(flowResult.cannotSay.some((line) => line.includes('对方投入')));
+  assert.strictEqual(bearerFlow([], METRICS_NOW).value.imbalance, 0);
+  assert.ok(bearerFlow([], METRICS_NOW).cannotSay.length > 0);
 
   const points = scissorSeries([
     { label: 'd1', functionScore: 4, pleasureScore: 2 },
     { label: 'd2', functionScore: null, pleasureScore: 3 },
     { label: 'd3', functionScore: 3, pleasureScore: 1 }
   ]);
-  assert.strictEqual(points.length, 2);
+  // 每一点是七日均值，未评的日子不补零。
+  assert.strictEqual(points.length, 3);
   assert.strictEqual(points[0].gap, 2);
-  assert.strictEqual(meanGap(points), 2);
+  assert.strictEqual(points[1].functionSamples, 1);
+  assert.strictEqual(points[1].pleasureSamples, 2);
+  assert.strictEqual(points[1].functionScore, 4);
+  assert.strictEqual(points[1].pleasureScore, 2.5);
+  assert.strictEqual(points[2].functionScore, 3.5);
+  assert.strictEqual(points[2].pleasureScore, 2);
+  assert.ok(Math.abs(meanGap(points) - (2 + 1.5 + 1.5) / 3) < 1e-9);
   assert.strictEqual(meanGap([]), 0);
+  // 一侧从未评过就不画点。
+  assert.strictEqual(scissorSeries([
+    { label: 'd1', functionScore: 4, pleasureScore: null }
+  ]).length, 0);
+  // 窗口只取最近七天。
+  const long = [];
+  for (let i = 0; i < 10; i += 1) {
+    long.push({ label: `d${i}`, functionScore: i < 3 ? 0 : 4, pleasureScore: 2 });
+  }
+  const tail = scissorSeries(long);
+  assert.strictEqual(tail[tail.length - 1].functionSamples, 7);
+  assert.strictEqual(tail[tail.length - 1].functionScore, 4);
 });
 
 test('裁决三问按承受能力与依据给建议', () => {
@@ -2519,7 +2576,8 @@ test('代价页接入账本、流向、剪刀差与裁决', () => {
   assert.ok(drawer.includes("id: 'drawer_cost'"));
   assert.ok(page.includes('ScissorChart({ points: this.report.scissor })'));
   assert.ok(page.includes('adjudicate(input)'));
-  assert.ok(page.includes('不表示关系质量、亲密程度或对方投入'));
+  assert.ok(page.includes('this.report.flow.cannotSay'));
+  assert.ok(page.includes('this.report.flow.excludeReasons'));
   assert.ok(page.includes('不可承受与不可逆单独计数'));
   assert.ok(page.includes('对方自述或共同确认'));
   assert.ok(chart.includes('不构成健康判断'));
@@ -3716,7 +3774,9 @@ test('自审比例与对立材料配额只在样本够时提示', () => {
   assert.strictEqual(noReadings.notice, '');
   const agree = stanceQuota(['support', 'support', 'support', 'support', 'support']);
   assert.strictEqual(agree.allSupporting, true);
-  assert.strictEqual(agree.notice, '近期阅读材料全为支持立场，没有对立材料。');
+  assert.strictEqual(agree.notice, '近 30 天阅读材料全为支持立场，没有对立材料。');
+  assert.strictEqual(stanceQuota(['support', 'support', 'support', 'support', 'support'], 5, 7).notice,
+    '近 7 天阅读材料全为支持立场，没有对立材料。');
   const withChallenge = stanceQuota(['support', 'challenge', 'support', 'support', 'support']);
   assert.strictEqual(withChallenge.allSupporting, false);
   assert.strictEqual(withChallenge.challenging, 1);
@@ -3739,7 +3799,7 @@ test('模型页接入批判入口与两个比值', () => {
   assert.ok(section.includes('只有否定也可以保存'));
   assert.ok(section.includes('未完成的批判'));
   assert.ok(section.includes('service.selfReview()'));
-  assert.ok(section.includes('service.stanceQuota()'));
+  assert.ok(section.includes('service.stanceQuota(Date.now())'));
   assert.ok(section.includes('还没有批判条目，自审比例留空'));
   assert.ok(section.includes('近期没有阅读材料，立场配额留空'));
   const service = fs.readFileSync('entry/src/main/ets/claim/CritiqueService.ts', 'utf8');
@@ -4145,7 +4205,10 @@ test('运行模板由本人编排，不按使用次数排序', () => {
   const { checkTemplate, orderTemplates, moveTemplate, TEMPLATE_CANNOT_SAY } =
     require('./out2/analysis/run/Templates');
   assert.strictEqual(RUN_ENTRIES.length, 3);
-  assert.strictEqual(runEntryLabel('claim'), '终局');
+  // 蓝图 §5.1：溯源从现场起手，终局从要做的决定起手，检验从到期判断起手。
+  assert.strictEqual(runEntryLabel('scene'), '溯源');
+  assert.strictEqual(runEntryLabel('act'), '终局');
+  assert.strictEqual(runEntryLabel('claim'), '检验');
   assert.strictEqual(toRunEntry('whatever'), 'scene');
 
   const blank = createTemplate('  ', 1000);
@@ -4356,9 +4419,9 @@ test('年轮页面画圈可点，不作年度评级', () => {
   assert.ok(routes.includes("YEAR_RINGS: 'year_rings'"));
   assert.ok(index.includes('YearRingsPage()'));
   assert.ok(drawer.includes("id: 'drawer_year_rings'"));
-  assert.ok(chart.includes('this.context.arc(CENTRE, CENTRE'));
-  assert.ok(chart.includes('this.context.setLineDash(gap <= 0 ? [] : [4, gap])'));
-  assert.ok(chart.includes("@Monitor('data')"));
+  assert.ok(chart.includes('this.context.arc(this.centre(), this.centre()'));
+  assert.ok(chart.includes('this.context.setLineDash(gap <= 0 ? [] : [4 * scale, gap * scale])'));
+  assert.ok(chart.includes("@Monitor('data', 'diameter')"));
   assert.ok(chart.includes('this.onPick(rings[best])'));
   assert.ok(dao.includes('async queryYear('));
   assert.ok(page.includes('buildRings(materials, this.year)'));
@@ -4521,6 +4584,15 @@ test('主色派生整套色板并保证正文对比度', () => {
         `${brand} dark=${dark} 只有 ${palette.ratio}`);
       assert.ok(contrastRatio(palette.onPrimary, palette.primary) >= MIN_BODY_CONTRAST,
         `${brand} dark=${dark} 按钮文字不合格`);
+      // 派生色也要达标：强调文字压淡底、选中描边与禁用填充压页面底。
+      assert.ok(contrastRatio(palette.primaryDeep, palette.wash) >= MIN_BODY_CONTRAST,
+        `${brand} dark=${dark} 词标签文字不合格`);
+      assert.ok(contrastRatio(palette.primaryDeep, surface) >= MIN_BODY_CONTRAST,
+        `${brand} dark=${dark} 强调文字压页面底不合格`);
+      assert.ok(contrastRatio(palette.borderSelected, surface) >= 3,
+        `${brand} dark=${dark} 选中描边不合格`);
+      assert.ok(contrastRatio(palette.primaryDisabled, surface) >= 1.2,
+        `${brand} dark=${dark} 禁用填充与底色分不开`);
       assert.strictEqual(palette.brand, brand.toUpperCase());
       assert.strictEqual(nearestCompliant(brand, dark), palette.primary);
     }
@@ -4562,6 +4634,326 @@ test('主色存在本机，取色器给合格取值且不阻断', () => {
   // .ts 不 import .ets：主色状态放在独立的 ts 模块里。
   assert.strictEqual(store.includes("from '../theme/AppTheme'"), false);
   assert.ok(store.includes("from '../theme/BrandState'"));
+});
+
+test('我的形状按本人挑选取三句话与三个词，全部可以空着', () => {
+  const {
+    resolveSentences, resolveWords, defaultWordKeys, sentenceCandidates, buildShape,
+    SHAPE_SENTENCE_COUNT, SHAPE_WORD_COUNT, SHAPE_EMPTY_NOTICE, SHAPE_CANNOT_SAY
+  } = require('./out2/analysis/note/MyShape');
+  const { buildRings } = require('./out2/analysis/note/Rings');
+  const make = (id, text, level, deleted) => {
+    return {
+      id: id, eventId: 'ev1', kind: 'feeling', text: text,
+      observedAt: new Date(2026, 0, 3, 12).getTime(),
+      level: level, deleted: deleted === true
+    };
+  };
+  const materials = [
+    make('a', '第一句', 'local_only', false),
+    make('b', '第二句', 'local_only', false),
+    make('c', '第三句', 'local_only', false),
+    make('d', '第四句', 'local_only', false),
+    make('e', '封存的句子', 'sealed', false),
+    make('f', '删掉的句子', 'local_only', true),
+    make('g', '   ', 'local_only', false)
+  ];
+  assert.strictEqual(SHAPE_SENTENCE_COUNT, 3);
+  assert.strictEqual(SHAPE_WORD_COUNT, 3);
+  // 顺序取本人挑选的顺序，不按时间重排。
+  const lines = resolveSentences(['c', 'a', 'b'], materials);
+  assert.deepStrictEqual(lines.map((line) => line.id), ['c', 'a', 'b']);
+  assert.strictEqual(lines[0].text, '第三句');
+  // 超出三条截断，重复只算一次。
+  assert.deepStrictEqual(
+    resolveSentences(['a', 'a', 'b', 'c', 'd'], materials).map((line) => line.id),
+    ['a', 'b', 'c']);
+  // 封存、已删除、空白正文与不存在的 id 都不进形状。
+  assert.deepStrictEqual(resolveSentences(['e', 'f', 'g', 'zz'], materials), []);
+  assert.deepStrictEqual(resolveSentences([], materials), []);
+
+  const candidates = sentenceCandidates(materials, 10);
+  assert.deepStrictEqual(candidates.map((item) => item.id), ['a', 'b', 'c', 'd']);
+  assert.strictEqual(sentenceCandidates(materials, 2).length, 2);
+
+  const entry = (key, term, createdAt) => {
+    return { key: key, term: term, note: '', createdAt: createdAt };
+  };
+  const entries = [
+    entry('trace', '痕迹', 10),
+    entry('review', '回看', 20),
+    entry('gate', '闸口', 30),
+    entry('run', '走一遍', 40),
+    entry('vow', '应许', 50),
+    entry('act', '', 60)
+  ];
+  // 未改称呼的条目不进形状。
+  assert.deepStrictEqual(resolveWords(['trace', 'gate', 'act'], entries),
+    [{ key: 'gate', term: '闸口' }]);
+  assert.deepStrictEqual(resolveWords(['vow', 'run', 'review', 'gate'], entries)
+    .map((word) => word.key), ['vow', 'run', 'review']);
+  // 默认取最近改的三个，不按使用次数排序。
+  // 没有正文时按最近改的排；有正文时按本人用得最多的排。
+  assert.deepStrictEqual(defaultWordKeys(entries, []), ['vow', 'run', 'gate']);
+  assert.deepStrictEqual(defaultWordKeys([entry('trace', '痕迹', 1)], []), []);
+  const { termUseCount } = require('./out2/analysis/note/MyShape');
+  const wrote = (id, text, interactionSource, deleted) => {
+    return {
+      id: id, kind: 'scene', text: text, interactionSource: interactionSource ?? '',
+      level: 'local_only', deleted: deleted === true, observedAt: 1, createdAt: 1
+    };
+  };
+  const writing = [
+    wrote('w1', '例：应许 应许 应许'),
+    wrote('w2', '例：走一趟'),
+    wrote('w3', '例：闸口 闸口'),
+    wrote('w4', '例：应许', 'stated'),
+    wrote('w5', '例：应许', '', true)
+  ];
+  assert.strictEqual(termUseCount('应许', writing), 3);
+  assert.strictEqual(termUseCount('闸口', writing), 2);
+  assert.strictEqual(termUseCount('', writing), 0);
+  assert.strictEqual(termUseCount('没有这个词', writing), 0);
+  assert.deepStrictEqual(defaultWordKeys(entries, writing), ['vow', 'gate', 'run']);
+
+  const emptyShape = buildShape(buildRings([], 2026), materials, [], entries, []);
+  assert.strictEqual(emptyShape.empty, true);
+  assert.strictEqual(emptyShape.sentences.length, 0);
+  assert.strictEqual(emptyShape.words.length, 0);
+  assert.strictEqual(SHAPE_EMPTY_NOTICE, '还没有痕迹。');
+  const filled = buildShape(buildRings(materials, 2026), materials, ['a'], entries, ['vow']);
+  assert.strictEqual(filled.empty, false);
+  assert.strictEqual(filled.sentences.length, 1);
+  assert.strictEqual(filled.words.length, 1);
+  assert.ok(SHAPE_CANNOT_SAY.some((line) => line.includes('不反映任何级别')));
+  assert.ok(SHAPE_CANNOT_SAY.some((line) => line.includes('空着形状仍然成立')));
+});
+
+test('形状的选择存本机，空列表与从未挑选分开', () => {
+  const store = fs.readFileSync('entry/src/main/ets/settings/ShapeStore.ts', 'utf8');
+  const chart = fs.readFileSync('entry/src/main/ets/components/charts/YearRingsChart.ets', 'utf8');
+  assert.ok(store.includes("const STORE_NAME = 'cogit_shape';"));
+  assert.ok(store.includes('async loadSentences('));
+  assert.ok(store.includes('Promise<string[] | null>'));
+  assert.ok(store.includes("text.trim().length === 0 ? null : readIds(text, SHAPE_WORD_COUNT)"));
+  assert.ok(store.includes('ids.slice(0, SHAPE_SENTENCE_COUNT)'));
+  assert.ok(store.includes('keys.slice(0, SHAPE_WORD_COUNT)'));
+  assert.ok(store.includes('await this.prefs.flush();'));
+  // 缩略图与整图共用一张画布，笔画随直径缩放。
+  assert.ok(chart.includes('@Param diameter: number = BASE_SIZE;'));
+  assert.ok(chart.includes('const scale = this.diameter / BASE_SIZE;'));
+  assert.ok(chart.includes('this.context.lineWidth = ring.width * scale;'));
+  assert.ok(chart.includes('.width(this.diameter)'));
+  // 缩略时空白周淡出但仍在圈上，整图不淡出。
+  assert.ok(chart.includes('this.context.globalAlpha = Math.max(0.35, scale);'));
+  assert.ok(chart.includes('this.context.globalAlpha = 1;'));
+});
+
+test('我的形状挂在「我的」顶部，挑选页可挑可清空', () => {
+  const card = fs.readFileSync('entry/src/main/ets/components/MyShapeCard.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ShapePickPage.ets', 'utf8');
+  const view = fs.readFileSync('entry/src/main/ets/views/MineView.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  assert.ok(routes.includes("SHAPE_PICK: 'shape_pick'"));
+  assert.ok(index.includes('ShapePickPage()'));
+  // 形状在身份卡之前，是这一页的第一张卡。
+  assert.ok(view.indexOf('MyShapeCard({') < view.indexOf('IdentityCard({'));
+  assert.ok(view.includes('refreshToken: this.shapeVersion'));
+  assert.ok(view.includes('this.shapeVersion += 1;'));
+  assert.ok(card.includes('diameter: THUMB'));
+  assert.ok(card.includes('SHAPE_EMPTY_NOTICE'));
+  assert.ok(card.includes('savedWords === null ? defaultWordKeys(entries, writing) : savedWords'));
+  // 挑中的句子不论多旧都留在形状上，逐条按 id 取。
+  assert.ok(card.includes('const found = await dao.queryById(id);'));
+  assert.ok(card.includes("id('shape_caption')"));
+  assert.ok(card.includes("buttonId: 'shape_pick'"));
+  // 形状不显示任何级别、评分与比较。
+  assert.strictEqual(card.includes('等级'), false);
+  assert.strictEqual(card.includes('评分'), false);
+  assert.strictEqual(card.includes('超过'), false);
+  assert.ok(page.includes('this.sentenceIds.length >= SHAPE_SENTENCE_COUNT'));
+  assert.ok(page.includes('this.wordKeys.length >= SHAPE_WORD_COUNT'));
+  assert.ok(page.includes('await this.store.saveSentences([]);'));
+  assert.ok(page.includes('await this.store.saveWords([]);'));
+  assert.ok(page.includes('sentenceCandidates(recent, CANDIDATE_LIMIT)'));
+  assert.ok(page.includes('isRenamed(entry)'));
+  assert.ok(page.includes("id('shape_no_trace')"));
+  assert.ok(page.includes("id('shape_no_word')"));
+  assert.ok(page.includes("buttonId: 'shape_open_lexicon'"));
+  assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.LEXICON, null)'));
+});
+
+test('称呼留空就不用称呼，应用不替本人取名字', () => {
+  const { sanitizeProfile, DEFAULT_PROFILE } = require('./out2/profile/Profile');
+  assert.strictEqual(DEFAULT_PROFILE.nickname, '');
+  const blank = sanitizeProfile({ nickname: '   ', signature: '', title: '', avatarPath: '' });
+  assert.strictEqual(blank.nickname, '');
+  const named = sanitizeProfile({ nickname: ' 自称 ', signature: '', title: '', avatarPath: '' });
+  assert.strictEqual(named.nickname, '自称');
+  const card = fs.readFileSync('entry/src/main/ets/components/IdentityCard.ets', 'utf8');
+  const editor = fs.readFileSync('entry/src/main/ets/pages/IdentityEditPage.ets', 'utf8');
+  assert.ok(card.includes('if (this.profile.nickname.length > 0) {'));
+  assert.ok(editor.includes('留空就不用称呼。'));
+  assert.strictEqual(editor.includes("nickname: '记录者'"), false);
+});
+
+test('长期结果跨度由已记录的条目算出，判断自身年龄不算', () => {
+  const { longTermSpanDays, SPAN_CANNOT_SAY } = require('./out2/analysis/evidence/Span');
+  const DAY = 86400000;
+  const row = (id, sourceType, createdAt) => {
+    return { id: id, sourceType: sourceType, createdAt: createdAt };
+  };
+  assert.strictEqual(longTermSpanDays([]), 0);
+  // 只有一条长期结果时跨度为零。
+  assert.strictEqual(longTermSpanDays([row('a', 'time', 10 * DAY)]), 0);
+  // 非长期结果不参与跨度。
+  assert.strictEqual(longTermSpanDays([
+    row('a', 'practice', 0), row('b', 'practice', 200 * DAY)
+  ]), 0);
+  assert.strictEqual(longTermSpanDays([
+    row('a', 'time', 10 * DAY), row('b', 'time', 110 * DAY), row('c', 'practice', 0)
+  ]), 100);
+  // 顺序无关。
+  assert.strictEqual(longTermSpanDays([
+    row('b', 'time', 110 * DAY), row('a', 'time', 10 * DAY)
+  ]), 100);
+  assert.ok(SPAN_CANNOT_SAY.some((line) => line.includes('不由自述')));
+  const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
+  assert.ok(service.includes('observedSpanDays: longTermSpanDays(rows)'));
+  assert.strictEqual(service.includes('now - prediction.createdAt'), false);
+});
+
+test('既有行动先于理由，界面显示两次书写之间的时间差', () => {
+  const { actionReasonGap, reasonStillOpen, ACTION_REASON_NOTICE } =
+    require('./out2/analysis/note/ActionReason');
+  const MIN = 60000;
+  const action = (createdAt, reasonText, reasonAddedAt) => {
+    return {
+      id: 'a', kind: 'existing_action', text: '例：先摸了备用钥匙',
+      createdAt: createdAt, reasonText: reasonText, reasonAddedAt: reasonAddedAt
+    };
+  };
+  // 只写做了什么也是完整记录。
+  assert.strictEqual(actionReasonGap(action(1000, '', 0)), '');
+  assert.strictEqual(reasonStillOpen(action(1000, '', 0)), true);
+  assert.strictEqual(actionReasonGap(action(1000, '   ', 5000)), '');
+  assert.strictEqual(actionReasonGap(action(1000, '例：三条理由', 1000 + 30 * MIN)), '理由后补 30 分钟');
+  assert.strictEqual(actionReasonGap(action(1000, '例：三条理由', 1000 + 5 * 60 * MIN)), '理由后补 5 小时');
+  assert.strictEqual(actionReasonGap(action(1000, '例：三条理由', 1000 + 72 * 60 * MIN)), '理由后补 3 天');
+  assert.strictEqual(actionReasonGap(action(1000, '例：同时写下', 1000)), '理由与行动同时写下');
+  assert.strictEqual(reasonStillOpen(action(1000, '例：三条理由', 5000)), false);
+  assert.strictEqual(reasonStillOpen({ id: 'b', kind: 'scene', createdAt: 1 }), false);
+  assert.strictEqual(ACTION_REASON_NOTICE, '理由可以后补，也可以一直空着。');
+
+  const page = fs.readFileSync('entry/src/main/ets/pages/NoteDetailPage.ets', 'utf8');
+  const dao = fs.readFileSync('entry/src/main/ets/db/dao/ExperienceMaterialDao.ts', 'utf8');
+  const helper = fs.readFileSync('entry/src/main/ets/analysis/note/ActionReason.ts', 'utf8');
+  // 时间差量的是行动与理由两次书写，不是写下时距现场。
+  assert.ok(helper.includes('const gap = addedAt - material.createdAt;'));
+  assert.ok(page.includes("if (kind === 'existing_action') {"));
+  assert.ok(page.includes('this.actionReason(material)'));
+  assert.ok(page.includes('ACTION_REASON_NOTICE'));
+  // 写理由只改理由两列，行动正文与时间不动。
+  assert.ok(dao.includes('async setReason('));
+  assert.ok(dao.includes(".equalTo(MATERIAL_COLS.KIND, 'existing_action')"));
+  assert.strictEqual(dao.includes('[MATERIAL_COLS.TEXT]: text'), false);
+});
+
+test('六步编号在表单、调度器、详情与导出里一致', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const scheduler = fs.readFileSync('entry/src/main/ets/analysis/run/Scheduler.ts', 'utf8');
+  const detail = fs.readFileSync('entry/src/main/ets/pages/ReviewDetailPage.ets', 'utf8');
+  const render = fs.readFileSync('entry/src/main/ets/export/render/ReviewSection.ts', 'utf8');
+  // 蓝图 §5.3：现场 → 关系 → 模型 → 证据 → 代价 → 调节。
+  const { STEP_SCENE, STEP_RELATION, STEP_MODEL, STEP_EVIDENCE, STEP_COST, STEP_REGULATION } =
+    require('./out2/analysis/run/Scheduler');
+  assert.deepStrictEqual(
+    [STEP_SCENE, STEP_RELATION, STEP_MODEL, STEP_EVIDENCE, STEP_COST, STEP_REGULATION],
+    [0, 1, 2, 3, 4, 5]);
+  assert.ok(form.includes("const ZONE_SHORT_LABELS: string[] = ['现场', '关系', '模型', '校正', '成本', '修订'];"));
+  // 表单第 1 区取关系正文，第 2 区取模型正文。
+  const zoneText = form.slice(form.indexOf('private zoneText('), form.indexOf('private updateZone('));
+  assert.ok(zoneText.includes('if (index === 1) {\n      return this.zoneRelation;'));
+  assert.ok(zoneText.includes('if (index === 2) {\n      return this.zoneModel;'));
+  assert.ok(form.includes('[payload.scene, payload.relation, payload.model, payload.evidence, payload.cost, payload.revision]'));
+  assert.ok(detail.includes("this.zoneSection('2. 关系与主要矛盾', this.payload.relation)"));
+  assert.ok(detail.includes("this.zoneSection('3. 当前模型', this.payload.model)"));
+  const relationLine = render.indexOf('- 关系与矛盾：');
+  const modelLine = render.indexOf('- 模型：');
+  assert.ok(relationLine > 0 && modelLine > relationLine);
+});
+
+test('对方自述不进今日一签与偶然相遇', () => {
+  const { isAuthorTrace, AUTHOR_TRACE_CANNOT_SAY } = require('./out2/analysis/note/AuthorTrace');
+  const { pickDailyLine } = require('./out2/analysis/note/DailyLine');
+  const { pickEncounter } = require('./out2/analysis/note/Encounter');
+  const DAY = 86400000;
+  const now = new Date(2026, 10, 23, 12).getTime();
+  const row = (id, kind, interactionSource, level, deleted, ageDays) => {
+    return {
+      id: id, kind: kind, text: `例：${id}`, interactionSource: interactionSource,
+      level: level, deleted: deleted === true, observedAt: now - ageDays * DAY, createdAt: now
+    };
+  };
+  assert.strictEqual(isAuthorTrace(row('a', 'scene', '', 'local_only', false, 1)), true);
+  assert.strictEqual(isAuthorTrace(row('b', 'scene', 'observed', 'local_only', false, 1)), true);
+  assert.strictEqual(isAuthorTrace(row('c', 'scene', 'stated', 'local_only', false, 1)), false);
+  assert.strictEqual(isAuthorTrace(row('d', 'scene', '', 'sealed', false, 1)), false);
+  assert.strictEqual(isAuthorTrace(row('e', 'scene', '', 'local_only', true, 1)), false);
+  assert.ok(AUTHOR_TRACE_CANNOT_SAY.some((line) => line.includes('那是别人的话')));
+
+  // 只有对方自述时，今日一签留空。
+  const statedOnly = [
+    row('s1', 'scene', 'stated', 'local_only', false, 200),
+    row('s2', 'feeling', 'stated', 'local_only', false, 220)
+  ];
+  assert.strictEqual(pickDailyLine(statedOnly, now, '2026-11-23'), null);
+  const mixed = statedOnly.concat([row('mine', 'scene', '', 'local_only', false, 200)]);
+  const line = pickDailyLine(mixed, now, '2026-11-23');
+  assert.ok(line !== null);
+  assert.strictEqual(line.materialId, 'mine');
+  // 偶然相遇同样只取本人的两条。
+  assert.strictEqual(pickEncounter(statedOnly, 0), null);
+});
+
+test('界面文案不出现催促表述，全文检索进断言', () => {
+  // 趣味文档 §16.2 的九个词；§16.1 与 §11.2 自己规定的空态句子另行放行。
+  const BANNED = ['已连续', '快来', '差一点', '加油', '坚持', '别放弃', '今天也要', '打卡'];
+  const ALLOWED = [
+    '这里还没有东西。写一句就算。',
+    '还没有想不通的问题。也可能只是还没写下来。',
+    '还没有痕迹。'
+  ];
+  const root = 'entry/src/main/ets';
+  const hits = [];
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir)) {
+      const full = `${dir}/${name}`;
+      if (fs.statSync(full).isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!full.endsWith('.ets') && !full.endsWith('.ts')) {
+        continue;
+      }
+      const lines = fs.readFileSync(full, 'utf8').split('\n');
+      lines.forEach((line, index) => {
+        for (const word of BANNED) {
+          if (line.includes(word)) {
+            hits.push(`${full}:${index + 1} ${word}`);
+          }
+        }
+        // 「还没有」是陈述缺席，与催促无关；其余「还没」形式只放行文档原句。
+        if (line.includes('还没') && !line.includes('还没有') &&
+          !ALLOWED.some((sentence) => line.includes(sentence))) {
+          hits.push(`${full}:${index + 1} 还没`);
+        }
+      });
+    }
+  };
+  walk(root);
+  assert.deepStrictEqual(hits, [], `催促表述命中：\n${hits.join('\n')}`);
 });
 
 if (failures.length > 0) {
