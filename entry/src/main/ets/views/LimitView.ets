@@ -1,28 +1,83 @@
 import { AppTheme } from '../theme/AppTheme';
 import { TabHeader } from '../components/TabHeader';
+import { ScissorChart } from '../components/charts/ScissorChart';
+import { StatusOverview, StatusService } from '../status';
+import { CostReport, CostService } from '../cost/CostService';
+import { DimensionTotal } from '../analysis/cost/CostLedger';
+import { CostDimension, COST_DIMENSIONS, costDimensionText } from '../model/CostNote';
+import { GateService } from '../gate/GateService';
+import { Gate } from '../model/Gate';
 import { ROUTES } from '../navigation/Routes';
+import { TabKey } from '../navigation/TabItems';
+import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 
-/** One limit object: what it constrains and the page that shows it. */
-interface LimitEntry {
-  id: string;
-  title: string;
-  hint: string;
-  route: string;
-}
+const DAY_MS = 86400000;
+const GATE_ROWS = 3;
 
-const LIMIT_ENTRIES: LimitEntry[] = [
-  { id: 'limit.body', title: '身体', hint: '睡眠、运动与越线记录', route: ROUTES.STATUS },
-  { id: 'limit.cost', title: '代价', hint: '六维账本与剪刀差', route: ROUTES.COST },
-  { id: 'limit.gate', title: '门与刻字', hint: '到期才可读的结论', route: ROUTES.GATE },
-  { id: 'limit.vow', title: '承诺', hint: '六步与疲惫信号', route: ROUTES.VOW },
-  { id: 'limit.other', title: '他者', hint: '自述与我的记录分开', route: ROUTES.OTHER }
-];
+const EMPTY_OVERVIEW: StatusOverview = {
+  latest: null,
+  summary: { days: 0, averageSleep: 0, sleepDays: 0, totalExercise: 0, totalAlerts: 0, unknownDays: 0, flaggedDays: 0 },
+  recent: []
+};
 
-/** Limit root position: what constrains how strong a conclusion may become. */
+/**
+ * Limit root position: what constrains how strong a conclusion may become. Body readings, the
+ * scissor between function and pleasure, what the method cost, and the gates still sealed by time
+ * sit on one screen, each with the page that holds its detail.
+ */
 @ComponentV2
 export struct LimitView {
   @Require @Param pathStack: NavPathStack;
+  @Local overview: StatusOverview = EMPTY_OVERVIEW;
+  @Local report: CostReport | null = null;
+  @Local gates: Gate[] = [];
+  private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
+
+  aboutToAppear(): void {
+    if (this.tabListener === null) {
+      this.tabListener = () => {
+        if (activeTab() !== TabKey.LIMIT) {
+          return;
+        }
+        this.load();
+      };
+      subscribeTabRefresh(TabKey.LIMIT, this.tabListener);
+    }
+    this.load();
+  }
+
+  aboutToDisappear(): void {
+    if (this.tabListener !== null) {
+      unsubscribeTabRefresh(TabKey.LIMIT, this.tabListener);
+      this.tabListener = null;
+    }
+  }
+
+  /** Each source fails on its own; one unreadable source never blanks the rest of the screen. */
+  private async load(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const status = await StatusService.open(context);
+      this.overview = await status.overview();
+    } catch (error) {
+    }
+    try {
+      const cost = await CostService.open(context);
+      this.report = await cost.report();
+    } catch (error) {
+      this.report = null;
+    }
+    try {
+      const gate = await GateService.open(context);
+      this.gates = await gate.list();
+    } catch (error) {
+      this.gates = [];
+    }
+  }
 
   private open(route: string): void {
     const now = Date.now();
@@ -33,16 +88,265 @@ export struct LimitView {
     this.pathStack.pushPathByName(route, null);
   }
 
+  private sleepText(): string {
+    const summary = this.overview.summary;
+    return summary.sleepDays === 0 ? '--' : summary.averageSleep.toFixed(1);
+  }
+
+  private gateStateText(gate: Gate): string {
+    if (gate.status === 'answered') {
+      return '已结论';
+    }
+    if (Date.now() >= gate.earliestConclusionAt) {
+      return '已到可结论时间';
+    }
+    const days = Math.max(1, Math.ceil((gate.earliestConclusionAt - Date.now()) / DAY_MS));
+    return `还有 ${days} 天到期`;
+  }
+
+  private visibleGates(): Gate[] {
+    return this.gates.slice(0, GATE_ROWS);
+  }
+
+  private dimensionTotal(dimension: CostDimension): DimensionTotal | null {
+    if (this.report === null) {
+      return null;
+    }
+    for (const item of this.report.dimensions) {
+      if (item.dimension === dimension) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  private dimensionValue(dimension: CostDimension): string {
+    const total: DimensionTotal | null = this.dimensionTotal(dimension);
+    return total === null ? '--' : `${total.total}`;
+  }
+
   @Builder
-  entryRow(entry: LimitEntry) {
+  sectionHeader(title: string, entryId: string, route: string) {
+    Row({ space: AppTheme.spacing.s4 }) {
+      Text(title)
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text)
+        .layoutWeight(1)
+      Text('全部')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.primary)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(14)
+        .fontColor([AppTheme.color.primary])
+    }
+    .id(entryId)
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+    .accessibilityText(`${title}全部`)
+    .onClick(() => {
+      this.open(route);
+    })
+  }
+
+  @Builder
+  readingCell(label: string, value: string) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(value)
+        .fontSize(AppTheme.font.subtitle)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text)
+        .maxLines(1)
+      Text(label)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .maxLines(1)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  bodyBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      this.sectionHeader('身体', 'limit.entry.status', ROUTES.STATUS)
+
+      Grid() {
+        GridItem() {
+          this.readingCell('平均睡眠', this.sleepText())
+        }
+        GridItem() {
+          this.readingCell('运动次数', `${this.overview.summary.totalExercise}`)
+        }
+        GridItem() {
+          this.readingCell('报警', `${this.overview.summary.totalAlerts}`)
+        }
+        GridItem() {
+          this.readingCell('已记天数', `${this.overview.summary.days}`)
+        }
+      }
+      .columnsTemplate('1fr 1fr 1fr 1fr')
+      .rowsTemplate('1fr')
+      .width('100%')
+      .height(AppTheme.spacing.touch)
+
+      if (this.overview.summary.days === 0) {
+        Text('还没有身体读数。记下睡眠、运动与报警，限度才看得到。')
+          .fontSize(AppTheme.font.caption)
+          .lineHeight(18)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+    }
+    .id('limit.body')
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+  }
+
+  @Builder
+  scissorBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Row() {
+        Text('剪刀差')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text(this.report === null ? '--' : this.report.gap.toFixed(2))
+          .fontSize(AppTheme.font.subtitle)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppTheme.color.text)
+      }
+      .width('100%')
+
+      ScissorChart({ points: this.report === null ? [] : this.report.scissor, plotHeight: 140 })
+
+      Text(this.report === null ? '还不清楚：代价记录没读出来。' :
+        `功能与愉悦的平均差值（${this.report.daySamples} 天同时评过两项）。`)
+        .fontSize(AppTheme.font.caption)
+        .lineHeight(18)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      Text('这只描述本人记录的自评，不构成健康判断。')
+        .fontSize(AppTheme.font.caption)
+        .lineHeight(18)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id('limit.scissor')
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+  }
+
+  @Builder
+  dimensionCell(dimension: CostDimension) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(this.dimensionValue(dimension))
+        .fontSize(AppTheme.font.subtitle)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text)
+        .maxLines(1)
+      Text(costDimensionText(dimension))
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .maxLines(1)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  costBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      this.sectionHeader('代价', 'limit.entry.cost', ROUTES.COST)
+
+      Grid() {
+        ForEach(COST_DIMENSIONS, (dimension: CostDimension) => {
+          GridItem() {
+            this.dimensionCell(dimension)
+          }
+        }, (dimension: CostDimension) => dimension)
+      }
+      .columnsTemplate('1fr 1fr 1fr')
+      .rowsGap(AppTheme.spacing.s8)
+      .width('100%')
+
+      Text(this.report === null ? '代价账本没有读出来。' :
+        `共 ${this.report.costSamples} 条代价记录；未标注的不按零计入。`)
+        .fontSize(AppTheme.font.caption)
+        .lineHeight(18)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id('limit.cost')
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+  }
+
+  @Builder
+  gateRow(gate: Gate) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(gate.question)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.text)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+      Text(this.gateStateText(gate))
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id(`limit.gate.item.${gate.id}`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+  }
+
+  @Builder
+  gateBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      this.sectionHeader('门与刻字', 'limit.entry.gate', ROUTES.GATE)
+
+      if (this.gates.length === 0) {
+        Text('还没有想不通的问题。也可能只是还没写下来。')
+          .fontSize(AppTheme.font.caption)
+          .lineHeight(18)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      } else {
+        ForEach(this.visibleGates(), (gate: Gate) => {
+          this.gateRow(gate)
+        }, (gate: Gate) => gate.id)
+      }
+    }
+    .id('limit.gate')
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+  }
+
+  @Builder
+  entryRow(title: string, hint: string, entryId: string, route: string) {
     Row({ space: AppTheme.spacing.s12 }) {
       Column({ space: AppTheme.spacing.s2 }) {
-        Text(entry.title)
+        Text(title)
           .fontSize(AppTheme.font.bodyStrong)
           .fontWeight(FontWeight.Medium)
           .fontColor(AppTheme.color.text)
           .width('100%')
-        Text(entry.hint)
+        Text(hint)
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
@@ -54,15 +358,15 @@ export struct LimitView {
         .fontSize(16)
         .fontColor([AppTheme.color.textMuted])
     }
-    .id(entry.id)
+    .id(entryId)
     .width('100%')
     .constraintSize({ minHeight: AppTheme.spacing.touch })
     .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.md)
-    .accessibilityText(entry.title)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+    .accessibilityText(title)
     .onClick(() => {
-      this.open(entry.route);
+      this.open(route);
     })
   }
 
@@ -70,31 +374,42 @@ export struct LimitView {
     Column() {
       TabHeader({ title: '限度' })
 
-      List({ space: AppTheme.spacing.s8 }) {
-        ListItem() {
-          Text('这些在限制你能得出多强的结论：身体的余量、付出的代价、还没到期的门，以及别人自己说的话。')
-            .fontSize(AppTheme.font.caption)
-            .lineHeight(18)
-            .fontColor(AppTheme.color.textMuted)
+      Scroll() {
+        GridRow({
+          columns: 12,
+          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+          breakpoints: { value: ['320vp', '600vp', '840vp'] }
+        }) {
+          GridCol({ span: { xs: 12, sm: 12, md: 4, lg: 4 } }) {
+            Column({ space: AppTheme.spacing.s12 }) {
+              this.bodyBlock()
+              this.scissorBlock()
+            }
             .width('100%')
-            .padding({ bottom: AppTheme.spacing.s4 })
-        }
-
-        ForEach(LIMIT_ENTRIES, (entry: LimitEntry) => {
-          ListItem() {
-            this.entryRow(entry)
           }
-        }, (entry: LimitEntry) => entry.id)
+
+          GridCol({ span: { xs: 12, sm: 12, md: 8, lg: 8 } }) {
+            Column({ space: AppTheme.spacing.s12 }) {
+              this.costBlock()
+              this.gateBlock()
+              this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
+              this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
+            }
+            .width('100%')
+          }
+        }
+        .width('100%')
+        .padding({
+          left: AppTheme.spacing.s16,
+          right: AppTheme.spacing.s16,
+          top: AppTheme.spacing.s4,
+          bottom: AppTheme.spacing.s24
+        })
       }
       .width('100%')
       .layoutWeight(1)
       .scrollBar(BarState.Auto)
-      .padding({
-        left: AppTheme.spacing.s16,
-        right: AppTheme.spacing.s16,
-        top: AppTheme.spacing.s4,
-        bottom: AppTheme.spacing.s24
-      })
+      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')
