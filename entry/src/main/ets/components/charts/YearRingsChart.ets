@@ -52,7 +52,11 @@ export struct YearRingsChart {
       if (ring.count === 0) {
         this.context.strokeStyle = AppTheme.color.primaryDisabled;
         this.context.setLineDash([]);
+        // At thumbnail size the empty weeks sit under a vp apart; fading them keeps the
+        // recorded weeks readable while every week stays on the ring.
+        this.context.globalAlpha = Math.max(0.35, scale);
       } else {
+        this.context.globalAlpha = 1;
         this.context.strokeStyle = AppTheme.color.borderSelected;
         // More scene than feeling reads as a solid grain; more feeling leaves gaps.
         const gap = Math.round((1 - ring.density) * 6);
@@ -62,6 +66,7 @@ export struct YearRingsChart {
       this.context.stroke();
     }
     this.context.setLineDash([]);
+    this.context.globalAlpha = 1;
   }
 
   /** Tapping picks the ring whose radius is closest to the touch. */
