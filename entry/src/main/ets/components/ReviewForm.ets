@@ -43,7 +43,7 @@ import { ModelVersion } from '../model/ModelVersion';
 import { ModelService } from '../claim/ModelService';
 import { ClaimService } from '../claim/ClaimService';
 import { precisionFields, reviewStrength, scopeLabel } from '../review/ClaimStrength';
-import { ReviewEntryContext, ReviewEntryParams, entryParamsFor, REVIEW_STEP_ENTRIES } from '../review/StepEntry';
+import { ReviewEntryContext, ReviewEntryParams, ReviewStepEntry, entryParamsFor, REVIEW_STEP_ENTRIES } from '../review/StepEntry';
 import { RunExit, RunStopCause, endKindFor, metaOutcome, runExtensionFor, runOutcomeFor } from '../analysis/run/RunOutcome';
 import { saveGate } from '../review/ReviewSaveGate';
 import { RunTemplate } from '../model/RunTemplate';
@@ -251,11 +251,7 @@ export struct ReviewForm {
   }
 
   /** Opens a step's own page with the object this session is talking about. */
-  private openStepEntry(entryId: string): void {
-    const entry = REVIEW_STEP_ENTRIES.find((item) => item.id === entryId);
-    if (entry === undefined) {
-      return;
-    }
+  private openStepEntry(entry: ReviewStepEntry): void {
     this.persistDraft();
     this.onOpenEntry(entry.route, entryParamsFor(entry, this.entryContext()));
   }
@@ -1639,8 +1635,9 @@ export struct ReviewForm {
         return;
       }
       this.lastEntryPushAt = now;
-      if (entryId.startsWith('run.entry.')) {
-        this.openStepEntry(entryId);
+      const stepEntry = REVIEW_STEP_ENTRIES.find((item: ReviewStepEntry): boolean => item.id === entryId);
+      if (stepEntry !== undefined) {
+        this.openStepEntry(stepEntry);
         return;
       }
       this.onOpenRoute(route);
@@ -1973,6 +1970,7 @@ export struct ReviewForm {
 
           if (index === 4) {
             this.precisionEditor()
+            this.entryLink('六维代价账本', 'run.entry.cost', ROUTES.COST)
             this.entryLink('价值锚点', 'run.entry.anchor', ROUTES.ANCHOR)
           }
 

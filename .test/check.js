@@ -2107,6 +2107,15 @@ test('五个入口各自指向既有路由并带上下文键', () => {
   assert.deepStrictEqual(entryParamsFor(byId('run.entry.other'), context), { otherId: 'ot_1' });
   assert.deepStrictEqual(entryParamsFor(byId('run.entry.cost'), context), { runId: 'run_1' });
   assert.deepStrictEqual(entryParamsFor(byId('run.entry.tension'), context), { relationId: 'rl_1' });
+  assert.deepStrictEqual(entryParamsFor(byId('run.entry.act'), context), { runId: 'run_1' });
+});
+
+test('入口上下文空值不带入目标页', () => {
+  const { compactEntryParams } = require('./out2/review/StepEntry');
+  assert.strictEqual(compactEntryParams({}), null);
+  assert.strictEqual(compactEntryParams({ modelId: '', otherId: '' }), null);
+  assert.deepStrictEqual(compactEntryParams({ modelId: 'mv_1', otherId: '' }), { modelId: 'mv_1' });
+  assert.deepStrictEqual(compactEntryParams({ runId: 'run_1' }), { runId: 'run_1' });
 });
 
 test('判断草稿随复盘载荷往返', () => {
