@@ -5,7 +5,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { ROUTES } from '../navigation/Routes';
-import { ChatEntryParams, PlanNodeParams, PlanReviewParams } from '../navigation/RouteParams';
+import { ChatEntryParams, PlanNodeParams, ReviewRouteParams } from '../navigation/RouteParams';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunTemplateService } from '../run/RunTemplateService';
@@ -21,6 +21,9 @@ export struct ReviewPage {
   @Local chosen: RunTemplate | null = null;
   @Local monitorLevel: string = 'full';
   @Local noReasonMode: boolean = false;
+  @Local walkScene: string = '';
+  @Local walkMaterialId: string = '';
+  @Local walkSample: boolean = false;
   private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
@@ -96,10 +99,18 @@ export struct ReviewPage {
       menuItems: this.actionsMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
+        this.planId = '';
+        this.planNodeId = '';
+        this.walkScene = '';
+        this.walkMaterialId = '';
+        this.walkSample = false;
         if (context.pathInfo.param !== undefined) {
-          const params = context.pathInfo.param as PlanReviewParams;
-          this.planId = params.planId;
-          this.planNodeId = params.nodeId;
+          const params = context.pathInfo.param as ReviewRouteParams;
+          this.planId = params.planId ?? '';
+          this.planNodeId = params.nodeId ?? '';
+          this.walkScene = params.walkScene ?? '';
+          this.walkMaterialId = params.walkMaterialId ?? '';
+          this.walkSample = params.walkSample === true;
         }
       }
     })
@@ -118,6 +129,9 @@ export struct ReviewPage {
             planId: this.planId,
             planNodeId: this.planNodeId,
             template: this.chosen,
+            walkScene: this.walkScene,
+            walkMaterialId: this.walkMaterialId,
+            walkSample: this.walkSample,
             onBackToPlan: () => {
               this.openPlanNode();
             },

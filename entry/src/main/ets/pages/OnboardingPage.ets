@@ -3,7 +3,9 @@ import { AppDestination } from '../components/AppDestination';
 import { TextButton } from '../components/TextButton';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ROUTES } from '../navigation/Routes';
+import { ReviewRouteParams } from '../navigation/RouteParams';
 import { OnboardingStore } from '../settings/OnboardingStore';
+import { DEMO_SEED_MATERIAL_ID, DEMO_SEED_SCENE_TEXT, DemoSeedService } from '../settings/DemoSeedService';
 import { DbHelper } from '../db/DbHelper';
 import { isDatabaseUnsupported } from '../app/AppHealth';
 import { PrivacyCell, PrivacyMatrix, privacyMatrix, termExplanation, whatLines } from '../settings/Onboarding';
@@ -21,9 +23,14 @@ export struct OnboardingPage {
   @Local dbReason: string = '';
   @Local seenError: string = '';
   @Local pendingWalk: boolean = false;
+  @Local walkReady: boolean = false;
+  @Local walkSeedFailed: boolean = false;
+  @Local walkRunning: boolean = false;
+  @Local returnedFromWalk: boolean = false;
   private navStack: NavPathStack | null = null;
   private store: OnboardingStore | null = null;
   private launchedWalk: boolean = false;
+  private walkSampleLoaded: boolean = false;
 
   aboutToAppear(): void {
     this.checkDatabase();
@@ -82,13 +89,44 @@ export struct OnboardingPage {
     }
   }
 
+  /** Loads the synthetic sample before opening the walked run; a failure still opens an empty scene. */
+  private async startWalk(): Promise<void> {
+    if (this.dbBlocked || this.walkRunning) {
+      return;
+    }
+    this.walkRunning = true;
+    this.walkSeedFailed = false;
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.walkSeedFailed = true;
+      this.walkSampleLoaded = false;
+    } else {
+      try {
+        const service = await DemoSeedService.open(context);
+        await service.seedDemoSamples();
+        this.walkReady = true;
+        this.walkSampleLoaded = true;
+      } catch (error) {
+        this.walkSeedFailed = true;
+        this.walkSampleLoaded = false;
+      }
+    }
+    this.walkRunning = false;
+    await this.finish(true);
+  }
+
   private leave(thenWalk: boolean): void {
     if (this.navStack === null) {
       return;
     }
     if (thenWalk && !this.dbBlocked) {
       this.launchedWalk = true;
-      this.navStack.pushPathByName(ROUTES.REVIEW, null);
+      const params: ReviewRouteParams | null = this.walkSampleLoaded ? {
+        walkSample: true,
+        walkScene: DEMO_SEED_SCENE_TEXT,
+        walkMaterialId: DEMO_SEED_MATERIAL_ID
+      } : null;
+      this.navStack.pushPathByName(ROUTES.REVIEW, params);
       return;
     }
     this.navStack.pop();
@@ -153,6 +191,22 @@ export struct OnboardingPage {
         .fontColor(AppTheme.color.inkFaint)
         .lineHeight(LINE_HEIGHT.note)
         .width('100%')
+      if (this.walkReady) {
+        Text('合成示例：这一组材料只用于演示，可以直接改成你自己的现场。')
+          .id('onboard.walk.sample')
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .lineHeight(LINE_HEIGHT.note)
+          .width('100%')
+      }
+      if (this.walkSeedFailed) {
+        Text('示例没有载入，可以直接写一句现场。')
+          .id('onboard.walk.seedFailed')
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .lineHeight(LINE_HEIGHT.note)
+          .width('100%')
+      }
       if (this.dbBlocked) {
         Text(this.dbReason)
           .id('onboard.walk.blocked')
@@ -161,21 +215,32 @@ export struct OnboardingPage {
           .lineHeight(LINE_HEIGHT.note)
           .width('100%')
       }
-      Text(this.dbBlocked ? '走一次暂不可用' : '走一次')
+      Text(this.dbBlocked ? '走一次暂不可用' :
+        (this.walkRunning ? '正在载入示例…' : (this.returnedFromWalk ? '再走一次' : '走一次')))
         .id('onboard.walk.start')
         .fontSize(AppTheme.font.body)
         .fontWeight(FONT_WEIGHT.body)
-        .fontColor(this.dbBlocked ? AppTheme.color.inkFaint : AppTheme.color.surface)
-        .backgroundColor(this.dbBlocked ? AppTheme.color.page : AppTheme.color.ink)
+        .fontColor(this.dbBlocked || this.walkRunning ? AppTheme.color.inkFaint : AppTheme.color.surface)
+        .backgroundColor(this.dbBlocked || this.walkRunning ? AppTheme.color.page : AppTheme.color.ink)
         .height(AppTheme.spacing.touch)
         .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
         .borderRadius(AppTheme.radius.control)
         .textAlign(TextAlign.Center)
         .onClick(() => {
-          if (!this.dbBlocked) {
-            this.finish(true);
+          if (!this.dbBlocked && !this.walkRunning) {
+            this.startWalk();
           }
         })
+      if (this.returnedFromWalk) {
+        TextButton({
+          label: '重新走一次',
+          buttonId: 'onboard.walk.restart',
+          muted: true,
+          onTap: () => {
+            this.startWalk();
+          }
+        })
+      }
       TextButton({
         label: '暂时不试，先看隐私',
         buttonId: 'onboard.walk.skip',
@@ -376,12 +441,11 @@ export struct OnboardingPage {
         this.navStack = context.pathStack;
       },
       onDestinationShown: () => {
-        // Returning from the walked run closes the guide instead of replaying it.
+        // Coming back from the walked run returns to the walk screen so it can be replayed.
         if (this.launchedWalk) {
           this.launchedWalk = false;
-          if (this.navStack !== null) {
-            this.navStack.pop();
-          }
+          this.returnedFromWalk = true;
+          this.screen = 'walk';
         }
       }
     })

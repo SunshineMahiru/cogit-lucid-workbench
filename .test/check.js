@@ -6011,6 +6011,15 @@ test('对方自述不出本机常驻', () => {
   assert.ok(privacyMatrix().voice.includes('不出本机'));
 });
 
+test('合成样本幂等', () => {
+  const { demoSeedPlan } = require('./out2/settings/DemoSeed');
+  // 空库写入 demo-data 子集：现场两条、判断版本两条、已结算判断十二条。
+  assert.deepStrictEqual(demoSeedPlan(0), { insert: 16 });
+  // 库非空不写入，也不覆盖本人记录。
+  assert.deepStrictEqual(demoSeedPlan(1), { insert: 0 });
+  assert.deepStrictEqual(demoSeedPlan(37), { insert: 0 });
+});
+
 test('称呼留空就不用称呼，应用不替本人取名字', () => {
   const { sanitizeProfile, DEFAULT_PROFILE } = require('./out2/profile/Profile');
   assert.strictEqual(DEFAULT_PROFILE.nickname, '');

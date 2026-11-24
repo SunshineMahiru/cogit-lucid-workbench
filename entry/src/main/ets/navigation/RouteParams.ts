@@ -74,6 +74,18 @@ export interface PlanReviewParams {
   nodeId: string;
 }
 
+/** Parameters accepted by the review route; the guide supplies a synthetic scene when it opens one. */
+export interface ReviewRouteParams {
+  planId?: string;
+  nodeId?: string;
+  /** Scene text carried from the first-run guide; empty or absent opens an empty scene. */
+  walkScene?: string;
+  /** Material the synthetic scene was stored under; absent when the library already had records. */
+  walkMaterialId?: string;
+  /** True when the review was opened from the guide, so the form marks the sample. */
+  walkSample?: boolean;
+}
+
 /** Parameters accepted by the seven-day node route. */
 export interface PlanNodeParams {
   nodeId: string;

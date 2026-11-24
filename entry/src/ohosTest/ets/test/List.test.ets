@@ -15,6 +15,7 @@ import runTest from './Run.test';
 import statusTest from './Status.test';
 import gateTest from './Gate.test';
 import shapeExportTest from './ShapeExport.test';
+import demoSeedTest from './DemoSeed.test';
 
 export default function testsuite() {
   abilityTest();
@@ -34,4 +35,5 @@ export default function testsuite() {
   gateTest();
   analyticsFlowTest();
   shapeExportTest();
+  demoSeedTest();
 }

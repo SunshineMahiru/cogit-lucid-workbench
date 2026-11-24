@@ -125,6 +125,10 @@ export struct ReviewForm {
   /** Monitor strength and the no-reason switch, passed by the host; they decide what still renders. */
   @Param monitorLevel: string = 'full';
   @Param noReasonMode: boolean = false;
+  /** Synthetic scene carried by the first-run guide; written once into an empty scene. */
+  @Param walkScene: string = '';
+  @Param walkMaterialId: string = '';
+  @Param walkSample: boolean = false;
   @Event onBackToPlan: () => void = () => {};
   /** Opens one of the pages this step needs; the host owns the stack. */
   @Event onOpenRoute: (route: string) => void = () => {};
@@ -167,6 +171,7 @@ export struct ReviewForm {
   @Local isLoading: boolean = true;
   @Local isSaving: boolean = false;
   @Local saved: boolean = false;
+
   @Local selectedAnchorIds: string[] = [];
   @Local anchorCitations: AnchorCitation[] = [];
   @Local decisionIds: string[] = [];
@@ -806,10 +811,26 @@ export struct ReviewForm {
         }
       }
       this.isLoading = false;
+      this.applyWalkSample();
     } catch (error) {
       this.isLoading = false;
+      this.applyWalkSample();
       showFeedback(this.getUIContext(), '复盘数据加载失败');
     }
+  }
+
+  /** Fills the synthetic scene once, only when this run has not written a scene yet. */
+  private applyWalkSample(): void {
+    if (!this.walkSample || this.zoneScene.trim().length > 0 || this.walkScene.trim().length === 0) {
+      return;
+    }
+    this.zoneScene = this.walkScene;
+    const materialId = this.walkMaterialId;
+    const known = this.materials.some((item: ExperienceMaterial) => item.id === materialId);
+    if (materialId.length > 0 && known && !this.selectedMaterialIds.includes(materialId)) {
+      this.selectedMaterialIds = this.selectedMaterialIds.concat([materialId]);
+    }
+    this.persistDraft();
   }
 
   private currentPayload(): ReviewPayload {
@@ -2494,6 +2515,14 @@ export struct ReviewForm {
       SectionCard({ contentPadding: AppTheme.spacing.s16 }) {
         Column({ space: AppTheme.spacing.s10 }) {
           this.zoneHeader(index)
+
+          if (index === 0 && this.walkSample) {
+            Text('合成示例：这段现场来自演示材料，可以直接改成你自己的。')
+              .id('run.walk.sample')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }
 
           if (index === 0 && this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
             ReviewPromptPanel({
