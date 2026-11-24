@@ -2498,6 +2498,27 @@ test('复盘接入运行条与计时终止', () => {
   assert.ok(header.includes('未设预算'));
 });
 
+test('分步预算按实际预算划分且停留可累加', () => {
+  const { allocateBudget, stepDwellSeconds, stepRemainingSeconds, planFor } =
+    require('./out2/analysis/run/Scheduler');
+  const sum = (values) => values.reduce((total, value) => total + value, 0);
+  assert.strictEqual(sum(allocateBudget([0, 1, 2, 3, 4, 5], 300)), 300);
+  assert.strictEqual(sum(allocateBudget([0, 5], 120)), 120);
+  const deep = planFor('deep', 'full');
+  assert.strictEqual(deep.perStepSeconds[0], 300);
+  assert.strictEqual(deep.perStepSeconds[5], 600);
+
+  const path = [
+    { step: 0, enteredAt: 10, leftAt: 20 },
+    { step: 1, enteredAt: 20, leftAt: 20 }
+  ];
+  assert.strictEqual(stepDwellSeconds(path, 0, 45), 10);
+  assert.strictEqual(stepDwellSeconds(path, 1, 45), 25);
+  assert.strictEqual(stepDwellSeconds([], 0, 100), 0);
+  assert.strictEqual(stepRemainingSeconds(60, 90), 0);
+  assert.strictEqual(stepRemainingSeconds(60, 30), 30);
+});
+
 test('运行记录保存舍弃与路径', () => {
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('end_kind TEXT NOT NULL DEFAULT'));

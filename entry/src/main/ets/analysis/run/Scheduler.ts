@@ -1,4 +1,4 @@
-import { RunBreadth, RunDepth } from '../../model/Run';
+import { RunBreadth, RunDepth, RunPathStep } from '../../model/Run';
 
 export type { Situation, RunDepth, RunBreadth, RunPrecision } from '../../model/Run';
 
@@ -116,6 +116,30 @@ export function adjustForBody(plan: RunPlan, capacity: string, sleepLow: boolean
 /** True when the run has used its budget; zero budget means no limit was set. */
 export function budgetExhausted(elapsedSeconds: number, budgetSeconds: number): boolean {
   return budgetSeconds > 0 && elapsedSeconds >= budgetSeconds;
+}
+
+/**
+ * Seconds spent in one step across every visit. Closed visits count their interval; a final
+ * visit that is still open runs up to the current second.
+ */
+export function stepDwellSeconds(path: RunPathStep[], step: number, elapsedSeconds: number): number {
+  let total = 0;
+  for (let index = 0; index < path.length; index += 1) {
+    const visit = path[index];
+    if (visit.step !== step) {
+      continue;
+    }
+    const closed = visit.leftAt > visit.enteredAt;
+    const stillOpen = index === path.length - 1 && !closed;
+    const end = stillOpen ? Math.max(visit.enteredAt, elapsedSeconds) : visit.leftAt;
+    total += Math.max(0, end - visit.enteredAt);
+  }
+  return total;
+}
+
+/** Seconds left in this step's share; zero means the share is used up. */
+export function stepRemainingSeconds(shareSeconds: number, dwellSeconds: number): number {
+  return Math.max(0, shareSeconds - dwellSeconds);
 }
 
 /** Share of the budget still left, clamped to 0..1; a zero budget reads as full. */

@@ -64,6 +64,7 @@ import {
   RunBreadth,
   RunPlan,
   Situation,
+  allocateBudget,
   budgetExhausted,
   budgetRemaining,
   planFor
@@ -464,7 +465,7 @@ export struct ReviewForm {
       return {
         steps: steps,
         budgetSeconds: seconds,
-        perStepSeconds: base.perStepSeconds,
+        perStepSeconds: allocateBudget(steps, seconds),
         depth: base.depth,
         breadth: base.breadth,
         loweredByBody: base.loweredByBody
@@ -474,7 +475,7 @@ export struct ReviewForm {
       return {
         steps: steps,
         budgetSeconds: this.template.budgetSeconds,
-        perStepSeconds: base.perStepSeconds,
+        perStepSeconds: allocateBudget(steps, this.template.budgetSeconds),
         depth: base.depth,
         breadth: base.breadth,
         loweredByBody: base.loweredByBody
