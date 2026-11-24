@@ -342,8 +342,6 @@ const { EvidenceItemDao } = require('./out2/db/dao/EvidenceItemDao');
 const { DecisionRecordDao } = require('./out2/db/dao/DecisionRecordDao');
 const { CostNoteDao } = require('./out2/db/dao/CostNoteDao');
 const { toCostDimension } = require('./out2/model/CostNote');
-const { parseReviewPayload } = require('./out2/db/SafeJson');
-const { parseInteractionLog } = require('./out2/db/SafeJson');
 const { PlanDao } = require('./out2/db/dao/PlanDao');
 const { OtherDao } = require('./out2/db/dao/OtherDao');
 const { OtherService } = require('./out2/other/OtherService');
@@ -2308,80 +2306,6 @@ async function main() {
     assert.strictEqual(rows[0].dimension, 'other');
   });
 
-  await test('载荷解析把旧成本维度归一为其他', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      costDrafts: [{ dimension: 'money', text: '花费', bearable: true }]
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.costDrafts.length, 1);
-    assert.strictEqual(payload.costDrafts[0].dimension, 'other');
-  });
-
-  await test('载荷解析读取动机', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      motivation: 'external'
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.motivation, 'external');
-  });
-
-  await test('未知动机读作未填写', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      motivation: 'other'
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.motivation, undefined);
-  });
-
-  await test('载荷解析读取深度与预算', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      depth: 'deep', timeBudget: 45
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.depth, 'deep');
-    assert.strictEqual(payload.timeBudget, 45);
-  });
-
-  await test('非法深度与预算读作未记录', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      depth: 'slow', timeBudget: -5
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.depth, undefined);
-    assert.strictEqual(payload.timeBudget, undefined);
-  });
-
-  await test('载荷解析读取一等结果与锚点三问', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      standing: 'cannot_judge',
-      anchorCitations: [{
-        anchorId: 'an_1', reason: '旧理由', supports: '支持判断',
-        limits: '限制范围', notApplicable: '不适用于工作'
-      }]
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.standing, 'cannot_judge');
-    assert.strictEqual(payload.anchorCitations[0].reason, '旧理由');
-    assert.strictEqual(payload.anchorCitations[0].supports, '支持判断');
-    assert.strictEqual(payload.anchorCitations[0].limits, '限制范围');
-    assert.strictEqual(payload.anchorCitations[0].notApplicable, '不适用于工作');
-  });
-
-  await test('未知结果状态读作未记录', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      standing: 'done'
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.standing, undefined);
-  });
-
   await test('旧计划行读回普通与零预算', async () => {
     reset();
     store.rows('plan').push({
@@ -2596,29 +2520,6 @@ async function main() {
     assert.strictEqual(snapshots[0].textSnapshot, '');
   });
 
-  await test('载荷解析锚点理由并去重', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-      anchorCitations: [
-        { anchorId: 'a1', reason: '对应睡眠记录' },
-        { anchorId: 'a1', reason: '重复' },
-        { anchorId: '', reason: '坏项' }
-      ]
-    }));
-    assert.ok(payload !== undefined);
-    assert.strictEqual(payload.anchorCitations.length, 1);
-    assert.strictEqual(payload.anchorCitations[0].anchorId, 'a1');
-    assert.strictEqual(payload.anchorCitations[0].reason, '对应睡眠记录');
-  });
-
-  await test('旧载荷没有锚点理由时读作空数组', () => {
-    const payload = parseReviewPayload(JSON.stringify({
-      scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: ''
-    }));
-    assert.ok(payload !== undefined);
-    assert.deepStrictEqual(payload.anchorCitations, []);
-  });
-
   await test('锚点创建时间写入与读取', async () => {
     reset();
     const dao = new AnchorDao(store);
@@ -2720,18 +2621,6 @@ async function main() {
     const rows = await new RequestAuditDao(store).queryRecent(1);
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].removedCount, 0);
-  });
-
-  await test('互动条目密级缺省时保持未标注', () => {
-    const logs = parseInteractionLog(JSON.stringify([
-      { timestamp: 1, content: '已封存互动', level: 'sealed' },
-      { timestamp: 2, content: '旧条目没有密级' },
-      { timestamp: 3, content: '非法密级', level: 'unknown' }
-    ]));
-    assert.strictEqual(logs.length, 3);
-    assert.strictEqual(logs[0].level, 'sealed');
-    assert.strictEqual(logs[1].level, undefined);
-    assert.strictEqual(logs[2].level, undefined);
   });
 
   await test('历史条目统计引用材料与证据数', () => {

@@ -3,8 +3,10 @@ import { ThresholdCalibrationAnalyzer } from '../main/ets/analysis/calibration/T
 import { isExportable } from '../main/ets/export/ExportFilter';
 import { SecurityLevel } from '../main/ets/model/SecurityLevel';
 import { validatePredictionDraft } from '../main/ets/prediction/PredictionValidation';
+import payloadTest from './Payload.test';
 
 export default function testsuite() {
+  payloadTest();
   describe('AnalysisRules', () => {
     it('rejectsEmptyPredictionTarget', 0, () => {
       const errors = validatePredictionDraft({
