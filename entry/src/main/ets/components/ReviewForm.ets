@@ -68,6 +68,7 @@ import {
   budgetRemaining,
   planFor
 } from '../analysis/run/Scheduler';
+import { RunPathEvent, closeRunPath, reduceRunPath } from '../analysis/run/RunPath';
 
 const ZONE_LABELS: string[] = [
   '现场与既有行动',
@@ -376,6 +377,7 @@ export struct ReviewForm {
 
   aboutToAppear(): void {
     this.applyTemplate();
+    this.applyPathEvent({ kind: 'start', step: this.activeZone, atSecond: this.runElapsed, openSteps: this.openSteps });
     this.load();
     this.startRunClock();
   }
@@ -1002,8 +1004,6 @@ export struct ReviewForm {
 
   /** Scrolls the continuous page to the zone whose top offset was measured at layout time. */
   private scrollToZone(index: number): void {
-    this.enterZone(index);
-    this.activeZone = index;
     if (this.zoneOffsets[LAST_ZONE] <= 0) {
       return;
     }
@@ -1023,45 +1023,27 @@ export struct ReviewForm {
     this.zoneOffsets = next;
   }
 
-  /** Highlights the last zone whose top has reached a small lead-in band above the viewport top. */
-  private syncActiveZone(offset: number): void {
-    if (this.zoneOffsets[LAST_ZONE] <= 0) {
-      return;
-    }
-    const line = offset + 96;
-    let zone = 0;
-    for (let index = 0; index <= LAST_ZONE; index += 1) {
-      if (this.zoneOffsets[index] <= line) {
-        zone = index;
-      }
-    }
-    if (zone !== this.activeZone) {
-      this.enterZone(zone);
-      this.activeZone = zone;
-    }
+  /** Folds one navigation event into the path and moves the interface to the resulting step. */
+  private applyPathEvent(event: RunPathEvent): void {
+    const state = reduceRunPath(this.runPath, event);
+    this.runPath = state.path;
+    this.activeZone = state.activeStep;
   }
 
-  /** Closes the visit to the previous step and opens one for the next; order is kept as walked. */
-  private enterZone(index: number): void {
-    if (index === this.activeZone && this.runPath.length > 0) {
-      return;
-    }
-    const next = this.runPath.slice();
-    if (next.length > 0) {
-      const last = next[next.length - 1];
-      next[next.length - 1] = { step: last.step, enteredAt: last.enteredAt, leftAt: this.runElapsed };
-    }
-    next.push({ step: index, enteredAt: this.runElapsed, leftAt: this.runElapsed });
-    this.runPath = next;
+  /** An explicit user move: a rail click, next, previous or fold-back. */
+  private selectStep(index: number): void {
+    this.applyPathEvent({ kind: 'select', step: index, atSecond: this.runElapsed, openSteps: this.openSteps });
+    this.scrollToZone(index);
+  }
+
+  /** An app-driven correction such as the save gate restoring the scene; the path stays as walked. */
+  private revealStep(index: number): void {
+    this.applyPathEvent({ kind: 'reveal', step: index, atSecond: this.runElapsed, openSteps: this.openSteps });
+    this.scrollToZone(index);
   }
 
   private closedPath(): RunPathStep[] {
-    const next = this.runPath.slice();
-    if (next.length > 0) {
-      const last = next[next.length - 1];
-      next[next.length - 1] = { step: last.step, enteredAt: last.enteredAt, leftAt: this.runElapsed };
-    }
-    return next;
+    return closeRunPath(this.runPath, this.runElapsed);
   }
 
   private async recordRun(exit: RunExit, reviewId: string, reason: string): Promise<void> {
@@ -1476,13 +1458,13 @@ export struct ReviewForm {
     }
     const decisionError = this.decisionError();
     if (decisionError.length > 0) {
-      this.scrollToZone(LAST_ZONE);
+      this.revealStep(LAST_ZONE);
       this.getUIContext().getPromptAction().showToast({ message: decisionError });
       return;
     }
     const gate = saveGate(this.currentPayload(), this.selectedMaterialIds);
     if (!gate.allowed) {
-      this.scrollToZone(0);
+      this.revealStep(0);
       this.getUIContext().getPromptAction().showToast({ message: gate.reason });
       return;
     }
@@ -1635,7 +1617,7 @@ export struct ReviewForm {
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
         .id(`review_rail_${index}`)
         .onClick(() => {
-          this.scrollToZone(index);
+          this.selectStep(index);
         })
       }, (index: number) => `rail_${index}`)
     }
@@ -2841,9 +2823,6 @@ export struct ReviewForm {
           .height('100%')
           .scrollBar(BarState.Off)
           .align(Alignment.Top)
-          .onDidScroll(() => {
-            this.syncActiveZone(this.scroller.currentOffset().yOffset);
-          })
 
           this.zoneRail()
         }

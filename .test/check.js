@@ -117,6 +117,7 @@ const { toNoteListItem, toNoteListItems, formatNoteTime, NOTE_SUMMARY_MAX_LENGTH
 const { securityLevelText } = require('./out2/note/NoteDetail');
 const { planLegacyPredictionMerges } = require('./out2/prediction/PredictionLegacyMigration');
 const { mergeWeeklyDraft } = require('./out2/review/ReviewDraftMerge');
+const { reduceRunPath, closeRunPath, RUN_PATH_KINDS } = require('./out2/analysis/run/RunPath');
 
 let passed = 0;
 let skipped = 0;
@@ -2728,6 +2729,63 @@ test('路径步号与六区顺序一致', () => {
     ['现场', '关系', '模型', '证据', '代价', '调节']);
 });
 
+// contracts-05 五三：路径只由显式动作产生，判定值照抄冻结契约表格。
+test('起手只记第一步', () => {
+  const result = reduceRunPath([], { kind: 'start', step: 0, atSecond: 0, openSteps: [0, 1, 5] });
+  assert.deepStrictEqual(result.path, [{ step: 0, enteredAt: 0, leftAt: 0 }]);
+});
+
+test('起手只对空路径生效', () => {
+  const base = [{ step: 0, enteredAt: 0, leftAt: 0 }];
+  const result = reduceRunPath(base, { kind: 'start', step: 5, atSecond: 10, openSteps: [0, 1, 5] });
+  assert.deepStrictEqual(result.path, base);
+});
+
+test('显式切步关前开新', () => {
+  const result = reduceRunPath([{ step: 0, enteredAt: 0, leftAt: 0 }],
+    { kind: 'select', step: 2, atSecond: 30, openSteps: [0, 1, 2, 5] });
+  assert.deepStrictEqual(result.path,
+    [{ step: 0, enteredAt: 0, leftAt: 30 }, { step: 2, enteredAt: 30, leftAt: 30 }]);
+});
+
+test('连续点同一步不重复', () => {
+  const first = reduceRunPath([{ step: 0, enteredAt: 0, leftAt: 0 }],
+    { kind: 'select', step: 2, atSecond: 30, openSteps: [0, 1, 2, 5] });
+  const again = reduceRunPath(first.path, { kind: 'select', step: 2, atSecond: 45, openSteps: [0, 1, 2, 5] });
+  assert.strictEqual(again.path.length, first.path.length);
+});
+
+test('折返产生新访问', () => {
+  const start = reduceRunPath([], { kind: 'start', step: 0, atSecond: 0, openSteps: [0, 1, 2, 5] });
+  const to2 = reduceRunPath(start.path, { kind: 'select', step: 2, atSecond: 30, openSteps: [0, 1, 2, 5] });
+  const back0 = reduceRunPath(to2.path, { kind: 'select', step: 0, atSecond: 60, openSteps: [0, 1, 2, 5] });
+  assert.strictEqual(back0.path.length, 3);
+});
+
+test('关闭的步被拒绝', () => {
+  const base = [{ step: 0, enteredAt: 0, leftAt: 0 }];
+  const result = reduceRunPath(base, { kind: 'select', step: 2, atSecond: 10, openSteps: [0, 5] });
+  assert.deepStrictEqual(result.path, base);
+  assert.strictEqual(result.activeStep, 0);
+});
+
+test('校正只改界面不改路径', () => {
+  const result = reduceRunPath([{ step: 0, enteredAt: 0, leftAt: 0 }],
+    { kind: 'reveal', step: 5, atSecond: 10, openSteps: [0, 1, 5] });
+  assert.strictEqual(result.activeStep, 5);
+  assert.strictEqual(result.path.length, 1);
+});
+
+test('滚动不在事件类型里', () => {
+  assert.deepStrictEqual(RUN_PATH_KINDS, ['start', 'select', 'reveal']);
+});
+
+test('关闭运行把最后一步的离开时间写成已投入秒数', () => {
+  const closed = closeRunPath([{ step: 0, enteredAt: 0, leftAt: 0 }, { step: 5, enteredAt: 30, leftAt: 30 }], 120);
+  assert.strictEqual(closed[closed.length - 1].leftAt, 120);
+  assert.deepStrictEqual(closeRunPath([], 120), []);
+});
+
 test('终止三出口与路径记录已接线', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   assert.ok(form.includes('this.terminatePanel()'));
@@ -2739,8 +2797,6 @@ test('终止三出口与路径记录已接线', () => {
   assert.ok(fs.readFileSync('entry/src/main/ets/analysis/run/RunOutcome.ts', 'utf8')
     .includes('追加要写一句理由'));
   assert.ok(form.includes('舍弃不是失败'));
-  assert.ok(form.includes('this.enterZone(index)'));
-  assert.ok(form.includes('this.enterZone(zone)'));
   assert.ok(form.includes('this.closedPath()'));
   assert.ok(form.includes("this.recordRun('save', savedId, '')"));
   assert.ok(form.includes("this.recordRun('discard', '', this.endReason.trim())"));
