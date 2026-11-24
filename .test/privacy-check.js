@@ -377,6 +377,83 @@ test('丢弃项不带正文', () => {
   }
 });
 
+function loadPicked() {
+  const { chatItemOfMaterial, mergePickedMaterials } = require('./out2/review/ChatMaterials');
+  return { chatItemOfMaterial, mergePickedMaterials };
+}
+
+function pickedMaterial(id, text, level, interactionSource) {
+  return {
+    id: id,
+    eventId: 'ev1',
+    kind: 'scene',
+    form: '',
+    text: text,
+    observedAt: 0,
+    source: 'direct',
+    sourceStance: '',
+    interactionSource: interactionSource || '',
+    level: level,
+    revisionOf: '',
+    deleted: false,
+    createdAt: 0
+  };
+}
+
+test('勾选材料进入下一轮可分析上下文', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const { mergePickedMaterials } = loadPicked();
+  const entry = [chatItem(SecurityLevel, 'n1', 'note', '入口记录', SecurityLevel.ANALYZABLE)];
+  const merged = mergePickedMaterials(entry, [
+    pickedMaterial('em_1', '勾选的现场', SecurityLevel.ANALYZABLE, '')
+  ]);
+  const result = buildChatContext(chatBase(merged), 'model', 6000);
+  assert.ok(result.allowed.some((item) => item.id === 'em_1'), '勾选的可分析材料没有进入 allowed');
+  assert.ok(result.allowed.some((item) => item.id === 'n1'), '入口记录被挤掉');
+});
+
+test('勾选对方自述材料仍被丢弃', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const { mergePickedMaterials } = loadPicked();
+  const merged = mergePickedMaterials([], [
+    pickedMaterial('em_v1', '对方说过的话', SecurityLevel.ANALYZABLE, 'stated')
+  ]);
+  for (const provider of ['template', 'mock', 'model']) {
+    const result = buildChatContext(chatBase(merged), provider, 6000);
+    assert.ok(!result.allowed.some((item) => item.id === 'em_v1'), `${provider} 放行了对方自述材料`);
+    assert.ok(result.dropped.some((item) => item.kind === 'voice' && item.id === 'em_v1'),
+      `${provider} 丢弃记录缺少 voice`);
+  }
+});
+
+test('勾选封存材料仍被丢弃', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const { mergePickedMaterials } = loadPicked();
+  const merged = mergePickedMaterials([], [
+    pickedMaterial('em_s1', '封存现场', SecurityLevel.SEALED, '')
+  ]);
+  for (const provider of ['template', 'mock', 'model']) {
+    const result = buildChatContext(chatBase(merged), provider, 6000);
+    assert.strictEqual(result.allowed.length, 0, `${provider} 放行了封存材料`);
+    assert.ok(result.dropped.some((item) => item.kind === 'material' && item.id === 'em_s1'),
+      `${provider} 丢弃记录缺少封存材料`);
+  }
+});
+
+test('未勾选材料时入口上下文不变', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const { mergePickedMaterials } = loadPicked();
+  const entry = [
+    chatItem(SecurityLevel, 'n1', 'note', '入口记录', SecurityLevel.ANALYZABLE),
+    chatItem(SecurityLevel, 'r1', 'material', '入口运行', SecurityLevel.LOCAL_ONLY)
+  ];
+  const merged = mergePickedMaterials(entry, []);
+  assert.deepStrictEqual(merged, entry);
+  const before = buildChatContext(chatBase(entry), 'model', 6000);
+  const after = buildChatContext(chatBase(merged), 'model', 6000);
+  assert.deepStrictEqual(after.allowed.map((item) => item.id), before.allowed.map((item) => item.id));
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

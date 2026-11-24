@@ -19,6 +19,10 @@ import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { ChatEntryParams } from '../navigation/RouteParams';
 import { LlmSpendStore } from '../settings/LlmSpendStore';
 import { RunService } from '../run/RunService';
+import { MaterialPicker } from '../components/MaterialPicker';
+import { ExperienceMaterial } from '../model/ExperienceMaterial';
+import { ReviewService } from '../review/ReviewService';
+import { mergePickedMaterials } from '../review/ChatMaterials';
 
 /** One visible message in the conversation; the author's turn and the answer alternate. */
 interface ChatBubble {
@@ -96,12 +100,16 @@ export struct ChatPage {
   @Local noteNotice: string = '';
   @Local contextLabel: string = '自由对话';
   @Local contextItems: ChatContextItem[] = [];
+  @Local materials: ExperienceMaterial[] = [];
+  @Local pickedMaterialIds: string[] = [];
+  @Local pickSheetVisible: boolean = false;
   @Local spentYuan: number = 0;
   @Local monthlyBudget: number = 30;
   @Local truncated: boolean = false;
   @Local retryAvailable: boolean = false;
   @Local settingsLinkAvailable: boolean = false;
   private history: ChatHistoryTurn[] = [];
+  private entryItems: ChatContextItem[] = [];
   private pendingTurn: string = '';
   private pendingItems: ChatContextItem[] = [];
   private lastTurnText: string = '';
@@ -155,12 +163,13 @@ export struct ChatPage {
           return;
         }
         const body = detail.content.trim();
-        this.contextItems = [{
+        this.entryItems = [{
           id: detail.id,
           kind: 'note',
           text: body.length > 0 ? body : detail.title,
           level: detail.level
         }];
+        this.applyEntryContext();
         this.contextLabel = `记录：${detail.title.trim().length > 0 ? detail.title.trim() : '未命名'} · ${securityLevelText(detail.level)}`;
         return;
       }
@@ -182,16 +191,67 @@ export struct ChatPage {
         if (parts.length === 0) {
           return;
         }
-        this.contextItems = [{
+        this.entryItems = [{
           id: run.id,
           kind: 'material',
           text: parts.join('\n'),
           level: run.level
         }];
+        this.applyEntryContext();
         this.contextLabel = `运行：${run.period} · ${run.endKind} · ${securityLevelText(run.level)}`;
       }
     } catch (error) {
     }
+  }
+
+  /** Materials currently picked in the sheet, in the order they were picked. */
+  private pickedMaterials(): ExperienceMaterial[] {
+    const picked: ExperienceMaterial[] = [];
+    for (const id of this.pickedMaterialIds) {
+      const material = this.materials.find((item: ExperienceMaterial): boolean => item.id === id);
+      if (material !== undefined) {
+        picked.push(material);
+      }
+    }
+    return picked;
+  }
+
+  /** Keeps the entry object while appending whatever the author picked. */
+  private applyEntryContext(): void {
+    this.contextItems = mergePickedMaterials(this.entryItems, this.pickedMaterials());
+  }
+
+  /** Loads the recent materials once, then opens the sheet even when the load failed. */
+  private async openMaterialPicker(): Promise<void> {
+    if (this.materials.length === 0) {
+      const context = this.getUIContext().getHostContext();
+      if (context !== undefined) {
+        try {
+          const service = await ReviewService.open(context);
+          this.materials = await service.recentMaterials(50);
+        } catch (error) {
+        }
+      }
+    }
+    this.pickSheetVisible = true;
+  }
+
+  /** One pick changes the context, so the next non-template turn asks for confirmation again. */
+  private togglePickedMaterial(id: string): void {
+    if (this.pickedMaterialIds.includes(id)) {
+      this.pickedMaterialIds = this.pickedMaterialIds.filter((item: string): boolean => item !== id);
+    } else {
+      this.pickedMaterialIds = this.pickedMaterialIds.concat([id]);
+    }
+    this.applyEntryContext();
+    this.confirmedThisSession = false;
+    this.confirmedContextKey = '';
+  }
+
+  /** The bar names the entry object and how many picked materials ride along. */
+  private contextBarLabel(): string {
+    const picked = this.pickedMaterialIds.length;
+    return picked > 0 ? `${this.contextLabel} · 已挑 ${picked} 条材料` : this.contextLabel;
   }
 
   private async readSettings(context: common.Context): Promise<AppSettings> {
@@ -203,7 +263,7 @@ export struct ChatPage {
     }
   }
 
-  /** The free conversation carries no material; entries may supply one note or one saved run. */
+  /** The request context: the entry object plus whatever materials the picker added. */
   private contextInput(): ChatContextInput {
     return this.contextInputWith(this.contextItems);
   }
@@ -472,11 +532,22 @@ export struct ChatPage {
   @Builder
   contextBar() {
     Column({ space: 2 }) {
-      Text(`${this.contextLabel} · ${this.providerLabel}`)
-        .id('chat_context_bar')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
-        .width('100%')
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text(`${this.contextBarLabel()} · ${this.providerLabel}`)
+          .id('chat_context_bar')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textSecondary)
+          .layoutWeight(1)
+        Text(this.pickedMaterialIds.length > 0 ? '已挑材料' : '挑材料')
+          .id('chat.pick.material')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.primary)
+          .height(AppTheme.spacing.touchMin)
+          .onClick(() => {
+            this.openMaterialPicker();
+          })
+      }
+      .width('100%')
       Text(this.ledgerText())
         .id('chat_ledger')
         .fontSize(AppTheme.font.caption)
@@ -793,24 +864,64 @@ export struct ChatPage {
   @Builder
   body() {
     Column() {
-      this.contextBar()
-      if (this.turns.length === 0) {
-        this.emptyState()
-      } else {
-        this.messageList()
+      Column() {
+        this.contextBar()
+        if (this.turns.length === 0) {
+          this.emptyState()
+        } else {
+          this.messageList()
+        }
+        this.notesArea()
+        this.inputBar()
       }
-      this.notesArea()
-      this.inputBar()
+      .width('100%')
+      .height('100%')
+      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+      .backgroundColor(AppTheme.color.page)
+      .bindSheet($$this.confirmVisible, this.confirmSheet(), {
+        height: 380,
+        dragBar: false,
+        backgroundColor: AppTheme.color.surface
+      })
     }
     .width('100%')
     .height('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-    .backgroundColor(AppTheme.color.page)
-    .bindSheet($$this.confirmVisible, this.confirmSheet(), {
-      height: 380,
-      dragBar: false,
-      backgroundColor: AppTheme.color.surface
+    .bindSheet($$this.pickSheetVisible, this.pickSheet(), {
+      height: 520,
+      dragBar: true,
+      backgroundColor: AppTheme.color.surfaceWarm
     })
+  }
+
+  @Builder
+  pickSheet() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text('挑要带上的材料')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text('勾选的材料会先按密级与关系边界筛选；对方自述不会进入。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      Scroll() {
+        MaterialPicker({
+          materials: this.materials,
+          selectedIds: this.pickedMaterialIds,
+          onToggle: (id: string) => {
+            this.togglePickedMaterial(id);
+          }
+        })
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .scrollBar(BarState.Auto)
+    }
+    .id('chat.pick.sheet')
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
