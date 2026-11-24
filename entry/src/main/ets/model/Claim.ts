@@ -35,6 +35,17 @@ export interface Claim {
   createdAt: number;
 }
 
+/** Narrows a stored value; unknown values read as an open claim. */
+export function toClaimStatus(value: string): ClaimStatus {
+  if (value === 'settled') {
+    return 'settled';
+  }
+  if (value === 'superseded') {
+    return 'superseded';
+  }
+  return 'open';
+}
+
 /** A fresh claim reaches only as far as the author's own model until evidence says otherwise. */
 export function createClaim(text: string, now: number): Claim {
   return {
@@ -58,21 +69,22 @@ export function createClaim(text: string, now: number): Claim {
 }
 
 /**
- * Projects a stored prediction onto the claim shape. The scope is left at the author's
- * own model: the record does not say what the prediction reaches, and guessing would
- * invent a category the author never chose.
+ * Projects a stored prediction onto the claim shape. The reach and the downgrade reason come
+ * from the record when it states them; an older row that never stated a reach reads as the
+ * author's own model. A claim is testable only when the record names what would falsify it.
  */
 export function claimFromPrediction(prediction: Prediction): Claim {
   const settled = prediction.status === PredictionStatus.SETTLED;
+  const criterion = prediction.falsification ?? '';
   return {
     id: `claim_of_${prediction.id}`,
     text: prediction.judgment,
-    scope: 'my_model',
+    scope: prediction.claimScope ?? 'my_model',
     probabilityBand: '',
     probabilityValue: prediction.confidence,
-    downgradeReason: '',
-    testable: true,
-    criterion: prediction.falsification ?? '',
+    downgradeReason: prediction.downgradeReason ?? '',
+    testable: criterion.trim().length > 0,
+    criterion: criterion,
     dueAt: prediction.settlementDate,
     modelId: prediction.modelId ?? '',
     rootId: prediction.rootId ?? '',

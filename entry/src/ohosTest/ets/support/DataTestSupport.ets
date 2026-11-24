@@ -47,3 +47,9 @@ export async function lastRow(table: string): Promise<relationalStore.ValuesBuck
   const result = await rows(table);
   return result[result.length - 1];
 }
+
+/** Writes one raw row, for fixtures that predate the service under test. */
+export async function insertRow(table: string, values: relationalStore.ValuesBucket): Promise<number> {
+  const store = await testStore();
+  return store.insert(table, values);
+}

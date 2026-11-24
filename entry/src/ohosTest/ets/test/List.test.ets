@@ -4,6 +4,7 @@ import noteTest from './Note.test';
 import reviewTest from './Review.test';
 import otherTest from './Other.test';
 import predictionTest from './Prediction.test';
+import claimTest from './Claim.test';
 import modelTest from './Model.test';
 import securityTest from './Security.test';
 import planTest from './Plan.test';
@@ -20,6 +21,7 @@ export default function testsuite() {
   reviewTest();
   otherTest();
   predictionTest();
+  claimTest();
   modelTest();
   securityTest();
   planTest();

@@ -566,6 +566,31 @@ export const TABLE_CREATE_SQLS: string[] = [
     level TEXT NOT NULL DEFAULT 'local_only',
     created_at INTEGER NOT NULL DEFAULT 0
   )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.CLAIM} (
+    id TEXT PRIMARY KEY,
+    text TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT 'my_model',
+    probability_band TEXT NOT NULL DEFAULT '',
+    probability_value INTEGER,
+    downgrade_reason TEXT NOT NULL DEFAULT '',
+    testable INTEGER NOT NULL DEFAULT 0,
+    criterion TEXT NOT NULL DEFAULT '',
+    due_at TEXT NOT NULL DEFAULT '',
+    model_id TEXT NOT NULL DEFAULT '',
+    root_id TEXT NOT NULL DEFAULT '',
+    version INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL DEFAULT 'open',
+    origin_id TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.CLAIM_EVIDENCE} (
+    id TEXT PRIMARY KEY,
+    claim_id TEXT NOT NULL,
+    evidence_id TEXT NOT NULL,
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
+  )`,
   `CREATE TABLE IF NOT EXISTS ${DB_TABLES.CLAIM_CONVERSION} (
     id TEXT PRIMARY KEY,
     claim_id TEXT NOT NULL,

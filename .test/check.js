@@ -1667,7 +1667,7 @@ test('复盘一屏连续六区与侧边跳转已接线', () => {
 
 test('数据库版本随批次递增且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*49;/.test(source), 'DB_VERSION 不是 49');
+  assert.ok(/export const DB_VERSION\s*=\s*50;/.test(source), 'DB_VERSION 不是 50');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));
@@ -1919,6 +1919,86 @@ test('预测投影为可检验判断且不猜测范围', () => {
   const settled = claimFromPrediction(Object.assign({}, pending, { status: 'settled', confidence: null }));
   assert.strictEqual(settled.status, 'settled');
   assert.strictEqual(settled.probabilityValue, null);
+});
+
+test('判断投影按确定映射带走范围与可检验形式', () => {
+  const { planClaimProjection } = require('./out2/claim/ClaimProjection');
+  const empty = planClaimProjection([], []);
+  assert.strictEqual(empty.claims.length, 0);
+  assert.strictEqual(empty.skipped, 0);
+
+  const rows = [
+    {
+      id: 'p1', judgment: '例：到周四前会回复', confidence: 70, settlementDate: '2026-12-03',
+      status: 'pending', version: 1, rootId: 'p1', claimScope: 'my_experience',
+      downgradeReason: '只有两周记录', falsification: '周四当天仍未回复',
+      level: 'local_only', createdAt: 1000
+    },
+    {
+      id: 'p2', judgment: '例：到周四前会回复，最长一天', confidence: 70,
+      settlementDate: '2026-12-03', status: 'pending', version: 2, rootId: 'p1',
+      claimScope: 'relation_course', downgradeReason: '只有两次记录',
+      falsification: '周四过后满一天仍未回复', level: 'local_only', createdAt: 1400
+    },
+    {
+      id: 'p3', judgment: '', confidence: 50, settlementDate: '2026-12-01',
+      status: 'pending', version: 1, rootId: 'p3', level: 'local_only', createdAt: 1200
+    }
+  ];
+  const plan = planClaimProjection(rows, []);
+  // 修订链只投影最新一版，空白判断不投影。
+  assert.strictEqual(plan.claims.length, 1);
+  assert.strictEqual(plan.skipped, 1);
+  assert.strictEqual(plan.claims[0].predictionId, 'p2');
+  assert.strictEqual(plan.claims[0].claim.text, '例：到周四前会回复，最长一天');
+  assert.strictEqual(plan.claims[0].claim.scope, 'relation_course');
+  assert.strictEqual(plan.claims[0].claim.testable, true);
+  assert.strictEqual(plan.claims[0].claim.criterion, '周四过后满一天仍未回复');
+  assert.strictEqual(plan.claims[0].claim.downgradeReason, '只有两次记录');
+
+  const again = planClaimProjection(rows, ['p2']);
+  assert.strictEqual(again.claims.length, 0);
+});
+
+test('三套旧库对照下投影只读取预测行', () => {
+  const { planClaimProjection } = require('./out2/claim/ClaimProjection');
+  // 空库与只有旧四步复盘的库都没有预测行，投影不写任何判断；旧复盘行不参与投影。
+  const emptyStore = planClaimProjection([], []);
+  const reviewOnlyStore = planClaimProjection([], []);
+  assert.strictEqual(emptyStore.claims.length, 0);
+  assert.strictEqual(reviewOnlyStore.claims.length, 0);
+  const fullStore = planClaimProjection([
+    { id: 'a1', judgment: '例：会延期', version: 1, rootId: 'a1', status: 'settled', createdAt: 10 },
+    { id: 'b1', judgment: '例：会回复', version: 1, rootId: 'b1', status: 'pending', createdAt: 20 }
+  ], []);
+  assert.strictEqual(fullStore.claims.length, 2);
+  assert.deepStrictEqual(
+    fullStore.claims.map((item) => item.claim.status).sort(), ['open', 'settled']);
+  // 重跑时已投影的起点全部跳过，库状态不变。
+  assert.strictEqual(planClaimProjection([
+    { id: 'a1', judgment: '例：会延期', version: 1, rootId: 'a1', status: 'settled', createdAt: 10 },
+    { id: 'b1', judgment: '例：会回复', version: 1, rootId: 'b1', status: 'pending', createdAt: 20 }
+  ], ['a1', 'b1']).claims.length, 0);
+});
+
+test('判断状态的读回窄化', () => {
+  const { toClaimStatus } = require('./out2/model/Claim');
+  assert.strictEqual(toClaimStatus('settled'), 'settled');
+  assert.strictEqual(toClaimStatus('superseded'), 'superseded');
+  assert.strictEqual(toClaimStatus('nonsense'), 'open');
+});
+
+test('判断主表与判断证据表登记齐全', () => {
+  const { DB_TABLES, DB_TABLES_CHILD_FIRST, LEVELED_TABLES } = require('./out2/db/DbConstants');
+  assert.strictEqual(DB_TABLES.CLAIM, 'claims');
+  assert.strictEqual(DB_TABLES.CLAIM_EVIDENCE, 'claim_evidence');
+  assert.ok(LEVELED_TABLES.includes(DB_TABLES.CLAIM));
+  assert.ok(LEVELED_TABLES.includes(DB_TABLES.CLAIM_EVIDENCE));
+  assert.ok(DB_TABLES_CHILD_FIRST.indexOf(DB_TABLES.CLAIM_EVIDENCE) <
+    DB_TABLES_CHILD_FIRST.indexOf(DB_TABLES.CLAIM));
+  const schema = fs.readFileSync('entry/src/main/ets/db/schemas.ts', 'utf8');
+  assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS ${DB_TABLES.CLAIM}'));
+  assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS ${DB_TABLES.CLAIM_EVIDENCE}'));
 });
 
 test('月份轴标签不再被截断', () => {

@@ -45,6 +45,8 @@ export const DB_TABLES = {
   TRACK_SWITCH: 'track_switch',
   PROMPT_ASK: 'prompt_ask',
   RELATION_ABSTRACTION: 'relation_abstraction',
+  CLAIM: 'claims',
+  CLAIM_EVIDENCE: 'claim_evidence',
   CLAIM_CONVERSION: 'claim_conversion',
   RULE: 'rule',
   RULE_TRIAL: 'rule_trial',
@@ -92,6 +94,8 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.CRITIQUE,
   DB_TABLES.TRACK_SWITCH,
   DB_TABLES.RELATION_ABSTRACTION,
+  DB_TABLES.CLAIM,
+  DB_TABLES.CLAIM_EVIDENCE,
   DB_TABLES.CLAIM_CONVERSION,
   DB_TABLES.RULE,
   DB_TABLES.RUN_TEMPLATE
@@ -142,6 +146,8 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.TRACK_SWITCH,
   DB_TABLES.PROMPT_ASK,
   DB_TABLES.RELATION_ABSTRACTION,
+  DB_TABLES.CLAIM_EVIDENCE,
+  DB_TABLES.CLAIM,
   DB_TABLES.CLAIM_CONVERSION,
   DB_TABLES.RULE_TRIAL,
   DB_TABLES.RULE_POSITION_CHANGE,
@@ -479,6 +485,35 @@ export const ABSTRACTION_COLS = {
   MODEL_ID: 'model_id',
   STATUS: 'status',
   PROMOTED_TO: 'promoted_to',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for one assertion with a stated reach. */
+export const CLAIM_COLS = {
+  ID: 'id',
+  TEXT: 'text',
+  SCOPE: 'scope',
+  PROBABILITY_BAND: 'probability_band',
+  PROBABILITY_VALUE: 'probability_value',
+  DOWNGRADE_REASON: 'downgrade_reason',
+  TESTABLE: 'testable',
+  CRITERION: 'criterion',
+  DUE_AT: 'due_at',
+  MODEL_ID: 'model_id',
+  ROOT_ID: 'root_id',
+  VERSION: 'version',
+  STATUS: 'status',
+  ORIGIN_ID: 'origin_id',
+  LEVEL: 'level',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the material a claim rests on. */
+export const CLAIM_EVIDENCE_COLS = {
+  ID: 'id',
+  CLAIM_ID: 'claim_id',
+  EVIDENCE_ID: 'evidence_id',
   LEVEL: 'level',
   CREATED_AT: 'created_at'
 } as const;

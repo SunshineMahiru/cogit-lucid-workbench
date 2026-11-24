@@ -65,6 +65,26 @@ export class EvidenceItemDao {
     }
   }
 
+  /** Returns the evidence rows with the given ids, oldest first; unknown ids are skipped. */
+  async queryByIds(ids: string[]): Promise<EvidenceItem[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.EVIDENCE_ITEM);
+    predicates.in(EVIDENCE_COLS.ID, ids);
+    predicates.orderByAsc(EVIDENCE_COLS.CREATED_AT);
+    const resultSet = await this.store.query(predicates);
+    try {
+      const results: EvidenceItem[] = [];
+      while (resultSet.goToNextRow()) {
+        results.push(this.mapRow(resultSet));
+      }
+      return results;
+    } finally {
+      resultSet.close();
+    }
+  }
+
   /** Removes every evidence item of one record, returns the deleted row count. */
   async deleteByTarget(targetType: EvidenceTargetType, targetId: string): Promise<number> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.EVIDENCE_ITEM);

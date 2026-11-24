@@ -11,6 +11,7 @@ import {
 } from '../prediction/PredictionLegacyMigration';
 import { backfillReviewMaterials } from '../review/ReviewMaterialBackfill';
 import { migrateRelationsToOthers } from '../other/OtherMigration';
+import { backfillClaims } from '../claim/ClaimBackfill';
 
 const META_ENCRYPTED = '/.db-encrypted';
 const META_ATTEMPTED = '/.db-encryption-attempted';
@@ -699,6 +700,13 @@ export class DbHelper {
     } catch (error) {
       hilog.warn(DOMAIN, TAG, 'other migration skipped: %{public}s', (error as Error).message);
     }
+    // DB 50: every prediction becomes a claim with its reach and its falsifier; the prediction
+    // table stays untouched as the settlement log. A failure leaves the review path unaffected.
+    try {
+      await backfillClaims(store);
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'claim backfill skipped: %{public}s', (error as Error).message);
+    }
     const indexSqls: string[] = [
       `CREATE INDEX IF NOT EXISTS idx_event_timestamp ON event(timestamp)`,
       `CREATE INDEX IF NOT EXISTS idx_prediction_status_date ON prediction(status, settlement_date)`,
@@ -708,7 +716,10 @@ export class DbHelper {
       `CREATE INDEX IF NOT EXISTS idx_plan_node_plan ON plan_node(plan_id, week_index)`,
       `CREATE INDEX IF NOT EXISTS idx_plan_item_node ON plan_item(node_id, sort_order)`,
       `CREATE INDEX IF NOT EXISTS idx_plan_link_node ON plan_link(node_id, module)`,
-      `CREATE INDEX IF NOT EXISTS idx_review_material_material ON review_material(material_id)`
+      `CREATE INDEX IF NOT EXISTS idx_review_material_material ON review_material(material_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_claims_model ON claims(model_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_claims_origin ON claims(origin_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_claim_evidence_claim ON claim_evidence(claim_id)`
     ];
     for (const sql of indexSqls) {
       try {
