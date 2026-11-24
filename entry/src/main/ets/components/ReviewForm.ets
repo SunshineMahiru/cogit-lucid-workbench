@@ -50,7 +50,9 @@ import { RunTemplate } from '../model/RunTemplate';
 import { RunPathReplay } from './RunPathReplay';
 import { ModelPicker } from './ModelPicker';
 import { StrengthMeter } from './StrengthMeter';
-import { claimInk, ClaimInkStyle } from '../theme/ClaimInk';
+import { claimInk, ClaimInkStyle, needsDowngradeReason } from '../theme/ClaimInk';
+import { SurfaceFace } from '../theme/Surface';
+import { surfaceStyle } from '../theme/SurfaceSpec';
 import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
 import { EvidenceClass, evidenceClassText } from '../model/EvidenceClass';
 import { AnalysisResult } from '../analysis/types';
@@ -1763,12 +1765,14 @@ export struct ReviewForm {
   @Builder
   claimTextBlock() {
     Column({ space: AppTheme.spacing.s4 }) {
+      // The face id sits on the node that carries the text, so the face colour lives here too.
       Text(this.claimDraft?.text ?? '')
         .id(this.claimStyle().nodeId)
         .fontSize(this.claimStyle().fontSize)
         .fontWeight(this.claimStyle().fontWeight)
         .lineHeight(this.claimStyle().lineHeight)
         .fontColor(this.claimStyle().color)
+        .backgroundColor(AppTheme.color.surface)
         .width('100%')
       Text(this.claimStyle().label)
         .id(this.claimStyle().labelNodeId)
@@ -1794,6 +1798,7 @@ export struct ReviewForm {
         reason: this.claimDraft?.downgradeReason ?? '',
         reasonId: this.claimStyle().reasonNodeId,
         meterId: this.claimStyle().scaleNodeId,
+        showReason: needsDowngradeReason(this.claimVerdict().value.cap),
         onReasonChange: (value: string) => {
           this.updateClaimDowngrade(value);
         }
@@ -1826,7 +1831,11 @@ export struct ReviewForm {
         .width('100%')
       }
     }
+    // Open and held share one face; the cap changes the ink and the nodes inside, never the container.
     .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(surfaceStyle('open').radius)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -2216,63 +2225,69 @@ export struct ReviewForm {
           .width('100%')
       }
 
-      ForEach(this.costDrafts, (draft: CostDraft, index: number) => {
-        Column({ space: 6 }) {
-          Flex({ wrap: FlexWrap.Wrap }) {
-            this.costDimensionChip(index, 'meaning', '意义')
-            this.costDimensionChip(index, 'body', '身体')
-            this.costDimensionChip(index, 'relationship', '关系')
-            this.costDimensionChip(index, 'time', '时间')
-            this.costDimensionChip(index, 'public', '公共生活')
-            this.costDimensionChip(index, 'other', '其他')
-          }
-          .width('100%')
+      // The six-dimension cost input is a reading face: no container, the drafts sit on the page.
+      SurfaceFace({ form: 'reading', nodeId: 'run.cost.reading' }) {
+        Column({ space: 8 }) {
+          ForEach(this.costDrafts, (draft: CostDraft, index: number) => {
+            Column({ space: 6 }) {
+              Flex({ wrap: FlexWrap.Wrap }) {
+                this.costDimensionChip(index, 'meaning', '意义')
+                this.costDimensionChip(index, 'body', '身体')
+                this.costDimensionChip(index, 'relationship', '关系')
+                this.costDimensionChip(index, 'time', '时间')
+                this.costDimensionChip(index, 'public', '公共生活')
+                this.costDimensionChip(index, 'other', '其他')
+              }
+              .width('100%')
 
-          Row({ space: 8 }) {
-            TextInput({ text: draft.text, placeholder: '这条成本具体是什么' })
-              .fontSize(AppTheme.font.bodyStrong)
-              .padding(AppTheme.spacing.s10)
-              .layoutWeight(1)
-              .backgroundColor(AppTheme.color.surface)
-              .borderRadius(AppTheme.radius.sm)
-              .border({ width: 0.5, color: AppTheme.color.border })
-              .onChange((value: string) => {
-                this.updateCostText(index, value);
-              })
-            Text('可承受')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
-            Toggle({ type: ToggleType.Switch, isOn: draft.bearable })
-              .id(`cost_bearable_${index}`)
-              .onChange((isOn: boolean) => {
-                this.updateCostBearable(index, isOn);
-              })
-          }
-          .width('100%')
+              Row({ space: 8 }) {
+                TextInput({ text: draft.text, placeholder: '这条成本具体是什么' })
+                  .fontSize(AppTheme.font.bodyStrong)
+                  .padding(AppTheme.spacing.s10)
+                  .layoutWeight(1)
+                  .backgroundColor(AppTheme.color.surface)
+                  .borderRadius(AppTheme.radius.sm)
+                  .border({ width: 0.5, color: AppTheme.color.border })
+                  .onChange((value: string) => {
+                    this.updateCostText(index, value);
+                  })
+                Text('可承受')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textSecondary)
+                Toggle({ type: ToggleType.Switch, isOn: draft.bearable })
+                  .id(`cost_bearable_${index}`)
+                  .onChange((isOn: boolean) => {
+                    this.updateCostBearable(index, isOn);
+                  })
+              }
+              .width('100%')
 
-          this.costMagnitudeEditor(index)
+              this.costMagnitudeEditor(index)
 
-          Row() {
-            Text(draft.bearable ? '可承受' : '不可承受')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(draft.bearable ? AppTheme.color.textSecondary : AppTheme.color.warning)
-            Blank()
-            Text('删除')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.danger)
-              .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-              .id(`cost_remove_${index}`)
-              .onClick(() => {
-                this.removeCost(index);
-              })
-          }
-          .width('100%')
+              Row() {
+                Text(draft.bearable ? '可承受' : '不可承受')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(draft.bearable ? AppTheme.color.textSecondary : AppTheme.color.warning)
+                Blank()
+                Text('删除')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.danger)
+                  .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
+                  .id(`cost_remove_${index}`)
+                  .onClick(() => {
+                    this.removeCost(index);
+                  })
+              }
+              .width('100%')
+            }
+            .width('100%')
+            .padding(AppTheme.spacing.s10)
+            .backgroundColor(AppTheme.color.surfaceAlt)
+            .borderRadius(AppTheme.radius.md)
+          }, (draft: CostDraft, index: number) => `${this.costRevision}_${index}_${draft.dimension}_${draft.bearable ? 1 : 0}`)
         }
         .width('100%')
-        .padding(AppTheme.spacing.s10)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.md)
-      }, (draft: CostDraft, index: number) => `${this.costRevision}_${index}_${draft.dimension}_${draft.bearable ? 1 : 0}`)
+      }
 
       Text('添加一条成本')
         .fontSize(AppTheme.font.bodyStrong)

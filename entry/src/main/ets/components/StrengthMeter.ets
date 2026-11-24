@@ -18,6 +18,8 @@ export struct StrengthMeter {
   @Param reasonId: string = 'strength_reason';
   /** Root id of the meter itself, so a claim's scale can be located in the layout dump. */
   @Param meterId: string = 'strength_meter';
+  /** A claim at full strength has no reason node; the caller decides this from the cap. */
+  @Param showReason: boolean = true;
   @Event onReasonChange: (value: string) => void = () => {};
   @Local notesOpen: boolean = false;
 
@@ -75,15 +77,17 @@ export struct StrengthMeter {
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
 
-      TextInput({ text: this.reason, placeholder: this.reasonHint() })
-        .id(this.reasonId)
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
-        .onChange((value: string) => {
-          this.onReasonChange(value);
-        })
+      if (this.showReason) {
+        TextInput({ text: this.reason, placeholder: this.reasonHint() })
+          .id(this.reasonId)
+          .fontSize(AppTheme.font.caption)
+          .padding(AppTheme.spacing.s8)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.onReasonChange(value);
+          })
+      }
 
       Row() {
         Text('这个强度不能说明什么')
