@@ -1,6 +1,12 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { FatigueThresholds, defaultThresholds, sanitizeThresholds } from '../analysis/meta/Fatigue';
+import {
+  FatigueSnapshot,
+  FatigueThresholds,
+  defaultThresholds,
+  sanitizeThresholds
+} from '../analysis/meta/Fatigue';
+import { appendFatigueSample } from '../analysis/meta/SelfReview';
 
 /** How much the app monitors; the author can lower it at any time. */
 export type MonitorLevel = 'full' | 'reduced' | 'silent';
@@ -15,6 +21,8 @@ const REDUCE_AT_KEY = 'fatigue_reduce_at';
 const SELF_REVIEW_KEY = 'last_self_review_at';
 const AUTO_REDUCED_AT_KEY = 'auto_reduced_at';
 const AUTO_REDUCED_CONDITIONS_KEY = 'auto_reduced_conditions';
+const FATIGUE_SAMPLES_KEY = 'fatigue_samples';
+const SELF_REVIEW_NOTE_KEY = 'last_self_review_note_id';
 
 export interface MetaState {
   monitorLevel: MonitorLevel;
@@ -26,6 +34,10 @@ export interface MetaState {
   autoReducedAt: number;
   /** Condition keys of that lowering; the same set never lowers the app twice. */
   autoReducedConditions: string[];
+  /** Condition-hit snapshots, oldest first; at most twelve. */
+  fatigueSamples: FatigueSnapshot[];
+  /** Event id of the pause action written by the last self-review; empty when none. */
+  lastSelfReviewNoteId: string;
 }
 
 export function monitorLevelText(value: MonitorLevel): string {
@@ -77,7 +89,9 @@ export class MetaStateStore {
       thresholds: thresholds,
       lastSelfReviewAt: await this.number(SELF_REVIEW_KEY, 0),
       autoReducedAt: await this.number(AUTO_REDUCED_AT_KEY, 0),
-      autoReducedConditions: await this.stringList(AUTO_REDUCED_CONDITIONS_KEY)
+      autoReducedConditions: await this.stringList(AUTO_REDUCED_CONDITIONS_KEY),
+      fatigueSamples: await this.samples(),
+      lastSelfReviewNoteId: await this.text(SELF_REVIEW_NOTE_KEY, '')
     };
   }
 
@@ -100,8 +114,16 @@ export class MetaStateStore {
     await this.prefs.flush();
   }
 
-  async markSelfReview(now: number): Promise<void> {
+  async markSelfReview(now: number, noteId: string = ''): Promise<void> {
     await this.prefs.put(SELF_REVIEW_KEY, now);
+    await this.prefs.put(SELF_REVIEW_NOTE_KEY, noteId);
+    await this.prefs.flush();
+  }
+
+  /** Appends one condition-hit snapshot under the sample rules and keeps the list bounded. */
+  async recordFatigueSample(sample: FatigueSnapshot): Promise<void> {
+    const next = appendFatigueSample(await this.samples(), sample);
+    await this.prefs.put(FATIGUE_SAMPLES_KEY, JSON.stringify(next));
     await this.prefs.flush();
   }
 
@@ -125,6 +147,33 @@ export class MetaStateStore {
     try {
       const parsed: string[] = JSON.parse(raw);
       return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  private async text(key: string, fallback: string): Promise<string> {
+    const value = await this.prefs.get(key, fallback);
+    return typeof value === 'string' ? value : fallback;
+  }
+
+  private async samples(): Promise<FatigueSnapshot[]> {
+    const raw = await this.prefs.get(FATIGUE_SAMPLES_KEY, '[]');
+    if (typeof raw !== 'string') {
+      return [];
+    }
+    try {
+      const parsed: FatigueSnapshot[] = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      const rows: FatigueSnapshot[] = [];
+      for (const item of parsed) {
+        if (typeof item.at === 'number' && typeof item.firedCount === 'number') {
+          rows.push({ at: item.at, firedCount: item.firedCount });
+        }
+      }
+      return rows;
     } catch (error) {
       return [];
     }

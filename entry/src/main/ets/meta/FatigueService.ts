@@ -36,6 +36,11 @@ export class FatigueService {
     const meta = await store.load();
     const vows = await VowService.open(context);
     const signal = await vows.signal(meta.thresholds, undefined, now);
+    try {
+      await store.recordFatigueSample({ at: now, firedCount: signal.firedCount });
+    } catch (error) {
+      // A missed snapshot only thins the weekly series; the decision below still runs.
+    }
     const decision = decideReduction(meta.monitorLevel, signal, { conditions: meta.autoReducedConditions });
     let level = meta.monitorLevel;
     if (decision.apply) {

@@ -3548,6 +3548,49 @@ test('疲惫触发后应用自动降档且只降不升', () => {
   assert.strictEqual(tie.id, 'b');
 });
 
+test('监控自审读取应用自己的四周记录', () => {
+  const { selfReview, weeklyRunCounts, weeklyFiredCounts, appendFatigueSample } =
+    require('./out2/analysis/meta/SelfReview');
+  const now = new Date(2026, 10, 23, 12).getTime();
+  const up = selfReview([1, 1, 2, 5], [2, 2, 2, 2], 0, now);
+  assert.strictEqual(up.triggered, true);
+  assert.ok(up.notice.includes('建议降低监控强度'));
+  assert.ok(up.pauseText.startsWith('暂停监控一次'));
+  assert.ok(up.pauseText.includes('一周监控 1 次'));
+  assert.ok(up.pauseText.includes('最近一周 5 次'));
+  assert.ok(up.pauseText.includes('条件命中 2 条'));
+
+  assert.strictEqual(selfReview([1, 5], [4, 1], 0, now).triggered, false);
+  assert.strictEqual(selfReview([2, 2], [3, 3], 0, now).triggered, false);
+  const short = selfReview([1], [2, null], 0, now);
+  assert.strictEqual(short.triggered, false);
+  assert.ok(short.reason.includes('样本'));
+  const recent = selfReview([1, 5], [4, 4], now - 2 * 86400000, now);
+  assert.strictEqual(recent.triggered, false);
+  assert.ok(recent.reason.includes('七天'));
+
+  const sunday = new Date(2026, 10, 22, 23, 59).getTime();
+  const monday = new Date(2026, 10, 23, 0, 1).getTime();
+  assert.deepStrictEqual(weeklyRunCounts([sunday, monday], now), [0, 0, 1, 1]);
+  assert.deepStrictEqual(
+    weeklyFiredCounts([{ at: sunday, firedCount: 2 }, { at: monday, firedCount: 4 }], now),
+    [null, null, 2, 4]);
+
+  const sample = (at) => {
+    return { at: at, firedCount: 1 };
+  };
+  assert.strictEqual(appendFatigueSample([sample(now - 3 * 86400000)], sample(now)).length, 2);
+  assert.strictEqual(appendFatigueSample([sample(now)], sample(now)).length, 1);
+  const full = [];
+  for (let index = 1; index <= 12; index += 1) {
+    full.push(sample(now - (20 - index) * 86400000));
+  }
+  const capped = appendFatigueSample(full, sample(now));
+  assert.strictEqual(capped.length, 12);
+  assert.strictEqual(capped[capped.length - 1].at, now);
+  assert.strictEqual(capped.includes(full[0]), false);
+});
+
 test('时间闸在到期前拒绝结论且等待只能延长', () => {
   const { createGate, gateStatusText, toGateStatus } = require('./out2/model/Gate');
   const { gateState, checkConclusion, checkWaitChange } = require('./out2/analysis/time/TimeGate');

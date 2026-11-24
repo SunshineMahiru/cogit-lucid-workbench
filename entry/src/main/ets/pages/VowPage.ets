@@ -6,6 +6,7 @@ import { VowService } from '../vow/VowService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
 import { MetaMetricsService } from '../settings/MetaMetricsService';
 import { FatigueService } from '../meta/FatigueService';
+import { SelfReviewService } from '../meta/SelfReviewService';
 import { Internalization } from '../analysis/meta/Internalization';
 import {
   READY_NARRATIVES,
@@ -147,6 +148,7 @@ export struct VowPage {
       this.pleasureText = '';
       // A completed round is one of the moments the app re-reads its own fatigue signal.
       await FatigueService.reduceIfTriggered(hostContext);
+      await SelfReviewService.review(hostContext);
       this.meta = await (await MetaStateStore.open(hostContext)).load();
     } catch (error) {
       this.getUIContext().getPromptAction().showToast({ message: '轮次保存失败' });

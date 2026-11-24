@@ -54,6 +54,21 @@ export class RunDao {
     return rows;
   }
 
+  /** Sessions started at or after the given moment, oldest first; sealed rows excluded. */
+  async querySince(startMs: number): Promise<Run[]> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);
+    predicates.notEqualTo(RUN_COLS.LEVEL, SecurityLevel.SEALED);
+    predicates.greaterThanOrEqualTo(RUN_COLS.CREATED_AT, startMs);
+    predicates.orderByAsc(RUN_COLS.CREATED_AT);
+    const resultSet = await this.store.query(predicates);
+    const rows: Run[] = [];
+    while (resultSet.goToNextRow()) {
+      rows.push(RunDao.read(resultSet));
+    }
+    resultSet.close();
+    return rows;
+  }
+
   /** Sessions that ended one particular way, newest first; sealed rows never appear. */
   async queryByEndKind(kind: RunEndKind, limit: number): Promise<Run[]> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);

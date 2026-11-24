@@ -11,7 +11,10 @@ import { Gate } from '../model/Gate';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import { RenderDensity, renderDensity } from '../analysis/meta/Density';
 import { FatigueCondition, REDUCTION_ACTIONS } from '../analysis/meta/Fatigue';
+import { SELF_REVIEW_NOTICE, SELF_REVIEW_WINDOW_MS } from '../analysis/meta/SelfReview';
 import { FatigueReduction, FatigueService } from '../meta/FatigueService';
+import { SelfReviewService } from '../meta/SelfReviewService';
+import { NoteDetailParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
@@ -39,6 +42,8 @@ export struct LimitView {
   @Local monitorLevel: string = 'full';
   @Local noReasonMode: boolean = false;
   @Local fatigue: FatigueReduction | null = null;
+  @Local lastSelfReviewNoteId: string = '';
+  @Local selfReviewFresh: boolean = false;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
 
@@ -88,6 +93,7 @@ export struct LimitView {
     // The fatigue evaluation runs before the level is read, so this screen shows the new level.
     try {
       this.fatigue = await FatigueService.reduceIfTriggered(context);
+      await SelfReviewService.review(context);
     } catch (error) {
       this.fatigue = null;
     }
@@ -96,9 +102,14 @@ export struct LimitView {
       const meta = await store.load();
       this.monitorLevel = meta.monitorLevel;
       this.noReasonMode = meta.noReasonMode;
+      this.lastSelfReviewNoteId = meta.lastSelfReviewNoteId;
+      this.selfReviewFresh = meta.lastSelfReviewNoteId.length > 0 &&
+        Date.now() - meta.lastSelfReviewAt < SELF_REVIEW_WINDOW_MS;
     } catch (error) {
       this.monitorLevel = 'full';
       this.noReasonMode = false;
+      this.lastSelfReviewNoteId = '';
+      this.selfReviewFresh = false;
     }
   }
 
@@ -387,6 +398,32 @@ export struct LimitView {
               .fontColor(AppTheme.color.inkFaint)
               .width('100%')
           }, (line: string) => line)
+
+          if (this.selfReviewFresh) {
+            Text(SELF_REVIEW_NOTICE)
+              .id('limit.selfreview.notice')
+              .fontSize(AppTheme.font.note)
+              .lineHeight(LINE_HEIGHT.note)
+              .fontColor(AppTheme.color.ink)
+              .width('100%')
+            Row({ space: AppTheme.spacing.s4 }) {
+              Text('看这次暂停行动')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.primary)
+                .layoutWeight(1)
+              SymbolGlyph($r('sys.symbol.chevron_forward'))
+                .fontSize(14)
+                .fontColor([AppTheme.color.primary])
+            }
+            .id('limit.selfreview.trace')
+            .width('100%')
+            .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+            .accessibilityText('看这次暂停行动')
+            .onClick(() => {
+              const params: NoteDetailParams = { noteId: this.lastSelfReviewNoteId };
+              this.pathStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
+            })
+          }
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)

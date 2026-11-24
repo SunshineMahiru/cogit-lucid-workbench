@@ -195,6 +195,12 @@ export const REDUCTION_NOTICE_ALREADY = '条件命中，监控已在减弱档。
 export const REDUCTION_NOTICE_HELD = '条件命中；本人选择保持完整。一键降低在监控强度。';
 export const REDUCTION_NOTICE_FAILED = '降档没写进去，监控仍为完整。';
 
+/** One evaluation of the signal, kept so the monitor can review itself week by week. */
+export interface FatigueSnapshot {
+  at: number;
+  firedCount: number;
+}
+
 /** What the app decided about its own strength after reading one signal. */
 export interface ReductionDecision {
   apply: boolean;
