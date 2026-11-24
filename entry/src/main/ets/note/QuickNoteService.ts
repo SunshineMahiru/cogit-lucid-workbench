@@ -216,6 +216,18 @@ export class QuickNoteService {
     return toNoteListItems(pageOf(roots, limit, offset));
   }
 
+  /** Counts live note roots without loading a page; sealed notes and older revisions stay out. */
+  async countVisible(): Promise<number> {
+    const events = await this.eventDao.queryAllLive();
+    const visible: Event[] = [];
+    for (const event of events) {
+      if (event.level !== SecurityLevel.SEALED) {
+        visible.push(event);
+      }
+    }
+    return latestPerRoot(visible).length;
+  }
+
   /** Returns the timestamps of notes in one range; sealed notes are left out. */
   async timestampsBetween(startMs: number, endMs: number): Promise<number[]> {
     const events = await this.eventDao.queryBetween(startMs, endMs);

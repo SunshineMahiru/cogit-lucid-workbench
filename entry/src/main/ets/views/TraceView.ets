@@ -11,6 +11,9 @@ import { TabKey } from '../navigation/TabItems';
 import { activeTab, requestTabRefresh, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { PREVIEW_WRITE_BLOCKED } from '../preview/PreviewMode';
 import { AppSettings, SettingsStore, defaultAppSettings, tracePageTabs } from '../settings';
+import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
+import { RenderDensity, renderDensity } from '../analysis/meta/Density';
+import { traceCountText } from '../analysis/note/TraceCount';
 
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -35,6 +38,10 @@ export struct TraceView {
   @Local yearDensity: number[] = [];
   @Local saving: boolean = false;
   @Local settings: AppSettings = defaultAppSettings();
+  @Local monitorLevel: MonitorLevel = 'full';
+  @Local noReasonMode: boolean = false;
+  /** Live note roots; negative means the count could not be read. */
+  @Local traceCount: number = -1;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
 
@@ -48,18 +55,51 @@ export struct TraceView {
         this.loadToday();
         this.loadYear();
         this.loadSettings();
+        this.loadMonitorAndCount();
       };
       subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
     this.loadToday();
     this.loadYear();
     this.loadSettings();
+    this.loadMonitorAndCount();
   }
 
   aboutToDisappear(): void {
     if (this.tabListener !== null) {
       unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
       this.tabListener = null;
+    }
+  }
+
+  private density(): RenderDensity {
+    return renderDensity(this.monitorLevel, this.noReasonMode);
+  }
+
+  /** The stored strength decides the count; a failed read leaves only the node out. */
+  private async loadMonitorAndCount(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await MetaStateStore.open(context);
+      const meta = await store.load();
+      this.monitorLevel = meta.monitorLevel;
+      this.noReasonMode = meta.noReasonMode;
+    } catch (error) {
+      this.monitorLevel = 'full';
+      this.noReasonMode = false;
+    }
+    if (!this.density().traceCount) {
+      this.traceCount = -1;
+      return;
+    }
+    try {
+      const service = await QuickNoteService.open(context);
+      this.traceCount = await service.countVisible();
+    } catch (error) {
+      this.traceCount = -1;
     }
   }
 
@@ -478,6 +518,15 @@ export struct TraceView {
       if (this.pageTab === 0) {
         Column() {
           this.timelineLinks()
+          if (this.density().traceCount && this.traceCount >= 0) {
+            Text(traceCountText(this.traceCount))
+              .id('trace.count')
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FontWeight.Regular)
+              .fontColor(AppTheme.color.inkFaint)
+              .width('100%')
+              .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+          }
           NoteListView({
             pathStack: this.pathStack,
             refreshToken: this.refreshToken,

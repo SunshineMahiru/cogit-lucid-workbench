@@ -2464,6 +2464,18 @@ test('浅色禁用组合保持不合格', () => {
   assert.ok(contrastRatio('#63707F', '#F4E8E6') < 4.5);
 });
 
+test('计数文案带总数', () => {
+  const { traceCountText } = require('./out2/analysis/note/TraceCount');
+  assert.strictEqual(traceCountText(3), '共 3 条痕迹');
+});
+
+test('只有完整档渲染痕迹计数', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('full', false).traceCount, true);
+  assert.strictEqual(renderDensity('reduced', false).traceCount, false);
+  assert.strictEqual(renderDensity('silent', false).traceCount, false);
+});
+
 test('静默档未定面降到正文字号', () => {
   const { heldFontKey } = require('./out2/analysis/meta/Density');
   assert.strictEqual(heldFontKey('silent'), 'body');
