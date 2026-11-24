@@ -1,4 +1,5 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { SurfaceFace } from '../theme/Surface';
 import { TabHeader } from '../components/TabHeader';
 import { ScissorChart } from '../components/charts/ScissorChart';
 import { StatusOverview, StatusService } from '../status';
@@ -153,13 +154,16 @@ export struct LimitView {
   readingCell(label: string, value: string) {
     Column({ space: AppTheme.spacing.s2 }) {
       Text(value)
-        .fontSize(AppTheme.font.subtitle)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .lineHeight(LINE_HEIGHT.reading)
+        .fontColor(AppTheme.color.ink)
         .maxLines(1)
       Text(label)
+        .id('limit.body.reading.column')
         .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontWeight(FONT_WEIGHT.caption)
+        .fontColor(AppTheme.color.inkQuiet)
         .maxLines(1)
     }
     .width('100%')
@@ -171,39 +175,40 @@ export struct LimitView {
     Column({ space: AppTheme.spacing.s8 }) {
       this.sectionHeader('身体', 'limit.entry.status', ROUTES.STATUS)
 
-      Grid() {
-        GridItem() {
-          this.readingCell('平均睡眠', this.sleepText())
+      // A reading has no container: the numbers sit on the page and line up by their column names.
+      SurfaceFace({ form: 'reading', nodeId: 'limit.body.reading' }) {
+        Grid() {
+          GridItem() {
+            this.readingCell('平均睡眠', this.sleepText())
+          }
+          GridItem() {
+            this.readingCell('运动次数', `${this.overview.summary.totalExercise}`)
+          }
+          GridItem() {
+            this.readingCell('报警', `${this.overview.summary.totalAlerts}`)
+          }
+          GridItem() {
+            this.readingCell('已记天数', `${this.overview.summary.days}`)
+          }
         }
-        GridItem() {
-          this.readingCell('运动次数', `${this.overview.summary.totalExercise}`)
-        }
-        GridItem() {
-          this.readingCell('报警', `${this.overview.summary.totalAlerts}`)
-        }
-        GridItem() {
-          this.readingCell('已记天数', `${this.overview.summary.days}`)
-        }
-      }
-      .columnsTemplate('1fr 1fr 1fr 1fr')
-      .rowsTemplate('1fr')
-      .width('100%')
-      .height(AppTheme.spacing.touch)
+        .columnsTemplate('1fr 1fr 1fr 1fr')
+        .rowsTemplate('1fr')
+        .width('100%')
+        .height(AppTheme.spacing.touch)
 
-      if (this.overview.summary.days === 0) {
-        Text('还没有身体读数。记下睡眠、运动与报警，限度才看得到。')
-          .fontSize(AppTheme.font.caption)
-          .lineHeight(18)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
+        if (this.overview.summary.days === 0) {
+          Text('还没有身体读数。记下睡眠、运动与报警，限度才看得到。')
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(LINE_HEIGHT.note)
+            .fontColor(AppTheme.color.inkFaint)
+            .width('100%')
+        }
       }
     }
     .id('limit.body')
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
   }
 
   @Builder
@@ -248,13 +253,15 @@ export struct LimitView {
   dimensionCell(dimension: CostDimension) {
     Column({ space: AppTheme.spacing.s2 }) {
       Text(this.dimensionValue(dimension))
-        .fontSize(AppTheme.font.subtitle)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .lineHeight(LINE_HEIGHT.reading)
+        .fontColor(AppTheme.color.ink)
         .maxLines(1)
       Text(costDimensionText(dimension))
         .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontWeight(FONT_WEIGHT.caption)
+        .fontColor(AppTheme.color.inkQuiet)
         .maxLines(1)
     }
     .width('100%')
@@ -266,50 +273,80 @@ export struct LimitView {
     Column({ space: AppTheme.spacing.s8 }) {
       this.sectionHeader('代价', 'limit.entry.cost', ROUTES.COST)
 
-      Grid() {
-        ForEach(COST_DIMENSIONS, (dimension: CostDimension) => {
-          GridItem() {
-            this.dimensionCell(dimension)
-          }
-        }, (dimension: CostDimension) => dimension)
-      }
-      .columnsTemplate('1fr 1fr 1fr')
-      .rowsGap(AppTheme.spacing.s8)
-      .width('100%')
-
-      Text(this.report === null ? '代价账本没有读出来。' :
-        `共 ${this.report.costSamples} 条代价记录；未标注的不按零计入。`)
-        .fontSize(AppTheme.font.caption)
-        .lineHeight(18)
-        .fontColor(AppTheme.color.textMuted)
+      SurfaceFace({ form: 'reading', nodeId: 'limit.cost.reading' }) {
+        Grid() {
+          ForEach(COST_DIMENSIONS, (dimension: CostDimension) => {
+            GridItem() {
+              this.dimensionCell(dimension)
+            }
+          }, (dimension: CostDimension) => dimension)
+        }
+        .columnsTemplate('1fr 1fr 1fr')
+        .rowsGap(AppTheme.spacing.s8)
         .width('100%')
+
+        if (this.report === null) {
+          Text('代价账本没有读出来。')
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(LINE_HEIGHT.note)
+            .fontColor(AppTheme.color.inkFaint)
+            .width('100%')
+        } else {
+          Text(`共 ${this.report.costSamples} 条代价记录；未标注的不按零计入。`)
+            .fontSize(AppTheme.font.reading)
+            .fontWeight(FONT_WEIGHT.reading)
+            .lineHeight(LINE_HEIGHT.reading)
+            .fontColor(AppTheme.color.inkFaint)
+            .width('100%')
+        }
+      }
     }
     .id('limit.cost')
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
   }
 
+  /** A gate still kept by time shows a lock and its day; the question stays out of the tree. */
   @Builder
   gateRow(gate: Gate) {
-    Column({ space: AppTheme.spacing.s2 }) {
-      Text(gate.question)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.text)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    if (gate.status !== 'answered' && gate.earliestConclusionAt > Date.now()) {
+      SurfaceFace({ form: 'sealed', nodeId: 'limit.gate.sealed' }) {
+        Row({ space: AppTheme.spacing.s8 }) {
+          SymbolGlyph($r('sys.symbol.lock'))
+            .id('limit.gate.sealed.lock')
+            .fontSize(16)
+            .fontColor([AppTheme.color.inkQuiet])
+          Text(this.gateStateText(gate))
+            .id('limit.gate.sealed.date')
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.body)
+            .fontColor(AppTheme.color.ink)
+        }
         .width('100%')
-      Text(this.gateStateText(gate))
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .alignItems(VerticalAlign.Center)
+      }
+    } else {
+      SurfaceFace({ form: 'open', nodeId: 'limit.gate.open' }) {
+        Column({ space: AppTheme.spacing.s2 }) {
+          Text(gate.question)
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.body)
+            .lineHeight(LINE_HEIGHT.body)
+            .fontColor(AppTheme.color.ink)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          Text(this.gateStateText(gate))
+            .fontSize(AppTheme.font.caption)
+            .fontWeight(FONT_WEIGHT.caption)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+        }
         .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
     }
-    .id(`limit.gate.item.${gate.id}`)
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
   }
 
   @Builder
@@ -319,22 +356,20 @@ export struct LimitView {
 
       if (this.gates.length === 0) {
         Text('还没有想不通的问题。也可能只是还没写下来。')
-          .fontSize(AppTheme.font.caption)
-          .lineHeight(18)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(LINE_HEIGHT.note)
+          .fontColor(AppTheme.color.inkFaint)
           .width('100%')
       } else {
         ForEach(this.visibleGates(), (gate: Gate) => {
           this.gateRow(gate)
-        }, (gate: Gate) => gate.id)
+        }, (gate: Gate) => `${gate.id}_${gate.status}_${gate.earliestConclusionAt}`)
       }
     }
     .id('limit.gate')
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
   }
 
   @Builder

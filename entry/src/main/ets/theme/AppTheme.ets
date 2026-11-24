@@ -157,6 +157,10 @@ export interface FontTokens {
   title: Resource;
   headline: Resource;
   display: Resource;
+  /** Subtitle 14 at Medium weight: readings and counts, the same size as body but heavier. */
+  reading: Resource;
+  /** Body_S 12 at Regular weight: reasons and caveats, the same size as caption but lighter. */
+  note: Resource;
 }
 
 /** Font weights paired one-to-one with the type scale. */
@@ -168,6 +172,8 @@ export interface FontWeightTokens {
   title: FontWeight;
   headline: FontWeight;
   display: FontWeight;
+  reading: FontWeight;
+  note: FontWeight;
 }
 
 /** Absolute line heights in vp, paired one-to-one with the type scale. */
@@ -179,6 +185,8 @@ export interface LineHeightTokens {
   title: number;
   headline: number;
   display: number;
+  reading: number;
+  note: number;
 }
 
 /** Token bundle shared by pages and components. */
@@ -310,7 +318,9 @@ const FONT: FontTokens = {
   subtitle: $r('sys.float.Subtitle_L'),
   title: $r('sys.float.Title_S'),
   headline: $r('sys.float.Title_M'),
-  display: $r('sys.float.Display_S')
+  display: $r('sys.float.Display_S'),
+  reading: $r('sys.float.Subtitle_S'),
+  note: $r('sys.float.Body_S')
 };
 
 export const FONT_WEIGHT: FontWeightTokens = {
@@ -320,7 +330,9 @@ export const FONT_WEIGHT: FontWeightTokens = {
   subtitle: FontWeight.Medium,
   title: FontWeight.Bold,
   headline: FontWeight.Bold,
-  display: FontWeight.Lighter
+  display: FontWeight.Lighter,
+  reading: FontWeight.Medium,
+  note: FontWeight.Regular
 };
 
 /**
@@ -335,7 +347,9 @@ export const LINE_HEIGHT: LineHeightTokens = {
   subtitle: 28,
   title: 30,
   headline: 34,
-  display: 48
+  display: 48,
+  reading: 20,
+  note: 18
 };
 
 /** Formats a 32-bit ARGB value as a six-digit #RRGGBB string, dropping alpha. */

@@ -2207,6 +2207,44 @@ test('墨色按解析后的页面色重算且三档互不重叠', () => {
   assert.notStrictEqual(dark[2], light[2]);
 });
 
+test('敞开面取一级白底十六圆角无描边', () => {
+  const { surfaceStyle } = require('./out2/theme/SurfaceSpec');
+  assert.deepStrictEqual(surfaceStyle('open'),
+    { backgroundKey: 'surface', radius: 16, borderWidth: 0, maxFontKey: 'title' });
+});
+
+test('未定面与敞开面同底同圆角', () => {
+  const { surfaceStyle } = require('./out2/theme/SurfaceSpec');
+  assert.deepStrictEqual(surfaceStyle('held'),
+    { backgroundKey: 'surface', radius: 16, borderWidth: 0, maxFontKey: 'subtitle' });
+});
+
+test('封存面取页面底八圆角半描边且无正文字阶', () => {
+  const { surfaceStyle } = require('./out2/theme/SurfaceSpec');
+  assert.deepStrictEqual(surfaceStyle('sealed'),
+    { backgroundKey: 'page', radius: 8, borderWidth: 0.5, maxFontKey: '' });
+});
+
+test('读数面无底无圆角无描边', () => {
+  const { surfaceStyle } = require('./out2/theme/SurfaceSpec');
+  assert.deepStrictEqual(surfaceStyle('reading'),
+    { backgroundKey: '', radius: 0, borderWidth: 0, maxFontKey: 'reading' });
+});
+
+test('四种面的样式两两不全等', () => {
+  const { surfaceStyle } = require('./out2/theme/SurfaceSpec');
+  const forms = ['open', 'held', 'sealed', 'reading'];
+  const distinct = new Set(forms.map((form) => JSON.stringify(surfaceStyle(form))));
+  assert.strictEqual(distinct.size, 4);
+});
+
+test('角色行高按冻结计划取值', () => {
+  const { ROLE_LINE_HEIGHT } = require('./out2/theme/SurfaceSpec');
+  assert.strictEqual(ROLE_LINE_HEIGHT.feeling, 30);
+  assert.strictEqual(ROLE_LINE_HEIGHT.fact, 20);
+  assert.strictEqual(ROLE_LINE_HEIGHT.ringYear, 44);
+});
+
 test('月份轴标签不再被截断', () => {
   const chart = fs.readFileSync('entry/src/main/ets/components/charts/SimpleLineChart.ets', 'utf8');
   const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
