@@ -50,6 +50,7 @@ const { OpenAiCompatibleClient } = require('./out2/network/OpenAiCompatibleClien
 const { HttpError } = require('./out2/network/HttpClient');
 const { ROUTES } = require('./out2/navigation/Routes');
 const { TAB_ITEMS } = require('./out2/navigation/TabItems');
+const { visibleCandidates, appendNote } = require('./out2/review/ChatCandidates');
 const { defaultAppSettings } = require('./out2/settings/AppSettings');
 
 let passed = 0;
@@ -405,6 +406,27 @@ async function test(name, fn) {
         assert.ok(!message.includes(word), `回退文案命中催促词 ${word}: ${message}`);
       }
     }
+  });
+
+  await test('忽略移除可见候选', () => {
+    const candidates = [0, 1, 2].map((index) => ({ anchorId: '', gap: `差距${index}`, prompt: `追问${index}` }));
+    const visible = visibleCandidates(candidates, ['1'], false);
+    assert.strictEqual(visible.length, 2);
+    assert.ok(!visible.some((item) => item.index === 1));
+  });
+
+  await test('全部恢复还原', () => {
+    const candidates = [0, 1, 2].map((index) => ({ anchorId: '', gap: `差距${index}`, prompt: `追问${index}` }));
+    assert.strictEqual(visibleCandidates(candidates, ['0', '2'], false).length, 1);
+    assert.strictEqual(visibleCandidates(candidates, [], false).length, 3);
+  });
+
+  await test('接受追加整理区', () => {
+    assert.strictEqual(appendNote('原文字', '候选文字'), '原文字\n候选文字');
+  });
+
+  await test('改写填入用编辑后文本', () => {
+    assert.strictEqual(appendNote('原文字', '编辑后的文字'), '原文字\n编辑后的文字');
   });
 
   await test('对话路由常量存在', () => {

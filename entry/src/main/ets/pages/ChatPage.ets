@@ -10,6 +10,11 @@ import {
   buildChatContext, ChatContextInput, ChatContextItem, ChatContextKind, CHAT_CONTEXT_CAP_CHARS
 } from '../security/ChatContext';
 import { ChatHistoryTurn, ChatService } from '../review/ChatService';
+import { ContradictionCandidate } from '../analysis/contradiction/ContradictionAnalyzer';
+import { VisibleCandidate, visibleCandidates, appendNote } from '../review/ChatCandidates';
+import { QuickNoteService } from '../note/QuickNoteService';
+import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
+import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 
 /** One visible message in the conversation; the author's turn and the answer alternate. */
 interface ChatBubble {
@@ -48,6 +53,19 @@ function contextKindLabel(kind: ChatContextKind): string {
   return '对方自述';
 }
 
+function uncertaintyLabel(value: string): string {
+  if (value === 'low') {
+    return '低';
+  }
+  if (value === 'medium') {
+    return '中';
+  }
+  if (value === 'high') {
+    return '高';
+  }
+  return '';
+}
+
 /**
  * One conversation page. It is a pushed destination, not a fourth root position: the run key,
  * the three tabs and every existing page stay where they are.
@@ -64,6 +82,14 @@ export struct ChatPage {
   @Local confirmDropped: number = 0;
   @Local confirmProviderLabel: string = '';
   @Local confirmHost: string = '';
+  @Local latestCandidates: ContradictionCandidate[] = [];
+  @Local ignoredCandidateKeys: string[] = [];
+  @Local candidatesClosed: boolean = false;
+  @Local editingCandidateKey: string = '';
+  @Local candidateEditText: string = '';
+  @Local notes: string = '';
+  @Local savingNote: boolean = false;
+  @Local noteNotice: string = '';
   private history: ChatHistoryTurn[] = [];
   private pendingTurn: string = '';
   private confirmedThisSession: boolean = false;
@@ -179,6 +205,12 @@ export struct ChatPage {
       if (outcome.fellBack) {
         this.notice = outcome.message;
       }
+      this.latestCandidates = outcome.candidates;
+      this.ignoredCandidateKeys = [];
+      this.candidatesClosed = false;
+      this.editingCandidateKey = '';
+      this.candidateEditText = '';
+      this.noteNotice = '';
       this.scrollToBottom();
     } catch (error) {
       this.turns = this.turns.concat([{ role: 'assistant', text: EMPTY_REPLY, label: '' }]);
@@ -218,6 +250,89 @@ export struct ChatPage {
     this.confirmVisible = false;
     this.pendingTurn = '';
     this.sending = false;
+  }
+
+  private candidateAt(index: number): ContradictionCandidate | null {
+    if (index < 0 || index >= this.latestCandidates.length) {
+      return null;
+    }
+    return this.latestCandidates[index];
+  }
+
+  private acceptCandidate(index: number): void {
+    const candidate = this.candidateAt(index);
+    if (candidate !== null) {
+      this.notes = appendNote(this.notes, candidate.prompt);
+      this.noteNotice = '';
+    }
+  }
+
+  private startRewrite(index: number): void {
+    const candidate = this.candidateAt(index);
+    if (candidate === null) {
+      return;
+    }
+    this.editingCandidateKey = `${index}`;
+    this.candidateEditText = candidate.prompt;
+  }
+
+  private fillRewrite(index: number): void {
+    this.notes = appendNote(this.notes, this.candidateEditText);
+    this.editingCandidateKey = '';
+    this.candidateEditText = '';
+    this.noteNotice = '';
+  }
+
+  private ignoreCandidate(index: number): void {
+    const key = `${index}`;
+    if (!this.ignoredCandidateKeys.includes(key)) {
+      this.ignoredCandidateKeys = this.ignoredCandidateKeys.concat([key]);
+    }
+    if (this.editingCandidateKey === key) {
+      this.editingCandidateKey = '';
+      this.candidateEditText = '';
+    }
+  }
+
+  private restoreCandidates(): void {
+    this.ignoredCandidateKeys = [];
+    this.candidatesClosed = false;
+  }
+
+  /** The chat page has no free-think toggle, so accepted questions count as ordinary notes. */
+  private async saveNotes(): Promise<void> {
+    const text = this.notes.trim();
+    if (this.savingNote || text.length === 0) {
+      return;
+    }
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.noteNotice = NOT_READY;
+      return;
+    }
+    this.savingNote = true;
+    try {
+      const settings = await this.readSettings(context);
+      const service = await QuickNoteService.open(context);
+      const draft = createFreeformNoteDraft();
+      draft.content = text;
+      draft.level = settings.defaultLevel;
+      draft.materials = [{
+        kind: 'existing_action',
+        text: text,
+        source: 'direct',
+        form: '',
+        unproductive: false
+      }];
+      await service.save(draft);
+      this.notes = '';
+      this.noteNotice = '已存为一条速记。';
+      notifyHomeRefresh();
+    } catch (error) {
+      this.noteNotice = '没有存上，整理区还在。';
+    } finally {
+      this.savingNote = false;
+    }
   }
 
   @Builder
@@ -269,6 +384,9 @@ export struct ChatPage {
               .fontColor(AppTheme.color.text)
               .lineHeight(22)
               .width('100%')
+            if (turn.role === 'assistant' && index === this.turns.length - 1) {
+              this.candidatePanel()
+            }
           }
           .id(`chat_turn_${index}`)
           .width('100%')
@@ -282,6 +400,177 @@ export struct ChatPage {
     .width('100%')
     .layoutWeight(1)
     .scrollBar(BarState.Auto)
+  }
+
+  @Builder
+  candidatePanel() {
+    if (this.latestCandidates.length > 0) {
+      Column({ space: AppTheme.spacing.s6 }) {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text('追问候选')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .layoutWeight(1)
+          if (this.ignoredCandidateKeys.length > 0 || this.candidatesClosed) {
+            Text('全部恢复')
+              .id('chat_ignored_restore')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.primary)
+              .height(AppTheme.spacing.touchMin)
+              .onClick(() => {
+                this.restoreCandidates();
+              })
+          }
+          if (!this.candidatesClosed) {
+            Text('收起')
+              .id('chat_candidates_close')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.primary)
+              .height(AppTheme.spacing.touchMin)
+              .onClick(() => {
+                this.candidatesClosed = true;
+              })
+          }
+        }
+        .width('100%')
+
+        ForEach(visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed),
+          (item: VisibleCandidate) => {
+            Column({ space: AppTheme.spacing.s4 }) {
+              Text(item.candidate.gap)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textSecondary)
+                .width('100%')
+              Text(item.candidate.prompt)
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.text)
+                .width('100%')
+              if ((item.candidate.basis ?? '').length > 0) {
+                Text(`依据：${item.candidate.basis}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+              if ((item.candidate.unknowns ?? '').length > 0) {
+                Text(`未知：${item.candidate.unknowns}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+              if (uncertaintyLabel(item.candidate.uncertainty ?? '').length > 0) {
+                Text(`不确定度：${uncertaintyLabel(item.candidate.uncertainty ?? '')}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+              Row({ space: AppTheme.spacing.s8 }) {
+                Text('接受')
+                  .id(`chat_candidate_${item.index}_accept`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.acceptCandidate(item.index);
+                  })
+                Text('改写')
+                  .id(`chat_candidate_${item.index}_rewrite`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.startRewrite(item.index);
+                  })
+                Text('忽略')
+                  .id(`chat_candidate_${item.index}_ignore`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.ignoreCandidate(item.index);
+                  })
+              }
+              .width('100%')
+              if (this.editingCandidateKey === `${item.index}`) {
+                TextArea({ text: this.candidateEditText, placeholder: '改成自己的问法' })
+                  .id('chat_candidate_edit')
+                  .fontSize(AppTheme.font.caption)
+                  .height(84)
+                  .padding(AppTheme.spacing.s8)
+                  .backgroundColor(AppTheme.color.surfaceAlt)
+                  .borderRadius(AppTheme.radius.sm)
+                  .onChange((value: string) => {
+                    this.candidateEditText = value;
+                  })
+                Text('填入改写')
+                  .id(`chat_candidate_${item.index}_fill`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.fillRewrite(item.index);
+                  })
+              }
+            }
+            .width('100%')
+            .padding(AppTheme.spacing.s8)
+            .backgroundColor(AppTheme.color.surface)
+            .borderRadius(AppTheme.radius.sm)
+            .alignItems(HorizontalAlign.Start)
+          }, (item: VisibleCandidate) => `${item.index}_${item.candidate.prompt}`)
+
+        if (visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed).length === 0) {
+          Text('这一轮的候选都收起了。')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+      }
+      .width('100%')
+      .padding(AppTheme.spacing.s10)
+      .backgroundColor(AppTheme.color.surfaceAlt)
+      .borderRadius(AppTheme.radius.md)
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  notesArea() {
+    if (this.notes.length > 0) {
+      Column({ space: AppTheme.spacing.s6 }) {
+        TextArea({ text: this.notes, placeholder: '收下的追问' })
+          .id('chat_notes')
+          .fontSize(AppTheme.font.body)
+          .height(88)
+          .padding(AppTheme.spacing.s10)
+          .backgroundColor(AppTheme.color.surface)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.notes = value;
+            this.noteNotice = '';
+          })
+        Row({ space: AppTheme.spacing.s8 }) {
+          if (this.noteNotice.length > 0) {
+            Text(this.noteNotice)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .layoutWeight(1)
+          } else {
+            Blank()
+          }
+          Text('存为速记')
+            .id('chat_save_note')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.primary)
+            .height(AppTheme.spacing.touchMin)
+            .onClick(() => {
+              this.saveNotes();
+            })
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding({ top: AppTheme.spacing.s6 })
+    }
   }
 
   @Builder
@@ -336,6 +625,7 @@ export struct ChatPage {
       } else {
         this.messageList()
       }
+      this.notesArea()
       this.inputBar()
     }
     .width('100%')
