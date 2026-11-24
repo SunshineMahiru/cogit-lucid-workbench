@@ -1,0 +1,389 @@
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppDestination } from '../components/AppDestination';
+import { TextButton } from '../components/TextButton';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { ROUTES } from '../navigation/Routes';
+import { OnboardingStore } from '../settings/OnboardingStore';
+import { DbHelper } from '../db/DbHelper';
+import { isDatabaseUnsupported } from '../app/AppHealth';
+import { PrivacyCell, PrivacyMatrix, privacyMatrix, termExplanation, whatLines } from '../settings/Onboarding';
+
+const LEVELS: string[] = ['local', 'analyzable', 'public'];
+const PROVIDERS: string[] = ['template', 'mock', 'model'];
+const LABEL_LINE = 16;
+
+/** First-run guide: what the app is, one walked run, and what leaves the device. */
+@ComponentV2
+export struct OnboardingPage {
+  @Local screen: string = 'what';
+  @Local matrix: PrivacyMatrix = privacyMatrix();
+  @Local dbBlocked: boolean = false;
+  @Local dbReason: string = '';
+  @Local seenError: string = '';
+  @Local pendingWalk: boolean = false;
+  private navStack: NavPathStack | null = null;
+  private store: OnboardingStore | null = null;
+  private launchedWalk: boolean = false;
+
+  aboutToAppear(): void {
+    this.checkDatabase();
+  }
+
+  private async checkDatabase(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.dbBlocked = true;
+      this.dbReason = '预览器里不能载入示例，模拟器与真机可以走一次。';
+      return;
+    }
+    try {
+      await DbHelper.init(context);
+    } catch (error) {
+      const failure = error as BusinessError;
+      this.dbBlocked = true;
+      this.dbReason = isDatabaseUnsupported(failure.code ?? 0) ?
+        '预览器里不能载入示例，模拟器与真机可以走一次。' : '本地数据库现在打不开，走一次暂不可用。';
+    }
+  }
+
+  private next(): void {
+    if (this.screen === 'what') {
+      this.screen = 'walk';
+    } else if (this.screen === 'walk') {
+      this.screen = 'privacy';
+    }
+  }
+
+  private prev(): void {
+    if (this.screen === 'privacy') {
+      this.screen = 'walk';
+    } else if (this.screen === 'walk') {
+      this.screen = 'what';
+    }
+  }
+
+  private async finish(thenWalk: boolean): Promise<void> {
+    this.pendingWalk = thenWalk;
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.seenError = '没有可用的应用上下文，这次说明没有记下。';
+      return;
+    }
+    try {
+      if (this.store === null) {
+        this.store = await OnboardingStore.open(context);
+      }
+      await this.store.markSeen();
+      this.seenError = '';
+      this.leave(thenWalk);
+    } catch (error) {
+      const failure = error as BusinessError;
+      this.seenError = failure.message ?? '这次说明没有记下，下次启动仍会出现。';
+    }
+  }
+
+  private leave(thenWalk: boolean): void {
+    if (this.navStack === null) {
+      return;
+    }
+    if (thenWalk && !this.dbBlocked) {
+      this.launchedWalk = true;
+      this.navStack.pushPathByName(ROUTES.REVIEW, null);
+      return;
+    }
+    this.navStack.pop();
+  }
+
+  private cellFor(level: string, provider: string): PrivacyCell {
+    const found = this.matrix.cells.find((cell: PrivacyCell) =>
+      cell.level === level && cell.provider === provider);
+    return found ?? { level: level, provider: provider, scope: '', label: '' };
+  }
+
+  private levelLabel(level: string): string {
+    if (level === 'local') {
+      return '只存本机';
+    }
+    if (level === 'analyzable') {
+      return '可送入分析';
+    }
+    return '可公开副本';
+  }
+
+  @Builder
+  whatScreen() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('这是什么')
+        .id('onboard.what.title')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FONT_WEIGHT.title)
+        .fontColor(AppTheme.color.ink)
+        .lineHeight(LINE_HEIGHT.title)
+        .width('100%')
+      ForEach(whatLines(), (line: string, index: number) => {
+        Text(line)
+          .id(`onboard.what.line.${index}`)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.ink)
+          .lineHeight(LINE_HEIGHT.body)
+          .width('100%')
+      }, (line: string) => line)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  walkScreen() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('走一次')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FONT_WEIGHT.title)
+        .fontColor(AppTheme.color.ink)
+        .lineHeight(LINE_HEIGHT.title)
+        .width('100%')
+      Text('用一组合成示例走一遍，看看一次检查从哪里开始、在哪里停。')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.ink)
+        .lineHeight(LINE_HEIGHT.body)
+        .width('100%')
+      Text(termExplanation('review'))
+        .id('onboard.term.review')
+        .fontSize(AppTheme.font.note)
+        .fontColor(AppTheme.color.inkFaint)
+        .lineHeight(LINE_HEIGHT.note)
+        .width('100%')
+      if (this.dbBlocked) {
+        Text(this.dbReason)
+          .id('onboard.walk.blocked')
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .lineHeight(LINE_HEIGHT.note)
+          .width('100%')
+      }
+      Text(this.dbBlocked ? '走一次暂不可用' : '走一次')
+        .id('onboard.walk.start')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.body)
+        .fontColor(this.dbBlocked ? AppTheme.color.inkFaint : AppTheme.color.surface)
+        .backgroundColor(this.dbBlocked ? AppTheme.color.page : AppTheme.color.ink)
+        .height(AppTheme.spacing.touch)
+        .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
+        .borderRadius(AppTheme.radius.control)
+        .textAlign(TextAlign.Center)
+        .onClick(() => {
+          if (!this.dbBlocked) {
+            this.finish(true);
+          }
+        })
+      TextButton({
+        label: '暂时不试，先看隐私',
+        buttonId: 'onboard.walk.skip',
+        muted: true,
+        onTap: () => {
+          this.next();
+        }
+      })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  privacyScreen() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('什么会离开本机')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FONT_WEIGHT.title)
+        .fontColor(AppTheme.color.ink)
+        .lineHeight(LINE_HEIGHT.title)
+        .width('100%')
+      Text(termExplanation('security'))
+        .id('onboard.term.security')
+        .fontSize(AppTheme.font.note)
+        .fontColor(AppTheme.color.inkFaint)
+        .lineHeight(LINE_HEIGHT.note)
+        .width('100%')
+      Text(termExplanation('provider'))
+        .id('onboard.term.provider')
+        .fontSize(AppTheme.font.note)
+        .fontColor(AppTheme.color.inkFaint)
+        .lineHeight(LINE_HEIGHT.note)
+        .width('100%')
+      Column({ space: AppTheme.spacing.s10 }) {
+        ForEach(LEVELS, (level: string) => {
+          Column({ space: AppTheme.spacing.s6 }) {
+            Text(this.levelLabel(level))
+              .fontSize(AppTheme.font.caption)
+              .fontWeight(FONT_WEIGHT.caption)
+              .fontColor(AppTheme.color.inkQuiet)
+              .lineHeight(LABEL_LINE)
+              .width('100%')
+            ForEach(PROVIDERS, (provider: string) => {
+              Row({ space: AppTheme.spacing.s8 }) {
+                Text(this.cellFor(level, provider).label)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.inkQuiet)
+                  .lineHeight(LABEL_LINE)
+                  .width(112)
+                Text(this.cellFor(level, provider).scope)
+                  .fontSize(AppTheme.font.note)
+                  .fontColor(AppTheme.color.inkFaint)
+                  .lineHeight(LINE_HEIGHT.note)
+                  .layoutWeight(1)
+              }
+              .id(`onboard.privacy.cell.${level}.${provider}`)
+              .width('100%')
+              .alignItems(VerticalAlign.Top)
+            }, (provider: string) => provider)
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }, (level: string) => level)
+        Text('封存记录不进入矩阵：封存内容不参与聚合与导出。')
+          .id('onboard.privacy.sealed')
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .lineHeight(LINE_HEIGHT.note)
+          .width('100%')
+        Text(this.matrix.voice)
+          .id('onboard.privacy.voice')
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .lineHeight(LINE_HEIGHT.note)
+          .width('100%')
+      }
+      .id('onboard.privacy.matrix')
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  navBar() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      TextButton({
+        label: '跳过',
+        buttonId: 'onboard.skip',
+        muted: true,
+        onTap: () => {
+          this.finish(false);
+        }
+      })
+      Blank()
+      if (this.screen !== 'what') {
+        TextButton({
+          label: '上一步',
+          buttonId: 'onboard.prev',
+          muted: true,
+          onTap: () => {
+            this.prev();
+          }
+        })
+      }
+      if (this.screen === 'privacy') {
+        Text('开始使用')
+          .id('onboard.done')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .fontColor(AppTheme.color.surface)
+          .backgroundColor(AppTheme.color.ink)
+          .height(AppTheme.spacing.touch)
+          .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
+          .borderRadius(AppTheme.radius.control)
+          .textAlign(TextAlign.Center)
+          .onClick(() => {
+            this.finish(false);
+          })
+      } else {
+        Text('下一步')
+          .id('onboard.next')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .fontColor(AppTheme.color.surface)
+          .backgroundColor(AppTheme.color.ink)
+          .height(AppTheme.spacing.touch)
+          .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
+          .borderRadius(AppTheme.radius.control)
+          .textAlign(TextAlign.Center)
+          .onClick(() => {
+            this.next();
+          })
+      }
+    }
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s20 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  body() {
+    Column() {
+      Scroll() {
+        Column({ space: AppTheme.spacing.s12 }) {
+          if (this.screen === 'what') {
+            this.whatScreen()
+          } else if (this.screen === 'walk') {
+            this.walkScreen()
+          } else {
+            this.privacyScreen()
+          }
+          if (this.seenError.length > 0) {
+            Text(this.seenError)
+              .fontSize(AppTheme.font.note)
+              .fontColor(AppTheme.color.ink)
+              .lineHeight(LINE_HEIGHT.note)
+              .width('100%')
+            TextButton({
+              label: '重试',
+              buttonId: 'onboard.retry',
+              muted: true,
+              onTap: () => {
+                this.finish(this.pendingWalk);
+              }
+            })
+          }
+        }
+        .width('100%')
+        .padding({
+          left: AppTheme.spacing.s20,
+          right: AppTheme.spacing.s20,
+          top: AppTheme.spacing.s24,
+          bottom: AppTheme.spacing.s16
+        })
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+
+      this.navBar()
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  build() {
+    AppDestination({
+      route: ROUTES.ONBOARDING,
+      hideTitleBar: true,
+      content: () => {
+        this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        this.navStack = context.pathStack;
+      },
+      onDestinationShown: () => {
+        // Returning from the walked run closes the guide instead of replaying it.
+        if (this.launchedWalk) {
+          this.launchedWalk = false;
+          if (this.navStack !== null) {
+            this.navStack.pop();
+          }
+        }
+      }
+    })
+  }
+}

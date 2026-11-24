@@ -47,5 +47,6 @@ export const ROUTES = {
   QUIET_ROOM: 'quiet_room',
   ENCOUNTER: 'encounter',
   SHAPE_PICK: 'shape_pick',
+  ONBOARDING: 'onboarding',
   LET_GO: 'let_go'
 } as const;

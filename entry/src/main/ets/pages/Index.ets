@@ -50,6 +50,7 @@ import { QuietRoomPage } from './QuietRoomPage';
 import { EncounterPage } from './EncounterPage';
 import { ShapePickPage } from './ShapePickPage';
 import { LetGoPage } from './LetGoPage';
+import { OnboardingPage } from './OnboardingPage';
 import { RelationListPage } from './RelationListPage';
 import { RelationDetailPage } from './RelationDetailPage';
 import { StatusPage } from './StatusPage';
@@ -197,6 +198,8 @@ struct Index {
       ShapePickPage()
     } else if (name === ROUTES.LET_GO) {
       LetGoPage()
+    } else if (name === ROUTES.ONBOARDING) {
+      OnboardingPage()
     } else if (name === ROUTES.COST) {
       CostPage()
     } else if (name === ROUTES.TENSION) {
