@@ -216,6 +216,167 @@ test('确认清单移除关系项后关系字段清空', () => {
   assert.strictEqual(filtered.relationBoundary, '');
 });
 
+function loadChat() {
+  const { buildChatContext, CHAT_CONTEXT_CAP_CHARS } = require('./out2/security/ChatContext');
+  const { SecurityLevel } = require('./out2/model/SecurityLevel');
+  return { buildChatContext, CHAT_CONTEXT_CAP_CHARS, SecurityLevel };
+}
+
+function chatItem(SecurityLevel, id, kind, text, level, extra) {
+  const item = { id: id, kind: kind, text: text, level: level };
+  return Object.assign(item, extra || {});
+}
+
+function chatBase(items, patches) {
+  return Object.assign({
+    items: items,
+    relationForbidsAnalysis: false,
+    relationInvolved: false,
+    relationId: '',
+    relationBoundary: ''
+  }, patches || {});
+}
+
+test('对方自述三档全排除', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  for (const provider of ['template', 'mock', 'model']) {
+    const input = chatBase([
+      chatItem(SecurityLevel, 'v1', 'voice', '对方原话', SecurityLevel.ANALYZABLE),
+      chatItem(SecurityLevel, 'n1', 'note', '本人记录', SecurityLevel.ANALYZABLE)
+    ]);
+    const result = buildChatContext(input, provider, 6000);
+    assert.ok(!result.allowed.some((item) => item.id === 'v1'), `${provider} 放行了对方自述`);
+    assert.ok(result.dropped.some((item) => item.kind === 'voice' && item.id === 'v1'),
+      `${provider} 丢弃记录缺少 voice`);
+  }
+});
+
+test('自述排除与allowContext无关', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  for (const provider of ['template', 'mock', 'model']) {
+    const input = chatBase([
+      chatItem(SecurityLevel, 'v1', 'voice', '对方原话', SecurityLevel.ANALYZABLE,
+        { allowContext: true, quoteScope: 'hidden' })
+    ]);
+    const result = buildChatContext(input, provider, 6000);
+    assert.strictEqual(result.allowed.length, 0, `${provider} 放行了允许引用的自述`);
+    assert.strictEqual(result.dropped[0].kind, 'voice');
+  }
+});
+
+test('封存三档全排除', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  for (const provider of ['template', 'mock', 'model']) {
+    const input = chatBase([
+      chatItem(SecurityLevel, 's1', 'note', '封存记录', SecurityLevel.SEALED),
+      chatItem(SecurityLevel, 's2', 'anchor', '封存锚点', SecurityLevel.SEALED),
+      chatItem(SecurityLevel, 'n1', 'note', '可分析记录', SecurityLevel.ANALYZABLE)
+    ]);
+    const result = buildChatContext(input, provider, 6000);
+    assert.deepStrictEqual(result.allowed.map((item) => item.id), ['n1'], `${provider} 放行了封存内容`);
+    assert.strictEqual(result.dropped.filter((item) => item.reason.includes('封存')).length, 2);
+  }
+});
+
+test('模型档只放行可分析', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  for (const provider of ['mock', 'model']) {
+    const input = chatBase([
+      chatItem(SecurityLevel, 'n1', 'note', '可分析记录', SecurityLevel.ANALYZABLE),
+      chatItem(SecurityLevel, 'm1', 'material', '仅本地材料', SecurityLevel.LOCAL_ONLY)
+    ]);
+    const result = buildChatContext(input, provider, 6000);
+    assert.deepStrictEqual(result.allowed.map((item) => item.id), ['n1'], `${provider} 放行了仅本地内容`);
+    assert.strictEqual(result.dropped[0].kind, 'material');
+    assert.strictEqual(result.dropped[0].reason, '不是可分析级');
+  }
+});
+
+test('模板档放行仅本地', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const input = chatBase([
+    chatItem(SecurityLevel, 'n1', 'note', '仅本地记录', SecurityLevel.LOCAL_ONLY),
+    chatItem(SecurityLevel, 'm1', 'material', '封存材料', SecurityLevel.SEALED)
+  ]);
+  const result = buildChatContext(input, 'template', 6000);
+  assert.deepStrictEqual(result.allowed.map((item) => item.id), ['n1']);
+  assert.strictEqual(result.dropped.length, 1);
+});
+
+test('禁分析关系整条拦下', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  for (const provider of ['template', 'mock', 'model']) {
+    const input = chatBase([
+      chatItem(SecurityLevel, 'n1', 'note', '可分析记录', SecurityLevel.ANALYZABLE),
+      chatItem(SecurityLevel, 'a1', 'anchor', '可分析锚点', SecurityLevel.ANALYZABLE)
+    ], { relationForbidsAnalysis: true });
+    const result = buildChatContext(input, provider, 6000);
+    assert.strictEqual(result.allowed.length, 0, `${provider} 未拦下禁止分析的关系`);
+    assert.ok(result.dropped.some((item) => item.kind === 'relation'));
+  }
+});
+
+test('关系未确认模型档拦下', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  for (const provider of ['mock', 'model']) {
+    const items = [chatItem(SecurityLevel, 'n1', 'note', '可分析记录', SecurityLevel.ANALYZABLE)];
+    const missingBoundary = chatBase(items, {
+      relationInvolved: true, relationId: 'rl_1', relationBoundary: ''
+    });
+    const missingId = chatBase(items, {
+      relationInvolved: true, relationId: '', relationBoundary: '只讨论我自己的反应'
+    });
+    assert.strictEqual(buildChatContext(missingBoundary, provider, 6000).allowed.length, 0,
+      `${provider} 在边界为空时放行`);
+    assert.strictEqual(buildChatContext(missingId, provider, 6000).allowed.length, 0,
+      `${provider} 在未绑定关系时放行`);
+  }
+});
+
+test('上限截断标记', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const input = chatBase([
+    chatItem(SecurityLevel, 'n1', 'note', 'a'.repeat(4000), SecurityLevel.ANALYZABLE),
+    chatItem(SecurityLevel, 'n2', 'note', 'b'.repeat(4000), SecurityLevel.ANALYZABLE)
+  ]);
+  const result = buildChatContext(input, 'model', 6000);
+  assert.strictEqual(result.allowed.length, 1);
+  assert.strictEqual(result.truncated, true);
+  assert.ok(result.chars <= 6000, '截断后字符数超过上限');
+  assert.strictEqual(result.chars, 4000);
+});
+
+test('未超限不截断', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const input = chatBase([
+    chatItem(SecurityLevel, 'n1', 'note', 'a'.repeat(100), SecurityLevel.LOCAL_ONLY),
+    chatItem(SecurityLevel, 'a1', 'anchor', 'b'.repeat(100), SecurityLevel.LOCAL_ONLY)
+  ]);
+  const result = buildChatContext(input, 'template', 6000);
+  assert.strictEqual(result.truncated, false);
+  assert.strictEqual(result.allowed.length, 2);
+  assert.strictEqual(result.chars, 200);
+});
+
+test('丢弃项不带正文', () => {
+  const { buildChatContext, SecurityLevel } = loadChat();
+  const input = chatBase([
+    chatItem(SecurityLevel, 'v1', 'voice', 'MARKER_VOICE_4a7c', SecurityLevel.ANALYZABLE),
+    chatItem(SecurityLevel, 's1', 'note', 'MARKER_SEALED_1b9d', SecurityLevel.SEALED),
+    chatItem(SecurityLevel, 'm1', 'material', 'MARKER_LOCAL_8e2f', SecurityLevel.LOCAL_ONLY)
+  ]);
+  const result = buildChatContext(input, 'model', 6000);
+  const serialized = JSON.stringify(result.dropped);
+  assert.ok(!serialized.includes('MARKER_VOICE_4a7c'), '丢弃记录里出现了对方自述');
+  assert.ok(!serialized.includes('MARKER_SEALED_1b9d'), '丢弃记录里出现了封存正文');
+  assert.ok(!serialized.includes('MARKER_LOCAL_8e2f'), '丢弃记录里出现了仅本地正文');
+  for (const item of result.dropped) {
+    for (const key of Object.keys(item)) {
+      assert.ok(['kind', 'id', 'reason'].includes(key), `丢弃记录出现多余字段 ${key}`);
+    }
+  }
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length}`);
   for (const failure of failures) {

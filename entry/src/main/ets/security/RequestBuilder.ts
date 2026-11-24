@@ -2,7 +2,8 @@ import { SecurityLevel } from '../model/SecurityLevel';
 import { LlmProvider } from '../settings/AppSettings';
 import { ContradictionInput } from '../analysis/contradiction/ContradictionAnalyzer';
 
-export type DroppedKind = 'facts' | 'interpretation' | 'anchor' | 'relation';
+export type DroppedKind = 'facts' | 'interpretation' | 'anchor' | 'relation' |
+  'note' | 'material' | 'claim' | 'voice';
 
 export interface DroppedItem {
   kind: DroppedKind;
