@@ -3468,6 +3468,7 @@ test('承诺页接入六步、循环与无理由模式', () => {
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/VowPage.ets', 'utf8');
+  const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
   assert.ok(routes.includes("VOW: 'vow'"));
   assert.ok(index.includes('name === ROUTES.VOW'));
   assert.ok(index.includes('VowPage()'));
@@ -3476,12 +3477,75 @@ test('承诺页接入六步、循环与无理由模式', () => {
   assert.ok(page.includes('系统不提供逆袭或成功模板'));
   assert.ok(page.includes('今天不讲道理'));
   assert.ok(page.includes('不询问意义、不要求理由、不显示评分'));
-  assert.ok(page.includes('不给合成分数，不给等级'));
-  assert.ok(page.includes('应用建议减少自己'));
+  assert.ok(limit.includes('不显示合成分数'));
+  assert.ok(limit.includes('limit.fatigue.notice'));
   assert.ok(page.includes('store.setNoReasonMode(on)'));
   assert.ok(page.includes("store.setMonitorLevel(on ? 'silent' : 'full')"));
   assert.ok(page.includes('ForEach(VOW_STEPS'));
   assert.ok(page.includes('愉悦未评就是未评，不按零计入'));
+});
+
+test('疲惫触发后应用自动降档且只降不升', () => {
+  const { decideReduction, pickReductionAnchor, REDUCTION_ACTIONS } =
+    require('./out2/analysis/meta/Fatigue');
+  const signal = (firedKeys) => {
+    const keys = ['cycles', 'delight', 'reasons', 'command', 'body'];
+    const conditions = keys.map((key) => {
+      return { key: key, label: key, fired: firedKeys.includes(key), detail: '' };
+    });
+    return {
+      conditions: conditions, firedCount: firedKeys.length,
+      suggestReduction: firedKeys.length >= 3, cannotSay: []
+    };
+  };
+  const first = decideReduction('full', signal(['cycles', 'command', 'body']), { conditions: [] });
+  assert.deepStrictEqual(
+    { apply: first.apply, monitorLevel: first.monitorLevel, conditions: first.conditions },
+    { apply: true, monitorLevel: 'reduced', conditions: ['cycles', 'command', 'body'] });
+  assert.ok(first.notice.includes('已减少自己'));
+
+  for (const level of ['full', 'reduced', 'silent']) {
+    const quiet = decideReduction(level, signal([]), { conditions: [] });
+    assert.strictEqual(quiet.apply, false, level);
+    assert.strictEqual(quiet.monitorLevel, level, level);
+  }
+  const held = decideReduction('full', signal(['cycles', 'command', 'body']),
+    { conditions: ['body', 'command', 'cycles'] });
+  assert.strictEqual(held.apply, false);
+  assert.strictEqual(held.monitorLevel, 'full');
+  assert.ok(held.notice.includes('保持完整'));
+
+  const again = decideReduction('full', signal(['cycles', 'command', 'body']),
+    { conditions: ['cycles', 'command'] });
+  assert.strictEqual(again.apply, true);
+
+  for (const level of ['reduced', 'silent']) {
+    const keep = decideReduction(level, signal(['cycles', 'command', 'body']), { conditions: [] });
+    assert.strictEqual(keep.apply, false, level);
+    assert.strictEqual(keep.monitorLevel, level, level);
+  }
+
+  assert.strictEqual(REDUCTION_ACTIONS.length, 6);
+  assert.ok(REDUCTION_ACTIONS[4].includes('锚'));
+  assert.ok(REDUCTION_ACTIONS[5].includes('不发通知'));
+
+  const anchor = (id, synthetic, createdAt, text) => {
+    return { id: id, text: text, source: '', order: 0, synthetic: synthetic, createdAt: createdAt };
+  };
+  assert.strictEqual(pickReductionAnchor([]), null);
+  assert.strictEqual(pickReductionAnchor([anchor('demo', true, 500, '示例')]), null);
+  const picked = pickReductionAnchor([
+    anchor('old', false, 100, '旧'),
+    anchor('demo', true, 900, '示例'),
+    anchor('blank', false, 700, '  '),
+    anchor('new', false, 500, '新')
+  ]);
+  assert.strictEqual(picked.id, 'new');
+  const tie = pickReductionAnchor([
+    anchor('a', false, 300, '甲'),
+    anchor('b', false, 300, '乙')
+  ]);
+  assert.strictEqual(tie.id, 'b');
 });
 
 test('时间闸在到期前拒绝结论且等待只能延长', () => {

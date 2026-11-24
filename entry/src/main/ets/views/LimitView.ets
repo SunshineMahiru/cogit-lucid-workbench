@@ -10,6 +10,8 @@ import { GateService } from '../gate/GateService';
 import { Gate } from '../model/Gate';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import { RenderDensity, renderDensity } from '../analysis/meta/Density';
+import { FatigueCondition, REDUCTION_ACTIONS } from '../analysis/meta/Fatigue';
+import { FatigueReduction, FatigueService } from '../meta/FatigueService';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
@@ -36,6 +38,7 @@ export struct LimitView {
   @Local gates: Gate[] = [];
   @Local monitorLevel: string = 'full';
   @Local noReasonMode: boolean = false;
+  @Local fatigue: FatigueReduction | null = null;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
 
@@ -81,6 +84,12 @@ export struct LimitView {
       this.gates = await gate.list();
     } catch (error) {
       this.gates = [];
+    }
+    // The fatigue evaluation runs before the level is read, so this screen shows the new level.
+    try {
+      this.fatigue = await FatigueService.reduceIfTriggered(context);
+    } catch (error) {
+      this.fatigue = null;
     }
     try {
       const store = await MetaStateStore.open(context);
@@ -272,6 +281,120 @@ export struct LimitView {
   }
 
   @Builder
+  fatigueAction(rowId: string, text: string) {
+    Text(text)
+      .id(rowId)
+      .fontSize(AppTheme.font.note)
+      .lineHeight(LINE_HEIGHT.note)
+      .fontColor(AppTheme.color.inkQuiet)
+      .width('100%')
+  }
+
+  /** Five conditions, the count, the state line and the six things the app removes. */
+  @Builder
+  fatigueBlock() {
+    if (this.fatigue !== null) {
+      SurfaceFace({ form: 'open', nodeId: 'limit.fatigue' }) {
+        Column({ space: AppTheme.spacing.s6 }) {
+          Text('方法自身的消耗')
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontWeight(FONT_WEIGHT.bodyStrong)
+            .fontColor(AppTheme.color.ink)
+            .width('100%')
+
+          ForEach(this.fatigue.signal.conditions, (item: FatigueCondition) => {
+            Row({ space: AppTheme.spacing.s8 }) {
+              Text(item.label)
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.ink)
+                .layoutWeight(1)
+              Text(item.fired ? '命中' : '未命中')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(item.fired ? AppTheme.color.warning : AppTheme.color.inkQuiet)
+            }
+            .width('100%')
+            Text(item.detail)
+              .id(`limit.fatigue.condition.${item.key}`)
+              .fontSize(AppTheme.font.caption)
+              .fontWeight(FONT_WEIGHT.caption)
+              .fontColor(AppTheme.color.inkQuiet)
+              .width('100%')
+          }, (item: FatigueCondition) => item.key)
+
+          Text(`命中 ${this.fatigue.signal.firedCount} / ${this.fatigue.thresholds.reduceAt} 条，不显示合成分数。`)
+            .id('limit.fatigue.count')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+
+          if (this.fatigue.signal.suggestReduction) {
+            Text(this.fatigue.decision.notice)
+              .id('limit.fatigue.notice')
+              .fontSize(AppTheme.font.body)
+              .fontColor(AppTheme.color.ink)
+              .width('100%')
+          }
+
+          this.fatigueAction('limit.fatigue.action.counts', REDUCTION_ACTIONS[0])
+          this.fatigueAction('limit.fatigue.action.scene', REDUCTION_ACTIONS[1])
+          this.fatigueAction('limit.fatigue.action.noreason', REDUCTION_ACTIONS[2])
+          this.fatigueAction('limit.fatigue.action.strength', REDUCTION_ACTIONS[3])
+          if (this.fatigue.anchor !== null) {
+            Column({ space: AppTheme.spacing.s2 }) {
+              Text(REDUCTION_ACTIONS[4])
+                .id('limit.fatigue.action.anchor')
+                .fontSize(AppTheme.font.note)
+                .lineHeight(LINE_HEIGHT.note)
+                .fontColor(AppTheme.color.inkQuiet)
+                .width('100%')
+              Text(this.fatigue.anchor.text)
+                .fontSize(AppTheme.font.body)
+                .lineHeight(LINE_HEIGHT.body)
+                .fontColor(AppTheme.color.ink)
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .width('100%')
+            }
+            .width('100%')
+            .constraintSize({ minHeight: AppTheme.spacing.touch })
+            .alignItems(HorizontalAlign.Start)
+            .onClick(() => {
+              this.open(ROUTES.ANCHOR);
+            })
+          }
+          this.fatigueAction('limit.fatigue.action.quiet', REDUCTION_ACTIONS[5])
+
+          Row({ space: AppTheme.spacing.s4 }) {
+            Text('门槛可改')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.primary)
+              .layoutWeight(1)
+            SymbolGlyph($r('sys.symbol.chevron_forward'))
+              .fontSize(14)
+              .fontColor([AppTheme.color.primary])
+          }
+          .id('limit.fatigue.thresholds.entry')
+          .width('100%')
+          .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+          .accessibilityText('门槛可改，进入设置')
+          .onClick(() => {
+            this.open(ROUTES.SETTINGS);
+          })
+
+          ForEach(this.fatigue.decision.cannotSay, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.inkFaint)
+              .width('100%')
+          }, (line: string) => line)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+  }
+
+  @Builder
   dimensionCell(dimension: CostDimension) {
     Column({ space: AppTheme.spacing.s2 }) {
       Text(this.dimensionValue(dimension))
@@ -442,6 +565,7 @@ export struct LimitView {
             Column({ space: AppTheme.spacing.s12 }) {
               this.bodyBlock()
               this.scissorBlock()
+              this.fatigueBlock()
             }
             .width('100%')
           }

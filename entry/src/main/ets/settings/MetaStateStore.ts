@@ -13,6 +13,8 @@ const COMMAND_SHARE_KEY = 'fatigue_command_share';
 const ALERT_DAYS_KEY = 'fatigue_alert_days';
 const REDUCE_AT_KEY = 'fatigue_reduce_at';
 const SELF_REVIEW_KEY = 'last_self_review_at';
+const AUTO_REDUCED_AT_KEY = 'auto_reduced_at';
+const AUTO_REDUCED_CONDITIONS_KEY = 'auto_reduced_conditions';
 
 export interface MetaState {
   monitorLevel: MonitorLevel;
@@ -20,6 +22,10 @@ export interface MetaState {
   noReasonMode: boolean;
   thresholds: FatigueThresholds;
   lastSelfReviewAt: number;
+  /** When the app last lowered itself, in epoch milliseconds; zero when it never did. */
+  autoReducedAt: number;
+  /** Condition keys of that lowering; the same set never lowers the app twice. */
+  autoReducedConditions: string[];
 }
 
 export function monitorLevelText(value: MonitorLevel): string {
@@ -69,7 +75,9 @@ export class MetaStateStore {
       monitorLevel: toMonitorLevel(typeof level === 'string' ? level : 'full'),
       noReasonMode: noReason === true,
       thresholds: thresholds,
-      lastSelfReviewAt: await this.number(SELF_REVIEW_KEY, 0)
+      lastSelfReviewAt: await this.number(SELF_REVIEW_KEY, 0),
+      autoReducedAt: await this.number(AUTO_REDUCED_AT_KEY, 0),
+      autoReducedConditions: await this.stringList(AUTO_REDUCED_CONDITIONS_KEY)
     };
   }
 
@@ -97,8 +105,28 @@ export class MetaStateStore {
     await this.prefs.flush();
   }
 
+  /** Records one automatic lowering; the condition set decides whether it may happen again. */
+  async markAutoReduction(now: number, conditions: string[]): Promise<void> {
+    await this.prefs.put(AUTO_REDUCED_AT_KEY, now);
+    await this.prefs.put(AUTO_REDUCED_CONDITIONS_KEY, JSON.stringify(conditions));
+    await this.prefs.flush();
+  }
+
   private async number(key: string, fallback: number): Promise<number> {
     const value = await this.prefs.get(key, fallback);
     return typeof value === 'number' ? value : fallback;
+  }
+
+  private async stringList(key: string): Promise<string[]> {
+    const raw = await this.prefs.get(key, '[]');
+    if (typeof raw !== 'string') {
+      return [];
+    }
+    try {
+      const parsed: string[] = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
   }
 }

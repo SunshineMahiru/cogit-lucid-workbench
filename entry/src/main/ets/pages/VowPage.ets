@@ -5,6 +5,7 @@ import { NoteEmptyState } from '../components/NoteEmptyState';
 import { VowService } from '../vow/VowService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
 import { MetaMetricsService } from '../settings/MetaMetricsService';
+import { FatigueService } from '../meta/FatigueService';
 import { Internalization } from '../analysis/meta/Internalization';
 import {
   READY_NARRATIVES,
@@ -16,7 +17,6 @@ import {
   vowOriginText,
   vowStatusText
 } from '../model/Vow';
-import { FatigueCondition, FatigueSignal, REDUCTION_ACTIONS, defaultThresholds } from '../analysis/meta/Fatigue';
 import { ROUTES } from '../navigation/Routes';
 
 /** Vows started where no ready narrative fits, and the signal that tells the app to step back. */
@@ -25,7 +25,6 @@ export struct VowPage {
   @Local vows: Vow[] = [];
   @Local selected: Vow | null = null;
   @Local cycles: VowCycle[] = [];
-  @Local signal: FatigueSignal | null = null;
   @Local meta: MetaState | null = null;
   @Local isLoading: boolean = true;
   @Local newText: string = '';
@@ -49,7 +48,6 @@ export struct VowPage {
       this.meta = await metaStore.load();
       const service = await VowService.open(hostContext);
       this.vows = await service.list();
-      this.signal = await service.signal(this.meta.thresholds);
       const metrics = await MetaMetricsService.open(hostContext);
       this.inner = await metrics.read();
     } catch (error) {
@@ -146,8 +144,10 @@ export struct VowPage {
         await service.openCycle(cycle.vowId);
       }
       this.cycles = await service.cycles(cycle.vowId);
-      this.signal = await service.signal(this.meta === null ? defaultThresholds() : this.meta.thresholds);
       this.pleasureText = '';
+      // A completed round is one of the moments the app re-reads its own fatigue signal.
+      await FatigueService.reduceIfTriggered(hostContext);
+      this.meta = await (await MetaStateStore.open(hostContext)).load();
     } catch (error) {
       this.getUIContext().getPromptAction().showToast({ message: '轮次保存失败' });
     }
@@ -258,50 +258,6 @@ export struct VowPage {
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
-        if (this.signal !== null) {
-          ForEach(this.signal.conditions, (item: FatigueCondition) => {
-            Column({ space: AppTheme.spacing.s2 }) {
-              Row({ space: AppTheme.spacing.s8 }) {
-                Text(item.label)
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.text)
-                  .layoutWeight(1)
-                Text(item.fired ? '已触发' : '未触发')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(item.fired ? AppTheme.color.warning : AppTheme.color.textMuted)
-              }
-              .width('100%')
-              Text(item.detail)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }, (item: FatigueCondition) => item.key)
-          Text(`触发 ${this.signal.firedCount} 条，不给合成分数，不给等级。`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          if (this.signal.suggestReduction) {
-            Text('应用建议减少自己，而不是再给一个更宏大的理由：')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.warning)
-              .width('100%')
-            ForEach(REDUCTION_ACTIONS, (line: string) => {
-              Text(`· ${line}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-            }, (line: string) => line)
-          }
-          ForEach(this.signal.cannotSay, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }, (line: string) => line)
-        }
         Row({ space: AppTheme.spacing.s8 }) {
           Text('今天不讲道理')
             .id('vow_no_reason_on')

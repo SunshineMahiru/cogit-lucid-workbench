@@ -1,5 +1,6 @@
 import { applyInk, applyTheme, refreshBrand } from '../theme/AppTheme';
 import { BrandStore } from '../settings/BrandStore';
+import { FatigueService } from '../meta/FatigueService';
 import { resourceManager } from '@kit.LocalizationKit';
 import { WorkbenchShell } from './WorkbenchShell';
 import { MinePage } from './MinePage';
@@ -76,6 +77,9 @@ struct Index {
           });
         });
         PageBackgroundService.recoverLegacyBackgrounds(context).catch(() => {
+        });
+        // Startup is the first of the three places the app reads its own fatigue signal.
+        FatigueService.reduceIfTriggered(context).catch(() => {
         });
       }
     } catch (error) {

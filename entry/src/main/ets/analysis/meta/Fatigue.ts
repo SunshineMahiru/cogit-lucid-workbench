@@ -1,3 +1,5 @@
+import { Anchor } from '../../model/Anchor';
+
 /** One completed turn of a vow, with the delight it produced. */
 export interface CycleSample {
   complete: boolean;
@@ -183,8 +185,105 @@ export const REDUCTION_ACTIONS: string[] = [
   '运行必填降到最低，只留现场',
   '提供无理由行动模式：记录行动，不询问意义',
   '提供一键降低监控强度，附恢复条件',
+  '可选阅读一条自己写下的锚，不作为任务',
   '不发通知，不显示连续天数'
 ];
+
+/** The four states the reduction line can state; every one is a fact, not an encouragement. */
+export const REDUCTION_NOTICE_APPLIED = '应用已减少自己：监控从完整降到减弱。';
+export const REDUCTION_NOTICE_ALREADY = '条件命中，监控已在减弱档。';
+export const REDUCTION_NOTICE_HELD = '条件命中；本人选择保持完整。一键降低在监控强度。';
+export const REDUCTION_NOTICE_FAILED = '降档没写进去，监控仍为完整。';
+
+/** What the app decided about its own strength after reading one signal. */
+export interface ReductionDecision {
+  apply: boolean;
+  monitorLevel: 'full' | 'reduced' | 'silent';
+  /** Keys of the conditions that fired, in signal order. */
+  conditions: string[];
+  notice: string;
+  cannotSay: string[];
+}
+
+function firedKeys(signal: FatigueSignal): string[] {
+  const keys: string[] = [];
+  for (const condition of signal.conditions) {
+    if (condition.fired) {
+      keys.push(condition.key);
+    }
+  }
+  return keys;
+}
+
+function sameKeySet(left: string[], right: string[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  for (const key of left) {
+    if (!right.includes(key)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function toReductionLevel(value: string): 'full' | 'reduced' | 'silent' {
+  if (value === 'reduced' || value === 'silent') {
+    return value;
+  }
+  return 'full';
+}
+
+/**
+ * The app lowers itself once per new set of fired conditions. A level below full is never
+ * raised here, and the same conditions never flip a restored monitor back down.
+ */
+export function decideReduction(level: string, signal: FatigueSignal,
+  previous: { conditions: string[] }): ReductionDecision {
+  const current = toReductionLevel(level);
+  const conditions = firedKeys(signal);
+  const cannotSay: string[] = [
+    '这是观察条件，不是量表，也不给合成分数',
+    '只降不升：恢复完整只有本人一键这一条路',
+    '同一组条件不会第二次把监控翻回减弱'
+  ];
+  if (!signal.suggestReduction) {
+    return { apply: false, monitorLevel: current, conditions: conditions, notice: '', cannotSay: cannotSay };
+  }
+  if (current !== 'full') {
+    return {
+      apply: false, monitorLevel: current, conditions: conditions,
+      notice: REDUCTION_NOTICE_ALREADY, cannotSay: cannotSay
+    };
+  }
+  if (sameKeySet(conditions, previous.conditions)) {
+    return {
+      apply: false, monitorLevel: current, conditions: conditions,
+      notice: REDUCTION_NOTICE_HELD, cannotSay: cannotSay
+    };
+  }
+  return {
+    apply: true, monitorLevel: 'reduced', conditions: conditions,
+    notice: REDUCTION_NOTICE_APPLIED, cannotSay: cannotSay
+  };
+}
+
+/**
+ * The newest anchor the author wrote themselves; examples never stand in for their words.
+ * Missing timestamps read as zero, and a tie keeps the later row.
+ */
+export function pickReductionAnchor(anchors: Anchor[]): Anchor | null {
+  let picked: Anchor | null = null;
+  for (const anchor of anchors) {
+    if (anchor.synthetic === true || anchor.text.trim().length === 0) {
+      continue;
+    }
+    if (picked === null || (anchor.createdAt ?? 0) >= (picked.createdAt ?? 0)) {
+      picked = anchor;
+    }
+  }
+  return picked;
+}
 
 /**
  * Self-review of the monitor itself: when monitoring rose but the signal did not fall,
