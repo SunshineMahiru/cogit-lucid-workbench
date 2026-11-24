@@ -2522,6 +2522,18 @@ test('省察侧实例使用指定节点', () => {
   assert.strictEqual(reviewCalibrationNodeId(), 'review.calibration.chart');
 });
 
+test('无理由入口同时切静默', () => {
+  const { noReasonTransition } = require('./out2/analysis/meta/MonitorLevels');
+  assert.deepStrictEqual(noReasonTransition(), { noReasonMode: true, monitorLevel: 'silent' });
+});
+
+test('三档都渲染无理由入口', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  for (const level of ['full', 'reduced', 'silent']) {
+    assert.strictEqual(renderDensity(level, false).noReasonEntry, true, level);
+  }
+});
+
 test('静默档未定面降到正文字号', () => {
   const { heldFontKey } = require('./out2/analysis/meta/Density');
   assert.strictEqual(heldFontKey('silent'), 'body');

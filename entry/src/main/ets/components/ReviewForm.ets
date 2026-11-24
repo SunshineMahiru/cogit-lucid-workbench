@@ -10,6 +10,8 @@ import { SecurityLevel, strictestSecurityLevel } from '../model/SecurityLevel';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
+import { MetaStateStore } from '../settings/MetaStateStore';
+import { noReasonTransition } from '../analysis/meta/MonitorLevels';
 import { formatHitRate } from '../model/HomeModel';
 import { isPlanDate } from '../plan/PlanValidation';
 import { PlanService } from '../plan/PlanService';
@@ -530,6 +532,24 @@ export struct ReviewForm {
     })
   }
 
+  /** One line on the run screen; the mode is a door the author may open at any step. */
+  @Builder
+  noReasonEntry() {
+    Text('今天不讲道理')
+      .id('run.noreason.entry')
+      .fontSize(AppTheme.font.body)
+      .fontWeight(FONT_WEIGHT.body)
+      .fontColor(AppTheme.color.inkQuiet)
+      .textAlign(TextAlign.Center)
+      .width('100%')
+      .constraintSize({ minHeight: AppTheme.spacing.touch })
+      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+      .accessibilityText('今天不讲道理')
+      .onClick(() => {
+        this.enterNoReason();
+      })
+  }
+
   /** Resting stops the clock and keeps everything written; the run has not ended. */
   private restRun(): void {
     this.runStopped = true;
@@ -940,6 +960,42 @@ export struct ReviewForm {
     this.draftStore.saveFor(this.period, this.planNodeId, draft).catch(() => {
     });
     this.syncClaim();
+  }
+
+  /** Waits for the draft write before leaving; false when the store cannot take it. */
+  private async persistDraftNow(): Promise<boolean> {
+    if (this.draftStore === null) {
+      return true;
+    }
+    try {
+      await this.draftStore.saveFor(this.period, this.planNodeId, this.buildDraft());
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /** Draft first, then no-reason mode plus silent monitoring, then the quiet room. */
+  private async enterNoReason(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    this.syncClaim();
+    const saved = await this.persistDraftNow();
+    if (!saved) {
+      showFeedback(this.getUIContext(), '草稿保存失败，未离开');
+      return;
+    }
+    try {
+      const store = await MetaStateStore.open(context);
+      const next = noReasonTransition();
+      await store.setNoReasonMode(next.noReasonMode);
+      await store.setMonitorLevel(next.monitorLevel);
+      this.onOpenRoute(ROUTES.QUIET_ROOM);
+    } catch (error) {
+      showFeedback(this.getUIContext(), '切换失败，留在当前步');
+    }
   }
 
   /**
@@ -3198,6 +3254,7 @@ export struct ReviewForm {
       } else {
         Column() {
           this.runHeader()
+          this.noReasonEntry()
 
           Scroll(this.scroller) {
             Column({ space: 12 }) {
