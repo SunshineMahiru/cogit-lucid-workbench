@@ -334,14 +334,12 @@ const { NoteTemplateId } = require('./out2/note/NoteTemplateId');
 const { NoteDepth } = require('./out2/note/NoteDraft');
 const { AnchorService } = require('./out2/anchor/AnchorService');
 const { RelationService } = require('./out2/relation/RelationService');
-const { toReviewHistoryItem } = require('./out2/review/ReviewHistory');
 const { StatusService } = require('./out2/status/StatusService');
 const { HomeDataService } = require('./out2/data/HomeDataService');
 const { ExperienceMaterialDao } = require('./out2/db/dao/ExperienceMaterialDao');
 const { EvidenceItemDao } = require('./out2/db/dao/EvidenceItemDao');
 const { DecisionRecordDao } = require('./out2/db/dao/DecisionRecordDao');
 const { CostNoteDao } = require('./out2/db/dao/CostNoteDao');
-const { toCostDimension } = require('./out2/model/CostNote');
 const { PlanDao } = require('./out2/db/dao/PlanDao');
 const { OtherDao } = require('./out2/db/dao/OtherDao');
 const { OtherService } = require('./out2/other/OtherService');
@@ -366,16 +364,13 @@ const { AnchorDao } = require('./out2/db/dao/AnchorDao');
 const { ReviewResultDao } = require('./out2/db/dao/ReviewResultDao');
 const { ReviewMaterialDao } = require('./out2/db/dao/ReviewMaterialDao');
 const { RequestAuditDao } = require('./out2/db/dao/RequestAuditDao');
-const { DB_TABLES, DB_TABLES_CHILD_FIRST, LEVELED_TABLES } = require('./out2/db/DbConstants');
-const { TABLE_CREATE_SQLS } = require('./out2/db/schemas');
 const { EventDao } = require('./out2/db/dao/EventDao');
 const { DecisionDao } = require('./out2/db/dao/DecisionDao');
 const { prepareExportBundle, allExportOptions } = require('./out2/export/ExportFilter');
 const { renderExportDocument } = require('./out2/export/render');
 const { ExportService } = require('./out2/export/ExportService');
 const { PredictionService } = require('./out2/prediction/PredictionService');
-const { validatePredictionDraft } = require('./out2/prediction/PredictionValidation');
-const { ReviewService, decisionLevelFor } = require('./out2/review/ReviewService');
+const { ReviewService } = require('./out2/review/ReviewService');
 const { rangeFor } = require('./out2/review/ReviewRange');
 const { PlanService } = require('./out2/plan/PlanService');
 const { buildAnalysisInput } = require('./out2/security/RequestBuilder');
@@ -2150,19 +2145,6 @@ async function main() {
     assert.strictEqual(await dao.countPending('2026-11-16'), 2);
   });
 
-  await test('决定表在表清单与建表语句中齐全', async () => {
-    assert.strictEqual(DB_TABLES.DECISION_RECORD, 'decision_record');
-    assert.ok(DB_TABLES_CHILD_FIRST.indexOf(DB_TABLES.DECISION_RECORD) >= 0);
-    assert.ok(DB_TABLES_CHILD_FIRST.indexOf(DB_TABLES.DECISION_RECORD) <
-      DB_TABLES_CHILD_FIRST.indexOf(DB_TABLES.REVIEW_RESULT));
-    assert.ok(LEVELED_TABLES.indexOf(DB_TABLES.DECISION_RECORD) >= 0);
-    const marker = `CREATE TABLE IF NOT EXISTS ${DB_TABLES.DECISION_RECORD} (`;
-    const createSql = TABLE_CREATE_SQLS.find((sql) => sql.indexOf(marker) >= 0);
-    assert.ok(createSql !== undefined);
-    assert.ok(createSql.indexOf('review_id') >= 0);
-    assert.ok(createSql.indexOf('review_at') >= 0);
-  });
-
   await test('复盘保存时同事务写入主决定', async () => {
     reset();
     const reviewService = await ReviewService.open({});
@@ -2259,13 +2241,6 @@ async function main() {
     assert.strictEqual(store.rows('cost_note').length, 0);
   });
 
-  await test('决定密级跟随复盘且不宽于仅本地', async () => {
-    assert.strictEqual(decisionLevelFor(SecurityLevel.SEALED), SecurityLevel.SEALED);
-    assert.strictEqual(decisionLevelFor(SecurityLevel.ANALYZABLE), SecurityLevel.LOCAL_ONLY);
-    assert.strictEqual(decisionLevelFor(SecurityLevel.LOCAL_ONLY), SecurityLevel.LOCAL_ONLY);
-    assert.strictEqual(decisionLevelFor(undefined), SecurityLevel.LOCAL_ONLY);
-  });
-
   await test('候选决定排除封存记录', async () => {
     reset();
     store.rows('decision').push(
@@ -2278,18 +2253,6 @@ async function main() {
     assert.deepStrictEqual(items.map((item) => item.id), ['dc_open', 'dc_old']);
     const capped = await reviewService.recentDecisions(1);
     assert.deepStrictEqual(capped.map((item) => item.id), ['dc_open']);
-  });
-
-  await test('成本维度保留六个新值', () => {
-    for (const value of ['meaning', 'body', 'relationship', 'time', 'public', 'other']) {
-      assert.strictEqual(toCostDimension(value), value);
-    }
-  });
-
-  await test('旧成本维度归一为其他', () => {
-    for (const value of ['attention', 'money', 'unknown', '']) {
-      assert.strictEqual(toCostDimension(value), 'other');
-    }
   });
 
   await test('成本 DAO 读取旧维度时归一为其他', async () => {
@@ -2316,15 +2279,6 @@ async function main() {
     assert.ok(old !== null);
     assert.strictEqual(old.depth, 'normal');
     assert.strictEqual(old.timeBudget, 0);
-  });
-
-  await test('计划建表包含深度与预算列', () => {
-    const sql = TABLE_CREATE_SQLS.find((item) => item.indexOf('CREATE TABLE IF NOT EXISTS plan (') >= 0);
-    assert.ok(sql !== undefined);
-    assert.ok(sql.indexOf('depth') >= 0);
-    assert.ok(sql.indexOf('time_budget') >= 0);
-    assert.ok(sql.indexOf('done_standard') >= 0);
-    assert.ok(sql.indexOf('impact') >= 0);
   });
 
   await test('计划保存与读取完成标准与影响对象', async () => {
@@ -2369,14 +2323,6 @@ async function main() {
     assert.ok(found !== null);
     assert.strictEqual(found.doneStandard, '第二版标准');
     assert.strictEqual(found.impact, '第一版对象');
-  });
-
-  await test('预测期限可以留空', () => {
-    const errors = validatePredictionDraft({
-      target: '对象', judgment: '会成立', confidence: 60, reason: '',
-      settlementDate: '', falsification: '出现反例就不成立'
-    }, Date.now());
-    assert.strictEqual(errors.settlementDate, '');
   });
 
   await test('无期限预测须写事件发生日才能结算', async () => {
@@ -2574,22 +2520,6 @@ async function main() {
     const rows = await new RequestAuditDao(store).queryRecent(1);
     assert.strictEqual(rows.length, 1);
     assert.strictEqual(rows[0].removedCount, 0);
-  });
-
-  await test('历史条目统计引用材料与证据数', () => {
-    const item = toReviewHistoryItem({
-      id: 'rv_hist', period: 'week', rangeLabel: '11-16 ~ 11-22',
-      action: '', createdAt: 1000, anchorIds: [],
-      payload: {
-        scene: '现场', model: '', relation: '', evidence: '', cost: '', revision: '',
-        materialIds: ['m1', 'm2'],
-        evidenceDrafts: [
-          { source: 'practice', effect: 'support', text: '证据' }
-        ]
-      }
-    });
-    assert.strictEqual(item.materialCount, 2);
-    assert.strictEqual(item.evidenceCount, 1);
   });
 
   await test('他者三表分离，我的记录不会读成对方说过', async () => {

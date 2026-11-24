@@ -3,14 +3,20 @@ import { ThresholdCalibrationAnalyzer } from '../main/ets/analysis/calibration/T
 import { isExportable } from '../main/ets/export/ExportFilter';
 import { SecurityLevel } from '../main/ets/model/SecurityLevel';
 import { validatePredictionDraft } from '../main/ets/prediction/PredictionValidation';
+import costNoteTest from './CostNote.test';
+import dbSchemaTest from './DbSchema.test';
 import payloadTest from './Payload.test';
 import planInsightsTest from './PlanInsights.test';
+import reviewLogicTest from './ReviewLogic.test';
 import subtractionModeTest from './SubtractionMode.test';
 
 export default function testsuite() {
   payloadTest();
   subtractionModeTest();
   planInsightsTest();
+  costNoteTest();
+  dbSchemaTest();
+  reviewLogicTest();
   describe('AnalysisRules', () => {
     it('rejectsEmptyPredictionTarget', 0, () => {
       const errors = validatePredictionDraft({
@@ -51,6 +57,18 @@ export default function testsuite() {
     it('exportsOnlyNonSealedRecords', 0, () => {
       expect(isExportable(SecurityLevel.SEALED)).assertFalse();
       expect(isExportable(SecurityLevel.LOCAL_ONLY)).assertTrue();
+    });
+
+    it('预测期限可以留空', 0, () => {
+      const errors = validatePredictionDraft({
+        target: '对象',
+        judgment: '会成立',
+        confidence: 60,
+        reason: '',
+        settlementDate: '',
+        falsification: '出现反例就不成立'
+      }, Date.now());
+      expect(errors.settlementDate).assertEqual('');
     });
   });
 }
