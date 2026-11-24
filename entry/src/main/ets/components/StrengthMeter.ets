@@ -97,7 +97,7 @@ export struct StrengthMeter {
         Text(this.notesOpen ? '收起' : '展开')
           .id(`${this.reasonId}_notes`)
           .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primary)
+          .fontColor(AppTheme.color.inkQuiet)
           .padding(AppTheme.spacing.s8)
           .onClick(() => {
             this.notesOpen = !this.notesOpen;
