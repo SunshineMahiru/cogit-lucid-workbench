@@ -2,6 +2,8 @@ import { CostDraft } from './CostNote';
 import { DecisionDraft } from './DecisionRecord';
 import { EvidenceDraft } from './EvidenceItem';
 import { WorkDepth } from './WorkDepth';
+import { Claim } from './Claim';
+import { RunPrecision } from './Run';
 
 /** Where the drive behind one action comes from. */
 export type MotivationKind = 'autonomous' | 'external' | 'internal_command' | 'unclear';
@@ -101,6 +103,10 @@ export interface ReviewPayload {
   anchorCitations?: AnchorCitation[];
   /** How the session ended; absent reads as decided */
   standing?: ReviewStanding;
+  /** The claim this session stated; absent when the author never wrote one */
+  claimDraft?: Claim;
+  /** Numeric precision of this session; absent reads as estimate */
+  precision?: RunPrecision;
 }
 
 /** Empty payload: a review may be saved with only the scene filled in. */

@@ -33,18 +33,29 @@ export class ClaimService {
   }
 
   /**
-   * Writes a fresh claim and returns it. A store that refuses the write yields null so the
-   * caller keeps saving the record itself; the claim is an addition, never a gate.
+   * Writes the claim as-is and returns it, creating the row when it is new. A store that
+   * refuses the write yields null so the caller keeps saving the record itself; the claim
+   * is an addition, never a gate.
    */
-  async createOrNull(text: string, now: number = Date.now()): Promise<Claim | null> {
-    const claim = createClaim(text, now);
+  async saveOrNull(claim: Claim): Promise<Claim | null> {
     try {
-      await this.claimDao.insert(claim);
+      const existing = await this.claimDao.queryById(claim.id);
+      if (existing !== null) {
+        await this.claimDao.update(claim);
+      } else {
+        await this.claimDao.insert(claim);
+      }
       return claim;
     } catch (error) {
-      hilog.warn(DOMAIN, TAG, 'claim insert skipped: %{public}s', (error as Error).message);
+      hilog.warn(DOMAIN, TAG, 'claim write skipped: %{public}s', (error as Error).message);
       return null;
     }
+  }
+
+  /** Writes a fresh claim and returns it. */
+  async createOrNull(text: string, now: number = Date.now()): Promise<Claim | null> {
+    const claim = createClaim(text, now);
+    return this.saveOrNull(claim);
   }
 
   /** Stores the fields the author changed on an existing claim. */

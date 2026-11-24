@@ -1,7 +1,7 @@
 import { Anchor } from '../model/Anchor';
 import { CostDimension, CostDraft } from '../model/CostNote';
 import { DECISION_RECORD_TYPES, DecisionDraft, DecisionRecordType } from '../model/DecisionRecord';
-import { EvidenceDraft, EvidenceEffect, EvidenceSource } from '../model/EvidenceItem';
+import { EvidenceDraft, EvidenceEffect, EvidenceItem, EvidenceSource } from '../model/EvidenceItem';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { PlanItem } from '../model/PlanItem';
 import { ReviewPeriod } from '../model/ReviewPeriod';
@@ -36,7 +36,14 @@ import { RecentDecisionItem } from '../review/ReviewService';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { RunHeader } from './RunHeader';
 import { RunService } from '../run/RunService';
-import { Run, RunExtension, RunPathStep } from '../model/Run';
+import { Run, RunExtension, RunPathStep, RunPrecision } from '../model/Run';
+import { CLAIM_SCOPES, ClaimScope } from '../model/ClaimScope';
+import { Claim, createClaim } from '../model/Claim';
+import { ModelVersion } from '../model/ModelVersion';
+import { ModelService } from '../claim/ModelService';
+import { ClaimService } from '../claim/ClaimService';
+import { precisionFields, scopeLabel } from '../review/ClaimStrength';
+import { ReviewEntryContext, ReviewEntryParams, entryParamsFor, REVIEW_STEP_ENTRIES } from '../review/StepEntry';
 import { RunExit, RunStopCause, endKindFor, metaOutcome, runExtensionFor, runOutcomeFor } from '../analysis/run/RunOutcome';
 import { saveGate } from '../review/ReviewSaveGate';
 import { RunTemplate } from '../model/RunTemplate';
@@ -96,6 +103,7 @@ export struct ReviewForm {
   @Event onBackToPlan: () => void = () => {};
   /** Opens one of the pages this step needs; the host owns the stack. */
   @Event onOpenRoute: (route: string) => void = () => {};
+  @Event onOpenEntry: (route: string, params: ReviewEntryParams) => void = () => {};
   private lastEntryPushAt: number = 0;
   @Local stats: ReviewStats = emptyReviewStats();
   @Local anchors: Anchor[] = [];
@@ -146,6 +154,18 @@ export struct ReviewForm {
   @Local timeBudgetText: string = '';
   @Local situation: Situation = 'task';
   @Local breadth: RunBreadth = 'full';
+  /** Precision changes the shape of numeric inputs; a template seeds it once per run. */
+  @Local precision: RunPrecision = 'estimate';
+  /** The claim this review writes; absent until the author states it. */
+  @Local claimDraft: Claim | null = null;
+  /** Model the claim tests; its falsification lifts the cap once it names one. */
+  @Local claimModel: ModelVersion | null = null;
+  /** Version of the claim draft, so the strength panel re-renders on every change. */
+  @Local claimRevision: number = 0;
+  /** Evidence rows attached to the claim, read back from the claim's own links. */
+  @Local claimEvidence: EvidenceItem[] = [];
+  /** Strength verdict for the current claim; undefined means lead. */
+  @Local claimCap: number = 1;
   @Local runElapsed: number = 0;
   @Local runStopped: boolean = false;
   @Local stopCause: RunStopCause = 'none';
@@ -168,6 +188,125 @@ export struct ReviewForm {
   @Local bodyLevel: SecurityLevel = SecurityLevel.LOCAL_ONLY;
   private service: ReviewService | null = null;
   private draftStore: ReviewDraftStore | null = null;
+  private claimService: ClaimService | null = null;
+  private modelService: ModelService | null = null;
+
+  /** First cited person in this session; the other-person entry opens on them. */
+  private citedOtherId(): string {
+    for (const id of this.selectedMaterialIds) {
+      if (id.startsWith('other:')) {
+        return id.slice('other:'.length);
+      }
+    }
+    return '';
+  }
+
+  /** The context one step entry carries into its target page. */
+  private entryContext(): ReviewEntryContext {
+    return {
+      modelId: this.claimDraft?.modelId ?? '',
+      relationId: this.relationHintId(),
+      otherId: this.citedOtherId(),
+      runId: this.lastRun?.id ?? ''
+    };
+  }
+
+  /** Opens a step's own page with the object this session is talking about. */
+  private openStepEntry(entryId: string): void {
+    const entry = REVIEW_STEP_ENTRIES.find((item) => item.id === entryId);
+    if (entry === undefined) {
+      return;
+    }
+    this.persistDraft();
+    this.onOpenEntry(entry.route, entryParamsFor(entry, this.entryContext()));
+  }
+
+  /** The claim this session is writing; the first text creates it. */
+  private ensureClaim(): Claim {
+    if (this.claimDraft === null) {
+      this.claimDraft = createClaim('', Date.now());
+    }
+    return this.claimDraft as Claim;
+  }
+
+  private updateClaimText(value: string): void {
+    const claim = this.ensureClaim();
+    claim.text = value;
+    this.claimDraft = claim;
+    this.claimRevision += 1;
+    this.persistDraft();
+  }
+
+  private updateClaimScope(scope: ClaimScope): void {
+    const claim = this.ensureClaim();
+    claim.scope = scope;
+    this.claimDraft = claim;
+    this.claimRevision += 1;
+    this.persistDraft();
+  }
+
+  private updateClaimProbability(value: string): void {
+    const claim = this.ensureClaim();
+    const parsed = Number(value.trim());
+    claim.probabilityValue = value.trim().length > 0 && Number.isFinite(parsed) ? parsed : null;
+    this.claimDraft = claim;
+    this.claimRevision += 1;
+    this.persistDraft();
+  }
+
+  private updateClaimDowngrade(value: string): void {
+    const claim = this.ensureClaim();
+    claim.downgradeReason = value;
+    this.claimDraft = claim;
+    this.claimRevision += 1;
+    this.persistDraft();
+  }
+
+  private async pickClaimModel(modelId: string): Promise<void> {
+    const claim = this.ensureClaim();
+    claim.modelId = modelId;
+    this.claimDraft = claim;
+    this.claimModel = null;
+    this.claimRevision += 1;
+    if (modelId.length > 0 && this.modelService !== null) {
+      try {
+        this.claimModel = await this.modelService.find(modelId);
+      } catch (error) {
+        this.claimModel = null;
+      }
+    }
+    this.persistDraft();
+  }
+
+  /** True when this exact-precision session still owes a number; it never blocks saving. */
+  private claimExactMissing(): boolean {
+    return this.precision === 'exact' && this.claimDraft !== null &&
+      this.claimDraft.probabilityValue === null;
+  }
+
+  private costExactMissing(index: number): boolean {
+    return this.precision === 'exact' &&
+      (this.costDrafts[index].magnitude === null || this.costDrafts[index].magnitude === undefined);
+  }
+
+  /** Reading the cost back as text keeps a blank field blank instead of turning it into zero. */
+  private costMagnitudeText(index: number): string {
+    const value = this.costDrafts[index].magnitude;
+    return value === null || value === undefined ? '' : `${value}`;
+  }
+
+  private updateCostMagnitude(index: number, text: string): void {
+    const current: CostDraft = this.costDrafts[index];
+    const parsed = Number(text.trim());
+    const updated: CostDraft = {
+      dimension: current.dimension,
+      text: current.text,
+      bearable: current.bearable,
+      magnitude: text.trim().length > 0 && Number.isFinite(parsed) ?
+        Math.min(4, Math.max(0, Math.round(parsed))) : null
+    };
+    this.replaceCost(index, updated);
+  }
 
   aboutToAppear(): void {
     this.applyTemplate();
@@ -200,6 +339,7 @@ export struct ReviewForm {
     this.openSteps = steps.length > 0 ? steps : [0];
     this.situation = template.situation;
     this.breadth = template.breadth;
+    this.precision = template.precision;
     this.depth = template.depth === 'deep' ? 'deep' : 'quick';
     this.showTimer = template.showTimer;
     this.timeBudgetText = template.budgetSeconds > 0 ?
@@ -452,6 +592,13 @@ export struct ReviewForm {
     try {
       this.service = await ReviewService.open(hostContext);
       this.draftStore = await ReviewDraftStore.open(hostContext);
+      try {
+        this.claimService = await ClaimService.open(hostContext);
+        this.modelService = await ModelService.open(hostContext);
+      } catch (error) {
+        this.claimService = null;
+        this.modelService = null;
+      }
       this.stats = await this.service.loadStats(this.period);
       this.anchors = await this.service.loadAnchors(3);
       this.selectedAnchorIds = [];
@@ -513,6 +660,17 @@ export struct ReviewForm {
           this.motivation = draft.payload.motivation ?? '';
           this.depth = draft.payload.depth ?? 'normal';
           this.timeBudgetText = draft.payload.timeBudget !== undefined ? String(draft.payload.timeBudget) : '';
+          this.claimDraft = draft.payload.claimDraft ?? null;
+          if (draft.payload.precision !== undefined) {
+            this.precision = draft.payload.precision;
+          }
+          if (this.claimDraft !== null && this.claimDraft.modelId.length > 0 && this.modelService !== null) {
+            try {
+              this.claimModel = await this.modelService.find(this.claimDraft.modelId);
+            } catch (error) {
+              this.claimModel = null;
+            }
+          }
         }
         if (draft.anchorIds.length > 0) {
           this.selectedAnchorIds = draft.anchorIds.slice();
@@ -547,7 +705,9 @@ export struct ReviewForm {
       depth: this.depth,
       timeBudget: this.budgetValue(),
       anchorCitations: this.anchorCitations.slice(),
-      standing: this.standing
+      standing: this.standing,
+      claimDraft: this.claimDraft ?? undefined,
+      precision: this.precision
     };
   }
 
@@ -676,6 +836,48 @@ export struct ReviewForm {
     const draft: ReviewDraft = this.buildDraft();
     this.draftStore.saveFor(this.period, this.planNodeId, draft).catch(() => {
     });
+    this.syncClaim();
+  }
+
+  /**
+   * The claim is saved as its own row the moment it has text; the review draft only points
+   * at it. Its evidence is then read back from the claim, so the strength panel and the
+   * prediction detail page compute from the same rows. A failed write keeps the draft text.
+   */
+  private syncClaim(): void {
+    const claim = this.claimDraft;
+    if (claim === null || this.claimService === null) {
+      return;
+    }
+    const service = this.claimService;
+    const text = claim.text.trim();
+    if (text.length === 0) {
+      return;
+    }
+    if (claim.originId.length > 0) {
+      service.save(claim).then(() => {
+        return this.reloadClaimEvidence(claim.id);
+      }).catch(() => {
+      });
+      return;
+    }
+    service.saveOrNull(claim).then(() => {
+      return this.reloadClaimEvidence(claim.id);
+    }).catch(() => {
+    });
+  }
+
+  /** Re-reads the evidence rows hanging on this claim; they feed the strength computation. */
+  private async reloadClaimEvidence(claimId: string): Promise<void> {
+    if (this.claimService === null) {
+      return;
+    }
+    try {
+      this.claimEvidence = await this.claimService.evidenceFor(claimId);
+      this.claimRevision += 1;
+    } catch (error) {
+      this.claimEvidence = [];
+    }
   }
 
   private loadPreview(): void {
@@ -1320,8 +1522,101 @@ export struct ReviewForm {
         return;
       }
       this.lastEntryPushAt = now;
+      if (entryId.startsWith('run.entry.')) {
+        this.openStepEntry(entryId);
+        return;
+      }
       this.onOpenRoute(route);
     })
+  }
+
+  /** The claim's reach, stated as one of six ranges; the strength computation reads it. */
+  @Builder
+  claimScopeEditor() {
+    Column({ space: AppTheme.spacing.s6 }) {
+      Text('这条判断的范围')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Grid() {
+        ForEach(CLAIM_SCOPES, (value: ClaimScope) => {
+          GridItem() {
+            Text(scopeLabel(value))
+              .fontSize(AppTheme.font.body)
+              .fontColor(this.claimDraft?.scope === value ?
+                AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+              .textAlign(TextAlign.Center)
+              .width('100%')
+              .constraintSize({ minHeight: 48 })
+              .backgroundColor(this.claimDraft?.scope === value ?
+                AppTheme.color.tint : AppTheme.color.chip)
+              .borderRadius(AppTheme.radius.sm)
+              .id(`review.claim.scope.${value}`)
+              .onClick(() => {
+                this.updateClaimScope(value);
+              })
+          }
+          .padding(AppTheme.spacing.s4)
+        }, (value: ClaimScope) => `${value}_${this.claimDraft?.scope === value ? 1 : 0}_${this.claimRevision}`)
+      }
+      .id('review.claim.scope')
+      .columnsTemplate('1fr 1fr 1fr')
+      .width('100%')
+      if (this.claimDraft === null) {
+        Text('未选择时按「我的模型」计算，证据上限最低；选择后重新计算。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+          .id('review.claim.scope.default')
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Precision toggle for the numbers this run asks for. */
+  @Builder
+  precisionEditor() {
+    Column({ space: AppTheme.spacing.s6 }) {
+      Text('数值精度')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text('估算')
+          .id('run.precision.estimate')
+          .fontSize(AppTheme.font.body)
+          .fontColor(this.precision === 'estimate' ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+          .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12,
+            top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+          .backgroundColor(this.precision === 'estimate' ? AppTheme.color.tint : AppTheme.color.chip)
+          .borderRadius(AppTheme.radius.sm)
+          .onClick(() => {
+            this.precision = 'estimate';
+            this.persistDraft();
+          })
+        Text('精算')
+          .id('run.precision.exact')
+          .fontSize(AppTheme.font.body)
+          .fontColor(this.precision === 'exact' ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+          .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12,
+            top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+          .backgroundColor(this.precision === 'exact' ? AppTheme.color.tint : AppTheme.color.chip)
+          .borderRadius(AppTheme.radius.sm)
+          .onClick(() => {
+            this.precision = 'exact';
+            this.persistDraft();
+          })
+      }
+      .id('run.precision.toggle')
+      .width('100%')
+      Text(this.precision === 'estimate' ? '记个大概即可，不要求精确数值。' : '精算要求写出精确数值；空着的字段标未完成，仍可保存。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -1362,10 +1657,12 @@ export struct ReviewForm {
           }
 
           if (index === 2) {
+            this.claimScopeEditor()
             this.entryLink('模型版本树', 'run.entry.model', ROUTES.MODEL)
           }
 
           if (index === 4) {
+            this.precisionEditor()
             this.entryLink('价值锚点', 'run.entry.anchor', ROUTES.ANCHOR)
           }
 
@@ -1654,6 +1951,55 @@ export struct ReviewForm {
       })
   }
 
+  /** Cost amount: approximate steps while estimating, an exact field under exact precision. */
+  @Builder
+  costMagnitudeEditor(index: number) {
+    if (precisionFields(this.precision).allowApprox) {
+      Flex({ wrap: FlexWrap.Wrap }) {
+        ForEach([1, 2, 3, 4], (value: number) => {
+          Text(['', '一点', '一些', '不小', '难以承受'][value])
+            .id(`cost_magnitude_${index}_${value}`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(this.costDrafts[index].magnitude === value ?
+              AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+            .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10,
+              top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
+            .margin({ right: AppTheme.spacing.s6 })
+            .backgroundColor(this.costDrafts[index].magnitude === value ?
+              AppTheme.color.tint : AppTheme.color.chip)
+            .borderRadius(AppTheme.radius.sm)
+            .onClick(() => {
+              this.updateCostMagnitude(index, `${value}`);
+            })
+        }, (value: number) => `${value}_${this.costDrafts[index].magnitude === value ? 1 : 0}`)
+      }
+      .width('100%')
+    }
+    if (precisionFields(this.precision).showExactField) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        TextInput({ text: this.costMagnitudeText(index), placeholder: '代价量级 0–4' })
+          .id('run.precision.exact.field')
+          .type(InputType.Number)
+          .fontSize(AppTheme.font.bodyStrong)
+          .padding(AppTheme.spacing.s10)
+          .layoutWeight(1)
+          .backgroundColor(AppTheme.color.surface)
+          .borderRadius(AppTheme.radius.sm)
+          .border({ width: 0.5, color: AppTheme.color.border })
+          .onChange((value: string) => {
+            this.updateCostMagnitude(index, value);
+          })
+        if (this.costExactMissing(index)) {
+          Text('未完成')
+            .id(`cost_magnitude_missing_${index}`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.warning)
+        }
+      }
+      .width('100%')
+    }
+  }
+
   @Builder
   costEditor() {
     Column({ space: 8 }) {
@@ -1712,6 +2058,8 @@ export struct ReviewForm {
               })
           }
           .width('100%')
+
+          this.costMagnitudeEditor(index)
 
           Row() {
             Text(draft.bearable ? '可承受' : '不可承受')

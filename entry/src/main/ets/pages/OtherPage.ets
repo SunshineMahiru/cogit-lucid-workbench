@@ -10,6 +10,7 @@ import { TextButton } from '../components/TextButton';
 import { OtherService } from '../other/OtherService';
 import { INFERENCE_ZONES, InferenceZone, Other, inferenceZoneLabel } from '../model/Other';
 import { TrustLevel } from '../model/TrustLevel';
+import { ReviewEntryParams } from '../review/StepEntry';
 
 const TIERS: TrustLevel[] = [TrustLevel.FRIENDLY, TrustLevel.SINCERE, TrustLevel.TRANSPARENT];
 const TIER_LABELS: string[] = ['基本友善', '经过检验的真诚', '极少数透明'];
@@ -29,6 +30,8 @@ export struct OtherPage {
   @Local evidenceLink: string = '';
   @Local lookBackDaysText: string = '';
   @Local notice: string = '';
+  /** Person a step entry asked for; they are selected once the list is loaded. */
+  private requestedOtherId: string = '';
 
   aboutToAppear(): void {
     this.load();
@@ -43,7 +46,11 @@ export struct OtherPage {
     try {
       const service = await OtherService.open(hostContext);
       this.others = await service.list();
-      if (this.selected !== null) {
+      if (this.requestedOtherId.length > 0) {
+        const wanted = this.others.find((item: Other): boolean => item.id === this.requestedOtherId);
+        this.requestedOtherId = '';
+        this.selected = wanted ?? null;
+      } else if (this.selected !== null) {
         const current = this.others.find((item: Other): boolean => item.id === this.selected?.id);
         this.selected = current ?? null;
       }
@@ -354,6 +361,10 @@ export struct OtherPage {
       title: '他者',
       content: () => {
         this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        const params = context.pathInfo.param as ReviewEntryParams | undefined;
+        this.requestedOtherId = params?.otherId ?? '';
       }
     })
   }

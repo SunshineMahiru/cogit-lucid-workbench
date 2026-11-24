@@ -16,6 +16,7 @@ import { PredictionService } from '../prediction/PredictionService';
 import { PredictionStatus } from '../model/PredictionStatus';
 import { PredictionListItem } from '../prediction/PredictionListItem';
 import { previewStore } from '../preview/PreviewStore';
+import { ReviewEntryParams } from '../review/StepEntry';
 
 /** Models with their versions; a revision goes through the five steps before it counts. */
 @ComponentV2
@@ -30,6 +31,8 @@ export struct ModelPage {
   @Local isPreview: boolean = false;
   @Local revising: boolean = false;
   @Local newTitle: string = '';
+  /** Model a step entry asked for; it opens selected, not as one row in the full list. */
+  private requestedModelId: string = '';
   @Local draft: ModelVersion | null = null;
   @Local negation: NegationInput = {
     target: '', sources: [], sourceNote: '', preserved: [],
@@ -50,6 +53,13 @@ export struct ModelPage {
     try {
       const service = await ModelService.open(hostContext);
       this.models = await service.recent(30);
+      if (this.requestedModelId.length > 0) {
+        const wanted = await service.find(this.requestedModelId);
+        this.requestedModelId = '';
+        if (wanted !== null) {
+          await this.openModel(wanted);
+        }
+      }
       const predictionService = await PredictionService.open(hostContext);
       const rows = await predictionService.list(PredictionStatus.SETTLED);
       this.cases = rows.slice(0, 20).map((item: PredictionListItem): CaseOption => {
@@ -509,6 +519,10 @@ export struct ModelPage {
       title: '模型',
       content: () => {
         this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        const params = context.pathInfo.param as ReviewEntryParams | undefined;
+        this.requestedModelId = params?.modelId ?? '';
       }
     })
   }

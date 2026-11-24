@@ -6,6 +6,9 @@ import { EvidenceDraft, EvidenceEffect, EvidenceSource } from '../model/Evidence
 import { AnchorCitation, MotivationKind, MOTIVATION_KINDS, ReviewPayload, ReviewStanding } from '../model/ReviewPayload';
 import { WorkDepth } from '../model/WorkDepth';
 import { RunExtension, RunPathStep } from '../model/Run';
+import { Claim, ClaimStatus, toClaimStatus } from '../model/Claim';
+import { toClaimScope } from '../model/ClaimScope';
+import { toProbabilityBand } from '../model/ProbabilityBand';
 import { ModelVariable } from '../model/ModelVersion';
 import { CoverageItem, PreservedItem } from '../analysis/model/Negation';
 import { BOTTOM_LINES, BottomLine, BottomLineKey, toBottomLineVerdict } from '../model/Act';
@@ -481,7 +484,44 @@ export function parseReviewPayload(raw: string): ReviewPayload | undefined {
     depth: readWorkDepth(entry.depth),
     timeBudget: readTimeBudget(entry.timeBudget),
     anchorCitations: readAnchorCitations(entry.anchorCitations),
-    standing: readStanding(entry.standing)
+    standing: readStanding(entry.standing),
+    claimDraft: readClaimDraft(entry.claimDraft),
+    precision: entry.precision === 'exact' ? 'exact' : undefined
+  };
+}
+
+/** Reads the claim a session drafted; an absent or malformed field keeps the review readable. */
+function readClaimDraft(value: Object | undefined): Claim | undefined {
+  if (value === undefined || value === null || typeof value !== 'object') {
+    return undefined;
+  }
+  const entry = value as Record<string, Object>;
+  const readText = (key: string): string => {
+    const field = entry[key];
+    return typeof field === 'string' ? field as string : '';
+  };
+  if (readText('id').length === 0) {
+    return undefined;
+  }
+  const probability = entry['probabilityValue'];
+  const created = entry['createdAt'];
+  return {
+    id: readText('id'),
+    text: readText('text'),
+    scope: toClaimScope(readText('scope')),
+    probabilityBand: toProbabilityBand(readText('probabilityBand')),
+    probabilityValue: typeof probability === 'number' && Number.isFinite(probability) ? probability : null,
+    downgradeReason: readText('downgradeReason'),
+    testable: entry['testable'] === true,
+    criterion: readText('criterion'),
+    dueAt: readText('dueAt'),
+    modelId: readText('modelId'),
+    rootId: readText('rootId'),
+    version: typeof entry['version'] === 'number' ? Number(entry['version']) : 1,
+    status: toClaimStatus(readText('status')) as ClaimStatus,
+    originId: readText('originId'),
+    level: readText('level') as SecurityLevel,
+    createdAt: typeof created === 'number' && Number.isFinite(created) ? created : 0
   };
 }
 

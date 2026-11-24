@@ -2001,6 +2001,137 @@ test('判断主表与判断证据表登记齐全', () => {
   assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS ${DB_TABLES.CLAIM_EVIDENCE}'));
 });
 
+test('精度档决定数值输入形态', () => {
+  const { precisionFields } = require('./out2/review/ClaimStrength');
+  assert.deepStrictEqual(precisionFields('estimate'), { showExactField: false, allowApprox: true });
+  assert.deepStrictEqual(precisionFields('exact'), { showExactField: true, allowApprox: false });
+});
+
+test('六个范围都有文字标签', () => {
+  const { scopeLabel } = require('./out2/review/ClaimStrength');
+  const { CLAIM_SCOPES } = require('./out2/model/ClaimScope');
+  assert.strictEqual(CLAIM_SCOPES.length, 6);
+  for (const scope of CLAIM_SCOPES) {
+    assert.ok(scopeLabel(scope).length > 0, `${scope} 没有标签`);
+  }
+});
+
+test('缺 scope 时按线索处理', () => {
+  const { strengthOrLead, reviewStrength } = require('./out2/review/ClaimStrength');
+  assert.strictEqual(strengthOrLead(undefined).cap, 1);
+  const result = reviewStrength({
+    scope: undefined, evidenceItems: [],
+    modelFalsification: '', criterion: '', blockedScopes: [], observedSpanDays: 0, converted: false
+  }, 1000);
+  assert.strictEqual(result.value.cap, 1);
+  assert.strictEqual(result.value.downgradeReasonRequired, true);
+  assert.ok(result.cannotSay.length > 0);
+});
+
+test('省察与预测共用同一强度入口', () => {
+  const { toStrengthInput, reviewStrength, REVIEW_MIN_SPAN_DAYS } = require('./out2/review/ClaimStrength');
+  const { computeStrength } = require('./out2/analysis/evidence/StrengthMatrix');
+  const { evidenceClassOf } = require('./out2/model/EvidenceClass');
+  const { longTermSpanDays } = require('./out2/analysis/evidence/Span');
+  const day = 86400000;
+  const items = [
+    { id: 'ev_1', sourceType: 'book', note: '例：依恋理论', effect: 'supports', createdAt: 1000 },
+    { id: 'ev_2', sourceType: 'practice', note: '例：一次共同完成的行动', effect: 'challenges', createdAt: 1200 },
+    { id: 'ev_3', sourceType: 'time', note: '例：第一天', effect: 'supports', createdAt: 1000 },
+    { id: 'ev_4', sourceType: 'time', note: '例：第一百天', effect: 'supports', createdAt: 1000 + 100 * day }
+  ];
+  const draft = {
+    scope: 'my_model', evidenceItems: items,
+    modelFalsification: '', criterion: '', blockedScopes: [], observedSpanDays: longTermSpanDays(items),
+    converted: false
+  };
+  const input = toStrengthInput(draft);
+  // 预测侧的映射逐项相同：证据类别与文体走同一映射，跨度走同一函数，下限同值。
+  assert.strictEqual(REVIEW_MIN_SPAN_DAYS, 90);
+  assert.strictEqual(input.evidence[0].source, evidenceClassOf('book'));
+  assert.strictEqual(input.evidence[0].form, '');
+  assert.strictEqual(input.observedSpanDays, 100);
+  assert.strictEqual(input.hasAlternative, true);
+  const direct = computeStrength(input, 1000);
+  assert.strictEqual(reviewStrength(draft, 1000).value.cap, direct.value.cap);
+});
+
+test('未转化时要求写降级理由', () => {
+  const { reviewStrength } = require('./out2/review/ClaimStrength');
+  const { needsConversion } = require('./out2/analysis/claim/Conversion');
+  assert.strictEqual(needsConversion('other_inner'), true);
+  const result = reviewStrength({
+    scope: 'other_inner',
+    evidenceItems: [{ id: 'ev_1', sourceType: 'practice', note: '例：一次对话', effect: 'supports', createdAt: 900 }],
+    modelFalsification: '', criterion: '', blockedScopes: [], observedSpanDays: 0, converted: false
+  }, 1000);
+  assert.strictEqual(result.value.downgradeReasonRequired, true);
+  assert.strictEqual(result.value.cap < 3, true);
+});
+
+test('跨度不足的长期证据被排除', () => {
+  const { reviewStrength } = require('./out2/review/ClaimStrength');
+  const day = 86400000;
+  const result = reviewStrength({
+    scope: 'relation_course',
+    evidenceItems: [{ id: 'ev_1', sourceType: 'time', note: '例：两周的相处', effect: 'supports',
+      createdAt: 1000 + 14 * day }],
+    modelFalsification: '', criterion: '', blockedScopes: [], observedSpanDays: 14, converted: true
+  }, 1000);
+  assert.ok(result.excluded > 0);
+  assert.ok(result.excludeReasons.length > 0);
+  assert.ok(result.cannotSay.length > 0);
+});
+
+test('五个入口各自指向既有路由并带上下文键', () => {
+  const { REVIEW_STEP_ENTRIES, entryParamsFor } = require('./out2/review/StepEntry');
+  const { ROUTES } = require('./out2/navigation/Routes');
+  const { STEP_RELATION, STEP_MODEL, STEP_COST, STEP_REGULATION } = require('./out2/analysis/run/Scheduler');
+  const routes = REVIEW_STEP_ENTRIES.map((entry) => entry.route);
+  assert.deepStrictEqual(routes.slice().sort(),
+    [ROUTES.MODEL, ROUTES.TENSION, ROUTES.COST, ROUTES.OTHER, ROUTES.ACT].sort());
+  assert.deepStrictEqual(new Set(REVIEW_STEP_ENTRIES.map((entry) => entry.step)),
+    new Set([STEP_RELATION, STEP_MODEL, STEP_COST, STEP_REGULATION]));
+  const byId = (id) => REVIEW_STEP_ENTRIES.find((entry) => entry.id === id);
+  assert.strictEqual(byId('run.entry.tension').step, STEP_RELATION);
+  assert.strictEqual(byId('run.entry.other').step, STEP_RELATION);
+  assert.strictEqual(byId('run.entry.model').step, STEP_MODEL);
+  assert.strictEqual(byId('run.entry.cost').step, STEP_COST);
+  assert.strictEqual(byId('run.entry.act').step, STEP_REGULATION);
+  for (const entry of REVIEW_STEP_ENTRIES) {
+    assert.ok(entry.contextKey.length > 0, `${entry.id} 没有上下文键`);
+  }
+  const context = { modelId: 'mv_1', relationId: 'rl_1', otherId: 'ot_1', runId: 'run_1' };
+  assert.deepStrictEqual(entryParamsFor(byId('run.entry.model'), context), { modelId: 'mv_1' });
+  assert.deepStrictEqual(entryParamsFor(byId('run.entry.other'), context), { otherId: 'ot_1' });
+  assert.deepStrictEqual(entryParamsFor(byId('run.entry.cost'), context), { runId: 'run_1' });
+  assert.deepStrictEqual(entryParamsFor(byId('run.entry.tension'), context), { relationId: 'rl_1' });
+});
+
+test('判断草稿随复盘载荷往返', () => {
+  const { parseReviewPayload } = require('./out2/db/SafeJson');
+  const { createClaim } = require('./out2/model/Claim');
+  const claim = createClaim('例：他这样做是在推开我', 1000);
+  claim.scope = 'other_inner';
+  claim.downgradeReason = '只有一次对话记录';
+  claim.modelId = 'mv_1';
+  claim.probabilityValue = 60;
+  const raw = JSON.stringify({
+    scene: '例：现场', model: '', relation: '', evidence: '', cost: '', revision: '',
+    claimDraft: claim, precision: 'exact'
+  });
+  const parsed = parseReviewPayload(raw);
+  assert.strictEqual(parsed.claimDraft.text, '例：他这样做是在推开我');
+  assert.strictEqual(parsed.claimDraft.scope, 'other_inner');
+  assert.strictEqual(parsed.claimDraft.downgradeReason, '只有一次对话记录');
+  assert.strictEqual(parsed.claimDraft.modelId, 'mv_1');
+  assert.strictEqual(parsed.claimDraft.probabilityValue, 60);
+  assert.strictEqual(parsed.precision, 'exact');
+  const legacy = parseReviewPayload('{"scene":"例：现场","model":"","relation":"","evidence":"","cost":"","revision":""}');
+  assert.strictEqual(legacy.claimDraft, undefined);
+  assert.strictEqual(legacy.precision, undefined);
+});
+
 test('月份轴标签不再被截断', () => {
   const chart = fs.readFileSync('entry/src/main/ets/components/charts/SimpleLineChart.ets', 'utf8');
   const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
@@ -2329,6 +2460,8 @@ test('草稿序列化经真实解析函数往返一致', () => {
   p.depth = undefined;
   p.timeBudget = undefined;
   p.standing = undefined;
+  p.claimDraft = undefined;
+  p.precision = undefined;
   assert.deepStrictEqual(parseReviewPayload(JSON.stringify(p)), p);
 });
 

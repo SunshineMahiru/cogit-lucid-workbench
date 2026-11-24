@@ -155,8 +155,7 @@ struct Index {
     } else if (name === ROUTES.GATE) {
       GatePage()
     } else if (name === ROUTES.OTHER) {
-      OtherPage()
-    } else if (name === ROUTES.ACT) {
+      OtherPage()    } else if (name === ROUTES.ACT) {
       ActPage()
     } else if (name === ROUTES.RULE) {
       RulePage()

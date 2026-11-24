@@ -7,6 +7,7 @@ import { PlanNodeParams, PlanReviewParams } from '../navigation/RouteParams';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunTemplateService } from '../run/RunTemplateService';
+import { ReviewEntryParams, compactEntryParams } from '../review/StepEntry';
 
 /** Review session shell: week and month tabs, each owning its own draft. */
 @ComponentV2
@@ -68,11 +69,11 @@ export struct ReviewPage {
   }
 
   /** Opens a page named by the step that uses it; the step keeps its draft on return. */
-  private openRoute(route: string): void {
+  private openRoute(route: string, params: ReviewEntryParams = {}): void {
     if (this.navStack === null) {
       return;
     }
-    this.navStack.pushPathByName(route, null);
+    this.navStack.pushPathByName(route, compactEntryParams(params));
   }
 
   private openPlanNode(): void {
@@ -125,6 +126,9 @@ export struct ReviewPage {
             },
             onOpenRoute: (route: string) => {
               this.openRoute(route);
+            },
+            onOpenEntry: (route: string, params: ReviewEntryParams) => {
+              this.openRoute(route, params);
             }
           })
         }
@@ -136,6 +140,9 @@ export struct ReviewPage {
             template: this.chosen,
             onOpenRoute: (route: string) => {
               this.openRoute(route);
+            },
+            onOpenEntry: (route: string, params: ReviewEntryParams) => {
+              this.openRoute(route, params);
             }
           })
         }
