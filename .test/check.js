@@ -2358,6 +2358,20 @@ test('越线与到期在三档都渲染', () => {
   }
 });
 
+test('身体警报逐条来自观察提示', () => {
+  const { bodyAlertMessages } = require('./out2/status/BodyAlert');
+  assert.deepStrictEqual(
+    bodyAlertMessages({ latest: { flags: [{ code: 'a', message: '连续睡眠不足' }] } }),
+    ['连续睡眠不足']);
+});
+
+test('三档都渲染身体警报', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('full', false).bodyAlert, true);
+  assert.strictEqual(renderDensity('reduced', false).bodyAlert, true);
+  assert.strictEqual(renderDensity('silent', false).bodyAlert, true);
+});
+
 test('恢复条件在三档都渲染', () => {
   const { renderDensity } = require('./out2/analysis/meta/Density');
   for (const level of ['full', 'reduced', 'silent']) {

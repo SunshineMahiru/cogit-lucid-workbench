@@ -2,7 +2,7 @@ import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { SurfaceFace } from '../theme/Surface';
 import { TabHeader } from '../components/TabHeader';
 import { ScissorChart } from '../components/charts/ScissorChart';
-import { StatusOverview, StatusService } from '../status';
+import { StatusOverview, StatusService, bodyAlertMessages } from '../status';
 import { CostReport, CostService } from '../cost/CostService';
 import {
   COST_BEARERS, CostBearer, DimensionTotal, bearingCountText, bearingSegments, bearerText
@@ -195,6 +195,10 @@ export struct LimitView {
     this.pathStack.pushPathByName(route, null);
   }
 
+  private alertMessages(): string[] {
+    return bodyAlertMessages(this.overview);
+  }
+
   private sleepText(): string {
     const summary = this.overview.summary;
     return summary.sleepDays === 0 ? '--' : summary.averageSleep.toFixed(1);
@@ -310,6 +314,29 @@ export struct LimitView {
             .fontColor(AppTheme.color.inkFaint)
             .width('100%')
         }
+      }
+
+      if (this.density().bodyAlert && this.alertMessages().length > 0) {
+        Column({ space: AppTheme.spacing.s4 }) {
+          Text('观察提示（只描述数据条件）')
+            .fontSize(AppTheme.font.caption)
+            .fontWeight(FONT_WEIGHT.caption)
+            .lineHeight(LINE_HEIGHT.caption)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+          ForEach(this.alertMessages(), (message: string, index: number) => {
+            Text(message)
+              .id(`limit.body.alert.line.${index}`)
+              .fontSize(AppTheme.font.body)
+              .fontWeight(FONT_WEIGHT.body)
+              .lineHeight(LINE_HEIGHT.body)
+              .fontColor(AppTheme.color.strain)
+              .width('100%')
+          }, (message: string, index: number) => `${index}_${message}`)
+        }
+        .id('limit.body.alert')
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
       }
     }
     .id('limit.body')
