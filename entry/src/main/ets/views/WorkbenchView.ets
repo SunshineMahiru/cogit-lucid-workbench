@@ -63,6 +63,7 @@ import { PlanNode } from '../model/PlanNode';
 import { PlanNodeStatus } from '../model/PlanStatus';
 import { ReviewPeriod } from '../review';
 import { formatClock } from '../analysis/time/DateTime';
+import { reduceMotionOn } from '../theme/MotionState';
 
 const ONE_MINUTE_MS = 60000;
 
@@ -711,7 +712,7 @@ export struct WorkbenchView {
 
   /** Opens the panel with a short rise; the scrim and the panel share the same animated flag. */
   private setPanel(visible: boolean): void {
-    this.getUIContext().animateTo({ duration: 160, curve: Curve.EaseOut }, () => {
+    this.getUIContext().animateTo({ duration: reduceMotionOn() ? 0 : 160, curve: Curve.EaseOut }, () => {
       this.panelVisible = visible;
     });
   }

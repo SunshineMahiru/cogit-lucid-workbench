@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { reduceMotionOn } from '../theme/MotionState';
 
 /** Overlay scrim; it is a translucent layer rather than a palette colour, like PageBackground's scrim. */
 const SCRIM: string = '#66000000';
@@ -91,7 +92,8 @@ export struct HomeQuickMenuPanel {
         .backgroundColor(AppTheme.color.surface)
         .borderRadius({ topLeft: AppTheme.radius.lg, topRight: AppTheme.radius.lg })
         .border({ width: { top: 0.5 }, color: AppTheme.color.border })
-        .transition(TransitionEffect.translate({ y: 60 }).combine(TransitionEffect.OPACITY))
+        .transition(TransitionEffect.translate({ y: 60 }).combine(TransitionEffect.OPACITY)
+          .animation({ duration: reduceMotionOn() ? 0 : 250, curve: Curve.EaseOut }))
       }
       .width('100%')
       .height('100%')

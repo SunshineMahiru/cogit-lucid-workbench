@@ -3613,6 +3613,23 @@ test('五个装饰开关默认全开且只关自己的入口', () => {
   assert.strictEqual(tracePageTabs(false).includes('年轮'), false);
 });
 
+test('六项仪式的时长表与减少动效总开关', () => {
+  const { RITUALS, ritualMotion } = require('./out2/theme/Motion');
+  assert.deepStrictEqual(RITUALS, ['enter', 'seal', 'close', 'leaf', 'echo', 'quiet']);
+  const expected = [
+    { durationMs: 200, haptics: false },
+    { durationMs: 250, haptics: true },
+    { durationMs: 200, haptics: true },
+    { durationMs: 350, haptics: false },
+    { durationMs: 250, haptics: false },
+    { durationMs: 250, haptics: false }
+  ];
+  for (let index = 0; index < RITUALS.length; index += 1) {
+    assert.deepStrictEqual(ritualMotion(false, RITUALS[index]), expected[index], RITUALS[index]);
+    assert.deepStrictEqual(ritualMotion(true, RITUALS[index]), { durationMs: 0, haptics: false }, RITUALS[index]);
+  }
+});
+
 test('时间闸在到期前拒绝结论且等待只能延长', () => {
   const { createGate, gateStatusText, toGateStatus } = require('./out2/model/Gate');
   const { gateState, checkConclusion, checkWaitChange } = require('./out2/analysis/time/TimeGate');

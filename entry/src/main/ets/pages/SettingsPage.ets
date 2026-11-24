@@ -42,6 +42,7 @@ import { BrandStore } from '../settings/BrandStore';
 import { brandHint, nearestCompliant } from '../theme/BrandPalette';
 import { isHexColor } from '../theme/Contrast';
 import { refreshBrand } from '../theme/AppTheme';
+import { setReduceMotion } from '../theme/MotionState';
 import { resourceManager } from '@kit.LocalizationKit';
 
 const BRAND_SWATCHES: string[] = ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9'];
@@ -326,6 +327,7 @@ export struct SettingsPage {
     try {
       this.settings = sanitizeAppSettings(this.settings);
       await this.store.save(this.settings);
+      setReduceMotion(this.settings.reduceMotion);
       this.isDirty = false;
       this.showToast('设置已保存');
     } catch (error) {

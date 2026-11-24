@@ -6,6 +6,7 @@ import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
 import { NoteDraft } from '../note/NoteDraft';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
+import { reduceMotionOn } from '../theme/MotionState';
 
 /**
  * The visual form of the no-reason mode: paper and pen, nothing else. No numbers, charts,
@@ -116,7 +117,7 @@ export struct QuietRoomPage {
     .padding(AppTheme.spacing.page)
     .alignItems(HorizontalAlign.Start)
     .backgroundColor(AppTheme.color.page)
-    .transition(TransitionEffect.OPACITY.animation({ duration: 250, curve: Curve.EaseOut }))
+    .transition(TransitionEffect.OPACITY.animation({ duration: reduceMotionOn() ? 0 : 250, curve: Curve.EaseOut }))
   }
 
   build() {

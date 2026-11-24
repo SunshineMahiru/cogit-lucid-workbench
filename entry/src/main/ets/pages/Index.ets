@@ -2,6 +2,8 @@ import { applyInk, applyTheme, refreshBrand } from '../theme/AppTheme';
 import { BrandStore } from '../settings/BrandStore';
 import { FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
+import { SettingsStore } from '../settings';
+import { setReduceMotion } from '../theme/MotionState';
 import { resourceManager } from '@kit.LocalizationKit';
 import { WorkbenchShell } from './WorkbenchShell';
 import { MinePage } from './MinePage';
@@ -78,6 +80,13 @@ struct Index {
           });
         });
         PageBackgroundService.recoverLegacyBackgrounds(context).catch(() => {
+        });
+        // The root page reads the motion switch once; every drawn animation reads this state.
+        SettingsStore.open(context).then((store: SettingsStore) => {
+          return store.load();
+        }).then((settings) => {
+          setReduceMotion(settings.reduceMotion);
+        }).catch(() => {
         });
         // Startup is the first of the three places the app reads its own fatigue signal.
         FatigueService.reduceIfTriggered(context).then(() => {
