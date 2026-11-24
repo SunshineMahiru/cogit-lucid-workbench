@@ -5966,6 +5966,51 @@ test('我的形状导出排除封存与对方自述', () => {
   assert.strictEqual(succeeded.reason, '');
 });
 
+test('冷启动恰好三屏', () => {
+  const { onboardScreens } = require('./out2/settings/Onboarding');
+  assert.deepStrictEqual(onboardScreens(), ['what', 'walk', 'privacy']);
+});
+
+test('屏一三句话不含术语', () => {
+  const { whatLines } = require('./out2/settings/Onboarding');
+  const { TERM_KEYS } = require('./out2/model/Lexicon');
+  const lines = whatLines();
+  assert.strictEqual(lines.length, 3);
+  for (const line of lines) {
+    for (const key of TERM_KEYS) {
+      assert.strictEqual(line.includes(key), false);
+    }
+    for (const banned of ['省察', '判断', '密级']) {
+      assert.strictEqual(line.includes(banned), false);
+    }
+  }
+});
+
+test('术语首现带一行解释', () => {
+  const { termExplanation } = require('./out2/settings/Onboarding');
+  assert.ok(termExplanation('review').length > 0);
+  assert.ok(termExplanation('unknown_key').length > 0);
+});
+
+test('隐私矩阵三乘三', () => {
+  const { privacyMatrix } = require('./out2/settings/Onboarding');
+  const matrix = privacyMatrix();
+  assert.strictEqual(matrix.cells.length, 9);
+  for (const level of ['local', 'analyzable', 'public']) {
+    for (const provider of ['template', 'mock', 'model']) {
+      const cell = matrix.cells.find((item) => item.level === level && item.provider === provider);
+      assert.ok(cell !== undefined);
+      assert.ok(cell.label.length > 0);
+      assert.ok(cell.scope.length > 0);
+    }
+  }
+});
+
+test('对方自述不出本机常驻', () => {
+  const { privacyMatrix } = require('./out2/settings/Onboarding');
+  assert.ok(privacyMatrix().voice.includes('不出本机'));
+});
+
 test('称呼留空就不用称呼，应用不替本人取名字', () => {
   const { sanitizeProfile, DEFAULT_PROFILE } = require('./out2/profile/Profile');
   assert.strictEqual(DEFAULT_PROFILE.nickname, '');
