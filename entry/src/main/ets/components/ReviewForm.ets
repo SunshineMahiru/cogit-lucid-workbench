@@ -67,7 +67,8 @@ import {
   allocateBudget,
   budgetExhausted,
   budgetRemaining,
-  planFor
+  planFor,
+  stepDwellSeconds
 } from '../analysis/run/Scheduler';
 import { RunPathEvent, closeRunPath, nextOpenStep, reduceRunPath } from '../analysis/run/RunPath';
 import { RunSheetKind, nextSheet } from '../analysis/run/RunSheet';
@@ -484,6 +485,16 @@ export struct ReviewForm {
     return base;
   }
 
+  /** This step's share of the plan actually in force, in seconds. */
+  private stepShareSeconds(): number {
+    const plan = this.runPlan();
+    const index = plan.steps.indexOf(this.activeZone);
+    if (index < 0 || index >= plan.perStepSeconds.length) {
+      return 0;
+    }
+    return plan.perStepSeconds[index];
+  }
+
   @Builder
   runHeader() {
     RunHeader({
@@ -493,6 +504,8 @@ export struct ReviewForm {
       elapsedSeconds: this.runElapsed,
       budgetSeconds: this.runPlan().budgetSeconds,
       remaining: budgetRemaining(this.runElapsed, this.runPlan().budgetSeconds),
+      stepShareSeconds: this.stepShareSeconds(),
+      stepElapsedSeconds: stepDwellSeconds(this.runPath, this.activeZone, this.runElapsed),
       loweredByBody: this.runPlan().loweredByBody,
       idPrefix: 'review_run',
       showTimer: this.showTimer,

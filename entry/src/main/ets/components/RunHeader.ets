@@ -1,5 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
-import { RunBreadth, RunDepth, Situation } from '../analysis/run/Scheduler';
+import { RunBreadth, RunDepth, Situation, stepRemainingSeconds } from '../analysis/run/Scheduler';
 
 const SITUATIONS: Situation[] = ['task', 'relation', 'mixed'];
 
@@ -12,6 +12,9 @@ export struct RunHeader {
   @Param elapsedSeconds: number = 0;
   @Param budgetSeconds: number = 0;
   @Param remaining: number = 1;
+  /** This step's share of the budget and the seconds already spent in it. */
+  @Param stepShareSeconds: number = 0;
+  @Param stepElapsedSeconds: number = 0;
   @Param loweredByBody: boolean = false;
   @Param idPrefix: string = 'run';
   /** The author may run without a visible clock; the terminate key stays either way. */
@@ -50,6 +53,24 @@ export struct RunHeader {
 
   private barWidth(): string {
     return `${Math.round(Math.min(1, Math.max(0, this.remaining)) * 100)}%`;
+  }
+
+  private stepLeft(): number {
+    return stepRemainingSeconds(this.stepShareSeconds, this.stepElapsedSeconds);
+  }
+
+  private stepClock(): string {
+    const left = this.stepLeft();
+    const minutes = Math.floor(left / 60);
+    const seconds = left % 60;
+    return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+  }
+
+  private stepBarWidth(): string {
+    if (this.stepShareSeconds <= 0) {
+      return '0%';
+    }
+    return `${Math.round(Math.min(1, this.stepLeft() / this.stepShareSeconds) * 100)}%`;
   }
 
   private chipColor(value: Situation): ResourceColor {
@@ -146,6 +167,38 @@ export struct RunHeader {
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
+
+      if (this.showTimer && this.budgetSeconds > 0 && this.stepShareSeconds > 0) {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text(`这一步 ${this.stepClock()}`)
+            .id(`${this.idPrefix}_step_budget`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+          Stack({ alignContent: Alignment.Start }) {
+            Row()
+              .width('100%')
+              .height(4)
+              .backgroundColor(AppTheme.color.track)
+              .borderRadius(AppTheme.radius.xs)
+            Row()
+              .width(this.stepBarWidth())
+              .height(4)
+              .backgroundColor(AppTheme.color.primary)
+              .borderRadius(AppTheme.radius.xs)
+          }
+          .id(`${this.idPrefix}_step_bar`)
+          .layoutWeight(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+        if (this.stepLeft() <= 0) {
+          Text('这一步的预算用完了。')
+            .id(`${this.idPrefix}_step_done`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+      }
 
       if (this.loweredByBody) {
         Text('身体读数紧张，已默认降一档并减半预算；可以改回去。')
