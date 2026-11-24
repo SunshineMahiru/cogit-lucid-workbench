@@ -43,6 +43,11 @@ const {
   buildContradictionUserPrompt
 } = require('./out2/analysis/contradiction/LlmContradictionAnalyzer');
 const { ReviewAgent } = require('./out2/review/ReviewAgent');
+const { ChatService } = require('./out2/review/ChatService');
+const { parseChatResponse, chatReplyFallback } = require('./out2/analysis/chat/ChatResponse');
+const { CHAT_SYSTEM_PROMPT } = require('./out2/analysis/chat/ChatPrompt');
+const { OpenAiCompatibleClient } = require('./out2/network/OpenAiCompatibleClient');
+const { HttpError } = require('./out2/network/HttpClient');
 const { defaultAppSettings } = require('./out2/settings/AppSettings');
 
 let passed = 0;
@@ -156,6 +161,52 @@ async function test(name, fn) {
 
   const settingsWith = (patch) => Object.assign(defaultAppSettings(), patch);
 
+  const chatContext = () => ({
+    items: [{ id: 'n1', kind: 'note', text: '这周有 3 天睡不到 7 小时', level: 'analyzable' }],
+    relationForbidsAnalysis: false,
+    relationInvolved: false,
+    relationId: '',
+    relationBoundary: ''
+  });
+  const chatHttp = (options) => {
+    const opts = options || {};
+    const calls = [];
+    return {
+      calls: calls,
+      async postJson(url, body, timeout, headers) {
+        calls.push({ url: url, body: body, headers: headers });
+        if (opts.error) {
+          throw opts.error;
+        }
+        return typeof opts.content === 'string' ? opts.content : '{}';
+      }
+    };
+  };
+  const chatStore = (options) => {
+    const opts = options || {};
+    const calls = { canAfford: 0, record: 0 };
+    return {
+      calls: calls,
+      async canAfford() {
+        calls.canAfford += 1;
+        return opts.cannotAfford !== true;
+      },
+      async record() {
+        calls.record += 1;
+      },
+      async load() {
+        return { month: '2026-11', spentYuan: 0 };
+      }
+    };
+  };
+  const chatService = (provider, store, http) => new ChatService(
+    settingsWith({ llmProvider: provider, llmMonthlyBudget: 30 }), store, null, () => http);
+  const chatBody = (reply) => JSON.stringify(reply ?
+    { reply: reply, candidates: [{ anchorId: '', gap: '差距', prompt: '追问' }] } :
+    { candidates: [{ anchorId: '', gap: '差距', prompt: '追问' }] });
+  const mockResponse = (payload) => JSON.stringify({ model: 'mock-local', content: payload });
+  const modelResponse = (payload) => JSON.stringify({ choices: [{ message: { content: payload } }] });
+
   await test('模板模式下不进入预算与网络分支', async () => {
     const agent = new ReviewAgent(settingsWith({ llmProvider: 'template' }), null);
     const outcome = await agent.analyze(agentInput(), 1700000000000, true);
@@ -211,6 +262,147 @@ async function test(name, fn) {
     const outcome = await agent.analyze(agentInput(), 1700000000000, true);
     assert.strictEqual(outcome.provider, 'template');
     assert.strictEqual(outcome.fellBack, true);
+  });
+
+  await test('模板档不走网络与预算', async () => {
+    const http = chatHttp({ content: chatBody('') });
+    const store = chatStore();
+    const outcome = await chatService('template', store, http).send('我总是状态差', [], chatContext(), 1, true);
+    assert.strictEqual(http.calls.length, 0);
+    assert.strictEqual(store.calls.record, 0);
+    assert.strictEqual(outcome.provider, 'template');
+  });
+
+  await test('模板档候选来自离线分析', async () => {
+    const outcome = await chatService('template', chatStore(), chatHttp({}))
+      .send('我总是状态差', [], chatContext(), 1, true);
+    assert.strictEqual(outcome.provider, 'template');
+    assert.ok(outcome.candidates.some((item) => item.gap.includes('总是')));
+  });
+
+  await test('mock档走本地端点', async () => {
+    const http = chatHttp({ content: mockResponse(chatBody('')) });
+    const outcome = await chatService('mock', chatStore(), http).send('问一句', [], chatContext(), 1, true);
+    assert.ok(http.calls[0].url.endsWith('/llm/complete'));
+    assert.strictEqual(outcome.provider, 'mock');
+  });
+
+  await test('model档走兼容端点', async () => {
+    const http = chatHttp({ content: modelResponse(chatBody('回应')) });
+    const outcome = await chatService('model', chatStore(), http).send('问一句', [], chatContext(), 1, true);
+    assert.ok(http.calls[0].url.endsWith('/chat/completions'));
+    assert.strictEqual(outcome.reply, '回应');
+  });
+
+  await test('候选截断至三条', () => {
+    const candidates = [0, 1, 2, 3, 4].map((index) => ({
+      anchorId: '', gap: `差距${index}`, prompt: `追问${index}`
+    }));
+    const parsed = parseChatResponse(JSON.stringify({ reply: '回应', candidates: candidates }), '兜底');
+    assert.strictEqual(parsed.candidates.length, 3);
+  });
+
+  await test('无reply时取档说明', () => {
+    const parsed = parseChatResponse(chatBody(''), chatReplyFallback('mock'));
+    assert.ok(parsed.reply.length > 0);
+    assert.strictEqual(parsed.reply, chatReplyFallback('mock'));
+  });
+
+  await test('系统提示词含禁推断', () => {
+    assert.ok(CHAT_SYSTEM_PROMPT.includes('不推断动机'));
+    assert.ok(CHAT_SYSTEM_PROMPT.includes('最多三条'));
+  });
+
+  await test('Key为空不附Bearer', async () => {
+    const http = chatHttp({
+      content: JSON.stringify({ choices: [{ message: { content: '{"reply":"r","candidates":[]}' } }] })
+    });
+    const client = new OpenAiCompatibleClient('http://localhost:4523/v1', '', http);
+    await client.complete({ model: 'm', messages: [], temperature: 0 });
+    assert.strictEqual(http.calls[0].headers.Authorization, '');
+  });
+
+  await test('未确认非模板档回退', async () => {
+    for (const provider of ['mock', 'model']) {
+      const http = chatHttp({ content: chatBody('') });
+      const outcome = await chatService(provider, chatStore(), http)
+        .send('问一句', [], chatContext(), 1, false);
+      assert.strictEqual(outcome.fellBack, true);
+      assert.strictEqual(outcome.provider, 'template');
+      assert.strictEqual(http.calls.length, 0);
+    }
+  });
+
+  await test('超额回退模板', async () => {
+    const http = chatHttp({ content: chatBody('回应') });
+    const outcome = await chatService('model', chatStore({ cannotAfford: true }), http)
+      .send('问一句', [], chatContext(), 1, true);
+    assert.strictEqual(outcome.fellBack, true);
+    assert.strictEqual(outcome.provider, 'template');
+    assert.ok(outcome.message.includes('预算已用完'));
+    assert.strictEqual(http.calls.length, 0);
+  });
+
+  await test('mock档不记账', async () => {
+    const store = chatStore();
+    await chatService('mock', store, chatHttp({ content: mockResponse(chatBody('')) }))
+      .send('问一句', [], chatContext(), 1, true);
+    assert.strictEqual(store.calls.record, 0);
+  });
+
+  await test('网络错误回退模板', async () => {
+    const http = chatHttp({ error: new HttpError('offline', 500) });
+    const outcome = await chatService('model', chatStore(), http).send('问一句', [], chatContext(), 1, true);
+    assert.strictEqual(outcome.fellBack, true);
+    assert.strictEqual(outcome.provider, 'template');
+    assert.ok(outcome.message.includes('网络不可用'));
+    assert.ok(outcome.candidates.length >= 1);
+  });
+
+  await test('401回退带设置提示', async () => {
+    const http = chatHttp({ error: new HttpError('unauthorized', 401) });
+    const outcome = await chatService('model', chatStore(), http).send('问一句', [], chatContext(), 1, true);
+    assert.ok(outcome.message.includes('Key 无效或未配置'));
+    assert.strictEqual(outcome.failure, 'auth');
+  });
+
+  await test('解析失败回退', async () => {
+    const http = chatHttp({ content: modelResponse('not json') });
+    const outcome = await chatService('model', chatStore(), http).send('问一句', [], chatContext(), 1, true);
+    assert.strictEqual(outcome.fellBack, true);
+    assert.ok(outcome.message.includes('无法解析'));
+  });
+
+  await test('预算存储不可用回退', async () => {
+    const outcome = await chatService('model', null, chatHttp({ content: modelResponse(chatBody('回应')) }))
+      .send('问一句', [], chatContext(), 1, true);
+    assert.ok(outcome.message.includes('预算存储不可用'));
+  });
+
+  await test('回退仍产候选', async () => {
+    const http = chatHttp({ content: modelResponse('not json') });
+    const outcome = await chatService('model', chatStore(), http).send('问一句', [], chatContext(), 1, true);
+    assert.ok(outcome.candidates.length >= 1);
+  });
+
+  await test('回退文案不催促', async () => {
+    const banned = ['已连续', '快来', '差一点', '加油', '坚持', '别放弃', '今天也要', '打卡'];
+    const messages = [];
+    messages.push((await chatService('model', chatStore({ cannotAfford: true }), chatHttp({ content: chatBody('') }))
+      .send('问', [], chatContext(), 1, true)).message);
+    messages.push((await chatService('model', null, chatHttp({ content: chatBody('') }))
+      .send('问', [], chatContext(), 1, true)).message);
+    messages.push((await chatService('model', chatStore(), chatHttp({ error: new HttpError('offline', 500) }))
+      .send('问', [], chatContext(), 1, true)).message);
+    messages.push((await chatService('model', chatStore(), chatHttp({ error: new HttpError('denied', 403) }))
+      .send('问', [], chatContext(), 1, true)).message);
+    messages.push((await chatService('model', chatStore(), chatHttp({ content: modelResponse('not json') }))
+      .send('问', [], chatContext(), 1, true)).message);
+    for (const message of messages) {
+      for (const word of banned) {
+        assert.ok(!message.includes(word), `回退文案命中催促词 ${word}: ${message}`);
+      }
+    }
   });
 
   if (failures.length > 0) {
