@@ -86,16 +86,14 @@ export struct MineView {
       Scroll() {
         Column({ space: AppTheme.spacing.s12 }) {
           if (this.settings.shapeEnabled) {
-            SectionCard() {
-              MyShapeCard({
-                refreshToken: this.shapeVersion,
-                onPick: () => {
-                  this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, null, () => {
-                    this.shapeVersion += 1;
-                  });
-                }
-              })
-            }
+            MyShapeCard({
+              refreshToken: this.shapeVersion,
+              onPick: () => {
+                this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, null, () => {
+                  this.shapeVersion += 1;
+                });
+              }
+            })
           }
 
           SectionCard() {

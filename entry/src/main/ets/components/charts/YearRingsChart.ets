@@ -50,14 +50,14 @@ export struct YearRingsChart {
       this.context.beginPath();
       this.context.lineWidth = ring.width * scale;
       if (ring.count === 0) {
-        this.context.strokeStyle = AppTheme.color.primaryDisabled;
+        this.context.strokeStyle = AppTheme.color.heatEmpty;
         this.context.setLineDash([]);
         // At thumbnail size the empty weeks sit under a vp apart; fading them keeps the
         // recorded weeks readable while every week stays on the ring.
         this.context.globalAlpha = Math.max(0.35, scale);
       } else {
         this.context.globalAlpha = 1;
-        this.context.strokeStyle = AppTheme.color.borderSelected;
+        this.context.strokeStyle = AppTheme.color.primary;
         // More scene than feeling reads as a solid grain; more feeling leaves gaps.
         const gap = Math.round((1 - ring.density) * 6);
         this.context.setLineDash(gap <= 0 ? [] : [4 * scale, gap * scale]);

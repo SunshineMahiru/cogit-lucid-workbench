@@ -5924,6 +5924,29 @@ test('我的形状挂在「我的」顶部，挑选页可挑可清空', () => {
   assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.LEXICON, null)'));
 });
 
+test('我的形状合成图取既定布局与字阶', () => {
+  const { shapeLayout, shapeSentenceSpec, shapeWordSpec, ringStrokeKeys, shapeYearSpec } =
+    require('./out2/theme/ShapeSpec');
+  // 年轮缩略直径固定一百零四。
+  assert.strictEqual(shapeLayout().thumbDiameter, 104);
+  // 窄窗口最小画布一百零四。
+  assert.strictEqual(shapeLayout(360).minCanvas, 104);
+  assert.strictEqual(shapeLayout(320).minCanvas, 104);
+  // 句子与圆周至少八vp。
+  assert.strictEqual(shapeLayout().sentenceGap, 8);
+  // 长句两行省略号。
+  assert.deepStrictEqual(shapeSentenceSpec(),
+    { maxLines: 2, overflow: 'ellipsis', fontKey: 'body', colorKey: 'ink', lineHeight: 22 });
+  // 三个词取标签字阶淡墨。
+  assert.deepStrictEqual(shapeWordSpec(),
+    { fontKey: 'label', colorKey: 'inkQuiet', lineHeight: 16, chip: false });
+  // 年轮有数据圈取主色空圈取热空。
+  assert.deepStrictEqual(ringStrokeKeys(), { recorded: 'primary', empty: 'heatEmpty' });
+  // 中心年份取年轮字阶。
+  assert.deepStrictEqual(shapeYearSpec(),
+    { fontKey: 'display', weight: 'Lighter', colorKey: 'primary', lineHeight: 44 });
+});
+
 test('称呼留空就不用称呼，应用不替本人取名字', () => {
   const { sanitizeProfile, DEFAULT_PROFILE } = require('./out2/profile/Profile');
   assert.strictEqual(DEFAULT_PROFILE.nickname, '');
