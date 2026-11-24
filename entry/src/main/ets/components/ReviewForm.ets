@@ -70,6 +70,9 @@ import {
 } from '../analysis/run/Scheduler';
 import { RunPathEvent, closeRunPath, nextOpenStep, reduceRunPath } from '../analysis/run/RunPath';
 import { RunSheetKind, nextSheet } from '../analysis/run/RunSheet';
+import { Other } from '../model/Other';
+import { OtherService } from '../other/OtherService';
+import { MyInferenceSection } from './MyInferenceSection';
 
 const ZONE_LABELS: string[] = [
   '现场与既有行动',
@@ -138,6 +141,10 @@ export struct ReviewForm {
   /** Which object editor is open as a half-modal sheet; at most one is true at a time. */
   @Local evidenceSheetVisible: boolean = false;
   @Local costSheetVisible: boolean = false;
+  @Local anchorSheetVisible: boolean = false;
+  @Local otherSheetVisible: boolean = false;
+  @Local actSheetVisible: boolean = false;
+  @Local sheetOther: Other | null = null;
   @Local promptVisible: boolean = true;
   @Local monitorPaused: boolean = false;
   @Local subtractionDemo: boolean = false;
@@ -1052,6 +1059,15 @@ export struct ReviewForm {
     if (this.costSheetVisible) {
       return 'cost';
     }
+    if (this.anchorSheetVisible) {
+      return 'anchor';
+    }
+    if (this.otherSheetVisible) {
+      return 'other';
+    }
+    if (this.actSheetVisible) {
+      return 'act';
+    }
     return null;
   }
 
@@ -1060,6 +1076,30 @@ export struct ReviewForm {
     const next = nextSheet(this.currentSheet(), kind);
     this.evidenceSheetVisible = next === 'evidence';
     this.costSheetVisible = next === 'cost';
+    this.anchorSheetVisible = next === 'anchor';
+    this.otherSheetVisible = next === 'other';
+    this.actSheetVisible = next === 'act';
+    if (next === 'other') {
+      this.loadSheetOther();
+    }
+  }
+
+  /** Loads the cited other, or the first recorded one, so the reply sheet has a target. */
+  private async loadSheetOther(): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined || this.isPreview) {
+      this.sheetOther = null;
+      return;
+    }
+    try {
+      const service = await OtherService.open(hostContext);
+      const others = await service.list();
+      const cited = this.citedOtherId();
+      const match = others.find((item: Other): boolean => item.id === cited);
+      this.sheetOther = match !== undefined ? match : (others.length > 0 ? others[0] : null);
+    } catch (error) {
+      this.sheetOther = null;
+    }
   }
 
   private closedPath(): RunPathStep[] {
@@ -1766,6 +1806,275 @@ export struct ReviewForm {
     .alignItems(HorizontalAlign.Start)
   }
 
+  /** The anchor comparison editor; inline when its sheet is closed, in the sheet when open. */
+  @Builder
+  anchorEditor() {
+    if (this.anchors.length > 0) {
+      Column({ space: 8 }) {
+        Text('对照锚点 · 点击选择本次真正用到的')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.textSecondary)
+          .width('100%')
+        ForEach(this.anchors, (anchor: Anchor) => {
+          Column({ space: 4 }) {
+            Row() {
+              Text(anchor.text)
+                .fontSize(AppTheme.font.bodyStrong)
+                .lineHeight(20)
+                .fontColor(AppTheme.color.text)
+                .layoutWeight(1)
+              if (this.isAnchorSelected(anchor.id)) {
+                Text('已对照')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
+                  .backgroundColor(AppTheme.color.tint)
+                  .borderRadius(AppTheme.radius.sm)
+              }
+            }
+            .width('100%')
+            Text(anchor.source)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+            if (this.isAnchorSelected(anchor.id)) {
+              TextInput({ text: this.reasonOf(anchor.id), placeholder: '为什么选这条锚点（可空）' })
+                .id(`review_anchor_reason_${anchor.id}`)
+                .fontSize(AppTheme.font.caption)
+                .padding(AppTheme.spacing.s8)
+                .backgroundColor(AppTheme.color.surface)
+                .borderRadius(AppTheme.radius.sm)
+                .onChange((value: string) => {
+                  this.updateAnchorReason(anchor.id, value);
+                })
+              TextInput({ text: this.supportsOf(anchor.id), placeholder: '支持什么（可空）' })
+                .id(`review_anchor_supports_${anchor.id}`)
+                .fontSize(AppTheme.font.caption)
+                .padding(AppTheme.spacing.s8)
+                .backgroundColor(AppTheme.color.surface)
+                .borderRadius(AppTheme.radius.sm)
+                .onChange((value: string) => {
+                  this.updateAnchorField(anchor.id, 'supports', value);
+                })
+              TextInput({ text: this.limitsOf(anchor.id), placeholder: '限制什么（可空）' })
+                .id(`review_anchor_limits_${anchor.id}`)
+                .fontSize(AppTheme.font.caption)
+                .padding(AppTheme.spacing.s8)
+                .backgroundColor(AppTheme.color.surface)
+                .borderRadius(AppTheme.radius.sm)
+                .onChange((value: string) => {
+                  this.updateAnchorField(anchor.id, 'limits', value);
+                })
+              TextInput({ text: this.notApplicableOf(anchor.id), placeholder: '何处不适用（可空）' })
+                .id(`review_anchor_not_applicable_${anchor.id}`)
+                .fontSize(AppTheme.font.caption)
+                .padding(AppTheme.spacing.s8)
+                .backgroundColor(AppTheme.color.surface)
+                .borderRadius(AppTheme.radius.sm)
+                .onChange((value: string) => {
+                  this.updateAnchorField(anchor.id, 'notApplicable', value);
+                })
+            }
+          }
+          .width('100%')
+          .padding(AppTheme.spacing.s10)
+          .backgroundColor(this.isAnchorSelected(anchor.id) ? AppTheme.color.selectedSurface : AppTheme.color.surfaceWarm)
+          .borderRadius(AppTheme.radius.sm)
+          .border({
+            width: this.isAnchorSelected(anchor.id) ? 1 : 0,
+            color: AppTheme.color.borderSelected
+          })
+          .onClick(() => {
+            this.toggleAnchor(anchor.id);
+          })
+        }, (anchor: Anchor) => `${anchor.id}_${this.isAnchorSelected(anchor.id) ? 1 : 0}`)
+      }
+      .width('100%')
+      .padding(AppTheme.spacing.s16)
+      .backgroundColor(AppTheme.color.surfaceWarm)
+      .borderRadius(AppTheme.radius.md)
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  /** Read-only stand-in shown on the main screen while the anchor editor is in the sheet. */
+  @Builder
+  anchorSummary() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.selectedAnchorIds.length === 0 ? '还没有对照锚点' : `已对照 ${this.selectedAnchorIds.length} 条锚点`)
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text('点上方「对照锚点」展开半模态选择。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id('run.sheet.anchor.summary')
+    .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.sm)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The anchor comparison as a half-modal sheet; it reuses the main screen selections and methods. */
+  @Builder
+  anchorSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Row() {
+        Text('对照锚点')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s8)
+          .onClick(() => {
+            this.requestSheet(null);
+          })
+      }
+      .width('100%')
+      Scroll() {
+        Column() {
+          this.anchorEditor()
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .id('run.sheet.anchor')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Read-only stand-in for the other-reply editor on the main screen. */
+  @Builder
+  otherSummary() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.sheetOther !== null ? this.sheetOther.alias : '还没有引用他者')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text('点上方「他者回应」展开半模态，记下对方回应与承认检查。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id('run.sheet.other.summary')
+    .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.sm)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The other-reply editor as a half-modal sheet, reusing MyInferenceSection and its methods. */
+  @Builder
+  otherSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Row() {
+        Text('他者回应')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s8)
+          .onClick(() => {
+            this.requestSheet(null);
+          })
+      }
+      .width('100%')
+      if (this.sheetOther === null) {
+        Text('先引用一条他者材料，再在这里记下对方的回应。')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      } else {
+        Scroll() {
+          Column() {
+            MyInferenceSection({ other: this.sheetOther })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .id('run.sheet.other')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Read-only stand-in shown on the main screen while the action editor is in the sheet. */
+  @Builder
+  actSummary() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.decisionType !== null ? decisionTypeLabel(this.decisionType) : '还没有选择类型')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text(this.decisionAction.length > 0 ? this.decisionAction : '点上方「编辑行动」展开半模态填写。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id('run.sheet.act.summary')
+    .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.sm)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The action editor as a half-modal sheet; it reuses the main screen decision drafts and methods. */
+  @Builder
+  actSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Row() {
+        Text('行动与表达')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s8)
+          .onClick(() => {
+            this.requestSheet(null);
+          })
+      }
+      .width('100%')
+      Scroll() {
+        Column() {
+          this.decisionEditor()
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .id('run.sheet.act')
+    .alignItems(HorizontalAlign.Start)
+  }
+
   /** One page this step needs, visible in the step that uses it. */
   @Builder
   entryLink(label: string, entryId: string, route: string) {
@@ -2147,92 +2456,14 @@ export struct ReviewForm {
           }
 
           if (index === 1) {
-            if (this.anchors.length > 0) {
-              Column({ space: 8 }) {
-                Text('对照锚点 · 点击选择本次真正用到的')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                ForEach(this.anchors, (anchor: Anchor) => {
-                  Column({ space: 4 }) {
-                    Row() {
-                      Text(anchor.text)
-                        .fontSize(AppTheme.font.bodyStrong)
-                        .lineHeight(20)
-                        .fontColor(AppTheme.color.text)
-                        .layoutWeight(1)
-                      if (this.isAnchorSelected(anchor.id)) {
-                        Text('已对照')
-                          .fontSize(AppTheme.font.caption)
-                          .fontColor(AppTheme.color.primary)
-                          .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                          .backgroundColor(AppTheme.color.tint)
-                          .borderRadius(AppTheme.radius.sm)
-                      }
-                    }
-                    .width('100%')
-                    Text(anchor.source)
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-                    if (this.isAnchorSelected(anchor.id)) {
-                      TextInput({ text: this.reasonOf(anchor.id), placeholder: '为什么选这条锚点（可空）' })
-                        .id(`review_anchor_reason_${anchor.id}`)
-                        .fontSize(AppTheme.font.caption)
-                        .padding(AppTheme.spacing.s8)
-                        .backgroundColor(AppTheme.color.surface)
-                        .borderRadius(AppTheme.radius.sm)
-                        .onChange((value: string) => {
-                          this.updateAnchorReason(anchor.id, value);
-                        })
-                      TextInput({ text: this.supportsOf(anchor.id), placeholder: '支持什么（可空）' })
-                        .id(`review_anchor_supports_${anchor.id}`)
-                        .fontSize(AppTheme.font.caption)
-                        .padding(AppTheme.spacing.s8)
-                        .backgroundColor(AppTheme.color.surface)
-                        .borderRadius(AppTheme.radius.sm)
-                        .onChange((value: string) => {
-                          this.updateAnchorField(anchor.id, 'supports', value);
-                        })
-                      TextInput({ text: this.limitsOf(anchor.id), placeholder: '限制什么（可空）' })
-                        .id(`review_anchor_limits_${anchor.id}`)
-                        .fontSize(AppTheme.font.caption)
-                        .padding(AppTheme.spacing.s8)
-                        .backgroundColor(AppTheme.color.surface)
-                        .borderRadius(AppTheme.radius.sm)
-                        .onChange((value: string) => {
-                          this.updateAnchorField(anchor.id, 'limits', value);
-                        })
-                      TextInput({ text: this.notApplicableOf(anchor.id), placeholder: '何处不适用（可空）' })
-                        .id(`review_anchor_not_applicable_${anchor.id}`)
-                        .fontSize(AppTheme.font.caption)
-                        .padding(AppTheme.spacing.s8)
-                        .backgroundColor(AppTheme.color.surface)
-                        .borderRadius(AppTheme.radius.sm)
-                        .onChange((value: string) => {
-                          this.updateAnchorField(anchor.id, 'notApplicable', value);
-                        })
-                    }
-                  }
-                  .width('100%')
-                  .padding(AppTheme.spacing.s10)
-                  .backgroundColor(this.isAnchorSelected(anchor.id) ? AppTheme.color.selectedSurface : AppTheme.color.surfaceWarm)
-                  .borderRadius(AppTheme.radius.sm)
-                  .border({
-                    width: this.isAnchorSelected(anchor.id) ? 1 : 0,
-                    color: AppTheme.color.borderSelected
-                  })
-                  .onClick(() => {
-                    this.toggleAnchor(anchor.id);
-                  })
-                }, (anchor: Anchor) => `${anchor.id}_${this.isAnchorSelected(anchor.id) ? 1 : 0}`)
-              }
-              .width('100%')
-              .padding(AppTheme.spacing.s16)
-              .backgroundColor(AppTheme.color.surfaceWarm)
-              .borderRadius(AppTheme.radius.md)
-              .alignItems(HorizontalAlign.Start)
+            this.sheetTrigger('run.sheet.anchor.open', '对照锚点', 'anchor')
+            if (!this.anchorSheetVisible) {
+              this.anchorEditor()
+            } else {
+              this.anchorSummary()
             }
+            this.sheetTrigger('run.sheet.other.open', '他者回应', 'other')
+            this.otherSummary()
 
             ReviewAgentPanel({
               facts: this.zoneScene,
@@ -2272,7 +2503,12 @@ export struct ReviewForm {
           if (index === LAST_ZONE) {
             this.standingEditor()
             if (this.standing === 'decided') {
-              this.decisionEditor()
+              this.sheetTrigger('run.sheet.act.open', '编辑行动', 'act')
+              if (!this.actSheetVisible) {
+                this.decisionEditor()
+              } else {
+                this.actSummary()
+              }
             } else {
               Text('本次不形成决定，决定区不会写入；仍可补充现场、模型或修订。')
                 .fontSize(AppTheme.font.caption)
@@ -3038,6 +3274,24 @@ export struct ReviewForm {
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
     })
     .bindSheet($$this.costSheetVisible, this.costSheet(), {
+      height: SheetSize.LARGE,
+      dragBar: false,
+      backgroundColor: AppTheme.color.surface,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
+    })
+    .bindSheet($$this.anchorSheetVisible, this.anchorSheet(), {
+      height: SheetSize.LARGE,
+      dragBar: false,
+      backgroundColor: AppTheme.color.surface,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
+    })
+    .bindSheet($$this.otherSheetVisible, this.otherSheet(), {
+      height: SheetSize.LARGE,
+      dragBar: false,
+      backgroundColor: AppTheme.color.surface,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
+    })
+    .bindSheet($$this.actSheetVisible, this.actSheet(), {
       height: SheetSize.LARGE,
       dragBar: false,
       backgroundColor: AppTheme.color.surface,
