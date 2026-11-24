@@ -1,4 +1,5 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ROLE_LINE_HEIGHT, surfaceStyle } from '../theme/SurfaceSpec';
 import { formatMonthDayTime } from '../analysis/time/DateTime';
 import { AppDestination } from '../components/AppDestination';
@@ -506,44 +507,16 @@ export struct NoteDetailPage {
     return body.length > 0 && material.text.trim() === body;
   }
 
-  @Builder
-  editMenu() {
-    Row({ space: 4 }) {
-      Text('编辑')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s8 })
-        .accessibilityText('编辑速记')
-        .onClick(() => {
-          this.openEdit();
-        })
-      Text('计划')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s8 })
-        .onClick(() => {
-          this.openAttach();
-        })
-      Text('对话')
-        .id('note.detail.chat')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s8 })
-        .accessibilityText('带着这条速记问一句')
-        .onClick(() => {
-          this.openChat();
-        })
-      Text('删除')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.danger)
-        .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s16 })
-        .accessibilityText('删除速记')
-        .onClick(() => {
-          this.confirmDelete();
-        })
+  private editMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    if (this.isLoading || this.missing || this.isDeleted || this.detail === null) {
+      return [];
     }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+    return [
+      { content: { label: '编辑', type: TextStyleMode.NORMAL, componentId: 'note_detail_menu_edit', action: () => { this.openEdit(); } } },
+      { content: { label: '计划', type: TextStyleMode.NORMAL, componentId: 'note_detail_menu_plan', action: () => { this.openAttach(); } } },
+      { content: { label: '对话', type: TextStyleMode.NORMAL, componentId: 'note.detail.chat', action: () => { this.openChat(); } } },
+      { content: { label: '删除', type: TextStyleMode.NORMAL, componentId: 'note_detail_menu_delete', action: () => { this.confirmDelete(); } } }
+    ];
   }
 
   @Builder
@@ -620,11 +593,7 @@ export struct NoteDetailPage {
       content: () => {
         this.noteDetailPageBody();
       },
-      menus: () => {
-        if (!this.isLoading && !this.missing && !this.isDeleted && this.detail !== null) {
-          this.editMenu();
-        }
-      },
+      menuItems: this.editMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param === undefined) {

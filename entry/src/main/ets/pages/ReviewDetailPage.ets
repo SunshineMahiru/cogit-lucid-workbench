@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { common } from '@kit.AbilityKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -452,16 +453,17 @@ export struct ReviewDetailPage {
     this.navStack.pushPathByName(ROUTES.PLAN_ATTACH, params);
   }
 
-  @Builder
-  planMenu() {
-    Text('计划')
-      .fontSize(AppTheme.font.subtitle)
-      .fontColor(AppTheme.color.primary)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s16 })
-      .height(56)
-      .onClick(() => {
-        this.openAttach();
-      })
+  private planMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [{
+      content: {
+        label: '计划',
+        type: TextStyleMode.NORMAL,
+        componentId: 'review_detail_menu_plan',
+        action: () => {
+          this.openAttach();
+        }
+      }
+    }];
   }
 
   build() {
@@ -471,9 +473,7 @@ export struct ReviewDetailPage {
       content: () => {
         this.reviewDetailBody();
       },
-      menus: () => {
-        this.planMenu();
-      },
+      menuItems: this.planMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param === undefined) {

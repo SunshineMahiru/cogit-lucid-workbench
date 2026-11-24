@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { NoteListView } from '../views/NoteListView';
 import { NoteListParams } from '../navigation/RouteParams';
@@ -30,20 +31,17 @@ export struct NoteListPage {
     });
   }
 
-  @Builder
-  addMenu() {
-    Row() {
-      Text('＋')
-        .fontSize(AppTheme.font.headline)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s16 })
-        .accessibilityText('新建速记')
-        .onClick(() => {
+  private addMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [{
+      content: {
+        label: '＋',
+        type: TextStyleMode.NORMAL,
+        componentId: 'note_list_menu_add',
+        action: () => {
           this.openEditor();
-        })
-    }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+        }
+      }
+    }];
   }
 
   @Builder
@@ -65,9 +63,7 @@ export struct NoteListPage {
       content: () => {
         this.listContent();
       },
-      menus: () => {
-        this.addMenu();
-      },
+      menuItems: this.addMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param !== undefined) {

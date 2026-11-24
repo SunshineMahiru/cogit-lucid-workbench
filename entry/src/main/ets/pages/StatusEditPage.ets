@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { ChoiceChip } from '../components/ChoiceChip';
@@ -268,26 +269,11 @@ export struct StatusEditPage {
     this.navStack.pushPathByName(ROUTES.PLAN_ATTACH, params);
   }
 
-  @Builder
-  saveMenu() {
-    Row() {
-      Text('计划')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s6 })
-        .onClick(() => {
-          this.openAttach();
-        })
-      Text(this.isSaving ? '保存中' : '保存')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(this.isPreview ? AppTheme.color.textMuted : AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s16 })
-        .onClick(() => {
-          this.save(false);
-        })
-    }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+  private saveMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [
+      { content: { label: '计划', type: TextStyleMode.NORMAL, componentId: 'status_edit_menu_plan', action: () => { this.openAttach(); } } },
+      { content: { label: this.isSaving ? '保存中' : '保存', type: TextStyleMode.NORMAL, componentId: 'status_edit_menu_save', action: () => { this.save(false); } } }
+    ];
   }
 
   /** One self-rating: five steps plus an explicit unrated choice, one tap each. */
@@ -488,9 +474,7 @@ export struct StatusEditPage {
       content: () => {
         this.statusEditBody();
       },
-      menus: () => {
-        this.saveMenu();
-      },
+      menuItems: this.saveMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         const params = context.pathInfo.param as StatusEditParams;

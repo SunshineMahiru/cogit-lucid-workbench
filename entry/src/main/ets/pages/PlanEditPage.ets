@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { Plan } from '../model/Plan';
@@ -196,17 +197,18 @@ export struct PlanEditPage {
       })
   }
 
-  @Builder
-  saveMenu() {
-    Text(this.isSaving ? '保存中' : '保存')
-      .id('plan_save')
-      .fontSize(AppTheme.font.subtitle)
-      .fontColor(AppTheme.color.primary)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s16 })
-      .height(56)
-      .onClick(() => {
-        this.save();
-      })
+  private saveMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [{
+      content: {
+        label: this.isSaving ? '保存中' : '保存',
+        type: TextStyleMode.NORMAL,
+        componentId: 'plan_save',
+        isEnabled: !this.isSaving,
+        action: () => {
+          this.save();
+        }
+      }
+    }];
   }
 
   @Builder
@@ -449,9 +451,7 @@ export struct PlanEditPage {
       content: () => {
         this.editBody()
       },
-      menus: () => {
-        this.saveMenu()
-      },
+      menuItems: this.saveMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         const params = context.pathInfo.param === undefined ? null : context.pathInfo.param as PlanEditParams;

@@ -2,6 +2,7 @@ import { ReviewPeriod } from '../model/ReviewPeriod';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import { ReviewForm } from '../components/ReviewForm';
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { ROUTES } from '../navigation/Routes';
 import { ChatEntryParams, PlanNodeParams, PlanReviewParams } from '../navigation/RouteParams';
@@ -44,49 +45,15 @@ export struct ReviewPage {
     }
   }
 
-  @Builder
-  actionsMenu() {
-    Row({ space: 2 }) {
-      if (this.planNodeId.length > 0) {
-        Text('返回节点')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-          .onClick(() => {
-            this.openPlanNode();
-          })
-      }
-      Text('已放下')
-        .id('review_open_let_go')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-        .onClick(() => {
-          if (this.navStack !== null) {
-            this.navStack.pushPathByName(ROUTES.LET_GO, null);
-          }
-        })
-      Text('历史')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-        .onClick(() => {
-          if (this.navStack !== null) {
-            this.navStack.pushPathByName(ROUTES.REVIEW_HISTORY, null);
-          }
-        })
-      Text('Agent')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s16 })
-        .onClick(() => {
-          if (this.navStack !== null) {
-            this.navStack.pushPathByName(ROUTES.REVIEW_AGENT, null);
-          }
-        })
+  private actionsMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    const items: Array<HdsNavigationMenuItemOptions> = [];
+    if (this.planNodeId.length > 0) {
+      items.push({ content: { label: '返回节点', type: TextStyleMode.NORMAL, componentId: 'review_menu_node', action: () => { this.openPlanNode(); } } });
     }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+    items.push({ content: { label: '已放下', type: TextStyleMode.NORMAL, componentId: 'review_open_let_go', action: () => { if (this.navStack !== null) { this.navStack.pushPathByName(ROUTES.LET_GO, null); } } } });
+    items.push({ content: { label: '历史', type: TextStyleMode.NORMAL, componentId: 'review_menu_history', action: () => { if (this.navStack !== null) { this.navStack.pushPathByName(ROUTES.REVIEW_HISTORY, null); } } } });
+    items.push({ content: { label: 'Agent', type: TextStyleMode.NORMAL, componentId: 'review_menu_agent', action: () => { if (this.navStack !== null) { this.navStack.pushPathByName(ROUTES.REVIEW_AGENT, null); } } } });
+    return items;
   }
 
   /** Opens a page named by the step that uses it; the step keeps its draft on return. */
@@ -126,9 +93,7 @@ export struct ReviewPage {
       content: () => {
         this.reviewBody();
       },
-      menus: () => {
-        this.actionsMenu();
-      },
+      menuItems: this.actionsMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param !== undefined) {

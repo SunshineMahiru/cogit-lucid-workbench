@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -526,47 +527,18 @@ export struct PlanDetailPage {
     }
   }
 
-  @Builder
-  editMenu() {
-    Row({ space: 4 }) {
-      Text('编辑')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s8 })
-        .height(56)
-        .onClick(() => {
-          this.openEditor();
-        })
-      if (this.plan !== null && this.plan.status === PlanStatus.ACTIVE) {
-        Text('暂停')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-          .height(56)
-          .onClick(() => {
-            this.openPause();
-          })
-      }
-      if (this.plan !== null && this.plan.status === PlanStatus.PAUSED) {
-        Text('恢复')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-          .height(56)
-          .onClick(() => {
-            this.resumePlan();
-          })
-      }
-      Text('归档')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.textSecondary)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s16 })
-        .height(56)
-        .onClick(() => {
-          this.confirmArchive();
-        })
+  private editMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    const items: Array<HdsNavigationMenuItemOptions> = [
+      { content: { label: '编辑', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_edit', action: () => { this.openEditor(); } } }
+    ];
+    if (this.plan !== null && this.plan.status === PlanStatus.ACTIVE) {
+      items.push({ content: { label: '暂停', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_pause', action: () => { this.openPause(); } } });
     }
-    .alignItems(VerticalAlign.Center)
+    if (this.plan !== null && this.plan.status === PlanStatus.PAUSED) {
+      items.push({ content: { label: '恢复', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_resume', action: () => { this.resumePlan(); } } });
+    }
+    items.push({ content: { label: '归档', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_archive', action: () => { this.confirmArchive(); } } });
+    return items;
   }
 
   @Builder
@@ -1043,9 +1015,7 @@ export struct PlanDetailPage {
       content: () => {
         this.detailBody()
       },
-      menus: () => {
-        this.editMenu()
-      },
+      menuItems: this.editMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param === undefined) {

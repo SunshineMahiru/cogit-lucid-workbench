@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { PredictionLogView } from '../views/PredictionLogView';
 import { PredictionListParams } from '../navigation/RouteParams';
@@ -33,28 +34,11 @@ export struct PredictionListPage {
     });
   }
 
-  @Builder
-  actionsMenu() {
-    Row({ space: 2 }) {
-      Text('统计')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-        .accessibilityText('跳到页内数据看板')
-        .onClick(() => {
-          this.scrollToken += 1;
-        })
-      Text('＋')
-        .fontSize(AppTheme.font.headline)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s16 })
-        .accessibilityText('新建预测')
-        .onClick(() => {
-          this.openCreate();
-        })
-    }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+  private actionsMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [
+      { content: { label: '统计', type: TextStyleMode.NORMAL, componentId: 'prediction_list_menu_stats', action: () => { this.scrollToken += 1; } } },
+      { content: { label: '＋', type: TextStyleMode.NORMAL, componentId: 'prediction_list_menu_add', action: () => { this.openCreate(); } } }
+    ];
   }
 
   @Builder
@@ -78,9 +62,7 @@ export struct PredictionListPage {
       content: () => {
         this.listBody();
       },
-      menus: () => {
-        this.actionsMenu();
-      },
+      menuItems: this.actionsMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param !== undefined) {

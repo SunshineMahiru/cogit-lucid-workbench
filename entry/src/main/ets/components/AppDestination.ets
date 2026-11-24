@@ -1,10 +1,15 @@
 import { AppTheme } from '../theme/AppTheme';
 import { PageBackground } from './PageBackground';
 import { backgroundKeyForRoute } from '../settings/PageBackgroundService';
+import { HdsNavDestination, HdsNavigationMenuItemOptions, ScrollEffectType } from '@kit.UIDesignKit';
+import { titleBarStyle } from '../theme/HdsStyle';
+
+const TITLE_BAR = titleBarStyle();
 
 /**
  * Shared destination shell. Every route builds its page through this component so the
- * opaque surface, the system title bar and the background layer exist once.
+ * opaque surface, the HDS title bar and the background layer exist once. Menus arrive as
+ * structured items rendered by the title bar; the brand colour never enters the title bar.
  */
 @ComponentV2
 export struct AppDestination {
@@ -12,7 +17,7 @@ export struct AppDestination {
   @Param title: string = '';
   @Param hideTitleBar: boolean = false;
   @BuilderParam content: () => void = this.emptyContent;
-  @BuilderParam menus: () => void = this.emptyMenus;
+  @Param menuItems: Array<HdsNavigationMenuItemOptions> = [];
   @Event onDestinationReady: (context: NavDestinationContext) => void = () => {
   };
   @Event onDestinationShown: () => void = () => {
@@ -25,17 +30,8 @@ export struct AppDestination {
   emptyContent() {
   }
 
-  @Builder
-  emptyMenus() {
-  }
-
-  @Builder
-  menusSlot() {
-    this.menus()
-  }
-
   build() {
-    NavDestination() {
+    HdsNavDestination() {
       Stack() {
         PageBackground({ route: backgroundKeyForRoute(this.route) })
         Column() {
@@ -52,8 +48,27 @@ export struct AppDestination {
       .height('100%')
       .backgroundColor(AppTheme.color.page)
     }
-    .title(this.title)
-    .menus(this.menusSlot)
+    .titleBar({
+      style: {
+        scrollEffectOpts: {
+          enableScrollEffect: TITLE_BAR.enableScrollEffect,
+          scrollEffectType: ScrollEffectType.COMMON_BLUR
+        },
+        originalStyle: {
+          backgroundStyle: { backgroundColor: AppTheme.color.surface },
+          contentStyle: {
+            titleStyle: { mainTitleColor: AppTheme.color.text },
+            menuStyle: { textColor: AppTheme.color.text },
+            backIconStyle: { iconColor: AppTheme.color.text },
+            dividerStyle: { dividerColor: AppTheme.color.border }
+          }
+        }
+      },
+      content: {
+        title: { mainTitle: this.title, mainTitleId: 'nav.destination.title' },
+        menu: { value: this.menuItems, maxCount: 4 }
+      }
+    })
     .hideTitleBar(this.hideTitleBar)
     .backgroundColor(AppTheme.color.page)
     .onReady((context: NavDestinationContext) => {

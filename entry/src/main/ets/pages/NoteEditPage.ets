@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Track, TrackSwitch, createTrackSwitch } from '../model/TrackSwitch';
 import { TrackService } from '../note/TrackService';
@@ -1115,33 +1116,35 @@ export struct NoteEditPage {
     }
   }
 
-  @Builder
-  saveMenu() {
-    Row({ space: 4 }) {
-      Text(this.isSaving ? '保存中' : (this.isEditing ? '保存更正' : '保存'))
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(this.isSaving ? AppTheme.color.textMuted : AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-        .onClick(() => {
-          if (!this.isSaving) {
-            this.save();
-          }
-        })
-      if (this.isEditing && this.noteId !== null) {
-        Text('另存新版本')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(this.isSaving ? AppTheme.color.textMuted : AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s16 })
-          .accessibilityText('另存新版本')
-          .onClick(() => {
-            if (!this.isSaving) {
-              this.saveAsNewVersion();
-            }
-          })
-      }
+  private saveMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    if (this.isDeleted || this.isDraftPending()) {
+      return [];
     }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+    const items: Array<HdsNavigationMenuItemOptions> = [{
+      content: {
+        label: this.isSaving ? '保存中' : (this.isEditing ? '保存更正' : '保存'),
+        type: TextStyleMode.NORMAL,
+        componentId: 'note_edit_menu_save',
+        isEnabled: !this.isSaving,
+        action: () => {
+          this.save();
+        }
+      }
+    }];
+    if (this.isEditing && this.noteId !== null) {
+      items.push({
+        content: {
+          label: '另存新版本',
+          type: TextStyleMode.NORMAL,
+          componentId: 'note_edit_menu_version',
+          isEnabled: !this.isSaving,
+          action: () => {
+            this.saveAsNewVersion();
+          }
+        }
+      });
+    }
+    return items;
   }
 
   build() {
@@ -1151,11 +1154,7 @@ export struct NoteEditPage {
       content: () => {
         this.noteEditBody();
       },
-      menus: () => {
-        if (!this.isDeleted && !this.isDraftPending()) {
-          this.saveMenu();
-        }
-      },
+      menuItems: this.saveMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param !== undefined) {

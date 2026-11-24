@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { StatusDayRow } from '../components/StatusDayRow';
@@ -284,19 +285,17 @@ export struct StatusPage {
     .alignItems(HorizontalAlign.Start)
   }
 
-  @Builder
-  addMenu() {
-    Row() {
-      Text('＋')
-        .fontSize(AppTheme.font.headline)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s16 })
-        .onClick(() => {
+  private addMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [{
+      content: {
+        label: '＋',
+        type: TextStyleMode.NORMAL,
+        componentId: 'status_menu_add',
+        action: () => {
           this.openEditor();
-        })
-    }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+        }
+      }
+    }];
   }
 
   @Builder
@@ -321,9 +320,7 @@ export struct StatusPage {
       content: () => {
         this.statusBody();
       },
-      menus: () => {
-        this.addMenu();
-      },
+      menuItems: this.addMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
       },

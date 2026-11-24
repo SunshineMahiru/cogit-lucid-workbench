@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { RelationTrustBadge } from '../components/RelationTrustBadge';
@@ -132,27 +133,11 @@ export struct RelationDetailPage {
     }
   }
 
-  @Builder
-  historyMenu() {
-    Row({ space: 4 }) {
-      Text('计划')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s6 })
-        .onClick(() => {
-          this.openAttach();
-        })
-      Text('他者页')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s16 })
-        .accessibilityText('去他者页记录新的内容')
-        .onClick(() => {
-          this.openOther();
-        })
-    }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+  private historyMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [
+      { content: { label: '计划', type: TextStyleMode.NORMAL, componentId: 'relation_detail_menu_plan', action: () => { this.openAttach(); } } },
+      { content: { label: '他者页', type: TextStyleMode.NORMAL, componentId: 'relation_detail_menu_other', action: () => { this.openOther(); } } }
+    ];
   }
 
   @Builder
@@ -178,9 +163,7 @@ export struct RelationDetailPage {
       content: () => {
         this.relationDetailBody();
       },
-      menus: () => {
-        this.historyMenu();
-      },
+      menuItems: this.historyMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param === undefined) {

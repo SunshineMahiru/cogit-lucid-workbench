@@ -12,6 +12,7 @@ import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { previewStore } from '../preview/PreviewStore';
 import { StrengthMeter } from '../components/StrengthMeter';
@@ -106,26 +107,11 @@ export struct PredictionDetailPage {
     this.navStack.pushPathByName(ROUTES.PLAN_ATTACH, params);
   }
 
-  @Builder
-  reviseMenu() {
-    Row() {
-      Text('计划')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s6 })
-        .onClick(() => {
-          this.openAttach();
-        })
-      Text('修改')
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s16 })
-        .onClick(() => {
-          this.openRevise();
-        })
-    }
-    .height(56)
-    .alignItems(VerticalAlign.Center)
+  private reviseMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [
+      { content: { label: '计划', type: TextStyleMode.NORMAL, componentId: 'prediction_detail_menu_plan', action: () => { this.openAttach(); } } },
+      { content: { label: '修改', type: TextStyleMode.NORMAL, componentId: 'prediction_detail_menu_revise', action: () => { this.openRevise(); } } }
+    ];
   }
 
   private async load(id: string): Promise<void> {
@@ -228,9 +214,7 @@ export struct PredictionDetailPage {
       content: () => {
         this.predictionDetailBody();
       },
-      menus: () => {
-        this.reviseMenu();
-      },
+      menuItems: this.reviseMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param === undefined) {

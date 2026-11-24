@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -194,17 +195,17 @@ export struct PlanListPage {
     }
   }
 
-  @Builder
-  addMenu() {
-    Text('＋')
-      .id('plan_create')
-      .fontSize(AppTheme.font.headline)
-      .fontColor(AppTheme.color.primary)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s16 })
-      .height(56)
-      .onClick(() => {
-        this.openEditor(null);
-      })
+  private addMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [{
+      content: {
+        label: '＋',
+        type: TextStyleMode.NORMAL,
+        componentId: 'plan_create',
+        action: () => {
+          this.openEditor(null);
+        }
+      }
+    }];
   }
 
   @Builder
@@ -462,9 +463,7 @@ export struct PlanListPage {
       content: () => {
         this.listBody()
       },
-      menus: () => {
-        this.addMenu()
-      },
+      menuItems: this.addMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
       },

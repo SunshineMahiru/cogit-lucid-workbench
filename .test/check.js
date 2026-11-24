@@ -5989,7 +5989,7 @@ test('已放下一栏与完成同等保留，不显示舍弃率', () => {
   assert.ok(routes.includes("LET_GO: 'let_go'"));
   assert.ok(index.includes('LetGoPage()'));
   assert.ok(placement.includes("id: 'drawer_let_go'"));
-  assert.ok(review.includes("id('review_open_let_go')"));
+  assert.ok(review.includes("componentId: 'review_open_let_go'"));
   assert.ok(page.includes('已投入'));
   assert.ok(page.includes('item.discardReason'));
   assert.ok(page.includes('没有写原因，也可以。'));
