@@ -17,6 +17,8 @@ import { NoteEmptyState } from '../components/NoteEmptyState';
 import { TagChip } from '../components/TagChip';
 import { AnalyticsView } from './AnalyticsView';
 import { previewStore } from '../preview/PreviewStore';
+import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
+import { reviewCalibrationNodeId } from '../analysis/meta/CalibrationNode';
 
 const PAGE_SIZE = 20;
 const QUICK_PAGE_SIZE = 1000;
@@ -51,6 +53,8 @@ export struct PredictionLogView {
   @Local hasMore: boolean = false;
   @Local isPreview: boolean = false;
   @Local listVersion: number = 0;
+  @Local monitorLevel: MonitorLevel = 'full';
+  @Local noReasonMode: boolean = false;
   private scroller: Scroller = new Scroller();
   private loadToken: number = 0;
   private lastPushAt: number = 0;
@@ -58,6 +62,7 @@ export struct PredictionLogView {
   aboutToAppear(): void {
     this.filter = this.initialFilter;
     this.openService();
+    this.loadMonitorStrength();
   }
 
   @Monitor('refreshToken')
@@ -75,6 +80,23 @@ export struct PredictionLogView {
   @Monitor('scrollToStatsToken')
   onScrollToStats(): void {
     this.scroller.scrollEdge(Edge.Bottom);
+  }
+
+  /** A failed read keeps the fullest level, so a storage error never hides the chart. */
+  private async loadMonitorStrength(): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined) {
+      return;
+    }
+    try {
+      const store = await MetaStateStore.open(hostContext);
+      const meta = await store.load();
+      this.monitorLevel = meta.monitorLevel;
+      this.noReasonMode = meta.noReasonMode;
+    } catch (error) {
+      this.monitorLevel = 'full';
+      this.noReasonMode = false;
+    }
   }
 
   private async openService(): Promise<void> {
@@ -418,7 +440,10 @@ export struct PredictionLogView {
           AnalyticsView({
             refreshToken: this.refreshToken,
             collapsibleNotes: this.collapsibleNotes,
-            idPrefix: 'prediction_analytics'
+            idPrefix: 'prediction_analytics',
+            monitorLevel: this.monitorLevel,
+            noReasonMode: this.noReasonMode,
+            calibrationNodeId: reviewCalibrationNodeId()
           })
         }
       }

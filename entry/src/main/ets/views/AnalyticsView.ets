@@ -16,6 +16,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
+import { renderDensity } from '../analysis/meta/Density';
 import { RemoteStats, StatsActivity, StatsCalibration, StatsConfidence, StatsCoverage, StatsHorizon,
   StatsInteraction, StatsMonthDetail, StatsOutcome, StatsReading, StatsSleepBucket } from '../network/RemoteStats';
 import {
@@ -53,6 +54,11 @@ export struct AnalyticsView {
   @Param collapsibleNotes: boolean = true;
   /** Prefix for element ids so the tab copy and the pushed page copy never collide. */
   @Param idPrefix: string = 'analytics';
+  /** Monitoring strength passed by the host; the pushed analytics page keeps the fullest one. */
+  @Param monitorLevel: string = 'full';
+  @Param noReasonMode: boolean = false;
+  /** Root node of the remote calibration block; the review-side copy names it distinctly. */
+  @Param calibrationNodeId: string = 'analytics.calibration.chart';
   @Local report: LocalStatsReport | null = null;
   @Local isLoading: boolean = true;
   @Local errorText: string = '';
@@ -974,12 +980,15 @@ export struct AnalyticsView {
         .fontSize(AppTheme.font.bodyStrong)
         .fontColor(AppTheme.color.text)
         .width('100%')
-      CalibrationScatter({ buckets: this.remoteScatter() })
+      if (renderDensity(this.monitorLevel, this.noReasonMode).calibrationChart) {
+        CalibrationScatter({ buckets: this.remoteScatter() })
+      }
       Text('只画样本量达标的档；它描述概率与实际频率的匹配程度，不衡量人的能力。')
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
     }
+    .id(this.calibrationNodeId)
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding({ top: AppTheme.spacing.s12 })

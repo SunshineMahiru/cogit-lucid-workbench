@@ -2510,6 +2510,18 @@ test('三档都渲染到期刻字', () => {
   }
 });
 
+test('只有完整档渲染校准图', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('full', false).calibrationChart, true);
+  assert.strictEqual(renderDensity('reduced', false).calibrationChart, false);
+  assert.strictEqual(renderDensity('silent', false).calibrationChart, false);
+});
+
+test('省察侧实例使用指定节点', () => {
+  const { reviewCalibrationNodeId } = require('./out2/analysis/meta/CalibrationNode');
+  assert.strictEqual(reviewCalibrationNodeId(), 'review.calibration.chart');
+});
+
 test('静默档未定面降到正文字号', () => {
   const { heldFontKey } = require('./out2/analysis/meta/Density');
   assert.strictEqual(heldFontKey('silent'), 'body');
