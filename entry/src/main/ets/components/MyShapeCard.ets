@@ -1,4 +1,7 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { componentSnapshot } from '@kit.ArkUI';
+import { image } from '@kit.ImageKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { TextButton } from './TextButton';
 import { YearRingsChart } from './charts/YearRingsChart';
 import { DbHelper } from '../db/DbHelper';
@@ -9,6 +12,9 @@ import { MyShape, ShapeSentence, ShapeWord, SHAPE_SENTENCE_COUNT, SHAPE_EMPTY_NO
 import { ShapeStore } from '../settings/ShapeStore';
 import { LexiconStore } from '../settings/LexiconStore';
 import { shapeLayout, shapeSentenceSpec, shapeWordSpec, shapeYearSpec } from '../theme/ShapeSpec';
+import { ShapeExportItem, shapeExportFilter, shapeExportState, shapeExportFileName } from '../export/ShapeExport';
+import { writeExportBytes } from '../export/ExportFileWriter';
+import { isDatabaseUnsupported } from '../app/AppHealth';
 
 const THUMB = 104;
 const HUB_ID = 'mine.shape.hub';
@@ -25,7 +31,13 @@ export struct MyShapeCard {
   };
   @Local shape: MyShape | null = null;
   @Local sentenceIds: string[] = [];
+  @Local pool: ExperienceMaterial[] = [];
   @Local ready: boolean = false;
+  @Local exporting: boolean = false;
+  @Local exportError: string = '';
+  @Local exportResult: string = '';
+  /** True where componentSnapshot cannot run, e.g. the DevEco Previewer. */
+  @Local snapshotUnsupported: boolean = false;
 
   aboutToAppear(): void {
     // The empty figure stands in while loading, so the page never flashes a blank block.
@@ -57,11 +69,15 @@ export struct MyShapeCard {
       const lexicon = await LexiconStore.open(hostContext);
       const entries = await lexicon.load();
       const wordKeys = savedWords === null ? defaultWordKeys(entries, writing) : savedWords;
-      const pool = await this.poolFor(dao, writing, sentenceIds === null ? [] : sentenceIds);
+      this.pool = await this.poolFor(dao, writing, sentenceIds === null ? [] : sentenceIds);
       this.sentenceIds = sentenceIds === null ? [] : sentenceIds;
-      this.shape = buildShape(buildRings(thisYear, year), pool,
+      this.shape = buildShape(buildRings(thisYear, year), this.pool,
         this.sentenceIds, entries, wordKeys);
     } catch (error) {
+      const failure = error as BusinessError;
+      if (isDatabaseUnsupported(failure.code ?? 0)) {
+        this.snapshotUnsupported = true;
+      }
       this.shape = buildShape(buildRings([], year), [], [], [], []);
     } finally {
       this.ready = true;
@@ -121,6 +137,30 @@ export struct MyShapeCard {
     return this.shape.sentences.find((line: ShapeSentence) => line.id === picked) === undefined;
   }
 
+  /** The export checks a slot against its source record: sealed and voice lines leave the image. */
+  private slotExportItem(index: number): ShapeExportItem {
+    const picked = this.pickedAt(index);
+    if (picked.length === 0) {
+      return { kind: 'material' };
+    }
+    const material = this.pool.find((item: ExperienceMaterial) => item.id === picked);
+    if (material === undefined) {
+      return { kind: 'material' };
+    }
+    return {
+      level: material.level,
+      deleted: material.deleted,
+      kind: material.interactionSource === 'stated' ? 'voice' : 'material'
+    };
+  }
+
+  private exportHidden(index: number): boolean {
+    if (!this.exporting) {
+      return false;
+    }
+    return !shapeExportFilter(this.slotExportItem(index));
+  }
+
   private sentenceRules(index: number): AlignRuleOption {
     if (index === 0) {
       return {
@@ -163,6 +203,7 @@ export struct MyShapeCard {
       Text(this.slotText(index))
         .id(`mine.shape.sentence.${index}`)
         .alignRules(this.sentenceRules(index))
+        .visibility(this.exportHidden(index) ? Visibility.Hidden : Visibility.Visible)
         .fontSize(this.slotMissing(index) ? AppTheme.font.note : AppTheme.font.body)
         .fontColor(this.slotMissing(index) ? AppTheme.color.inkFaint : AppTheme.color.ink)
         .lineHeight(this.slotMissing(index) ? LINE_HEIGHT.note : shapeSentenceSpec().lineHeight)
@@ -175,6 +216,7 @@ export struct MyShapeCard {
       Row()
         .id(`mine.shape.sentence.${index}`)
         .alignRules(this.sentenceRules(index))
+        .visibility(this.exportHidden(index) ? Visibility.Hidden : Visibility.Visible)
         .height(AppTheme.spacing.s12)
         .width(index === 0 ? '100%' : '25%')
         .margin(this.sentenceMargin(index))
@@ -220,6 +262,62 @@ export struct MyShapeCard {
       return this.shape;
     }
     return buildShape(buildRings([], new Date().getFullYear()), [], [], [], []);
+  }
+
+  private exportEnabled(): boolean {
+    return this.ready && !this.snapshotUnsupported && !this.exporting;
+  }
+
+  private exportLabel(): string {
+    return this.exporting ? '导出中' : '导出为图片';
+  }
+
+  /** Why the export cannot run right now; empty means it can. */
+  private exportBlockedReason(): string {
+    if (this.snapshotUnsupported) {
+      return '预览器不支持截取组件，模拟器与真机可以导出。';
+    }
+    if (!this.ready) {
+      return '图形还在组合，组合完成前不能导出。';
+    }
+    return '';
+  }
+
+  /** Lets the hidden lines leave the rendered tree before the capture. */
+  private settleFrame(): Promise<void> {
+    return new Promise<void>((resolve: () => void) => {
+      setTimeout(() => {
+        resolve();
+      }, 350);
+    });
+  }
+
+  private async runExport(): Promise<void> {
+    if (!this.exportEnabled()) {
+      return;
+    }
+    this.exporting = true;
+    this.exportError = '';
+    this.exportResult = '';
+    try {
+      await this.settleFrame();
+      const pixelMap = await componentSnapshot.get('mine.shape');
+      const packer = image.createImagePacker();
+      const data = await packer.packing(pixelMap, { format: 'image/png', quality: 100 });
+      await packer.release();
+      const context = this.getUIContext().getHostContext();
+      if (context === undefined) {
+        throw new Error('没有可用的应用上下文');
+      }
+      const filePath = await writeExportBytes(context, shapeExportFileName(Date.now()), data);
+      this.exportResult = `已导出：${filePath}`;
+    } catch (error) {
+      const failure = error as BusinessError;
+      const state = shapeExportState(failure.message ?? '导出没有完成');
+      this.exportError = state.reason;
+    } finally {
+      this.exporting = false;
+    }
   }
 
   build() {
@@ -271,6 +369,50 @@ export struct MyShapeCard {
           this.onPick();
         }
       })
+
+      Text(this.exportLabel())
+        .id('mine.shape.export')
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .fontColor(this.exportEnabled() ? AppTheme.color.surface : AppTheme.color.inkFaint)
+        .backgroundColor(this.exportEnabled() ? AppTheme.color.ink : AppTheme.color.page)
+        .height(AppTheme.spacing.touch)
+        .width('100%')
+        .borderRadius(AppTheme.radius.control)
+        .textAlign(TextAlign.Center)
+        .accessibilityText('导出我的形状为图片')
+        .onClick(() => {
+          this.runExport();
+        })
+
+      if (this.exportBlockedReason().length > 0) {
+        Text(this.exportBlockedReason())
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+      }
+
+      if (this.exportError.length > 0) {
+        Text(this.exportError)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+        TextButton({
+          label: '重试',
+          buttonId: 'mine.shape.export.retry',
+          muted: true,
+          onTap: () => {
+            this.runExport();
+          }
+        })
+      }
+
+      if (this.exportResult.length > 0) {
+        Text(this.exportResult)
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+      }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)

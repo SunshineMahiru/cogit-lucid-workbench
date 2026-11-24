@@ -14,6 +14,7 @@ import actTest from './Act.test';
 import runTest from './Run.test';
 import statusTest from './Status.test';
 import gateTest from './Gate.test';
+import shapeExportTest from './ShapeExport.test';
 
 export default function testsuite() {
   abilityTest();
@@ -32,4 +33,5 @@ export default function testsuite() {
   statusTest();
   gateTest();
   analyticsFlowTest();
+  shapeExportTest();
 }

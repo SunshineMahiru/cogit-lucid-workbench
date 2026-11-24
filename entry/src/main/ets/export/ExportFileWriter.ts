@@ -29,6 +29,24 @@ export async function writeExportFile(context: common.Context, fileName: string,
   return filePath;
 }
 
+/** Writes binary export content (figure images) into the same sandbox folder. */
+export async function writeExportBytes(context: common.Context, fileName: string,
+  data: ArrayBuffer): Promise<string> {
+  const directory = `${context.filesDir}/${EXPORT_DIR_NAME}`;
+  if (!fileIo.accessSync(directory)) {
+    fileIo.mkdirSync(directory, true);
+  }
+  const filePath = `${directory}/${fileName}`;
+  const file = await fileIo.open(filePath, fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE |
+    fileIo.OpenMode.TRUNC);
+  try {
+    await fileIo.write(file.fd, data);
+  } finally {
+    await fileIo.close(file);
+  }
+  return filePath;
+}
+
 /** Keeps the newest exports only; file names carry a sortable timestamp. */
 function pruneOldExports(directory: string, keepName: string): void {
   try {

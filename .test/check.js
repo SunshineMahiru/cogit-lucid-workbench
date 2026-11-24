@@ -5947,6 +5947,25 @@ test('我的形状合成图取既定布局与字阶', () => {
     { fontKey: 'display', weight: 'Lighter', colorKey: 'primary', lineHeight: 44 });
 });
 
+test('我的形状导出排除封存与对方自述', () => {
+  const { shapeExportFilter, shapeExportState } = require('./out2/export/ShapeExport');
+  // 导出排除封存与对方自述。
+  assert.strictEqual(shapeExportFilter({ level: 'SEALED' }), false);
+  assert.strictEqual(shapeExportFilter({ kind: 'voice' }), false);
+  assert.strictEqual(shapeExportFilter({ level: 'ANALYZABLE', kind: 'scene' }), true);
+  // 既有密级取小写时同样排除。
+  assert.strictEqual(shapeExportFilter({ level: 'sealed' }), false);
+  assert.strictEqual(shapeExportFilter({ level: 'local_only', kind: 'feeling' }), true);
+  assert.strictEqual(shapeExportFilter({ deleted: true, level: 'ANALYZABLE', kind: 'scene' }), false);
+  // 写入抛错时图形保留、错误原因非空。
+  const failed = shapeExportState('写入失败');
+  assert.strictEqual(failed.figureKept, true);
+  assert.strictEqual(failed.reason.length > 0, true);
+  const succeeded = shapeExportState('');
+  assert.strictEqual(succeeded.figureKept, true);
+  assert.strictEqual(succeeded.reason, '');
+});
+
 test('称呼留空就不用称呼，应用不替本人取名字', () => {
   const { sanitizeProfile, DEFAULT_PROFILE } = require('./out2/profile/Profile');
   assert.strictEqual(DEFAULT_PROFILE.nickname, '');
