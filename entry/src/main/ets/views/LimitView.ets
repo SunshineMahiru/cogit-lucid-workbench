@@ -4,12 +4,16 @@ import { TabHeader } from '../components/TabHeader';
 import { ScissorChart } from '../components/charts/ScissorChart';
 import { StatusOverview, StatusService } from '../status';
 import { CostReport, CostService } from '../cost/CostService';
-import { DimensionTotal } from '../analysis/cost/CostLedger';
+import {
+  COST_BEARERS, CostBearer, DimensionTotal, bearingCountText, bearingSegments, bearerText
+} from '../analysis/cost/CostLedger';
 import { CostDimension, COST_DIMENSIONS, costDimensionText } from '../model/CostNote';
 import { GateService } from '../gate/GateService';
 import { Gate } from '../model/Gate';
-import { MetaStateStore } from '../settings/MetaStateStore';
+import { MetaStateStore, MonitorLevel, monitorLevelText } from '../settings/MetaStateStore';
+import { monitorAfterSelect } from '../analysis/meta/MonitorLevels';
 import { RenderDensity, renderDensity } from '../analysis/meta/Density';
+import { showFeedback } from '../components/Feedback';
 import { FatigueCondition, REDUCTION_ACTIONS } from '../analysis/meta/Fatigue';
 import { SELF_REVIEW_NOTICE, SELF_REVIEW_WINDOW_MS } from '../analysis/meta/SelfReview';
 import { FatigueReduction, FatigueService } from '../meta/FatigueService';
@@ -21,6 +25,7 @@ import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/Ta
 
 const DAY_MS = 86400000;
 const GATE_ROWS = 3;
+const MONITOR_LEVELS: MonitorLevel[] = ['full', 'reduced', 'silent'];
 
 const EMPTY_OVERVIEW: StatusOverview = {
   latest: null,
@@ -39,7 +44,7 @@ export struct LimitView {
   @Local overview: StatusOverview = EMPTY_OVERVIEW;
   @Local report: CostReport | null = null;
   @Local gates: Gate[] = [];
-  @Local monitorLevel: string = 'full';
+  @Local monitorLevel: MonitorLevel = 'full';
   @Local noReasonMode: boolean = false;
   @Local fatigue: FatigueReduction | null = null;
   @Local lastSelfReviewNoteId: string = '';
@@ -116,6 +121,69 @@ export struct LimitView {
   /** What the monitor still shows on this screen at its current strength. */
   private density(): RenderDensity {
     return renderDensity(this.monitorLevel, this.noReasonMode);
+  }
+
+  private flowTotal(): number {
+    if (this.report === null) {
+      return 0;
+    }
+    const flow = this.report.flow.value;
+    return flow.me + flow.other + flow.both + flow.unclear;
+  }
+
+  /** Column widths are the four recorded counts; a flat row keeps the labels readable at zero. */
+  private bearingColumns(): string {
+    if (this.report === null || this.flowTotal() === 0) {
+      return '1fr 1fr 1fr 1fr';
+    }
+    const segments = bearingSegments(this.report.flow.value);
+    return `${segments[0]}fr ${segments[1]}fr ${segments[2]}fr ${segments[3]}fr`;
+  }
+
+  private bearingColor(index: number): string {
+    if (index === 0) {
+      return AppTheme.color.ink;
+    }
+    if (index === 1) {
+      return AppTheme.color.inkQuiet;
+    }
+    if (index === 2) {
+      return AppTheme.color.inkFaint;
+    }
+    return AppTheme.color.hatch;
+  }
+
+  private bearingCount(index: number): number {
+    if (this.report === null) {
+      return 0;
+    }
+    return bearingSegments(this.report.flow.value)[index];
+  }
+
+  private flowCountText(): string {
+    return this.report === null ? '' : bearingCountText(this.report.flow.value);
+  }
+
+  /** A strength change leaves no-reason mode; local state moves only after the store accepted it. */
+  private async selectMonitor(level: MonitorLevel): Promise<void> {
+    if (this.monitorLevel === level && !this.noReasonMode) {
+      return;
+    }
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await MetaStateStore.open(context);
+      const next = monitorAfterSelect(level);
+      await store.setMonitorLevel(next.monitorLevel);
+      await store.setNoReasonMode(next.noReasonMode);
+      this.monitorLevel = next.monitorLevel;
+      this.noReasonMode = next.noReasonMode;
+      showFeedback(this.getUIContext(), `监控强度已切到${monitorLevelText(next.monitorLevel)}`);
+    } catch (error) {
+      showFeedback(this.getUIContext(), '切换失败，仍保留原档');
+    }
   }
 
   private open(route: string): void {
@@ -277,6 +345,8 @@ export struct LimitView {
             .fontColor(AppTheme.color.inkFaint)
             .width('100%')
         }
+      } else if (this.density().scissorsEntry) {
+        this.collapsedEntry('limit.scissors.entry', '剪刀差已收起，打开看详情', ROUTES.COST)
       }
       // The caveat sits on the page below the chart, never inside the strain wash of the gap.
       Text('这只描述本人记录的自评，不构成健康判断。')
@@ -490,6 +560,85 @@ export struct LimitView {
     .alignItems(HorizontalAlign.Start)
   }
 
+  @Builder
+  bearingFlowCell(index: number) {
+    Column({ space: AppTheme.spacing.s6 }) {
+      Row()
+        .width('100%')
+        .height(12)
+        .backgroundColor(this.bearingColor(index))
+        .borderRadius(AppTheme.radius.xs)
+      Text(`${bearerText(COST_BEARERS[index])} ${this.bearingCount(index)}`)
+        .fontSize(AppTheme.font.note)
+        .fontWeight(FONT_WEIGHT.note)
+        .lineHeight(LINE_HEIGHT.note)
+        .fontColor(AppTheme.color.inkFaint)
+        .maxLines(2)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Four recorded counts side by side; the note below them belongs to the same face. */
+  @Builder
+  bearingBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      if (this.density().bearingEntry) {
+        this.collapsedEntry('limit.bearing.entry', '承担流向已收起，打开看详情', ROUTES.COST)
+      } else if (this.density().bearing) {
+        if (this.report === null) {
+          Text('代价账本没有读出来。')
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(LINE_HEIGHT.note)
+            .fontColor(AppTheme.color.inkFaint)
+            .width('100%')
+        } else {
+          SurfaceFace({ form: 'open', nodeId: 'limit.bearing' }) {
+            Column({ space: AppTheme.spacing.s6 }) {
+              Text('承担流向')
+                .fontSize(AppTheme.font.bodyStrong)
+                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .fontColor(AppTheme.color.ink)
+                .width('100%')
+              Grid() {
+                ForEach(COST_BEARERS, (bearer: CostBearer, index: number) => {
+                  GridItem() {
+                    this.bearingFlowCell(index)
+                  }
+                }, (bearer: CostBearer) => bearer)
+              }
+              .columnsTemplate(this.bearingColumns())
+              .rowsTemplate('1fr')
+              .columnsGap(AppTheme.spacing.s4)
+              .height(56)
+              .width('100%')
+              Text(this.flowCountText())
+                .id('limit.bearing.count')
+                .fontSize(AppTheme.font.reading)
+                .fontWeight(FONT_WEIGHT.reading)
+                .lineHeight(LINE_HEIGHT.reading)
+                .fontColor(AppTheme.color.inkFaint)
+                .width('100%')
+              Text('这只表示已记录的承担次数，不表示关系质量、亲密程度或对方投入。')
+                .id('limit.bearing.note')
+                .fontSize(AppTheme.font.note)
+                .fontWeight(FONT_WEIGHT.note)
+                .lineHeight(LINE_HEIGHT.note)
+                .fontColor(AppTheme.color.inkFaint)
+                .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+        }
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
   /** A gate still kept by time shows a lock and its day; the question stays out of the tree. */
   @Builder
   gateRow(gate: Gate) {
@@ -556,6 +705,74 @@ export struct LimitView {
   }
 
   @Builder
+  collapsedEntry(entryId: string, text: string, route: string) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(text)
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.body)
+        .lineHeight(LINE_HEIGHT.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .layoutWeight(1)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(16)
+        .fontColor([AppTheme.color.inkQuiet])
+    }
+    .id(entryId)
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+    .accessibilityText(text)
+    .onClick(() => {
+      this.open(route);
+    })
+  }
+
+  @Builder
+  levelOption(level: MonitorLevel) {
+    Row() {
+      Text(monitorLevelText(level))
+        .fontSize(AppTheme.font.body)
+        .fontWeight(this.monitorLevel === level ? FONT_WEIGHT.bodyStrong : FONT_WEIGHT.body)
+        .fontColor(this.monitorLevel === level ? AppTheme.color.ink : AppTheme.color.inkQuiet)
+    }
+    .id(`limit.monitor.level.${level}`)
+    .layoutWeight(1)
+    .justifyContent(FlexAlign.Center)
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .backgroundColor(this.monitorLevel === level ? AppTheme.color.tint : AppTheme.color.chip)
+    .borderRadius(AppTheme.radius.control)
+    .accessibilityText(monitorLevelText(level))
+    .onClick(() => {
+      this.selectMonitor(level);
+    })
+  }
+
+  /** The three strengths plus the line that says how to come back to the fullest one. */
+  @Builder
+  monitorBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text(`监控强度：${monitorLevelText(this.monitorLevel)}`)
+        .id('limit.monitor.current')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      Row({ space: AppTheme.spacing.s6 }) {
+        ForEach(MONITOR_LEVELS, (level: MonitorLevel) => {
+          this.levelOption(level)
+        }, (level: MonitorLevel) => level)
+      }
+      .width('100%')
+      this.collapsedEntry('limit.monitor.recover', '恢复完整监控会重新显示计数与图表；在承诺页也可恢复', ROUTES.VOW)
+    }
+    .id('limit.monitor')
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
   entryRow(title: string, hint: string, entryId: string, route: string) {
     Row({ space: AppTheme.spacing.s12 }) {
       Column({ space: AppTheme.spacing.s2 }) {
@@ -610,7 +827,9 @@ export struct LimitView {
           GridCol({ span: { xs: 12, sm: 12, md: 8, lg: 8 } }) {
             Column({ space: AppTheme.spacing.s12 }) {
               this.costBlock()
+              this.bearingBlock()
               this.gateBlock()
+              this.monitorBlock()
               this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
               this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
             }

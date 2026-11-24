@@ -2365,6 +2365,105 @@ test('恢复条件在三档都渲染', () => {
   }
 });
 
+test('只有减弱档渲染剪刀差入口', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('reduced', false).scissorsEntry, true);
+  assert.strictEqual(renderDensity('full', false).scissorsEntry, false);
+  assert.strictEqual(renderDensity('silent', false).scissorsEntry, false);
+});
+
+test('流向四段来自已记录承担次数', () => {
+  const { bearingSegments } = require('./out2/analysis/cost/CostLedger');
+  assert.deepStrictEqual(
+    bearingSegments({ me: 3, other: 1, both: 2, unclear: 1, imbalance: 0.5 }),
+    [3, 1, 2, 1]);
+});
+
+test('未标注与共同承担单列', () => {
+  const { bearerFlow } = require('./out2/analysis/cost/CostLedger');
+  const cost = (bearer) => {
+    return {
+      dimension: 'time', magnitude: 1, bearer: bearer, reversibility: 'recoverable', bearable: true
+    };
+  };
+  const result = bearerFlow([cost('unclear'), cost('both'), cost('me')], 1000);
+  assert.strictEqual(result.value.me, 1);
+  assert.strictEqual(result.value.other, 0);
+  assert.strictEqual(result.value.both, 1);
+  assert.strictEqual(result.value.unclear, 1);
+  assert.strictEqual(result.excluded, 2);
+});
+
+test('只有完整档渲染流向', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('full', false).bearing, true);
+  assert.strictEqual(renderDensity('reduced', false).bearing, false);
+  assert.strictEqual(renderDensity('silent', false).bearing, false);
+});
+
+test('只有减弱档渲染流向入口', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('reduced', false).bearingEntry, true);
+  assert.strictEqual(renderDensity('full', false).bearingEntry, false);
+  assert.strictEqual(renderDensity('silent', false).bearingEntry, false);
+});
+
+test('承担计数文案区分已标与未标', () => {
+  const { bearingCountText } = require('./out2/analysis/cost/CostLedger');
+  assert.strictEqual(
+    bearingCountText({ me: 2, other: 0, both: 1, unclear: 1, imbalance: 1 }),
+    '已标承担 2 条；2 条共同或未明另列');
+});
+
+test('只有完整档渲染承担计数', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('full', false).bearingCount, true);
+  assert.strictEqual(renderDensity('reduced', false).bearingCount, false);
+  assert.strictEqual(renderDensity('silent', false).bearingCount, false);
+});
+
+test('切回完整清掉无理由模式', () => {
+  const { monitorAfterSelect } = require('./out2/analysis/meta/MonitorLevels');
+  assert.deepStrictEqual(monitorAfterSelect('full'), { monitorLevel: 'full', noReasonMode: false });
+});
+
+test('切到减弱也清掉无理由模式', () => {
+  const { monitorAfterSelect } = require('./out2/analysis/meta/MonitorLevels');
+  assert.deepStrictEqual(monitorAfterSelect('reduced'), { monitorLevel: 'reduced', noReasonMode: false });
+});
+
+test('三档都渲染恢复条件', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  for (const level of ['full', 'reduced', 'silent']) {
+    assert.strictEqual(renderDensity(level, false).monitorRecover, true, level);
+  }
+});
+
+test('深色淡墨取值与冻结计划一致', () => {
+  const { mixHex } = require('./out2/theme/Contrast');
+  assert.strictEqual(mixHex('#E8EAED', '#101010', 0.37), '#98999B');
+});
+
+test('深色淡墨压张口底色达到正文下限', () => {
+  const { contrastRatio } = require('./out2/theme/Contrast');
+  assert.ok(contrastRatio('#98999B', '#322724') >= 5.0);
+});
+
+test('深色淡墨压记录面达到正文下限', () => {
+  const { contrastRatio } = require('./out2/theme/Contrast');
+  assert.ok(contrastRatio('#98999B', '#1A1A1A') >= 5.0);
+});
+
+test('深色淡墨压页面底达到正文下限', () => {
+  const { contrastRatio } = require('./out2/theme/Contrast');
+  assert.ok(contrastRatio('#98999B', '#101010') >= 5.0);
+});
+
+test('浅色禁用组合保持不合格', () => {
+  const { contrastRatio } = require('./out2/theme/Contrast');
+  assert.ok(contrastRatio('#63707F', '#F4E8E6') < 4.5);
+});
+
 test('静默档未定面降到正文字号', () => {
   const { heldFontKey } = require('./out2/analysis/meta/Density');
   assert.strictEqual(heldFontKey('silent'), 'body');

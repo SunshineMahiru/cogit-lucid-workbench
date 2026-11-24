@@ -174,6 +174,18 @@ export function bearerFlow(costs: RatedCost[], now: number): AnalysisResult<Bear
   };
 }
 
+/** Four recorded counts in a fixed order: me, other, both, unclear. */
+export function bearingSegments(flow: BearerFlow): number[] {
+  return [flow.me, flow.other, flow.both, flow.unclear];
+}
+
+/** Counts named bearers apart from the rows that stay outside the flow ratio. */
+export function bearingCountText(flow: BearerFlow): string {
+  const named = flow.me + flow.other;
+  const excluded = flow.both + flow.unclear;
+  return `已标承担 ${named} 条；${excluded} 条共同或未明另列`;
+}
+
 export interface ScissorPoint {
   label: string;
   functionScore: number;
