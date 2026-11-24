@@ -39,6 +39,21 @@ export class RunDao {
     return this.store.insert(DB_TABLES.RUN, values);
   }
 
+  /** One run by id; level filtering is left to the caller's privacy boundary. */
+  async queryById(id: string): Promise<Run | null> {
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);
+    predicates.equalTo(RUN_COLS.ID, id);
+    const resultSet = await this.store.query(predicates);
+    try {
+      if (resultSet.goToNextRow()) {
+        return RunDao.read(resultSet);
+      }
+      return null;
+    } finally {
+      resultSet.close();
+    }
+  }
+
   /** Newest runs first, sealed rows excluded. */
   async queryRecent(limit: number): Promise<Run[]> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);

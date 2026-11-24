@@ -42,6 +42,12 @@ export interface NoteDetailParams {
   noteId: string;
 }
 
+/** Parameters accepted by the conversation route; kind marks which object is carried. */
+export interface ChatEntryParams {
+  kind: 'note' | 'run';
+  id: string;
+}
+
 /** Parameters accepted by the review detail route. */
 export interface ReviewDetailParams {
   reviewId: string;

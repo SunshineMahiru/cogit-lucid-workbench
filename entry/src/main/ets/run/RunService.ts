@@ -20,6 +20,11 @@ export class RunService {
     await this.dao.insert(run);
   }
 
+  /** One saved run by id; null when it no longer exists. */
+  async find(runId: string): Promise<Run | null> {
+    return this.dao.queryById(runId);
+  }
+
   async recent(limit: number = 20): Promise<Run[]> {
     return this.dao.queryRecent(limit);
   }

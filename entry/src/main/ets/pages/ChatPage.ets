@@ -14,7 +14,11 @@ import { ContradictionCandidate } from '../analysis/contradiction/ContradictionA
 import { VisibleCandidate, visibleCandidates, appendNote } from '../review/ChatCandidates';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
+import { securityLevelText } from '../note/NoteDetail';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
+import { ChatEntryParams } from '../navigation/RouteParams';
+import { LlmSpendStore } from '../settings/LlmSpendStore';
+import { RunService } from '../run/RunService';
 
 /** One visible message in the conversation; the author's turn and the answer alternate. */
 interface ChatBubble {
@@ -90,11 +94,21 @@ export struct ChatPage {
   @Local notes: string = '';
   @Local savingNote: boolean = false;
   @Local noteNotice: string = '';
+  @Local contextLabel: string = '自由对话';
+  @Local contextItems: ChatContextItem[] = [];
+  @Local spentYuan: number = 0;
+  @Local monthlyBudget: number = 30;
+  @Local truncated: boolean = false;
+  @Local retryAvailable: boolean = false;
+  @Local settingsLinkAvailable: boolean = false;
   private history: ChatHistoryTurn[] = [];
   private pendingTurn: string = '';
+  private pendingItems: ChatContextItem[] = [];
+  private lastTurnText: string = '';
   private confirmedThisSession: boolean = false;
   private confirmedContextKey: string = '';
   private scroller: Scroller = new Scroller();
+  private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext();
@@ -103,8 +117,81 @@ export struct ChatPage {
     }
     this.readSettings(context).then((settings: AppSettings) => {
       this.providerLabel = providerLabelOf(settings.llmProvider);
+      this.monthlyBudget = settings.llmMonthlyBudget;
     }).catch(() => {
     });
+    this.refreshLedger(context);
+  }
+
+  private async refreshLedger(context: common.Context): Promise<void> {
+    try {
+      const store = await LlmSpendStore.open(context);
+      const spend = await store.load();
+      this.spentYuan = spend.spentYuan;
+    } catch (error) {
+    }
+  }
+
+  private ledgerText(): string {
+    const base = `本月已记账 ¥${this.spentYuan.toFixed(2)} / 预算 ¥${this.monthlyBudget}`;
+    return this.truncated ? `${base} · 上下文已截断` : base;
+  }
+
+  /** Loads the object an entry carries; empty ids and missing rows leave the free conversation. */
+  private async loadEntry(kind: string, id: string): Promise<void> {
+    const value = id.trim();
+    if (value.length === 0) {
+      return;
+    }
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      if (kind === 'note') {
+        const service = await QuickNoteService.open(context);
+        const detail = await service.findNote(value);
+        if (detail === null || await service.isDeleted(value)) {
+          return;
+        }
+        const body = detail.content.trim();
+        this.contextItems = [{
+          id: detail.id,
+          kind: 'note',
+          text: body.length > 0 ? body : detail.title,
+          level: detail.level
+        }];
+        this.contextLabel = `记录：${detail.title.trim().length > 0 ? detail.title.trim() : '未命名'} · ${securityLevelText(detail.level)}`;
+        return;
+      }
+      if (kind === 'run') {
+        const service = await RunService.open(context);
+        const run = await service.find(value);
+        if (run === null) {
+          return;
+        }
+        const parts: string[] = [];
+        if (run.principle.trim().length > 0) {
+          parts.push(`原则：${run.principle.trim()}`);
+        }
+        for (const answer of run.metaAnswers) {
+          if (answer.trim().length > 0) {
+            parts.push(`自检：${answer.trim()}`);
+          }
+        }
+        if (parts.length === 0) {
+          return;
+        }
+        this.contextItems = [{
+          id: run.id,
+          kind: 'material',
+          text: parts.join('\n'),
+          level: run.level
+        }];
+        this.contextLabel = `运行：${run.period} · ${run.endKind} · ${securityLevelText(run.level)}`;
+      }
+    } catch (error) {
+    }
   }
 
   private async readSettings(context: common.Context): Promise<AppSettings> {
@@ -116,10 +203,14 @@ export struct ChatPage {
     }
   }
 
-  /** The free conversation carries no material yet; linked contexts arrive through the entry pages. */
+  /** The free conversation carries no material; entries may supply one note or one saved run. */
   private contextInput(): ChatContextInput {
+    return this.contextInputWith(this.contextItems);
+  }
+
+  private contextInputWith(items: ChatContextItem[]): ChatContextInput {
     return {
-      items: [],
+      items: items,
       relationForbidsAnalysis: false,
       relationInvolved: false,
       relationId: '',
@@ -169,9 +260,11 @@ export struct ChatPage {
     try {
       const settings = await this.readSettings(context);
       this.providerLabel = providerLabelOf(settings.llmProvider);
+      this.monthlyBudget = settings.llmMonthlyBudget;
       if (settings.llmProvider !== 'template' && !this.isSessionConfirmed()) {
         const built = buildChatContext(this.contextInput(), settings.llmProvider, CHAT_CONTEXT_CAP_CHARS);
         this.pendingTurn = text;
+        this.pendingItems = built.allowed;
         this.confirmItems = this.sheetItems(built.allowed);
         this.confirmDropped = built.dropped.length;
         this.confirmProviderLabel = providerLabelOf(settings.llmProvider);
@@ -180,22 +273,30 @@ export struct ChatPage {
         this.sending = false;
         return;
       }
-      await this.runTurn(context, text, settings.llmProvider !== 'template');
+      await this.runTurn(context, text, settings.llmProvider !== 'template', this.contextItems, true);
     } catch (error) {
       this.sending = false;
       this.notice = EMPTY_REPLY;
     }
   }
 
-  private async runTurn(context: common.Context, text: string, confirmed: boolean): Promise<void> {
+  private async runTurn(context: common.Context, text: string, confirmed: boolean,
+    items: ChatContextItem[], appendUser: boolean): Promise<void> {
     this.sending = true;
-    this.inputText = '';
-    this.turns = this.turns.concat([{ role: 'user', text: text, label: '' }]);
-    this.scrollToBottom();
+    this.lastTurnText = text;
+    this.retryAvailable = false;
+    this.settingsLinkAvailable = false;
+    this.truncated = false;
+    if (appendUser) {
+      this.inputText = '';
+      this.turns = this.turns.concat([{ role: 'user', text: text, label: '' }]);
+      this.scrollToBottom();
+    }
     try {
       const service = await ChatService.create(context);
-      const outcome = await service.send(text, this.history, this.contextInput(), Date.now(), confirmed);
+      const outcome = await service.send(text, this.history, this.contextInputWith(items), Date.now(), confirmed);
       this.providerLabel = providerLabelOf(outcome.provider);
+      this.truncated = outcome.truncated;
       this.turns = this.turns.concat([{
         role: 'assistant',
         text: outcome.reply,
@@ -204,7 +305,12 @@ export struct ChatPage {
       this.history = this.history.concat([{ user: text, assistant: outcome.reply }]);
       if (outcome.fellBack) {
         this.notice = outcome.message;
+        this.retryAvailable = outcome.failure === 'network' || outcome.failure === 'parse';
+        this.settingsLinkAvailable = outcome.failure === 'auth';
+      } else {
+        this.notice = '';
       }
+      this.refreshLedger(context);
       this.latestCandidates = outcome.candidates;
       this.ignoredCandidateKeys = [];
       this.candidatesClosed = false;
@@ -241,15 +347,43 @@ export struct ChatPage {
       this.notice = NOT_READY;
       return;
     }
+    const items = this.pendingItems;
+    this.pendingItems = [];
     this.confirmedThisSession = true;
+    this.contextItems = items;
     this.confirmedContextKey = this.contextKey();
-    await this.runTurn(context, text, true);
+    await this.runTurn(context, text, true, items, true);
   }
 
   private cancelSend(): void {
     this.confirmVisible = false;
     this.pendingTurn = '';
+    this.pendingItems = [];
     this.sending = false;
+  }
+
+  /** Retry sends the same question again through the whole path, including the budget check. */
+  private async retryLast(): Promise<void> {
+    if (this.sending || this.lastTurnText.trim().length === 0) {
+      return;
+    }
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.notice = NOT_READY;
+      return;
+    }
+    this.turns = this.turns.slice(0, Math.max(0, this.turns.length - 1));
+    if (this.history.length > 0) {
+      this.history = this.history.slice(0, this.history.length - 1);
+    }
+    this.notice = '';
+    await this.runTurn(context, this.lastTurnText, true, this.contextItems, false);
+  }
+
+  private openSettings(): void {
+    if (this.navStack !== null) {
+      this.navStack.pushPathByName(ROUTES.SETTINGS, null);
+    }
   }
 
   private candidateAt(index: number): ContradictionCandidate | null {
@@ -337,15 +471,21 @@ export struct ChatPage {
 
   @Builder
   contextBar() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Text(`自由对话 · ${this.providerLabel}`)
+    Column({ space: 2 }) {
+      Text(`${this.contextLabel} · ${this.providerLabel}`)
         .id('chat_context_bar')
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textSecondary)
-        .layoutWeight(1)
+        .width('100%')
+      Text(this.ledgerText())
+        .id('chat_ledger')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
     }
     .width('100%')
     .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -576,11 +716,45 @@ export struct ChatPage {
   @Builder
   inputBar() {
     Column({ space: AppTheme.spacing.s6 }) {
-      if (this.notice.length > 0) {
-        Text(this.notice)
+      if (this.sending) {
+        Text('正在回应…')
+          .id('chat_loading')
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
+      }
+      if (this.notice.length > 0) {
+        Column({ space: AppTheme.spacing.s4 }) {
+          Text(this.notice)
+            .id('chat_notice')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+          Row({ space: AppTheme.spacing.s8 }) {
+            if (this.retryAvailable) {
+              Text('重试')
+                .id('chat_retry')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.primary)
+                .height(AppTheme.spacing.touchMin)
+                .onClick(() => {
+                  this.retryLast();
+                })
+            }
+            if (this.settingsLinkAvailable) {
+              Text('去设置')
+                .id('chat_settings_link')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.primary)
+                .height(AppTheme.spacing.touchMin)
+                .onClick(() => {
+                  this.openSettings();
+                })
+            }
+          }
+          .width('100%')
+        }
+        .width('100%')
       }
       Row({ space: AppTheme.spacing.s8 }) {
         TextInput({ text: this.inputText, placeholder: '问一句，或者贴一段想不通的事' })
@@ -655,6 +829,8 @@ export struct ChatPage {
       },
       onRemove: (id: string) => {
         this.confirmItems = this.confirmItems.filter((item: ConfirmSheetItem): boolean => item.id !== id);
+        this.pendingItems = this.pendingItems.filter((item: ChatContextItem): boolean =>
+          `${item.kind}:${item.id}` !== id);
       }
     })
   }
@@ -665,6 +841,13 @@ export struct ChatPage {
       title: term('chat'),
       content: () => {
         this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        this.navStack = context.pathStack;
+        if (context.pathInfo.param !== undefined) {
+          const params = context.pathInfo.param as ChatEntryParams;
+          this.loadEntry(params.kind, params.id);
+        }
       }
     })
   }

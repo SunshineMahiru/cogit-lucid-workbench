@@ -4,7 +4,7 @@ import { ReviewForm } from '../components/ReviewForm';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { ROUTES } from '../navigation/Routes';
-import { PlanNodeParams, PlanReviewParams } from '../navigation/RouteParams';
+import { ChatEntryParams, PlanNodeParams, PlanReviewParams } from '../navigation/RouteParams';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunTemplateService } from '../run/RunTemplateService';
@@ -97,6 +97,15 @@ export struct ReviewPage {
     this.navStack.pushPathByName(route, compactEntryParams(params));
   }
 
+  /** Carries the saved run into a conversation; an empty id opens the free conversation. */
+  private openChat(runId: string): void {
+    if (this.navStack === null) {
+      return;
+    }
+    const params: ChatEntryParams = { kind: 'run', id: runId };
+    this.navStack.pushPathByName(ROUTES.CHAT, params);
+  }
+
   private openPlanNode(): void {
     if (this.navStack === null || this.planNodeId.length === 0) {
       return;
@@ -152,6 +161,9 @@ export struct ReviewPage {
             },
             onOpenEntry: (route: string, params: ReviewEntryParams) => {
               this.openRoute(route, params);
+            },
+            onOpenChat: (runId: string) => {
+              this.openChat(runId);
             }
           })
         }
@@ -168,6 +180,9 @@ export struct ReviewPage {
             },
             onOpenEntry: (route: string, params: ReviewEntryParams) => {
               this.openRoute(route, params);
+            },
+            onOpenChat: (runId: string) => {
+              this.openChat(runId);
             }
           })
         }

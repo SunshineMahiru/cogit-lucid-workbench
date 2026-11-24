@@ -12,7 +12,7 @@ import {
 } from '../note';
 import { ExperienceMaterial, MaterialKind } from '../model/ExperienceMaterial';
 import { DELETED_NOTE_TITLE } from '../note/NoteListMapper';
-import { NoteDetailParams, NoteEditParams, PlanAttachParams } from '../navigation/RouteParams';
+import { ChatEntryParams, NoteDetailParams, NoteEditParams, PlanAttachParams } from '../navigation/RouteParams';
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -212,6 +212,15 @@ export struct NoteDetailPage {
         this.load(this.detail.id);
       }
     });
+  }
+
+  /** Carries this note into a conversation; the note body is the only context item. */
+  private openChat(): void {
+    if (this.detail === null || this.navStack === null) {
+      return;
+    }
+    const params: ChatEntryParams = { kind: 'note', id: this.detail.id };
+    this.navStack.pushPathByName(ROUTES.CHAT, params);
   }
 
   /** Revision number of the open row; an original note is v1. */
@@ -514,6 +523,15 @@ export struct NoteDetailPage {
         .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s8 })
         .onClick(() => {
           this.openAttach();
+        })
+      Text('对话')
+        .id('note.detail.chat')
+        .fontSize(AppTheme.font.subtitle)
+        .fontColor(AppTheme.color.primary)
+        .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s8 })
+        .accessibilityText('带着这条速记问一句')
+        .onClick(() => {
+          this.openChat();
         })
       Text('删除')
         .fontSize(AppTheme.font.subtitle)

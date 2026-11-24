@@ -126,6 +126,7 @@ export struct ReviewForm {
   /** Opens one of the pages this step needs; the host owns the stack. */
   @Event onOpenRoute: (route: string) => void = () => {};
   @Event onOpenEntry: (route: string, params: ReviewEntryParams) => void = () => {};
+  @Event onOpenChat: (runId: string) => void = () => {};
   private lastEntryPushAt: number = 0;
   @Local stats: ReviewStats = emptyReviewStats();
   @Local anchors: Anchor[] = [];
@@ -2120,6 +2121,32 @@ export struct ReviewForm {
     })
   }
 
+  /** The same run, carried into a conversation; the run id is empty until the run is saved. */
+  @Builder
+  chatEntryLink() {
+    Row({ space: AppTheme.spacing.s6 }) {
+      Text('带着这次运行问一句')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.primary)
+        .layoutWeight(1)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(14)
+        .fontColor([AppTheme.color.primary])
+    }
+    .id('run.entry.chat')
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+    .accessibilityText('带着这次运行问一句')
+    .onClick(() => {
+      const now = Date.now();
+      if (now - this.lastEntryPushAt < 600) {
+        return;
+      }
+      this.lastEntryPushAt = now;
+      this.onOpenChat(this.lastRun?.id ?? '');
+    })
+  }
+
   /** Step four: the claim as an object, in the ink its evidence earned. */
   @Builder
   claimEditor() {
@@ -2455,6 +2482,7 @@ export struct ReviewForm {
           }
 
           if (index === LAST_ZONE) {
+            this.chatEntryLink()
             this.entryLink('行动与表达', 'run.entry.act', ROUTES.ACT)
             this.entryLink('计划（旧表只读）', 'run.entry.plan', ROUTES.PLAN)
           }
