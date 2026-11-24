@@ -69,6 +69,7 @@ import {
   planFor
 } from '../analysis/run/Scheduler';
 import { RunPathEvent, closeRunPath, nextOpenStep, reduceRunPath } from '../analysis/run/RunPath';
+import { RunSheetKind, nextSheet } from '../analysis/run/RunSheet';
 
 const ZONE_LABELS: string[] = [
   '现场与既有行动',
@@ -134,6 +135,9 @@ export struct ReviewForm {
   @Local openSteps: number[] = [0, 1, 2, 3, 4, LAST_ZONE];
   @Local showTimer: boolean = true;
   private scroller: Scroller = new Scroller();
+  /** Which object editor is open as a half-modal sheet; at most one is true at a time. */
+  @Local evidenceSheetVisible: boolean = false;
+  @Local costSheetVisible: boolean = false;
   @Local promptVisible: boolean = true;
   @Local monitorPaused: boolean = false;
   @Local subtractionDemo: boolean = false;
@@ -1041,6 +1045,23 @@ export struct ReviewForm {
     }
   }
 
+  private currentSheet(): RunSheetKind | null {
+    if (this.evidenceSheetVisible) {
+      return 'evidence';
+    }
+    if (this.costSheetVisible) {
+      return 'cost';
+    }
+    return null;
+  }
+
+  /** Opens the requested sheet and closes any other; the drafts and the current step stay untouched. */
+  private requestSheet(kind: RunSheetKind | null): void {
+    const next = nextSheet(this.currentSheet(), kind);
+    this.evidenceSheetVisible = next === 'evidence';
+    this.costSheetVisible = next === 'cost';
+  }
+
   private closedPath(): RunPathStep[] {
     return closeRunPath(this.runPath, this.runElapsed);
   }
@@ -1608,6 +1629,143 @@ export struct ReviewForm {
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
   }
 
+  /** Opens one object editor as a half-modal sheet; the trigger stays visible in its step. */
+  @Builder
+  sheetTrigger(triggerId: string, label: string, kind: RunSheetKind) {
+    Row({ space: AppTheme.spacing.s6 }) {
+      Text(label)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.primary)
+        .layoutWeight(1)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(14)
+        .fontColor([AppTheme.color.primary])
+    }
+    .id(triggerId)
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .accessibilityText(label)
+    .onClick(() => {
+      this.requestSheet(kind);
+    })
+  }
+
+  /** Read-only stand-in shown on the main screen while the evidence editor is in the sheet. */
+  @Builder
+  evidenceSummary() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.claimDraft !== null && this.claimDraft.text.length > 0 ? this.claimDraft.text : '还没有写下判断')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text(this.claimDraft !== null ?
+        `${this.claimEvidence.length} 条材料 · ${scopeLabel(this.claimDraft.scope)}` :
+        '点上方「编辑判断」展开半模态填写。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id('run.sheet.evidence.summary')
+    .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.sm)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Read-only stand-in shown on the main screen while the cost editor is in the sheet. */
+  @Builder
+  costSummary() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.costDrafts.length === 0 ? '还没有写下代价' : `${this.costDrafts.length} 条代价`)
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text('点上方「编辑代价」展开半模态填写。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+    }
+    .id('run.sheet.cost.summary')
+    .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.sm)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The evidence editor as a half-modal sheet; it reuses the main screen drafts and methods. */
+  @Builder
+  evidenceSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Row() {
+        Text('判断与证据')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s8)
+          .onClick(() => {
+            this.requestSheet(null);
+          })
+      }
+      .width('100%')
+      Scroll() {
+        Column() {
+          this.claimEditor()
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .id('run.sheet.evidence')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The cost editor as a half-modal sheet; it reuses the main screen drafts and methods. */
+  @Builder
+  costSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Row() {
+        Text('代价')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s8)
+          .onClick(() => {
+            this.requestSheet(null);
+          })
+      }
+      .width('100%')
+      Scroll() {
+        Column() {
+          this.costEditor()
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .id('run.sheet.cost')
+    .alignItems(HorizontalAlign.Start)
+  }
+
   /** One page this step needs, visible in the step that uses it. */
   @Builder
   entryLink(label: string, entryId: string, route: string) {
@@ -2093,11 +2251,21 @@ export struct ReviewForm {
           }
 
           if (index === 3) {
-            this.claimEditor()
+            this.sheetTrigger('run.sheet.evidence.open', '编辑判断', 'evidence')
+            if (!this.evidenceSheetVisible) {
+              this.claimEditor()
+            } else {
+              this.evidenceSummary()
+            }
           }
 
           if (index === 4) {
-            this.costEditor()
+            this.sheetTrigger('run.sheet.cost.open', '编辑代价', 'cost')
+            if (!this.costSheetVisible) {
+              this.costEditor()
+            } else {
+              this.costSummary()
+            }
             this.motivationEditor()
           }
 
@@ -2863,6 +3031,18 @@ export struct ReviewForm {
     .width('100%')
     .height('100%')
     .backgroundColor(Color.Transparent)
+    .bindSheet($$this.evidenceSheetVisible, this.evidenceSheet(), {
+      height: SheetSize.LARGE,
+      dragBar: false,
+      backgroundColor: AppTheme.color.surface,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
+    })
+    .bindSheet($$this.costSheetVisible, this.costSheet(), {
+      height: SheetSize.LARGE,
+      dragBar: false,
+      backgroundColor: AppTheme.color.surface,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
+    })
   }
 }
 

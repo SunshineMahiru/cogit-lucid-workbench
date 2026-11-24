@@ -120,6 +120,7 @@ const { mergeWeeklyDraft } = require('./out2/review/ReviewDraftMerge');
 const {
   reduceRunPath, closeRunPath, RUN_PATH_KINDS, nextOpenStep, previousOpenStep, isOpenStep
 } = require('./out2/analysis/run/RunPath');
+const { nextSheet } = require('./out2/analysis/run/RunSheet');
 
 let passed = 0;
 let skipped = 0;
@@ -2809,6 +2810,13 @@ test('上一步回到上一开放步', () => {
 test('关闭的步不可作为目标', () => {
   assert.strictEqual(isOpenStep([0, 5], 2), false);
   assert.strictEqual(isOpenStep([0, 5], 5), true);
+});
+
+// contracts-05 五二：半模态一次只开一个，判定值照抄冻结契约表格。
+test('半模态一次只开一个', () => {
+  assert.strictEqual(nextSheet(null, 'evidence'), 'evidence');
+  assert.strictEqual(nextSheet('evidence', 'cost'), 'cost');
+  assert.strictEqual(nextSheet('cost', null), null);
 });
 
 test('终止三出口与路径记录已接线', () => {
