@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Track, TrackSwitch, createTrackSwitch } from '../model/TrackSwitch';
@@ -115,7 +116,7 @@ export struct NoteEditPage {
       const relationService = await RelationService.open(hostContext);
       this.relations = await relationService.list(null);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '初始化失败，请重试' });
+      showFeedback(this.getUIContext(), '初始化失败，请重试');
     }
   }
 
@@ -719,7 +720,7 @@ export struct NoteEditPage {
       return;
     }
     if (this.service === null && !this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: '数据库尚未就绪' });
+      showFeedback(this.getUIContext(), '数据库尚未就绪');
       return;
     }
     if (!this.validateBeforeSave()) {
@@ -755,14 +756,14 @@ export struct NoteEditPage {
         (!this.isQuick() && this.draft.templateId === NoteTemplateId.DECISION ?
           '已保存，并生成决策记录' : '已保存') :
         '修改已保存';
-      this.getUIContext().getPromptAction().showToast({ message: message });
+      showFeedback(this.getUIContext(), message);
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
     } catch (error) {
       hilog.error(DOMAIN, TAG, 'save failed: noteId=%{public}s editing=%{public}s error=%{private}s',
         this.noteId ?? 'new', this.isEditing ? 'true' : 'false', (error as Error).message);
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败，请稍后重试' });
+      showFeedback(this.getUIContext(), '保存失败，请稍后重试');
     } finally {
       this.isSaving = false;
     }
@@ -778,11 +779,11 @@ export struct NoteEditPage {
     }
     const noteId = this.noteId;
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: '演示模式下不能另存新版本' });
+      showFeedback(this.getUIContext(), '演示模式下不能另存新版本');
       return;
     }
     if (this.service === null) {
-      this.getUIContext().getPromptAction().showToast({ message: '数据库尚未就绪' });
+      showFeedback(this.getUIContext(), '数据库尚未就绪');
       return;
     }
     if (!this.validateBeforeSave()) {
@@ -795,14 +796,14 @@ export struct NoteEditPage {
       this.isDirty = false;
       this.rememberTags();
       this.cancelDraftTimer();
-      this.getUIContext().getPromptAction().showToast({ message: `已保存为 v${saved.version}` });
+      showFeedback(this.getUIContext(), `已保存为 v${saved.version}`);
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
     } catch (error) {
       hilog.error(DOMAIN, TAG, 'save revision failed: noteId=%{public}s editing=%{public}s error=%{private}s',
         noteId, this.isEditing ? 'true' : 'false', (error as Error).message);
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败，请稍后重试' });
+      showFeedback(this.getUIContext(), '保存失败，请稍后重试');
     } finally {
       this.isSaving = false;
     }
@@ -814,7 +815,7 @@ export struct NoteEditPage {
     const validation = validateNoteDraft(this.draft);
     this.errors = validation.errors;
     if (!validation.valid) {
-      this.getUIContext().getPromptAction().showToast({ message: validation.errors[0].message });
+      showFeedback(this.getUIContext(), validation.errors[0].message);
       return false;
     }
     return true;
@@ -847,7 +848,7 @@ export struct NoteEditPage {
         }
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '速记读取失败' });
+      showFeedback(this.getUIContext(), '速记读取失败');
     }
   }
 

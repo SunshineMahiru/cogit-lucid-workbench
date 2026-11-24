@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
@@ -66,7 +67,7 @@ export struct CritiqueSection {
       await this.load();
       this.selected = entry;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '建立批判失败' });
+      showFeedback(this.getUIContext(), '建立批判失败');
     }
   }
 
@@ -81,7 +82,7 @@ export struct CritiqueSection {
       this.notice = verdict.accepted ? '已保存。' : verdict.reason;
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 

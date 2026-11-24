@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -120,7 +121,7 @@ export struct PlanEditPage {
           planPreviewStore.update(plan);
         }
       }
-      this.getUIContext().getPromptAction().showToast({ message: '演示模式：计划已保存' });
+      showFeedback(this.getUIContext(), '演示模式：计划已保存');
       notifyHomeRefresh();
       this.isDirty = false;
       this.pop();
@@ -133,7 +134,7 @@ export struct PlanEditPage {
       } else {
         await this.updateInStore(hostContext);
       }
-      this.getUIContext().getPromptAction().showToast({ message: '计划已保存' });
+      showFeedback(this.getUIContext(), '计划已保存');
       notifyHomeRefresh();
       this.isDirty = false;
       this.pop();

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -70,7 +71,7 @@ export struct RunTemplatePage {
       this.selected = template;
       this.budgetText = String(Math.round(template.budgetSeconds / 60));
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '建立失败' });
+      showFeedback(this.getUIContext(), '建立失败');
     }
   }
 
@@ -91,7 +92,7 @@ export struct RunTemplatePage {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -105,7 +106,7 @@ export struct RunTemplatePage {
       await service.move(id, delta);
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '排序失败' });
+      showFeedback(this.getUIContext(), '排序失败');
     }
   }
 
@@ -122,7 +123,7 @@ export struct RunTemplatePage {
       }
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '删除失败' });
+      showFeedback(this.getUIContext(), '删除失败');
     }
   }
 

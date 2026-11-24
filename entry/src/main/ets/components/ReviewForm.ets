@@ -1,4 +1,5 @@
 import { Anchor } from '../model/Anchor';
+import { showFeedback } from './Feedback';
 import { CostDimension, CostDraft } from '../model/CostNote';
 import { DECISION_RECORD_TYPES, DecisionDraft, DecisionRecordType } from '../model/DecisionRecord';
 import { EvidenceDraft, EvidenceEffect, EvidenceItem, EvidenceSource } from '../model/EvidenceItem';
@@ -787,7 +788,7 @@ export struct ReviewForm {
       this.isLoading = false;
     } catch (error) {
       this.isLoading = false;
-      this.getUIContext().getPromptAction().showToast({ message: '复盘数据加载失败' });
+      showFeedback(this.getUIContext(), '复盘数据加载失败');
     }
   }
 
@@ -1186,13 +1187,13 @@ export struct ReviewForm {
     this.terminateOpen = false;
     this.runStopped = true;
     this.endReason = '';
-    this.getUIContext().getPromptAction().showToast({ message: '放下了。' });
+    showFeedback(this.getUIContext(), '放下了。');
   }
 
   private extendRun(): void {
     const outcome = runExtensionFor(this.runExtensions, this.runElapsed, this.endReason);
     if (!outcome.accepted) {
-      this.getUIContext().getPromptAction().showToast({ message: outcome.notice });
+      showFeedback(this.getUIContext(), outcome.notice);
       return;
     }
     this.runExtensions = outcome.extensions;
@@ -1534,24 +1535,24 @@ export struct ReviewForm {
     const decisionError = this.decisionError();
     if (decisionError.length > 0) {
       this.revealStep(LAST_ZONE);
-      this.getUIContext().getPromptAction().showToast({ message: decisionError });
+      showFeedback(this.getUIContext(), decisionError);
       return;
     }
     const gate = saveGate(this.currentPayload(), this.selectedMaterialIds);
     if (!gate.allowed) {
       this.revealStep(0);
-      this.getUIContext().getPromptAction().showToast({ message: gate.reason });
+      showFeedback(this.getUIContext(), gate.reason);
       return;
     }
     if (this.isPreview) {
       previewStore.saveReview(this.period, this.buildDraft(), this.stats.rangeLabel);
       notifyHomeRefresh();
       this.saved = true;
-      this.getUIContext().getPromptAction().showToast({ message: '演示模式：复盘已保存在当前会话' });
+      showFeedback(this.getUIContext(), '演示模式：复盘已保存在当前会话');
       return;
     }
     if (this.service === null) {
-      this.getUIContext().getPromptAction().showToast({ message: '数据库尚未就绪' });
+      showFeedback(this.getUIContext(), '数据库尚未就绪');
       return;
     }
     this.isSaving = true;
@@ -1564,9 +1565,9 @@ export struct ReviewForm {
       }
       notifyHomeRefresh();
       this.saved = true;
-      this.getUIContext().getPromptAction().showToast({ message: '复盘已保存' });
+      showFeedback(this.getUIContext(), '复盘已保存');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      showFeedback(this.getUIContext(), '保存失败，请重试');
     } finally {
       this.isSaving = false;
     }

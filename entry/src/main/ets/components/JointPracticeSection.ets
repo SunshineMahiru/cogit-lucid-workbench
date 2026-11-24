@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
@@ -55,7 +56,7 @@ export struct JointPracticeSection {
       await this.load();
       this.selected = practice;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '建立共同实践失败' });
+      showFeedback(this.getUIContext(), '建立共同实践失败');
     }
   }
 
@@ -72,7 +73,7 @@ export struct JointPracticeSection {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 

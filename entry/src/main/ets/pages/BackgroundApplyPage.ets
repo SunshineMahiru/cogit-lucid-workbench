@@ -1,4 +1,5 @@
 import { AppTheme, isDarkMode, resolveColorHex } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { ImageSourceSheet } from '../components/ImageSourceSheet';
@@ -85,7 +86,7 @@ export struct BackgroundApplyPage {
         await PageBackgroundService.setGlobalAlpha(this.hostContext, this.surfaceAlpha);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '透明度保存失败，请重试' });
+      showFeedback(this.getUIContext(), '透明度保存失败，请重试');
     }
   }
 
@@ -102,9 +103,9 @@ export struct BackgroundApplyPage {
         await PageBackgroundService.resetAlpha(this.hostContext);
       }
       await this.refreshAlpha();
-      this.getUIContext().getPromptAction().showToast({ message: '已恢复跟随' });
+      showFeedback(this.getUIContext(), '已恢复跟随');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败，请重试' });
+      showFeedback(this.getUIContext(), '恢复失败，请重试');
     }
   }
 
@@ -119,7 +120,7 @@ export struct BackgroundApplyPage {
         this.pendingPath = path;
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '图片读取失败，换一张或换格式再试' });
+      showFeedback(this.getUIContext(), '图片读取失败，换一张或换格式再试');
     } finally {
       this.busyKey = '';
     }
@@ -134,9 +135,9 @@ export struct BackgroundApplyPage {
       await PageBackgroundService.applyToGlobal(this.pendingPath, this.hostContext);
       this.selectedKeys = [];
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: '已设为全部页面的默认背景' });
+      showFeedback(this.getUIContext(), '已设为全部页面的默认背景');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '设置失败，请重试' });
+      showFeedback(this.getUIContext(), '设置失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -150,9 +151,9 @@ export struct BackgroundApplyPage {
     try {
       await PageBackgroundService.applyToGroup(group, this.pendingPath, this.hostContext);
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: `已应用到${label}` });
+      showFeedback(this.getUIContext(), `已应用到${label}`);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '应用失败，请重试' });
+      showFeedback(this.getUIContext(), '应用失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -167,9 +168,9 @@ export struct BackgroundApplyPage {
       await PageBackgroundService.applyToAll(this.pendingPath, this.hostContext);
       this.selectedKeys = [];
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: '已应用到全部页面' });
+      showFeedback(this.getUIContext(), '已应用到全部页面');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '应用失败，请重试' });
+      showFeedback(this.getUIContext(), '应用失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -209,9 +210,9 @@ export struct BackgroundApplyPage {
       const count = this.selectedKeys.length;
       this.selectedKeys = [];
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: `已应用到 ${count} 个页面` });
+      showFeedback(this.getUIContext(), `已应用到 ${count} 个页面`);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '应用失败，请重试' });
+      showFeedback(this.getUIContext(), '应用失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -225,9 +226,9 @@ export struct BackgroundApplyPage {
     try {
       await PageBackgroundService.clear(group, this.hostContext);
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: `已清除${label}的背景` });
+      showFeedback(this.getUIContext(), `已清除${label}的背景`);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '清除失败，请重试' });
+      showFeedback(this.getUIContext(), '清除失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -241,9 +242,9 @@ export struct BackgroundApplyPage {
     try {
       await PageBackgroundService.clearGlobal(this.hostContext);
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: '已清除全局默认背景' });
+      showFeedback(this.getUIContext(), '已清除全局默认背景');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '清除失败，请重试' });
+      showFeedback(this.getUIContext(), '清除失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -257,9 +258,9 @@ export struct BackgroundApplyPage {
     try {
       await PageBackgroundService.clearAll(this.hostContext);
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: '已清除全部页面背景' });
+      showFeedback(this.getUIContext(), '已清除全部页面背景');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '清除失败，请重试' });
+      showFeedback(this.getUIContext(), '清除失败，请重试');
     } finally {
       this.busyKey = '';
     }
@@ -292,9 +293,9 @@ export struct BackgroundApplyPage {
       await PageBackgroundService.setOpacity(this.hostContext, 0.1);
       this.imageOpacity = 0.1;
       await this.refreshStates();
-      this.getUIContext().getPromptAction().showToast({ message: '已恢复默认纯色底' });
+      showFeedback(this.getUIContext(), '已恢复默认纯色底');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败，请重试' });
+      showFeedback(this.getUIContext(), '恢复失败，请重试');
     }
   }
 

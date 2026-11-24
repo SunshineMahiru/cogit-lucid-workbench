@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -81,7 +82,7 @@ export struct RulePage {
       this.trials = [];
       this.timeline = [];
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '建立失败' });
+      showFeedback(this.getUIContext(), '建立失败');
     }
   }
 
@@ -98,7 +99,7 @@ export struct RulePage {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -116,7 +117,7 @@ export struct RulePage {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '移动失败' });
+      showFeedback(this.getUIContext(), '移动失败');
     }
   }
 
@@ -137,7 +138,7 @@ export struct RulePage {
       this.notice = '';
       this.trials = await service.trials(this.selected.id);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 

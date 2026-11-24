@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { RelationCard } from '../components/RelationCard';
@@ -40,7 +41,7 @@ export struct RelationListPage {
       this.isLoading = false;
     } catch (error) {
       this.loadPreview();
-      this.getUIContext().getPromptAction().showToast({ message: '关系数据加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '关系数据加载失败，已切换到演示数据');
     }
   }
 
@@ -65,7 +66,7 @@ export struct RelationListPage {
       this.items = await this.service.list(this.filter);
       this.listVersion += 1;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '关系数据加载失败' });
+      showFeedback(this.getUIContext(), '关系数据加载失败');
     } finally {
       this.isLoading = false;
     }

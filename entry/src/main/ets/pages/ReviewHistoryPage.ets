@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -50,7 +51,7 @@ export struct ReviewHistoryPage {
     } catch (error) {
       this.items = previewStore.reviewHistory();
       this.isLoading = false;
-      this.getUIContext().getPromptAction().showToast({ message: '复盘历史加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '复盘历史加载失败，已切换到演示数据');
     }
   }
 
@@ -109,7 +110,7 @@ export struct ReviewHistoryPage {
       const service = await ReviewService.open(hostContext);
       this.items = id.length === 0 ? await service.history() : await service.historyByDecision(id);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '按决定筛选失败，请重试' });
+      showFeedback(this.getUIContext(), '按决定筛选失败，请重试');
     }
   }
 

@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -119,7 +120,7 @@ export struct SettingsPage {
 
   private showToast(message: string): void {
     try {
-      this.getUIContext().getPromptAction().showToast({ message: message });
+      showFeedback(this.getUIContext(), message);
     } catch (error) {
     }
   }

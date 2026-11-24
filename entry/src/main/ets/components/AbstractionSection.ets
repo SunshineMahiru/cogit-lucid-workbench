@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
@@ -70,7 +71,7 @@ export struct AbstractionSection {
         this.candidates = await service.abstractionsFor(this.modelId);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -86,7 +87,7 @@ export struct AbstractionSection {
         '已并入一条草稿修订，五步齐备后才生成新版本。';
       this.candidates = await service.abstractionsFor(this.modelId);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '取用失败' });
+      showFeedback(this.getUIContext(), '取用失败');
     }
   }
 

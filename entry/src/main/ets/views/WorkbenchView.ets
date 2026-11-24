@@ -1,4 +1,5 @@
 import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { HomeSnapshotService } from '../data/HomeSnapshotService';
@@ -450,7 +451,7 @@ export struct WorkbenchView {
         return;
       }
       this.loadFailed = true;
-      this.getUIContext().getPromptAction().showToast({ message: '数据加载失败，请稍后重试' });
+      showFeedback(this.getUIContext(), '数据加载失败，请稍后重试');
     } finally {
       if (token === this.loadToken) {
         this.isLoading = false;

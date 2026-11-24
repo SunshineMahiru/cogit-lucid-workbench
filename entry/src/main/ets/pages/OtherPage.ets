@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -63,7 +64,7 @@ export struct OtherPage {
 
   private async create(): Promise<void> {
     if (this.newAlias.trim().length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先写一个代称，不写真实姓名' });
+      showFeedback(this.getUIContext(), '先写一个代称，不写真实姓名');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -78,7 +79,7 @@ export struct OtherPage {
       this.selected = other;
       this.notice = '';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '建立失败，请重试' });
+      showFeedback(this.getUIContext(), '建立失败，请重试');
     }
   }
 
@@ -95,7 +96,7 @@ export struct OtherPage {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '披露层级保存失败' });
+      showFeedback(this.getUIContext(), '披露层级保存失败');
     }
   }
 
@@ -115,7 +116,7 @@ export struct OtherPage {
       await service.save(next);
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '分区设置保存失败' });
+      showFeedback(this.getUIContext(), '分区设置保存失败');
     }
   }
 
@@ -134,7 +135,7 @@ export struct OtherPage {
       this.lookBackDaysText = '';
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '回看日保存失败' });
+      showFeedback(this.getUIContext(), '回看日保存失败');
     }
   }
 

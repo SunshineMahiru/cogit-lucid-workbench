@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { ActService } from '../act/ActService';
 import { SCALES, Scale, ScaleView, scaleLabel, scaleQuestion } from '../model/ScaleView';
 import { ScaleCoverage } from '../analysis/act/ScaleCoverage';
@@ -61,7 +62,7 @@ export struct ScalePanel {
       this.views = await service.scaleViews(this.sceneId);
       this.coverage = await service.coverage();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '尺度保存失败' });
+      showFeedback(this.getUIContext(), '尺度保存失败');
     }
   }
 

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -55,7 +56,7 @@ export struct StatusPage {
       this.isLoading = false;
     } catch (error) {
       this.loadPreview();
-      this.getUIContext().getPromptAction().showToast({ message: '状态数据加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '状态数据加载失败，已切换到演示数据');
     }
   }
 
@@ -81,7 +82,7 @@ export struct StatusPage {
       this.overview = await this.service.overview();
       this.listVersion += 1;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '状态数据加载失败' });
+      showFeedback(this.getUIContext(), '状态数据加载失败');
     } finally {
       this.isLoading = false;
     }
@@ -89,7 +90,7 @@ export struct StatusPage {
 
   private async seed(): Promise<void> {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     if (this.service === null || this.isSeeding) {
@@ -99,11 +100,9 @@ export struct StatusPage {
     try {
       const added = await this.service.seedDemoRecords();
       await this.refresh();
-      this.getUIContext().getPromptAction().showToast({
-        message: added > 0 ? `已载入 ${added} 天示例读数` : '已有读数，未重复载入'
-      });
+      showFeedback(this.getUIContext(), added > 0 ? `已载入 ${added} 天示例读数` : '已有读数，未重复载入');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '载入失败，请重试' });
+      showFeedback(this.getUIContext(), '载入失败，请重试');
     } finally {
       this.isSeeding = false;
     }
@@ -118,7 +117,7 @@ export struct StatusPage {
 
   private openEditor(): void {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: '演示模式下不能录入读数' });
+      showFeedback(this.getUIContext(), '演示模式下不能录入读数');
       return;
     }
     if (this.navStack === null) {
@@ -166,7 +165,7 @@ export struct StatusPage {
       this.rule = this.service.observationRule();
       this.ruleVisible = false;
       await this.refresh();
-      this.getUIContext().getPromptAction().showToast({ message: '观察规则已保存' });
+      showFeedback(this.getUIContext(), '观察规则已保存');
     } catch (error) {
       this.ruleError = '保存失败，请重试';
     } finally {
@@ -185,7 +184,7 @@ export struct StatusPage {
       this.ruleHints = this.rule.hintsEnabled;
       this.ruleError = '';
       await this.refresh();
-      this.getUIContext().getPromptAction().showToast({ message: '已恢复默认观察规则' });
+      showFeedback(this.getUIContext(), '已恢复默认观察规则');
     } catch (error) {
       this.ruleError = '恢复失败，请重试';
     }

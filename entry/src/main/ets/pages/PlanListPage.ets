@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -56,7 +57,7 @@ export struct PlanListPage {
     } catch (error) {
       this.isPreview = true;
       this.plans = planPreviewStore.list();
-      this.getUIContext().getPromptAction().showToast({ message: '计划数据加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '计划数据加载失败，已切换到演示数据');
     } finally {
       this.isLoading = false;
     }
@@ -119,7 +120,7 @@ export struct PlanListPage {
 
   private async resume(planId: string): Promise<void> {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     if (this.service === null) {
@@ -129,9 +130,9 @@ export struct PlanListPage {
       await this.service.resumePlan(planId);
       await this.refresh();
       notifyHomeRefresh();
-      this.getUIContext().getPromptAction().showToast({ message: '目标已恢复' });
+      showFeedback(this.getUIContext(), '目标已恢复');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败，请重试' });
+      showFeedback(this.getUIContext(), '恢复失败，请重试');
     }
   }
 
@@ -150,7 +151,7 @@ export struct PlanListPage {
       await this.refresh();
       notifyHomeRefresh();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败，请重试' });
+      showFeedback(this.getUIContext(), '恢复失败，请重试');
     }
   }
 
@@ -189,9 +190,9 @@ export struct PlanListPage {
       await this.service.setPrimary(planId);
       await this.refresh();
       notifyHomeRefresh();
-      this.getUIContext().getPromptAction().showToast({ message: '已切换主目标' });
+      showFeedback(this.getUIContext(), '已切换主目标');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '切换失败，请重试' });
+      showFeedback(this.getUIContext(), '切换失败，请重试');
     }
   }
 

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -95,7 +96,7 @@ export struct ModelPage {
   private async createModel(): Promise<void> {
     const title = this.newTitle.trim();
     if (title.length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先写一句这个模型叫什么' });
+      showFeedback(this.getUIContext(), '先写一句这个模型叫什么');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -112,7 +113,7 @@ export struct ModelPage {
       this.newTitle = '';
       await this.openModel(created);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '模型保存失败，请重试' });
+      showFeedback(this.getUIContext(), '模型保存失败，请重试');
     }
   }
 
@@ -149,25 +150,23 @@ export struct ModelPage {
     next.coverage = this.negation.coverage.slice();
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
-      this.getUIContext().getPromptAction().showToast({ message: '演示模式：修订未写入数据库' });
+      showFeedback(this.getUIContext(), '演示模式：修订未写入数据库');
       return;
     }
     try {
       const service = await ModelService.open(hostContext);
       const saved = await service.revise(this.selected.id, next);
       if (saved === null) {
-        this.getUIContext().getPromptAction().showToast({ message: '原版本已不存在' });
+        showFeedback(this.getUIContext(), '原版本已不存在');
         return;
       }
       this.revising = false;
       this.draft = null;
       await this.openModel(saved);
       await this.load();
-      this.getUIContext().getPromptAction().showToast({
-        message: saved.status === 'active' ? '五步已齐，已生成新版本' : '已存为草稿修订，未生成版本号'
-      });
+      showFeedback(this.getUIContext(), saved.status === 'active' ? '五步已齐，已生成新版本' : '已存为草稿修订，未生成版本号');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '修订保存失败，请重试' });
+      showFeedback(this.getUIContext(), '修订保存失败，请重试');
     }
   }
 

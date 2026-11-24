@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { OtherService } from '../other/OtherService';
 import { INFERENCE_ZONES, InferenceZone, MyInference, Other, inferenceZoneLabel } from '../model/Other';
@@ -95,7 +96,7 @@ export struct MyInferenceSection {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -130,7 +131,7 @@ export struct MyInferenceSection {
       this.comparison = await service.comparison(this.selected);
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '标记失败' });
+      showFeedback(this.getUIContext(), '标记失败');
     }
   }
 
@@ -149,7 +150,7 @@ export struct MyInferenceSection {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '回应保存失败' });
+      showFeedback(this.getUIContext(), '回应保存失败');
     }
   }
 
@@ -168,7 +169,7 @@ export struct MyInferenceSection {
       this.costAfterText = '';
       this.consistent = null;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '承认检查保存失败' });
+      showFeedback(this.getUIContext(), '承认检查保存失败');
     }
   }
 

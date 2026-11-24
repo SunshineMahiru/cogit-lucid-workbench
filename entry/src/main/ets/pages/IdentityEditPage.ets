@@ -1,4 +1,5 @@
 import { fileUri } from '@kit.CoreFileKit';
+import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { ImageSourceSheet } from '../components/ImageSourceSheet';
@@ -108,7 +109,7 @@ export struct IdentityEditPage {
   }
 
   private toast(message: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: message });
+    showFeedback(this.getUIContext(), message);
   }
 
   build() {

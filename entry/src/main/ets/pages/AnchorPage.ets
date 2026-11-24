@@ -1,4 +1,5 @@
 import { Anchor } from '../model/Anchor';
+import { showFeedback } from '../components/Feedback';
 import { window } from '@kit.ArkUI';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
@@ -81,7 +82,7 @@ export struct AnchorPage {
       this.isLoading = false;
     } catch (error) {
       this.loadPreview();
-      this.getUIContext().getPromptAction().showToast({ message: '锚点加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '锚点加载失败，已切换到演示数据');
     }
   }
 
@@ -93,7 +94,7 @@ export struct AnchorPage {
 
   private async seed(): Promise<void> {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     if (this.service === null || this.isSeeding) {
@@ -103,11 +104,9 @@ export struct AnchorPage {
     try {
       const added = await this.service.seedDemoAnchors();
       this.anchors = await this.service.list();
-      this.getUIContext().getPromptAction().showToast({
-        message: added > 0 ? `已载入 ${added} 条示例锚点` : '已有锚点，未重复载入'
-      });
+      showFeedback(this.getUIContext(), added > 0 ? `已载入 ${added} 条示例锚点` : '已有锚点，未重复载入');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '载入失败，请重试' });
+      showFeedback(this.getUIContext(), '载入失败，请重试');
     } finally {
       this.isSeeding = false;
     }
@@ -135,7 +134,7 @@ export struct AnchorPage {
       }
       this.newAnchorText = '';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '锚点保存失败，请重试' });
+      showFeedback(this.getUIContext(), '锚点保存失败，请重试');
     } finally {
       this.isAdding = false;
     }
@@ -150,7 +149,7 @@ export struct AnchorPage {
 
   private openRevise(anchor: Anchor): void {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     this.revisingAnchor = anchor;
@@ -185,9 +184,9 @@ export struct AnchorPage {
         this.reviseContext, this.reviseReason);
       this.reviseVisible = false;
       await this.reloadAnchors();
-      this.getUIContext().getPromptAction().showToast({ message: `已生成第 ${next.version ?? 1} 版` });
+      showFeedback(this.getUIContext(), `已生成第 ${next.version ?? 1} 版`);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '修订失败，请重试' });
+      showFeedback(this.getUIContext(), '修订失败，请重试');
     } finally {
       this.isRevising = false;
     }
@@ -195,7 +194,7 @@ export struct AnchorPage {
 
   private openRetire(anchor: Anchor): void {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     this.retiringAnchor = anchor;
@@ -214,9 +213,9 @@ export struct AnchorPage {
       await this.service.retire(this.retiringAnchor.id);
       this.retireVisible = false;
       await this.reloadAnchors();
-      this.getUIContext().getPromptAction().showToast({ message: '已停用' });
+      showFeedback(this.getUIContext(), '已停用');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '停用失败，请重试' });
+      showFeedback(this.getUIContext(), '停用失败，请重试');
     } finally {
       this.isRetiring = false;
     }
@@ -238,7 +237,7 @@ export struct AnchorPage {
       this.versions = rows;
       this.versionsAnchorId = anchor.id;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '版本读取失败，请重试' });
+      showFeedback(this.getUIContext(), '版本读取失败，请重试');
     }
   }
 

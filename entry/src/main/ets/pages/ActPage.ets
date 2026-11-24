@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -85,7 +86,7 @@ export struct ActPage {
       this.selected = act;
       this.notice = '';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '建立行动失败' });
+      showFeedback(this.getUIContext(), '建立行动失败');
     }
   }
 
@@ -102,7 +103,7 @@ export struct ActPage {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 

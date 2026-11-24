@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
@@ -54,7 +55,7 @@ export struct ConversionSection {
       this.conversion = await service.startConversion(this.claimId);
       this.notice = '';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '打开向导失败' });
+      showFeedback(this.getUIContext(), '打开向导失败');
     }
   }
 
@@ -68,7 +69,7 @@ export struct ConversionSection {
       const verdict = await service.saveConversion(this.conversion);
       this.notice = verdict.accepted ? '已转为假设，进入校准统计。' : verdict.reason;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -82,7 +83,7 @@ export struct ConversionSection {
       await service.setTypeLabel(this.claimId, this.typeLabel);
       this.notice = '类型标记已记下，它不提升强度上限。';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 

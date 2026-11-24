@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { NoteListItem, QuickNoteService } from '../note';
 import { NoteDetailParams, NoteEditParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
@@ -64,7 +65,7 @@ export struct NoteListView {
       await this.refresh();
     } catch (error) {
       this.loadPreview();
-      this.getUIContext().getPromptAction().showToast({ message: '加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '加载失败，已切换到演示数据');
     }
   }
 
@@ -104,7 +105,7 @@ export struct NoteListView {
       if (token !== this.loadToken) {
         return;
       }
-      this.getUIContext().getPromptAction().showToast({ message: '加载失败，请重试' });
+      showFeedback(this.getUIContext(), '加载失败，请重试');
     } finally {
       if (token === this.loadToken) {
         this.isLoading = false;
@@ -131,7 +132,7 @@ export struct NoteListView {
       this.listVersion += 1;
       this.hasMore = next.length === PAGE_SIZE;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '加载更多失败，请重试' });
+      showFeedback(this.getUIContext(), '加载更多失败，请重试');
     } finally {
       this.isLoadingMore = false;
     }

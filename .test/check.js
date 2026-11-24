@@ -6113,6 +6113,25 @@ test('内容索引回读越界回退痕迹', () => {
   assert.strictEqual(keyAtContentIndex(9), 'trace');
 });
 
+test('反馈背板与正文取中性色', () => {
+  const { snackbarStyle } = require('./out2/theme/HdsStyle');
+  assert.deepStrictEqual(snackbarStyle(), {
+    backgroundKey: 'surface',
+    contentKey: 'ink',
+    titleKey: 'ink',
+    durationMs: 5000,
+    operationType: 1
+  });
+});
+
+test('反馈不取主色', () => {
+  const { snackbarStyle } = require('./out2/theme/HdsStyle');
+  const brandKeys = ['primary', 'primaryDeep', 'primaryDisabled', 'onPrimary', 'onPrimaryDisabled', 'borderSelected', 'tint', 'chip'];
+  for (const value of Object.values(snackbarStyle())) {
+    assert.strictEqual(brandKeys.includes(value), false);
+  }
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
   for (const failure of failures) {

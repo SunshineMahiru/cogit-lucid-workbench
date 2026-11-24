@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { StatusDayRow } from '../components/StatusDayRow';
@@ -41,7 +42,7 @@ export struct StatusHistoryPage {
       this.isLoading = false;
     } catch (error) {
       this.loadPreview();
-      this.getUIContext().getPromptAction().showToast({ message: '历史读数加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '历史读数加载失败，已切换到演示数据');
     }
   }
 
@@ -67,7 +68,7 @@ export struct StatusHistoryPage {
       this.rows = await this.service.history();
       this.listVersion += 1;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '历史读数加载失败' });
+      showFeedback(this.getUIContext(), '历史读数加载失败');
     } finally {
       this.isLoading = false;
     }
@@ -75,7 +76,7 @@ export struct StatusHistoryPage {
 
   private async deleteRow(row: StatusRow): Promise<void> {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     if (this.service === null) {
@@ -86,9 +87,9 @@ export struct StatusHistoryPage {
       this.undoId = row.id;
       this.undoDate = row.date;
       await this.refresh();
-      this.getUIContext().getPromptAction().showToast({ message: '已删除，可撤销' });
+      showFeedback(this.getUIContext(), '已删除，可撤销');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '删除失败，请重试' });
+      showFeedback(this.getUIContext(), '删除失败，请重试');
     }
   }
 
@@ -101,15 +102,15 @@ export struct StatusHistoryPage {
       this.undoId = '';
       this.undoDate = '';
       await this.refresh();
-      this.getUIContext().getPromptAction().showToast({ message: '已恢复读数' });
+      showFeedback(this.getUIContext(), '已恢复读数');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败，请重试' });
+      showFeedback(this.getUIContext(), '恢复失败，请重试');
     }
   }
 
   private async seed(): Promise<void> {
     if (this.isPreview) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     if (this.service === null || this.isSeeding) {
@@ -119,11 +120,9 @@ export struct StatusHistoryPage {
     try {
       const added = await this.service.seedDemoRecords();
       await this.refresh();
-      this.getUIContext().getPromptAction().showToast({
-        message: added > 0 ? `已载入 ${added} 天示例读数` : '已有读数，未重复载入'
-      });
+      showFeedback(this.getUIContext(), added > 0 ? `已载入 ${added} 天示例读数` : '已有读数，未重复载入');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '载入失败，请重试' });
+      showFeedback(this.getUIContext(), '载入失败，请重试');
     } finally {
       this.isSeeding = false;
     }

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -95,7 +96,7 @@ export struct TensionPage {
 
   private async createTension(): Promise<void> {
     if (this.sideA.trim().length === 0 || this.sideB.trim().length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先写出矛盾的双方' });
+      showFeedback(this.getUIContext(), '先写出矛盾的双方');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -109,7 +110,7 @@ export struct TensionPage {
       this.sideB = '';
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      showFeedback(this.getUIContext(), '保存失败，请重试');
     }
   }
 
@@ -144,7 +145,7 @@ export struct TensionPage {
       this.selected = this.tensions.find((item: Tension): boolean =>
         item.id === this.selected?.id) ?? null;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '判定保存失败' });
+      showFeedback(this.getUIContext(), '判定保存失败');
     }
   }
 
@@ -163,7 +164,7 @@ export struct TensionPage {
       this.selected = this.tensions.find((item: Tension): boolean =>
         item.id === this.selected?.id) ?? null;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '性质保存失败' });
+      showFeedback(this.getUIContext(), '性质保存失败');
     }
   }
 
@@ -181,7 +182,7 @@ export struct TensionPage {
       this.conditionText = '';
       this.conditions = await service.conditions(this.selected.id);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '条件保存失败' });
+      showFeedback(this.getUIContext(), '条件保存失败');
     }
   }
 
@@ -194,15 +195,15 @@ export struct TensionPage {
       const service = await TensionService.open(hostContext);
       await service.fire(item.id);
       this.conditions = await service.conditions(this.selected.id);
-      this.getUIContext().getPromptAction().showToast({ message: '已记下条件出现，这条矛盾可能已转化' });
+      showFeedback(this.getUIContext(), '已记下条件出现，这条矛盾可能已转化');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '记录失败' });
+      showFeedback(this.getUIContext(), '记录失败');
     }
   }
 
   private async saveReview(): Promise<void> {
     if (this.selected === null || this.actualId.length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先选出事后真正起决定作用的那一条' });
+      showFeedback(this.getUIContext(), '先选出事后真正起决定作用的那一条');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -215,9 +216,9 @@ export struct TensionPage {
       this.actualId = '';
       this.missReason = '';
       await this.load();
-      this.getUIContext().getPromptAction().showToast({ message: '复核已记下' });
+      showFeedback(this.getUIContext(), '复核已记下');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '复核保存失败' });
+      showFeedback(this.getUIContext(), '复核保存失败');
     }
   }
 

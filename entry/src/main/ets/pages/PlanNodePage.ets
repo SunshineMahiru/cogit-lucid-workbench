@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -165,7 +166,7 @@ export struct PlanNodePage {
       }
       this.newText = '';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '添加失败，请重试' });
+      showFeedback(this.getUIContext(), '添加失败，请重试');
     } finally {
       this.isSaving = false;
     }
@@ -185,7 +186,7 @@ export struct PlanNodePage {
       await this.service.setItemDone(item.id, next);
       this.items = await this.service.listItems(this.nodeId);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '更新失败，请重试' });
+      showFeedback(this.getUIContext(), '更新失败，请重试');
     }
   }
 
@@ -202,7 +203,7 @@ export struct PlanNodePage {
       await this.service.removeItem(item.id);
       this.items = await this.service.listItems(this.nodeId);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '删除失败，请重试' });
+      showFeedback(this.getUIContext(), '删除失败，请重试');
     }
   }
 
@@ -221,7 +222,7 @@ export struct PlanNodePage {
         this.node.projectId = projectId.length > 0 ? projectId : undefined;
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '项目归属保存失败' });
+      showFeedback(this.getUIContext(), '项目归属保存失败');
     }
   }
 
@@ -351,15 +352,13 @@ export struct PlanNodePage {
         }
       }
       this.closePanelVisible = false;
-      this.getUIContext().getPromptAction().showToast({
-        message: this.closeMessage(next, draftFailed)
-      });
+      showFeedback(this.getUIContext(), this.closeMessage(next, draftFailed));
       notifyHomeRefresh();
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '结束本周失败，请重试' });
+      showFeedback(this.getUIContext(), '结束本周失败，请重试');
     } finally {
       this.isSaving = false;
     }

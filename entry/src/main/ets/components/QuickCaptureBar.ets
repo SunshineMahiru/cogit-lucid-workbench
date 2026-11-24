@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { NoteDepth, NoteDraft } from '../note/NoteDraft';
@@ -63,7 +64,7 @@ export struct QuickCaptureBar {
       this.captureText = '';
       this.onSaved();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      showFeedback(this.getUIContext(), '保存失败，请重试');
     } finally {
       this.saving = false;
     }

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { SurfaceFace } from '../theme/Surface';
@@ -74,7 +75,7 @@ export struct GatePage {
 
   private async ask(): Promise<void> {
     if (this.newQuestion.trim().length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先写下这个能看见、还不能结论的问题' });
+      showFeedback(this.getUIContext(), '先写下这个能看见、还不能结论的问题');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -88,7 +89,7 @@ export struct GatePage {
       await this.load();
       await this.openGate(gate);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '立门失败，请重试' });
+      showFeedback(this.getUIContext(), '立门失败，请重试');
     }
   }
 
@@ -114,7 +115,7 @@ export struct GatePage {
 
   private async addLetter(): Promise<void> {
     if (this.selected === null || this.letterText.trim().length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先写下要给未来自己的话' });
+      showFeedback(this.getUIContext(), '先写下要给未来自己的话');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -136,7 +137,7 @@ export struct GatePage {
       this.replyTarget = null;
       this.letters = await service.inscriptions(this.selected.id);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '刻字保存失败' });
+      showFeedback(this.getUIContext(), '刻字保存失败');
     }
   }
 
@@ -153,9 +154,9 @@ export struct GatePage {
       }
       await sealFeedback(!this.reduceMotion);
       this.letters = await service.inscriptions(this.selected.id);
-      this.getUIContext().getPromptAction().showToast({ message: '已封口：正文不再改动，到期才可读' });
+      showFeedback(this.getUIContext(), '已封口：正文不再改动，到期才可读');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '封口失败' });
+      showFeedback(this.getUIContext(), '封口失败');
     }
   }
 
@@ -171,7 +172,7 @@ export struct GatePage {
     const verdict = checkConclusion(this.selected, this.conclusionText, now);
     if (!verdict.accepted) {
       this.refusal = verdict.reason;
-      this.getUIContext().getPromptAction().showToast({ message: verdict.reason });
+      showFeedback(this.getUIContext(), verdict.reason);
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -187,7 +188,7 @@ export struct GatePage {
         await this.load();
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '结论保存失败' });
+      showFeedback(this.getUIContext(), '结论保存失败');
     }
   }
 
@@ -204,7 +205,7 @@ export struct GatePage {
       await service.linkModel(this.selected.id, modelId);
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '模型链接失败' });
+      showFeedback(this.getUIContext(), '模型链接失败');
     }
   }
 
@@ -226,7 +227,7 @@ export struct GatePage {
       this.refusal = '';
       await this.load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '延长等待失败' });
+      showFeedback(this.getUIContext(), '延长等待失败');
     }
   }
 

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { GateService } from '../gate/GateService';
 import { AnchorService } from '../anchor/AnchorService';
@@ -92,11 +93,11 @@ export struct DriftPanel {
 
   private async save(): Promise<void> {
     if (this.selectedId.length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先选一条要重读的记录' });
+      showFeedback(this.getUIContext(), '先选一条要重读的记录');
       return;
     }
     if (this.nowText.trim().length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先写下现在读到的意思' });
+      showFeedback(this.getUIContext(), '先写下现在读到的意思');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -110,7 +111,7 @@ export struct DriftPanel {
       this.thenText = '';
       this.nowText = '';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '重读记录保存失败' });
+      showFeedback(this.getUIContext(), '重读记录保存失败');
     }
   }
 

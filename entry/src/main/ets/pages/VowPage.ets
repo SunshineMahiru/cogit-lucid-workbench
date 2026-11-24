@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -67,7 +68,7 @@ export struct VowPage {
 
   private async createVow(): Promise<void> {
     if (this.newText.trim().length === 0) {
-      this.getUIContext().getPromptAction().showToast({ message: '先写下一件能够承担的事' });
+      showFeedback(this.getUIContext(), '先写下一件能够承担的事');
       return;
     }
     const hostContext = this.getUIContext().getHostContext();
@@ -85,7 +86,7 @@ export struct VowPage {
       await this.load();
       await this.openVow(vow);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      showFeedback(this.getUIContext(), '保存失败，请重试');
     }
   }
 
@@ -120,7 +121,7 @@ export struct VowPage {
       await this.load();
       this.selected = this.vows.find((item: Vow): boolean => item.id === next.id) ?? next;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -158,7 +159,7 @@ export struct VowPage {
       await SelfReviewService.review(hostContext);
       this.meta = await (await MetaStateStore.open(hostContext)).load();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '轮次保存失败' });
+      showFeedback(this.getUIContext(), '轮次保存失败');
     }
   }
 
@@ -172,14 +173,12 @@ export struct VowPage {
       await store.setNoReasonMode(on);
       await store.setMonitorLevel(on ? 'silent' : 'full');
       this.meta = await store.load();
-      this.getUIContext().getPromptAction().showToast({
-        message: on ? '已进无理由模式：不再询问意义' : '已恢复完整监控'
-      });
+      showFeedback(this.getUIContext(), on ? '已进无理由模式：不再询问意义' : '已恢复完整监控');
       if (on && this.quietRoomEnabled && this.navStack !== null) {
         this.navStack.pushPathByName(ROUTES.QUIET_ROOM, null);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '切换失败' });
+      showFeedback(this.getUIContext(), '切换失败');
     }
   }
 

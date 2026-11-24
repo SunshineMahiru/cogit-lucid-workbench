@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { TabHeader } from '../components/TabHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { NoteListView } from './NoteListView';
@@ -183,7 +184,7 @@ export struct TraceView {
     const next = current === step ? null : step;
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
-      this.getUIContext().getPromptAction().showToast({ message: PREVIEW_WRITE_BLOCKED });
+      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
       return;
     }
     this.saving = true;
@@ -202,7 +203,7 @@ export struct TraceView {
       } else {
         this.todayPleasure = current;
       }
-      this.getUIContext().getPromptAction().showToast({ message: '读数没有存上，请重试' });
+      showFeedback(this.getUIContext(), '读数没有存上，请重试');
     } finally {
       this.saving = false;
     }

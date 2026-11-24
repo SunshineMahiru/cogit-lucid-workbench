@@ -1,4 +1,5 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ROLE_LINE_HEIGHT, surfaceStyle } from '../theme/SurfaceSpec';
 import { formatMonthDayTime } from '../analysis/time/DateTime';
@@ -99,7 +100,7 @@ export struct NoteDetailPage {
 
   private confirmDelete(): void {
     if (this.isPreview || this.detail === null) {
-      this.getUIContext().getPromptAction().showToast({ message: '演示模式下不能删除速记' });
+      showFeedback(this.getUIContext(), '演示模式下不能删除速记');
       return;
     }
     this.getUIContext().showAlertDialog({
@@ -125,7 +126,7 @@ export struct NoteDetailPage {
     }
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
-      this.getUIContext().getPromptAction().showToast({ message: '运行环境未就绪' });
+      showFeedback(this.getUIContext(), '运行环境未就绪');
       return;
     }
     try {
@@ -137,7 +138,7 @@ export struct NoteDetailPage {
       this.pendingUndoId = this.detail.id;
       this.startUndoTimer(this.detail.id);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '删除失败，请重试' });
+      showFeedback(this.getUIContext(), '删除失败，请重试');
     }
   }
 
@@ -168,7 +169,7 @@ export struct NoteDetailPage {
     }
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败' });
+      showFeedback(this.getUIContext(), '恢复失败');
       return;
     }
     this.undoing = true;
@@ -176,16 +177,16 @@ export struct NoteDetailPage {
       const service = await QuickNoteService.open(hostContext);
       const restored = await service.undoDelete(noteId);
       if (!restored) {
-        this.getUIContext().getPromptAction().showToast({ message: '恢复失败' });
+        showFeedback(this.getUIContext(), '恢复失败');
         return;
       }
       this.cancelUndoTimer();
       this.pendingUndoId = '';
       notifyHomeRefresh();
-      this.getUIContext().getPromptAction().showToast({ message: '已恢复' });
+      showFeedback(this.getUIContext(), '已恢复');
       await this.load(noteId);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败' });
+      showFeedback(this.getUIContext(), '恢复失败');
     } finally {
       this.undoing = false;
     }
@@ -259,7 +260,7 @@ export struct NoteDetailPage {
       this.revisions = await service.listRevisions(detail.id);
       this.showRevisions = true;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '历史版本加载失败' });
+      showFeedback(this.getUIContext(), '历史版本加载失败');
     }
   }
 
@@ -404,7 +405,7 @@ export struct NoteDetailPage {
         await this.load(this.detail.id);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '没有记下，请重试' });
+      showFeedback(this.getUIContext(), '没有记下，请重试');
     }
   }
 

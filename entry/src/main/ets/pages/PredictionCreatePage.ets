@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import {
@@ -74,7 +75,7 @@ export struct PredictionCreatePage {
         this.applySource(detail);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '原预测读取失败' });
+      showFeedback(this.getUIContext(), '原预测读取失败');
     }
   }
 
@@ -139,7 +140,7 @@ export struct PredictionCreatePage {
         (errors.judgment.length > 0 ? errors.judgment :
           (errors.confidence.length > 0 ? errors.confidence :
             (errors.settlementDate.length > 0 ? errors.settlementDate : errors.falsification)));
-      this.getUIContext().getPromptAction().showToast({ message: first });
+      showFeedback(this.getUIContext(), first);
       return;
     }
     if (this.sourceId !== null && this.revisionReason.trim().length === 0) {
@@ -172,13 +173,11 @@ export struct PredictionCreatePage {
       const saved = this.sourceId === null ? previewStore.createPrediction(draft) :
         previewStore.revisePrediction(this.sourceId, draft);
       if (saved === null) {
-        this.getUIContext().getPromptAction().showToast({ message: '原预测不存在' });
+        showFeedback(this.getUIContext(), '原预测不存在');
         return;
       }
       notifyHomeRefresh();
-      this.getUIContext().getPromptAction().showToast({
-        message: this.sourceId === null ? '演示模式：预测已保存在当前会话' : `演示模式：已生成第 ${saved.version} 版`
-      });
+      showFeedback(this.getUIContext(), this.sourceId === null ? '演示模式：预测已保存在当前会话' : `演示模式：已生成第 ${saved.version} 版`);
       this.isDirty = false;
       if (this.navStack !== null) {
         this.navStack.pop(true);
@@ -190,15 +189,13 @@ export struct PredictionCreatePage {
       const service = await PredictionService.open(hostContext);
       const saved = this.sourceId === null ? await service.create(draft) : await service.revise(this.sourceId, draft);
       notifyHomeRefresh();
-      this.getUIContext().getPromptAction().showToast({
-        message: this.sourceId === null ? '预测已保存，不能修改' : `已生成第 ${saved.version} 版预测`
-      });
+      showFeedback(this.getUIContext(), this.sourceId === null ? '预测已保存，不能修改' : `已生成第 ${saved.version} 版预测`);
       this.isDirty = false;
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      showFeedback(this.getUIContext(), '保存失败，请重试');
     } finally {
       this.isSaving = false;
     }

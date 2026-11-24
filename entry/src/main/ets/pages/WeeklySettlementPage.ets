@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { ReviewPeriod, ReviewService, ReviewStats, emptyReviewStats } from '../review';
@@ -29,7 +30,7 @@ export struct WeeklySettlementPage {
       await this.load();
     } catch (error) {
       this.loadPreview();
-      this.getUIContext().getPromptAction().showToast({ message: '周结算加载失败，已切换到演示数据' });
+      showFeedback(this.getUIContext(), '周结算加载失败，已切换到演示数据');
     }
   }
 
@@ -59,7 +60,7 @@ export struct WeeklySettlementPage {
     try {
       this.stats = await this.service.loadStatsFor(ReviewPeriod.WEEK, Date.now() + this.weekOffset * WEEK_MS);
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '周结算加载失败' });
+      showFeedback(this.getUIContext(), '周结算加载失败');
     } finally {
       this.isLoading = false;
     }

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -180,7 +181,7 @@ export struct StatusEditPage {
         await this.openPause();
         return;
       }
-      this.getUIContext().getPromptAction().showToast({ message: '已保存，不处理其他事情' });
+      showFeedback(this.getUIContext(), '已保存，不处理其他事情');
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
@@ -202,7 +203,7 @@ export struct StatusEditPage {
       const all = await planService.listPlans();
       this.pausePlans = all.filter((plan: Plan) => plan.status === PlanStatus.ACTIVE);
       if (this.pausePlans.length === 0) {
-        this.getUIContext().getPromptAction().showToast({ message: '没有进行中的目标，已保存这一天的记录' });
+        showFeedback(this.getUIContext(), '没有进行中的目标，已保存这一天的记录');
         if (this.navStack !== null) {
           this.navStack.pop(true);
         }
@@ -213,7 +214,7 @@ export struct StatusEditPage {
       this.pauseError = '';
       this.pauseVisible = true;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '目标列表加载失败，已保存这一天的记录' });
+      showFeedback(this.getUIContext(), '目标列表加载失败，已保存这一天的记录');
     }
   }
 
@@ -236,7 +237,7 @@ export struct StatusEditPage {
       await this.planService.pausePlan(this.pausePlanId, reason);
       notifyHomeRefresh();
       this.pauseVisible = false;
-      this.getUIContext().getPromptAction().showToast({ message: '目标已暂停' });
+      showFeedback(this.getUIContext(), '目标已暂停');
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
@@ -253,12 +254,12 @@ export struct StatusEditPage {
     }
     const day = this.date.trim();
     if (this.service === null) {
-      this.getUIContext().getPromptAction().showToast({ message: '先保存读数再关联计划' });
+      showFeedback(this.getUIContext(), '先保存读数再关联计划');
       return;
     }
     const row = await this.service.find(day);
     if (row === null) {
-      this.getUIContext().getPromptAction().showToast({ message: '先保存当前日期的读数再关联计划' });
+      showFeedback(this.getUIContext(), '先保存当前日期的读数再关联计划');
       return;
     }
     const params: PlanAttachParams = {

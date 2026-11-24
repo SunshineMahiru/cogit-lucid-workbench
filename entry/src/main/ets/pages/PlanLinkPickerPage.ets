@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -171,7 +172,7 @@ export struct PlanLinkPickerPage {
         this.navStack.pop(true);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '关联保存失败，请重试' });
+      showFeedback(this.getUIContext(), '关联保存失败，请重试');
     } finally {
       this.isSaving = false;
     }

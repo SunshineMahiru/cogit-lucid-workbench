@@ -5,6 +5,7 @@ import {
   predictionStatusText,
   todayDateString
 } from '../prediction';
+import { showFeedback } from '../components/Feedback';
 import { PredictionStatus } from '../model/PredictionStatus';
 import { outcomeFromLegacy, PredictionOutcome } from '../model/PredictionOutcome';
 import { PredictionDetailParams, PredictionSettleParams, PredictionCreateParams, PlanAttachParams } from '../navigation/RouteParams';
@@ -318,9 +319,9 @@ export struct PredictionDetailPage {
       await service.replaceEvidence(this.detail.id, this.evidenceDrafts, level);
       await service.saveClaimReach(this.detail.id, this.claimScope, this.downgradeReason);
       this.strength = await service.strength(this.detail.id, this.claimScope);
-      this.getUIContext().getPromptAction().showToast({ message: '证据已保存，强度已重算' });
+      showFeedback(this.getUIContext(), '证据已保存，强度已重算');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '证据保存失败，请重试' });
+      showFeedback(this.getUIContext(), '证据保存失败，请重试');
     } finally {
       this.evidenceSaving = false;
     }

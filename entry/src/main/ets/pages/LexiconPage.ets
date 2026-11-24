@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { TextButton } from '../components/TextButton';
@@ -77,7 +78,7 @@ export struct LexiconPage {
       await this.load();
       requestActiveTabRefresh();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -94,7 +95,7 @@ export struct LexiconPage {
       await this.load();
       requestActiveTabRefresh();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '操作失败' });
+      showFeedback(this.getUIContext(), '操作失败');
     }
   }
 

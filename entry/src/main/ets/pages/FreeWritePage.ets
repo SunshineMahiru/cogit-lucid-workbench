@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { TextButton } from '../components/TextButton';
 import { QuickNoteService } from '../note/QuickNoteService';
@@ -54,7 +55,7 @@ export struct FreeWritePage {
       await service.save(draft);
       notifyHomeRefresh();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '留下失败，文字还在纸上' });
+      showFeedback(this.getUIContext(), '留下失败，文字还在纸上');
       this.saving = false;
       this.asking = false;
       return;

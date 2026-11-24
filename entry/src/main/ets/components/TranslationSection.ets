@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { ActService } from '../act/ActService';
 import { OtherService } from '../other/OtherService';
@@ -64,7 +65,7 @@ export struct TranslationSection {
       await this.load();
       this.selected = item;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '建立双栏失败' });
+      showFeedback(this.getUIContext(), '建立双栏失败');
     }
   }
 
@@ -78,9 +79,9 @@ export struct TranslationSection {
       await service.saveTranslation(this.selected);
       this.copies = await service.translations(this.actId);
       this.notice = '';
-      this.getUIContext().getPromptAction().showToast({ message: '两栏已保存，私人原文不变' });
+      showFeedback(this.getUIContext(), '两栏已保存，私人原文不变');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '保存失败' });
+      showFeedback(this.getUIContext(), '保存失败');
     }
   }
 
@@ -95,7 +96,7 @@ export struct TranslationSection {
       this.released = verdict.accepted;
       this.notice = verdict.accepted ? '四问已答齐，公共副本可以带走。' : verdict.reason;
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '检查失败' });
+      showFeedback(this.getUIContext(), '检查失败');
     }
   }
 

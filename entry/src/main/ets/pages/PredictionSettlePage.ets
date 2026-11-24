@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -101,9 +102,7 @@ export struct PredictionSettlePage {
         return;
       }
       notifyHomeRefresh();
-      this.getUIContext().getPromptAction().showToast({
-        message: updated.hit === true ? '演示模式：已结算成立' : '演示模式：已结算未成立'
-      });
+      showFeedback(this.getUIContext(), updated.hit === true ? '演示模式：已结算成立' : '演示模式：已结算未成立');
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
@@ -120,9 +119,7 @@ export struct PredictionSettlePage {
         return;
       }
       notifyHomeRefresh();
-      this.getUIContext().getPromptAction().showToast({
-        message: `已结算：${outcomeLabel(this.outcomeChoice)}`
-      });
+      showFeedback(this.getUIContext(), `已结算：${outcomeLabel(this.outcomeChoice)}`);
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }

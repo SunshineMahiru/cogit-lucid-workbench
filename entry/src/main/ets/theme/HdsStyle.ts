@@ -45,3 +45,24 @@ export function tabBarStyle(): HdsTabBarStyle {
     animationDuration: 0
   };
 }
+
+/** Feedback bar style for HdsSnackBar: neutral surface and ink, timed dismissal, close only. */
+export interface HdsSnackbarStyle {
+  backgroundKey: string;
+  contentKey: string;
+  titleKey: string;
+  durationMs: number;
+  /** SnackBarOperationType.CLOSE_BUTTON_ONLY. */
+  operationType: number;
+}
+
+/** Returns the frozen feedback values consumed by showFeedback. */
+export function snackbarStyle(): HdsSnackbarStyle {
+  return {
+    backgroundKey: 'surface',
+    contentKey: 'ink',
+    titleKey: 'ink',
+    durationMs: 5000,
+    operationType: 1
+  };
+}

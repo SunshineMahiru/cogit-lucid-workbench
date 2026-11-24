@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -362,9 +363,7 @@ export struct PlanDetailPage {
       this.newProjectName = '';
       this.editingProjectId = '';
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({
-        message: this.editingProjectId.length > 0 ? '项目改名失败，请重试' : '项目创建失败，请重试'
-      });
+      showFeedback(this.getUIContext(), this.editingProjectId.length > 0 ? '项目改名失败，请重试' : '项目创建失败，请重试');
     }
   }
 
@@ -412,9 +411,9 @@ export struct PlanDetailPage {
       if (this.editingProjectId === project.id) {
         this.cancelRenameProject();
       }
-      this.getUIContext().getPromptAction().showToast({ message: '项目已删除' });
+      showFeedback(this.getUIContext(), '项目已删除');
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '项目删除失败，请重试' });
+      showFeedback(this.getUIContext(), '项目删除失败，请重试');
     }
   }
 
@@ -449,13 +448,13 @@ export struct PlanDetailPage {
       } else if (this.service !== null) {
         await this.service.archive(this.plan.id);
       }
-      this.getUIContext().getPromptAction().showToast({ message: '目标已归档' });
+      showFeedback(this.getUIContext(), '目标已归档');
       notifyHomeRefresh();
       if (this.navStack !== null) {
         this.navStack.pop(true);
       }
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '归档失败，请重试' });
+      showFeedback(this.getUIContext(), '归档失败，请重试');
     }
   }
 
@@ -494,11 +493,11 @@ export struct PlanDetailPage {
         await this.service.pausePlan(this.plan.id, reason, resumeAt);
       }
       this.pauseVisible = false;
-      this.getUIContext().getPromptAction().showToast({ message: '已暂停' });
+      showFeedback(this.getUIContext(), '已暂停');
       notifyHomeRefresh();
       await this.refresh();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '暂停失败，请重试' });
+      showFeedback(this.getUIContext(), '暂停失败，请重试');
     } finally {
       this.isPausing = false;
     }
@@ -519,11 +518,11 @@ export struct PlanDetailPage {
       } else if (this.service !== null) {
         await this.service.resumePlan(this.plan.id);
       }
-      this.getUIContext().getPromptAction().showToast({ message: '已恢复' });
+      showFeedback(this.getUIContext(), '已恢复');
       notifyHomeRefresh();
       await this.refresh();
     } catch (error) {
-      this.getUIContext().getPromptAction().showToast({ message: '恢复失败，请重试' });
+      showFeedback(this.getUIContext(), '恢复失败，请重试');
     }
   }
 
