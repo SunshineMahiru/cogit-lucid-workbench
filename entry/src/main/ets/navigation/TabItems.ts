@@ -48,3 +48,22 @@ export function tabItemAt(index: number): TabItem {
   }
   return TAB_ITEMS[index];
 }
+
+/** Content index of a root position in the two-content tab container; the run key has no content. */
+export function contentIndexFor(key: TabKey): number {
+  if (key === TabKey.TRACE) {
+    return 0;
+  }
+  if (key === TabKey.LIMIT) {
+    return 1;
+  }
+  return -1;
+}
+
+/** Root position at a content index; out-of-range indexes fall back to the trace position. */
+export function keyAtContentIndex(index: number): TabKey {
+  if (index === 1) {
+    return TabKey.LIMIT;
+  }
+  return TabKey.TRACE;
+}

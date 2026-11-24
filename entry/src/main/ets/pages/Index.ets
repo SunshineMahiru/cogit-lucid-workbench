@@ -1,4 +1,5 @@
 import { applyInk, applyTheme, refreshBrand } from '../theme/AppTheme';
+import { HdsNavigation } from '@kit.UIDesignKit';
 import { BrandStore } from '../settings/BrandStore';
 import { FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
@@ -229,7 +230,7 @@ struct Index {
 
   build() {
     Stack() {
-      Navigation(this.pathStack) {
+      HdsNavigation(this.pathStack) {
         WorkbenchShell({
           pathStack: this.pathStack,
           activeIndex: this.activeIndex,

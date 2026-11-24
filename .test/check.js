@@ -6059,6 +6059,60 @@ test('归位目标要么是根位置要么是既有路由', () => {
   }
 });
 
+test('标题栏只取通用模糊', () => {
+  const { titleBarStyle } = require('./out2/theme/HdsStyle');
+  assert.strictEqual(titleBarStyle().scrollEffectType, 0);
+});
+
+test('标题栏不随滚动变样式', () => {
+  const { titleBarStyle } = require('./out2/theme/HdsStyle');
+  assert.strictEqual(titleBarStyle().enableScrollEffect, false);
+});
+
+test('标题栏底取一级白底字取正文色', () => {
+  const { titleBarStyle } = require('./out2/theme/HdsStyle');
+  const style = titleBarStyle();
+  assert.strictEqual(style.backgroundKey, 'surface');
+  assert.strictEqual(style.mainTitleKey, 'text');
+  assert.strictEqual(style.dividerKey, 'border');
+});
+
+test('标题栏样式不含主色', () => {
+  const { titleBarStyle } = require('./out2/theme/HdsStyle');
+  const brandKeys = ['primary', 'primaryDeep', 'primaryDisabled', 'onPrimary', 'onPrimaryDisabled', 'borderSelected', 'tint', 'chip'];
+  for (const value of Object.values(titleBarStyle())) {
+    assert.strictEqual(brandKeys.includes(value), false);
+  }
+});
+
+test('底栏样式取冻结值', () => {
+  const { tabBarStyle } = require('./out2/theme/HdsStyle');
+  assert.deepStrictEqual(tabBarStyle(), {
+    barBackgroundKey: 'surface',
+    dividerMode: 0,
+    dividerWidthVp: 0.5,
+    dividerKey: 'border',
+    barHeightVp: 56,
+    scrollable: false,
+    animationDuration: 0
+  });
+});
+
+test('内容索引映射运行键无内容', () => {
+  const { contentIndexFor } = require('./out2/navigation/TabItems');
+  assert.strictEqual(contentIndexFor('trace'), 0);
+  assert.strictEqual(contentIndexFor('limit'), 1);
+  assert.strictEqual(contentIndexFor('run'), -1);
+});
+
+test('内容索引回读越界回退痕迹', () => {
+  const { keyAtContentIndex } = require('./out2/navigation/TabItems');
+  assert.strictEqual(keyAtContentIndex(0), 'trace');
+  assert.strictEqual(keyAtContentIndex(1), 'limit');
+  assert.strictEqual(keyAtContentIndex(-1), 'trace');
+  assert.strictEqual(keyAtContentIndex(9), 'trace');
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
   for (const failure of failures) {

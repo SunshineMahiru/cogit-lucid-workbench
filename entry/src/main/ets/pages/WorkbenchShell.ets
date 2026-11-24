@@ -1,7 +1,9 @@
 import { AppTheme } from '../theme/AppTheme';
 import { window } from '@kit.ArkUI';
+import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
+import { tabBarStyle } from '../theme/HdsStyle';
 import { PageBackground } from '../components/PageBackground';
-import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt } from '../navigation/TabItems';
+import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndexFor, keyAtContentIndex } from '../navigation/TabItems';
 import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
 import { requestTabRefresh, setActiveTab } from '../app/TabRefreshBus';
@@ -13,12 +15,13 @@ import { RUN_ENTRIES, RunEntry, runEntryLabel } from '../model/RunTemplate';
 const BAR_HEIGHT = 56;
 const RUN_KEY_SIZE = 56;
 const RUN_KEY_LIFT = 12;
+const TAB_BAR = tabBarStyle();
 
 /**
  * Shell of the three root positions: trace on the left, limit on the right, and a raised run key
- * in the middle. The bar is drawn as its own layer on top of the content so the run key can rise
- * above it. The selected index is owned by the host so a page-level back press can return to the
- * trace position.
+ * in the middle. HdsTabs renders the tab bar; the run key rides a transparent overlay above it so
+ * it can rise past the bar edge without becoming a tab. The selected index is owned by the host so
+ * a page-level back press can return to the trace position.
  */
 @ComponentV2
 export struct WorkbenchShell {
@@ -33,13 +36,19 @@ export struct WorkbenchShell {
   @Local tabLabels: string[] = TAB_ITEMS.map((item: TabItem): string => item.label);
   /** Whether the start sheet (R1) is open. */
   @Local startVisible: boolean = false;
+  /** Content index of the two-content tab container, mirrored from the position index. */
+  @Local contentIndex: number = 0;
   /** Drives external switches, e.g. a page-level back press returning to the trace position. */
-  private controller: TabsController = new TabsController();
+  private controller: HdsTabsController = new HdsTabsController();
   private lastPushAt: number = 0;
 
   @Monitor('activeIndex')
   onActiveIndexChanged(): void {
-    this.controller.changeIndex(this.activeIndex);
+    const target = contentIndexFor(tabKeyAt(this.activeIndex));
+    if (target >= 0) {
+      this.contentIndex = target;
+      this.controller.changeIndex(target);
+    }
   }
 
   aboutToAppear(): void {
@@ -249,75 +258,57 @@ export struct WorkbenchShell {
     .alignItems(HorizontalAlign.Start)
   }
 
-  @Builder
-  bottomBar() {
-    Column() {
-      Stack({ alignContent: Alignment.Top }) {
-        Row()
-          .width('100%')
-          .height(BAR_HEIGHT)
-          .backgroundColor(AppTheme.color.surface)
-
-        Grid() {
-          GridItem() {
-            this.tabCell(tabIndex(TabKey.TRACE), 'shell.tab.trace')
-          }
-
-          GridItem() {
-          }
-
-          GridItem() {
-            this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit')
-          }
-        }
-        .columnsTemplate('1fr 1fr 1fr')
-        .rowsTemplate('1fr')
-        .width('100%')
-        .height(BAR_HEIGHT)
-
-        this.runKey()
-      }
-      .width('100%')
-      .height(BAR_HEIGHT)
-    }
-    .id('shell.bar')
-    .width('100%')
-    .padding({ bottom: this.bottomInset })
-    .backgroundColor(AppTheme.color.surface)
-    .border({ width: { top: 0.5 }, color: AppTheme.color.border })
-  }
-
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       PageBackground({ route: this.backgroundKey })
 
-      Tabs({ index: this.activeIndex, controller: this.controller }) {
-        TabContent() {
-          TraceView({ pathStack: this.pathStack })
-        }
+      Column() {
+        HdsTabs({ index: this.contentIndex, controller: this.controller }) {
+          TabContent() {
+            TraceView({ pathStack: this.pathStack })
+          }
+          .tabBar(this.tabCell(tabIndex(TabKey.TRACE), 'shell.tab.trace'))
 
-        TabContent() {
-          Stack()
+          TabContent() {
+            LimitView({ pathStack: this.pathStack })
+          }
+          .tabBar(this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit'))
         }
+        .barPosition(BarPosition.End)
+        .barHeight(TAB_BAR.barHeightVp)
+        .barBackgroundColor(AppTheme.color.surface)
+        .barMode(BarMode.Fixed)
+        .barOverlap(false)
+        .divider({
+          mode: DividerMode.VISIBLE,
+          style: { strokeWidth: `${TAB_BAR.dividerWidthVp}vp`, color: AppTheme.color.border }
+        })
+        .scrollable(TAB_BAR.scrollable)
+        .animationDuration(TAB_BAR.animationDuration)
+        .onChange((index: number) => {
+          const position = tabIndex(keyAtContentIndex(index));
+          this.applyTab(position);
+          this.selectIndex(position);
+        })
+        .width('100%')
+        .layoutWeight(1)
 
-        TabContent() {
-          LimitView({ pathStack: this.pathStack })
-        }
+        Row()
+          .width('100%')
+          .height(this.bottomInset)
+          .backgroundColor(AppTheme.color.surface)
       }
-      .barHeight(0)
-      .barMode(BarMode.Fixed)
-      .animationMode(AnimationMode.NO_ANIMATION)
-      .animationDuration(0)
-      .scrollable(false)
-      .onChange((index: number) => {
-        this.applyTab(index);
-        this.selectIndex(index);
-      })
       .width('100%')
       .height('100%')
-      .padding({ bottom: BAR_HEIGHT + this.bottomInset })
+      .id('shell.bar')
 
-      this.bottomBar()
+      Stack({ alignContent: Alignment.Top }) {
+        this.runKey()
+      }
+      .width('100%')
+      .height(BAR_HEIGHT + this.bottomInset)
+      .padding({ bottom: this.bottomInset })
+      .hitTestBehavior(HitTestMode.Transparent)
     }
     .width('100%')
     .height('100%')
