@@ -15,6 +15,7 @@ import { SettingsStore } from '../settings/SettingsStore';
 import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
 import { distanceText } from '../analysis/time/Distance';
 import { DriftPanel } from '../components/DriftPanel';
+import { GateEntryParams } from '../navigation/RouteParams';
 
 const DAY_MS = 86400000;
 
@@ -36,6 +37,8 @@ export struct GatePage {
   @Local replyTarget: Inscription | null = null;
   @Local sealShape: string = 'round';
   @Local reduceMotion: boolean = false;
+  /** Gate id carried by the route; empty when the page opens on the list. */
+  @Local requestedGateId: string = '';
 
   aboutToAppear(): void {
     this.load();
@@ -60,7 +63,14 @@ export struct GatePage {
       this.gates = await service.list();
       const settings = await SettingsStore.open(hostContext);
       this.reduceMotion = (await settings.load()).reduceMotion;
-      if (this.selected !== null) {
+      const requested = this.requestedGateId;
+      if (requested.length > 0) {
+        this.requestedGateId = '';
+        const target = this.gates.find((item: Gate): boolean => item.id === requested);
+        if (target !== undefined) {
+          await this.openGate(target);
+        }
+      } else if (this.selected !== null) {
         const current = this.gates.find((item: Gate): boolean => item.id === this.selected?.id);
         if (current !== undefined) {
           await this.openGate(current);
@@ -685,6 +695,18 @@ export struct GatePage {
       title: '门与刻字',
       content: () => {
         this.body();
+      },
+      onDestinationReady: (context: NavDestinationContext) => {
+        if (context.pathInfo.param === undefined) {
+          return;
+        }
+        const params = context.pathInfo.param as GateEntryParams;
+        const gateId: string = params.gateId ?? '';
+        if (gateId.length === 0) {
+          return;
+        }
+        this.requestedGateId = gateId;
+        this.load();
       }
     })
   }

@@ -94,6 +94,11 @@ export interface PlanAttachParams {
   label: string;
 }
 
+/** Parameters accepted by the gate route; a present id opens that gate directly. */
+export interface GateEntryParams {
+  gateId: string;
+}
+
 /** Parameters accepted by the status editor; null uses today. */
 export interface StatusEditParams {
   date: string | null;
