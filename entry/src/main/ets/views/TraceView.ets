@@ -225,6 +225,7 @@ export struct TraceView {
   @Builder
   timelineLinks() {
     Row({ space: AppTheme.spacing.s16 }) {
+      this.linkText('对话', 'trace.entry.chat', ROUTES.CHAT)
       this.linkText('复盘历史', 'trace.entry.review_history', ROUTES.REVIEW_HISTORY)
       this.linkText('已放下', 'trace.entry.let_go', ROUTES.LET_GO)
       if (this.settings.freeThinkEnabled) {

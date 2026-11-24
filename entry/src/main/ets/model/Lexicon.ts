@@ -18,6 +18,7 @@ export const DEFAULT_TERMS: Record<string, string> = {
   'mine': '我的',
   'trace': '痕迹',
   'review': '省察',
+  'chat': '对话',
   'limit': '限度',
   'run': '运行',
   'claim': '判断',
@@ -40,7 +41,7 @@ export const DEFAULT_TERMS: Record<string, string> = {
 /** Every renameable concept, in the order the settings list shows them. */
 export const TERM_KEYS: string[] = [
   'workbench', 'logs', 'prediction', 'drawer', 'mine',
-  'trace', 'review', 'limit', 'run', 'claim', 'model', 'tension',
+  'trace', 'review', 'chat', 'limit', 'run', 'claim', 'model', 'tension',
   'act', 'cost', 'vow', 'gate', 'inscription', 'other', 'anchor',
   'rule', 'body', 'critique', 'scale', 'translation'
 ];

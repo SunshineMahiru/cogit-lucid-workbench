@@ -48,6 +48,8 @@ const { parseChatResponse, chatReplyFallback } = require('./out2/analysis/chat/C
 const { CHAT_SYSTEM_PROMPT } = require('./out2/analysis/chat/ChatPrompt');
 const { OpenAiCompatibleClient } = require('./out2/network/OpenAiCompatibleClient');
 const { HttpError } = require('./out2/network/HttpClient');
+const { ROUTES } = require('./out2/navigation/Routes');
+const { TAB_ITEMS } = require('./out2/navigation/TabItems');
 const { defaultAppSettings } = require('./out2/settings/AppSettings');
 
 let passed = 0;
@@ -403,6 +405,15 @@ async function test(name, fn) {
         assert.ok(!message.includes(word), `回退文案命中催促词 ${word}: ${message}`);
       }
     }
+  });
+
+  await test('对话路由常量存在', () => {
+    assert.strictEqual(ROUTES.CHAT, 'chat');
+  });
+
+  await test('三根位置键不变', () => {
+    assert.strictEqual(TAB_ITEMS.length, 3);
+    assert.deepStrictEqual(TAB_ITEMS.map((item) => item.key), ['trace', 'run', 'limit']);
   });
 
   if (failures.length > 0) {
