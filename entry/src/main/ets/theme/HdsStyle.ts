@@ -95,3 +95,16 @@ export function normalizePickedColor(raw: string): string {
 export function initialFavorites(): string[] {
   return BRAND_SWATCHES;
 }
+
+/** Action bar style for HdsActionBar: opaque surface backboard, no blur, horizontal layout. */
+export interface HdsActionBarStyle {
+  backgroundKey: string;
+  /** BlurStyle.NONE. */
+  blurStyle: number;
+  isHorizontal: boolean;
+}
+
+/** Returns the frozen action bar values consumed by the chat input bar. */
+export function actionBarStyle(): HdsActionBarStyle {
+  return { backgroundKey: 'surface', blurStyle: 0, isHorizontal: true };
+}

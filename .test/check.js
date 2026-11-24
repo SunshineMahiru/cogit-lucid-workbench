@@ -6150,6 +6150,11 @@ test('初始收藏取预设六色', () => {
   assert.deepStrictEqual(initialFavorites(), ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9']);
 });
 
+test('操作栏样式取冻结值', () => {
+  const { actionBarStyle } = require('./out2/theme/HdsStyle');
+  assert.deepStrictEqual(actionBarStyle(), { backgroundKey: 'surface', blurStyle: 0, isHorizontal: true });
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
   for (const failure of failures) {

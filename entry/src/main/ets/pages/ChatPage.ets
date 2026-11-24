@@ -1,5 +1,8 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme } from '../theme/AppTheme';
+import { HdsActionBar, ActionBarButton, ActionBarStyle } from '@kit.UIDesignKit';
+import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
+import { actionBarStyle } from '../theme/HdsStyle';
 import { AppDestination } from '../components/AppDestination';
 import { ConfirmSheetItem, RequestConfirmSheet } from '../components/RequestConfirmSheet';
 import { ROUTES } from '../navigation/Routes';
@@ -785,6 +788,26 @@ export struct ChatPage {
   }
 
   @Builder
+  chatSendKey() {
+    Stack() {
+      Circle({ width: AppTheme.spacing.touch, height: AppTheme.spacing.touch })
+        .fill(this.sending ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(20)
+        .fontColor([AppTheme.color.onPrimary])
+    }
+    .width(AppTheme.spacing.touch)
+    .height(AppTheme.spacing.touch)
+    .id('chat_send')
+    .accessibilityText('发送')
+    .onClick(() => {
+      if (!this.sending) {
+        this.submit();
+      }
+    })
+  }
+
+  @Builder
   inputBar() {
     Column({ space: AppTheme.spacing.s6 }) {
       if (this.sending) {
@@ -841,19 +864,28 @@ export struct ChatPage {
             this.inputText = value;
             this.notice = '';
           })
-        Text(this.sending ? '生成中' : '发送')
-          .id('chat_send')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.onPrimary)
-          .textAlign(TextAlign.Center)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-          .backgroundColor(AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .accessibilityText('发送')
-          .onClick(() => {
-            this.submit();
-          })
+        HdsActionBar({
+          primaryButtonBuilder: () => {
+            this.chatSendKey()
+          },
+          primaryButtonBuilderWidth: LengthMetrics.vp(AppTheme.spacing.touch),
+          endButtons: [new ActionBarButton({
+            baseIcon: $r('sys.symbol.plus'),
+            id: 'chat_pick_material_bar',
+            accessibilityText: '附加上下文',
+            backgroundColor: ColorMetrics.resourceColor(AppTheme.color.surfaceAlt),
+            iconFillColor: ColorMetrics.resourceColor(AppTheme.color.text),
+            onClick: () => {
+              this.openMaterialPicker();
+            }
+          })],
+          actionBarStyle: new ActionBarStyle({
+            backgroundColor: ColorMetrics.resourceColor(AppTheme.color.surface),
+            backgroundBlurStyle: BlurStyle.NONE,
+            isHorizontal: actionBarStyle().isHorizontal
+          }),
+          isExpand: true
+        })
       }
       .width('100%')
     }
