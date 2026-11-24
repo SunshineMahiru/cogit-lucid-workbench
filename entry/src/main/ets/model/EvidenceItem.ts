@@ -8,7 +8,7 @@ export type EvidenceSource = 'practice' | 'other_person' | 'body' | 'time' | 'bo
 export type EvidenceEffect = 'supports' | 'challenges' | 'unclear';
 
 /** The record kinds an evidence item may point at. */
-export type EvidenceTargetType = 'review' | 'prediction';
+export type EvidenceTargetType = 'review' | 'prediction' | 'claim';
 
 /** The evidence fields a review session fills in before it is saved. */
 export interface EvidenceDraft {

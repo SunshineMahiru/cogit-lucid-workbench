@@ -1893,6 +1893,7 @@ test('概率七档区间互不重叠且留有空隙', () => {
 test('新判断默认只到我的模型且未量化', () => {
   const claim = createClaim('例：这段关系里我一直在承担', 1000);
   assert.strictEqual(claim.scope, 'my_model');
+  assert.strictEqual(claim.downgradeReason, '');
   assert.strictEqual(claim.probabilityValue, null);
   assert.strictEqual(claim.probabilityBand, '');
   assert.strictEqual(claim.testable, false);
@@ -2130,6 +2131,71 @@ test('判断草稿随复盘载荷往返', () => {
   const legacy = parseReviewPayload('{"scene":"例：现场","model":"","relation":"","evidence":"","cost":"","revision":""}');
   assert.strictEqual(legacy.claimDraft, undefined);
   assert.strictEqual(legacy.precision, undefined);
+});
+
+test('强度决定承载节点后缀', () => {
+  const { claimNodeId } = require('./out2/theme/ClaimInkSpec');
+  assert.strictEqual(claimNodeId(3), 'review.evidence.claim.settled');
+  assert.strictEqual(claimNodeId(2), 'review.evidence.claim.held');
+  assert.strictEqual(claimNodeId(1), 'review.evidence.claim.lead');
+  // 同一条判断只在一个后缀下出现。
+  const ids = [1, 2, 3].map((s) => claimNodeId(s));
+  assert.strictEqual(new Set(ids).size, 3);
+});
+
+test('只有三格不产出降级理由节点', () => {
+  const { needsDowngradeReason } = require('./out2/theme/ClaimInkSpec');
+  assert.strictEqual(needsDowngradeReason(3), false);
+  assert.strictEqual(needsDowngradeReason(2), true);
+  assert.strictEqual(needsDowngradeReason(1), true);
+});
+
+test('强度尺不取主色', () => {
+  const { meterFillKey } = require('./out2/theme/ClaimInkSpec');
+  assert.strictEqual(meterFillKey(1, 3), 'ink');
+  assert.strictEqual(meterFillKey(3, 2), 'hairline');
+});
+
+test('判断三档的字号与墨色彼此不同', () => {
+  const { claimInkSpec } = require('./out2/theme/ClaimInkSpec');
+  const settled = claimInkSpec(3);
+  const held = claimInkSpec(2);
+  const lead = claimInkSpec(1);
+  assert.strictEqual(settled.label, '已结论');
+  assert.strictEqual(held.label, '有支持，未结论');
+  assert.strictEqual(lead.label, '线索');
+  // 三档分别落在 title/subtitle/body 三档字体上，对应 20/18/14fp。
+  assert.strictEqual(settled.fontToken, 'title');
+  assert.strictEqual(held.fontToken, 'subtitle');
+  assert.strictEqual(lead.fontToken, 'body');
+  assert.strictEqual(settled.fontWeight, 'Bold');
+  assert.strictEqual(held.fontWeight, 'Medium');
+  assert.strictEqual(lead.fontWeight, 'Regular');
+  const colors = new Set([settled.inkToken, held.inkToken, lead.inkToken]);
+  assert.strictEqual(colors.size, 3);
+  assert.strictEqual(settled.scaleNodeId, 'review.evidence.claim.settled.scale');
+  assert.strictEqual(held.reasonNodeId, 'review.evidence.claim.held.reason');
+  assert.strictEqual(lead.labelNodeId, 'review.evidence.claim.lead.label');
+});
+
+test('墨色按解析后的页面色重算且三档互不重叠', () => {
+  const spec = require('./out2/theme/ClaimInkSpec');
+  assert.strictEqual(spec.LIGHT_INK, '#10233A');
+  assert.strictEqual(spec.DARK_INK, '#E8EAED');
+  assert.strictEqual(spec.LIGHT_STRAIN, '#A6412B');
+  assert.strictEqual(spec.DARK_STRAIN, '#E08A6E');
+  const { mixHex } = require('./out2/theme/Contrast');
+  const light = [spec.LIGHT_INK,
+    mixHex(spec.LIGHT_INK, '#F1F3F5', spec.INK_QUIET_RATIO),
+    mixHex(spec.LIGHT_INK, '#F1F3F5', spec.INK_FAINT_RATIO),
+    mixHex(spec.LIGHT_INK, '#F1F3F5', spec.HATCH_RATIO)];
+  assert.strictEqual(new Set(light).size, 4);
+  // 深色模式下三档同样互不重叠。
+  const dark = [spec.DARK_INK,
+    mixHex(spec.DARK_INK, '#111417', spec.INK_QUIET_RATIO),
+    mixHex(spec.DARK_INK, '#111417', spec.INK_FAINT_RATIO)];
+  assert.strictEqual(new Set(dark).size, 3);
+  assert.notStrictEqual(dark[2], light[2]);
 });
 
 test('月份轴标签不再被截断', () => {

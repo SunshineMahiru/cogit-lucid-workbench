@@ -42,12 +42,21 @@ import { Claim, createClaim } from '../model/Claim';
 import { ModelVersion } from '../model/ModelVersion';
 import { ModelService } from '../claim/ModelService';
 import { ClaimService } from '../claim/ClaimService';
-import { precisionFields, scopeLabel } from '../review/ClaimStrength';
+import { precisionFields, reviewStrength, scopeLabel } from '../review/ClaimStrength';
 import { ReviewEntryContext, ReviewEntryParams, entryParamsFor, REVIEW_STEP_ENTRIES } from '../review/StepEntry';
 import { RunExit, RunStopCause, endKindFor, metaOutcome, runExtensionFor, runOutcomeFor } from '../analysis/run/RunOutcome';
 import { saveGate } from '../review/ReviewSaveGate';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunPathReplay } from './RunPathReplay';
+import { ModelPicker } from './ModelPicker';
+import { StrengthMeter } from './StrengthMeter';
+import { claimInk, ClaimInkStyle } from '../theme/ClaimInk';
+import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
+import { EvidenceClass, evidenceClassText } from '../model/EvidenceClass';
+import { AnalysisResult } from '../analysis/types';
+import { longTermSpanDays } from '../analysis/evidence/Span';
+import { EvidenceItemDao } from '../db/dao/EvidenceItemDao';
+import { DbHelper } from '../db/DbHelper';
 import {
   RunBreadth,
   RunPlan,
@@ -164,8 +173,37 @@ export struct ReviewForm {
   @Local claimRevision: number = 0;
   /** Evidence rows attached to the claim, read back from the claim's own links. */
   @Local claimEvidence: EvidenceItem[] = [];
-  /** Strength verdict for the current claim; undefined means lead. */
-  @Local claimCap: number = 1;
+
+  /** Recomputes the cap from the same rows the prediction detail page reads. */
+  private claimVerdict(): AnalysisResult<StrengthVerdict> {
+    return reviewStrength({
+      scope: this.claimDraft?.scope,
+      evidenceItems: this.claimEvidence,
+      modelFalsification: this.claimModel?.falsification ?? '',
+      criterion: this.claimDraft?.criterion ?? '',
+      blockedScopes: [],
+      observedSpanDays: longTermSpanDays(this.claimEvidence),
+      converted: false
+    }, Date.now());
+  }
+
+  private claimSupportingText(): string[] {
+    const verdict = this.claimVerdict();
+    return verdict.value.supporting.map((item: EvidenceClass) => evidenceClassText(item));
+  }
+
+  private claimChallengingText(): string[] {
+    const verdict = this.claimVerdict();
+    return verdict.value.challenging.map((item: EvidenceClass) => evidenceClassText(item));
+  }
+
+  private claimCannotSay(): string[] {
+    return this.claimVerdict().cannotSay;
+  }
+
+  private claimStyle(): ClaimInkStyle {
+    return claimInk(this.claimVerdict().value.cap);
+  }
   @Local runElapsed: number = 0;
   @Local runStopped: boolean = false;
   @Local stopCause: RunStopCause = 'none';
@@ -190,6 +228,7 @@ export struct ReviewForm {
   private draftStore: ReviewDraftStore | null = null;
   private claimService: ClaimService | null = null;
   private modelService: ModelService | null = null;
+  private evidenceItemDao: EvidenceItemDao | null = null;
 
   /** First cited person in this session; the other-person entry opens on them. */
   private citedOtherId(): string {
@@ -595,9 +634,11 @@ export struct ReviewForm {
       try {
         this.claimService = await ClaimService.open(hostContext);
         this.modelService = await ModelService.open(hostContext);
+        this.evidenceItemDao = new EvidenceItemDao(await DbHelper.init(hostContext));
       } catch (error) {
         this.claimService = null;
         this.modelService = null;
+        this.evidenceItemDao = null;
       }
       this.stats = await this.service.loadStats(this.period);
       this.anchors = await this.service.loadAnchors(3);
@@ -661,6 +702,13 @@ export struct ReviewForm {
           this.depth = draft.payload.depth ?? 'normal';
           this.timeBudgetText = draft.payload.timeBudget !== undefined ? String(draft.payload.timeBudget) : '';
           this.claimDraft = draft.payload.claimDraft ?? null;
+          if (this.claimDraft !== null && this.evidenceItemDao !== null) {
+            try {
+              this.claimEvidence = await this.evidenceItemDao.queryByTarget('claim', this.claimDraft.id);
+            } catch (error) {
+              this.claimEvidence = [];
+            }
+          }
           if (draft.payload.precision !== undefined) {
             this.precision = draft.payload.precision;
           }
@@ -1231,6 +1279,58 @@ export struct ReviewForm {
     next[index] = draft;
     this.evidenceDrafts = next;
     this.persistDraft();
+    this.attachEvidenceRow();
+  }
+
+  /**
+   * Materials hang on the claim, not only on the review. Writing a material row whose
+   * target is the claim makes the strength panel read the same rows a prediction reads;
+   * the claim itself is created lazily, and a missing store leaves the draft untouched.
+   */
+  private attachEvidenceRow(): void {
+    const claim = this.claimDraft;
+    if (claim === null || this.evidenceItemDao === null) {
+      return;
+    }
+    this.writeClaimEvidence(claim.id);
+  }
+
+  /** Rewrites the claim's material rows from the drafts; one row per non-empty note. */
+  private writeClaimEvidence(claimId: string): void {
+    const dao = this.evidenceItemDao;
+    if (dao === null) {
+      return;
+    }
+    const claim = this.claimDraft;
+    const now = Date.now();
+    const rows: EvidenceItem[] = [];
+    for (let index = 0; index < this.evidenceDrafts.length; index += 1) {
+      const draft = this.evidenceDrafts[index];
+      if (draft.note.trim().length === 0) {
+        continue;
+      }
+      rows.push({
+        id: `${claimId}_ev_${index}`,
+        targetType: 'claim',
+        targetId: claimId,
+        sourceType: draft.sourceType,
+        note: draft.note.trim(),
+        effect: draft.effect,
+        level: claim?.level ?? SecurityLevel.LOCAL_ONLY,
+        zone: 0,
+        createdAt: now + index
+      });
+    }
+    dao.deleteByTarget('claim', claimId).then(() => {
+      let pending: Promise<number> = Promise.resolve<number>(0);
+      for (const row of rows) {
+        pending = pending.then((): Promise<number> => dao.insert(row));
+      }
+      return pending;
+    }).then(() => {
+      return this.reloadClaimEvidence(claimId);
+    }).catch(() => {
+    });
   }
 
   private updateEvidenceSource(index: number, sourceType: EvidenceSource): void {
@@ -1270,10 +1370,27 @@ export struct ReviewForm {
     this.persistDraft();
   }
 
+  /** Cycles the material's source in the evidence order; the class drives the cap. */
+  private cycleEvidenceSource(index: number): void {
+    const order: EvidenceSource[] = ['practice', 'other_person', 'body', 'time', 'book', 'public', 'self_model'];
+    const current = order.indexOf(this.evidenceDrafts[index].sourceType);
+    this.updateEvidenceSource(index, order[(current + 1) % order.length]);
+  }
+
+  private cycleEvidenceEffect(index: number): void {
+    const current = this.evidenceDrafts[index].effect;
+    const next: EvidenceEffect = current === 'supports' ? 'challenges' :
+      current === 'challenges' ? 'unclear' : 'supports';
+    this.updateEvidenceEffect(index, next);
+  }
+
   private removeEvidence(index: number): void {
     this.evidenceDrafts = this.evidenceDrafts.filter((draft: EvidenceDraft, itemIndex: number) => itemIndex !== index);
     this.evidenceRevision += 1;
     this.persistDraft();
+    if (this.claimDraft !== null) {
+      this.writeClaimEvidence(this.claimDraft.id);
+    }
   }
 
   private replaceCost(index: number, draft: CostDraft): void {
@@ -1530,6 +1647,192 @@ export struct ReviewForm {
     })
   }
 
+  /** Step four: the claim as an object, in the ink its evidence earned. */
+  @Builder
+  claimEditor() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text('判断')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text('写下这条判断；证据决定它能说到多重，不足的地方要写降级理由。')
+        .fontSize(AppTheme.font.caption)
+        .lineHeight(17)
+        .fontColor(AppTheme.color.textSecondary)
+        .width('100%')
+      TextInput({ text: this.claimDraft?.text ?? '', placeholder: '这条判断是什么' })
+        .id('review.evidence.claim.input')
+        .fontSize(AppTheme.font.bodyStrong)
+        .padding(AppTheme.spacing.s10)
+        .backgroundColor(AppTheme.color.surface)
+        .borderRadius(AppTheme.radius.sm)
+        .border({ width: 0.5, color: AppTheme.color.border })
+        .onChange((value: string) => {
+          this.updateClaimText(value);
+        })
+      if (this.claimDraft !== null) {
+        this.claimBody()
+      }
+      this.claimMaterials()
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Materials this claim rests on, written as evidence rows pointing at the claim. */
+  @Builder
+  claimMaterials() {
+    Column({ space: AppTheme.spacing.s6 }) {
+      Text('这条判断的材料')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      if (this.claimEvidence.length === 0) {
+        Text('还没有材料；写下一条后，它支持或挑战这条判断，强度随之改变。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      ForEach(this.evidenceDrafts, (draft: EvidenceDraft, index: number) => {
+        Column({ space: AppTheme.spacing.s4 }) {
+          TextInput({ text: draft.note, placeholder: '这条材料具体是什么' })
+            .id(`review.claim.material_${index}`)
+            .fontSize(AppTheme.font.bodyStrong)
+            .padding(AppTheme.spacing.s10)
+            .backgroundColor(AppTheme.color.surface)
+            .borderRadius(AppTheme.radius.sm)
+            .border({ width: 0.5, color: AppTheme.color.border })
+            .onChange((value: string) => {
+              this.updateEvidenceNote(index, value);
+            })
+          Row({ space: AppTheme.spacing.s6 }) {
+            Text(['实践', '他人', '身体', '时间', '书本', '公开资料', '自我模型']
+              [['practice', 'other_person', 'body', 'time', 'book', 'public', 'self_model']
+                .indexOf(draft.sourceType)])
+              .id(`review.claim.material.source_${index}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.primaryDeep)
+              .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8,
+                top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
+              .backgroundColor(AppTheme.color.tint)
+              .borderRadius(AppTheme.radius.sm)
+              .onClick(() => {
+                this.cycleEvidenceSource(index);
+              })
+            Text(draft.effect === 'supports' ? '支持' : draft.effect === 'challenges' ? '挑战' : '不清楚')
+              .id(`review.claim.material.effect_${index}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.primaryDeep)
+              .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8,
+                top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
+              .backgroundColor(AppTheme.color.tint)
+              .borderRadius(AppTheme.radius.sm)
+              .onClick(() => {
+                this.cycleEvidenceEffect(index);
+              })
+            Blank()
+            Text('删除')
+              .id(`review.claim.material.remove_${index}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.danger)
+              .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8,
+                top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
+              .onClick(() => {
+                this.removeEvidence(index);
+              })
+          }
+          .width('100%')
+        }
+        .width('100%')
+      }, (draft: EvidenceDraft, index: number) => `${index}_${draft.sourceType}_${draft.effect}_${this.evidenceRevision}`)
+      Text('添加一条材料')
+        .id('review.claim.material.add')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.primary)
+        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12,
+          top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+        .backgroundColor(AppTheme.color.tint)
+        .borderRadius(AppTheme.radius.lg)
+        .onClick(() => {
+          this.addEvidence();
+        })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The claim's text and label, styled from one resolved ink value. */
+  @Builder
+  claimTextBlock() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.claimDraft?.text ?? '')
+        .id(this.claimStyle().nodeId)
+        .fontSize(this.claimStyle().fontSize)
+        .fontWeight(this.claimStyle().fontWeight)
+        .lineHeight(this.claimStyle().lineHeight)
+        .fontColor(this.claimStyle().color)
+        .width('100%')
+      Text(this.claimStyle().label)
+        .id(this.claimStyle().labelNodeId)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(this.claimStyle().color)
+        .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** One claim body, one label, one meter; the suffix moves with the cap. */
+  @Builder
+  claimBody() {
+    Column({ space: AppTheme.spacing.s6 }) {
+      this.claimTextBlock()
+      StrengthMeter({
+        cap: this.claimVerdict().value.cap,
+        scopeLabel: scopeLabel(this.claimDraft?.scope ?? 'my_model'),
+        supporting: this.claimSupportingText(),
+        challenging: this.claimChallengingText(),
+        cannotSay: this.claimCannotSay(),
+        reason: this.claimDraft?.downgradeReason ?? '',
+        reasonId: this.claimStyle().reasonNodeId,
+        meterId: this.claimStyle().scaleNodeId,
+        onReasonChange: (value: string) => {
+          this.updateClaimDowngrade(value);
+        }
+      })
+      if (precisionFields(this.precision).showExactField) {
+        Row({ space: AppTheme.spacing.s8 }) {
+          TextInput({
+            text: this.claimDraft?.probabilityValue === null ||
+              this.claimDraft?.probabilityValue === undefined ? '' : `${this.claimDraft?.probabilityValue}`,
+            placeholder: '概率 0–100'
+          })
+            .id('run.precision.exact.field')
+            .type(InputType.Number)
+            .fontSize(AppTheme.font.bodyStrong)
+            .padding(AppTheme.spacing.s10)
+            .layoutWeight(1)
+            .backgroundColor(AppTheme.color.surface)
+            .borderRadius(AppTheme.radius.sm)
+            .border({ width: 0.5, color: AppTheme.color.border })
+            .onChange((value: string) => {
+              this.updateClaimProbability(value);
+            })
+          if (this.claimExactMissing()) {
+            Text('未完成')
+              .id('review.claim.probability.missing')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.warning)
+          }
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
   /** The claim's reach, stated as one of six ranges; the strength computation reads it. */
   @Builder
   claimScopeEditor() {
@@ -1658,6 +1961,13 @@ export struct ReviewForm {
 
           if (index === 2) {
             this.claimScopeEditor()
+            ModelPicker({
+              selectedId: this.claimDraft?.modelId ?? '',
+              idPrefix: 'review.claim.model',
+              onPick: (modelId: string) => {
+                this.pickClaimModel(modelId);
+              }
+            })
             this.entryLink('模型版本树', 'run.entry.model', ROUTES.MODEL)
           }
 
@@ -1786,7 +2096,7 @@ export struct ReviewForm {
           }
 
           if (index === 3) {
-            this.evidenceEditor()
+            this.claimEditor()
           }
 
           if (index === 4) {
@@ -1817,123 +2127,6 @@ export struct ReviewForm {
       const top = newValue.position.y;
       this.setZoneOffset(index, typeof top === 'number' ? top : 0);
     })
-  }
-
-  @Builder
-  evidenceSourceChip(index: number, value: EvidenceSource, label: string) {
-    Text(label)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.evidenceDrafts[index].sourceType === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.evidenceDrafts[index].sourceType === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .id(`evidence_source_${index}_${value}`)
-      .onClick(() => {
-        this.updateEvidenceSource(index, value);
-      })
-  }
-
-  @Builder
-  evidenceEffectChip(index: number, value: EvidenceEffect, label: string) {
-    Text(label)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.evidenceDrafts[index].effect === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.evidenceDrafts[index].effect === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .id(`evidence_effect_${index}_${value}`)
-      .onClick(() => {
-        this.updateEvidenceEffect(index, value);
-      })
-  }
-
-  @Builder
-  evidenceEditor() {
-    Column({ space: 8 }) {
-      Column({ space: 2 }) {
-        Text('证据')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text('把这一区的说法拆成一条条来源和它支持或挑战什么。')
-          .fontSize(AppTheme.font.caption)
-          .lineHeight(17)
-          .fontColor(AppTheme.color.textSecondary)
-          .width('100%')
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
-
-      if (this.evidenceDrafts.length === 0) {
-        Text('还没有证据，点下方「添加一条证据」。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-      }
-
-      ForEach(this.evidenceDrafts, (draft: EvidenceDraft, index: number) => {
-        Column({ space: 6 }) {
-          Flex({ wrap: FlexWrap.Wrap }) {
-            this.evidenceSourceChip(index, 'practice', '实践')
-            this.evidenceSourceChip(index, 'other_person', '他人')
-            this.evidenceSourceChip(index, 'body', '身体')
-            this.evidenceSourceChip(index, 'time', '时间')
-            this.evidenceSourceChip(index, 'book', '书本')
-            this.evidenceSourceChip(index, 'public', '公开资料')
-          }
-          .width('100%')
-
-          TextInput({ text: draft.note, placeholder: '这条证据具体是什么' })
-            .fontSize(AppTheme.font.bodyStrong)
-            .padding(AppTheme.spacing.s10)
-            .backgroundColor(AppTheme.color.surface)
-            .borderRadius(AppTheme.radius.sm)
-            .border({ width: 0.5, color: AppTheme.color.border })
-            .onChange((value: string) => {
-              this.updateEvidenceNote(index, value);
-            })
-
-          Row({ space: 6 }) {
-            Flex({ wrap: FlexWrap.Wrap }) {
-              this.evidenceEffectChip(index, 'supports', '支持')
-              this.evidenceEffectChip(index, 'challenges', '挑战')
-              this.evidenceEffectChip(index, 'unclear', '不清楚')
-            }
-            .layoutWeight(1)
-
-            Text('删除')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.danger)
-              .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-              .id(`evidence_remove_${index}`)
-              .onClick(() => {
-                this.removeEvidence(index);
-              })
-          }
-          .width('100%')
-        }
-        .width('100%')
-        .padding(AppTheme.spacing.s10)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.md)
-      }, (draft: EvidenceDraft, index: number) => `${this.evidenceRevision}_${index}_${draft.sourceType}_${draft.effect}`)
-
-      Text('添加一条证据')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.primary)
-        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-        .backgroundColor(AppTheme.color.tint)
-        .borderRadius(AppTheme.radius.lg)
-        .id('evidence_add')
-        .onClick(() => {
-          this.addEvidence();
-        })
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder

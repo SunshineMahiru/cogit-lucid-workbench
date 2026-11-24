@@ -417,6 +417,7 @@ export struct PredictionDetailPage {
           cannotSay: this.strengthCannotSay(),
           reason: this.downgradeReason,
           reasonId: `claim_reason_${this.detail.id}`,
+          meterId: `claim_scale_${this.detail.id}`,
           onReasonChange: (value: string) => {
             this.downgradeReason = value;
           }

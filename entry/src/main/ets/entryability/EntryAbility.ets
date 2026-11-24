@@ -3,7 +3,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { DbHelper } from '../db/DbHelper';
 import { appHealth } from '../app/AppHealth';
-import { applyTheme } from '../theme/AppTheme';
+import { applyInk, applyTheme } from '../theme/AppTheme';
 import { notifyPageBackgroundChanged } from '../settings/PageBackgroundBus';
 import { DebugFaults } from '../app/DebugFaults';
 import BuildProfile from 'BuildProfile';
@@ -32,6 +32,7 @@ export default class EntryAbility extends UIAbility {
   onConfigurationUpdate(newConfig: Configuration): void {
     const dark = newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
     applyTheme(dark);
+    applyInk(this.context, dark);
     this.applySystemBar(dark);
     notifyPageBackgroundChanged();
     hilog.info(DOMAIN, TAG, '%{public}s', 'Ability onConfigurationUpdate');

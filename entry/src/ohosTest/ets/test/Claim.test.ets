@@ -239,5 +239,77 @@ export default function claimTest() {
       expect(await service.projectPredictions()).assertEqual(0);
       expect(await count('claims')).assertEqual(2);
     });
+
+    it('省察里写的判断材料按判断读回', 0, async () => {
+      const written = await service.createOrNull('他这样做是因为不在乎我', 1000);
+      expect(written === null).assertFalse();
+      if (written === null) {
+        return;
+      }
+      const evidenceDao = new EvidenceItemDao(await testStore());
+      await evidenceDao.insert({
+        id: 'ev_book_1',
+        targetType: 'claim',
+        targetId: written.id,
+        sourceType: 'book',
+        note: '一本书里的依恋理论',
+        effect: 'supports',
+        level: SecurityLevel.LOCAL_ONLY,
+        zone: 0,
+        createdAt: 1100
+      });
+      const rows = await service.evidenceFor(written.id);
+      expect(rows.length).assertEqual(1);
+      expect(rows[0].sourceType).assertEqual('book');
+      expect(rows[0].targetId).assertEqual(written.id);
+    });
+
+    it('链接行与直写行合并读回且不重复', 0, async () => {
+      const dao = new PredictionDao(await testStore());
+      const base = firstPrediction();
+      base.id = 'pr_9';
+      base.rootId = 'pr_9';
+      base.judgment = '例：会延期';
+      base.createdAt = 800;
+      await dao.insert(base);
+      const evidenceDao = new EvidenceItemDao(await testStore());
+      await evidenceDao.insert({
+        id: 'ev_9',
+        targetType: 'prediction',
+        targetId: 'pr_9',
+        sourceType: 'practice',
+        note: '上次的记录',
+        effect: 'supports',
+        level: SecurityLevel.LOCAL_ONLY,
+        zone: 0,
+        createdAt: 850
+      });
+      expect(await service.projectPredictions()).assertEqual(1);
+      const claimDao = new ClaimDao(await testStore());
+      const projected = await claimDao.queryByOrigin('pr_9');
+      expect(projected === null).assertFalse();
+      if (projected === null) {
+        return;
+      }
+      // One row through the link table, one written directly against the claim.
+      await evidenceDao.insert({
+        id: 'ev_direct',
+        targetType: 'claim',
+        targetId: projected.id,
+        sourceType: 'book',
+        note: '例：一段理论',
+        effect: 'unclear',
+        level: SecurityLevel.LOCAL_ONLY,
+        zone: 0,
+        createdAt: 1300
+      });
+      const rows = await service.evidenceFor(projected.id);
+      expect(rows.length).assertEqual(2);
+      expect(rows[0].id).assertEqual('ev_9');
+      expect(rows[1].id).assertEqual('ev_direct');
+      // The link row keeps its prediction target; the merge reads both kinds.
+      await service.attachEvidence(projected.id, 'ev_direct', SecurityLevel.LOCAL_ONLY, 1400);
+      expect((await service.evidenceFor(projected.id)).length).assertEqual(2);
+    });
   });
 }

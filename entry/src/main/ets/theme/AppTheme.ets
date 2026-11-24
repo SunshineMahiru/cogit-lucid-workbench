@@ -1,11 +1,22 @@
 import { common } from '@kit.AbilityKit';
 import { derivePalette } from './BrandPalette';
 import { currentBrandColor } from './BrandState';
+import { mixHex } from './Contrast';
+import {
+  DARK_INK, DARK_STRAIN, HATCH_RATIO, INK_FAINT_RATIO, INK_QUIET_RATIO,
+  LIGHT_INK, LIGHT_STRAIN
+} from './ClaimInkSpec';
 
 /** Semantic colour set shared by pages and components. */
 export interface ThemePalette {
   page: ResourceColor;
   surface: ResourceColor;
+  /** Ink states how much evidence a claim carries; it never follows the brand colour. */
+  ink: string;
+  inkQuiet: string;
+  inkFaint: string;
+  hatch: string;
+  strain: string;
   primary: string;
   primaryDeep: string;
   text: ResourceColor;
@@ -360,11 +371,20 @@ export function resolveColorHex(color: ResourceColor, context: common.Context | 
   }
 }
 
+/** Lightness fallbacks for the two system-backed surfaces, used when no context is at hand. */
+const LIGHT_PAGE_HEX = '#F1F3F5';
+const DARK_PAGE_HEX = '#111417';
+
 /** Builds the palette once; system-backed fields stay fixed, retained fields follow applyTheme. */
 function createColor(): ThemePalette {
   return {
     page: $r('sys.color.background_secondary'),
     surface: $r('sys.color.comp_background_list_card'),
+    ink: LIGHT_INK,
+    inkQuiet: LIGHT_INK,
+    inkFaint: LIGHT_INK,
+    hatch: LIGHT_INK,
+    strain: LIGHT_STRAIN,
     primary: LIGHT.primary,
     primaryDeep: LIGHT.primaryDeep,
     text: $r('sys.color.font_primary'),
@@ -420,6 +440,8 @@ export const AppTheme: AppTokens = {
   font: FONT
 };
 
+applyInk(undefined, false);
+
 let darkMode: boolean = false;
 
 /** True when the dark palette is active; pages use it for image strength and scrims. */
@@ -441,9 +463,26 @@ export function avatarGlyphSize(size: number): number {
   return Math.round(size / 2.6);
 }
 
+/**
+ * Re-mixes the ink shades against the resolved page colour. The mixes are relative to the
+ * page, so they hold their contrast in both modes; without a context they use the light or
+ * dark page fallback.
+ */
+export function applyInk(context: common.Context | undefined | null, dark: boolean): void {
+  const ink = dark ? DARK_INK : LIGHT_INK;
+  const page = resolveColorHex(AppTheme.color.page, context);
+  const base = page.length > 0 ? page : (dark ? DARK_PAGE_HEX : LIGHT_PAGE_HEX);
+  AppTheme.color.ink = ink;
+  AppTheme.color.inkQuiet = mixHex(ink, base, INK_QUIET_RATIO);
+  AppTheme.color.inkFaint = mixHex(ink, base, INK_FAINT_RATIO);
+  AppTheme.color.hatch = mixHex(ink, base, HATCH_RATIO);
+  AppTheme.color.strain = dark ? DARK_STRAIN : LIGHT_STRAIN;
+}
+
 /** Switches the retained colours before the page tree renders. */
 export function applyTheme(dark: boolean): void {
   darkMode = dark;
+  applyInk(undefined, dark);
   const source: RetainedPalette = dark ? DARK : LIGHT;
   const target: ThemePalette = AppTheme.color;
   target.primary = source.primary;

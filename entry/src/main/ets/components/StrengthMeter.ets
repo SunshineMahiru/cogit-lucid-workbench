@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { meterFillKey } from '../theme/ClaimInk';
 
 const LEVEL_LABELS: string[] = ['不支持', '线索', '有限结论', '可结论'];
 
@@ -15,6 +16,8 @@ export struct StrengthMeter {
   @Param cannotSay: string[] = [];
   @Param reason: string = '';
   @Param reasonId: string = 'strength_reason';
+  /** Root id of the meter itself, so a claim's scale can be located in the layout dump. */
+  @Param meterId: string = 'strength_meter';
   @Event onReasonChange: (value: string) => void = () => {};
   @Local notesOpen: boolean = false;
 
@@ -24,7 +27,7 @@ export struct StrengthMeter {
   }
 
   private segmentFill(step: number): ResourceColor {
-    return step <= this.cap ? AppTheme.color.primary : AppTheme.color.track;
+    return meterFillKey(step, this.cap) === 'ink' ? AppTheme.color.ink : AppTheme.color.border;
   }
 
   private reasonHint(): string {
@@ -48,7 +51,7 @@ export struct StrengthMeter {
           .layoutWeight(1)
         Text(this.levelLabel())
           .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primaryDeep)
+          .fontColor(AppTheme.color.inkQuiet)
       }
       .width('100%')
 
@@ -109,5 +112,6 @@ export struct StrengthMeter {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
+    .id(this.meterId)
   }
 }

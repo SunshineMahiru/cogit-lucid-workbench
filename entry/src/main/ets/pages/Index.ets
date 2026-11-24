@@ -1,4 +1,4 @@
-import { applyTheme, refreshBrand } from '../theme/AppTheme';
+import { applyInk, applyTheme, refreshBrand } from '../theme/AppTheme';
 import { BrandStore } from '../settings/BrandStore';
 import { resourceManager } from '@kit.LocalizationKit';
 import { WorkbenchShell } from './WorkbenchShell';
@@ -67,7 +67,9 @@ struct Index {
       const context = this.getUIContext().getHostContext();
       if (context !== undefined) {
         const configuration = context.resourceManager.getConfigurationSync();
-        applyTheme(configuration.colorMode === resourceManager.ColorMode.DARK);
+        const dark = configuration.colorMode === resourceManager.ColorMode.DARK;
+        applyTheme(dark);
+        applyInk(context, dark);
         BrandStore.open(context).then((store: BrandStore) => {
           store.activate().then(() => {
             refreshBrand();
