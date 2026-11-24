@@ -1,6 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { FatigueThresholds, defaultThresholds } from '../analysis/meta/Fatigue';
+import { FatigueThresholds, defaultThresholds, sanitizeThresholds } from '../analysis/meta/Fatigue';
 
 /** How much the app monitors; the author can lower it at any time. */
 export type MonitorLevel = 'full' | 'reduced' | 'silent';
@@ -59,12 +59,12 @@ export class MetaStateStore {
     const defaults = defaultThresholds();
     const level = await this.prefs.get(LEVEL_KEY, 'full');
     const noReason = await this.prefs.get(NO_REASON_KEY, false);
-    const thresholds: FatigueThresholds = {
+    const thresholds: FatigueThresholds = sanitizeThresholds({
       minCycles: await this.number(MIN_CYCLES_KEY, defaults.minCycles),
       internalCommandShare: await this.number(COMMAND_SHARE_KEY, defaults.internalCommandShare),
       alertDays: await this.number(ALERT_DAYS_KEY, defaults.alertDays),
       reduceAt: await this.number(REDUCE_AT_KEY, defaults.reduceAt)
-    };
+    });
     return {
       monitorLevel: toMonitorLevel(typeof level === 'string' ? level : 'full'),
       noReasonMode: noReason === true,
@@ -84,10 +84,11 @@ export class MetaStateStore {
   }
 
   async setThresholds(thresholds: FatigueThresholds): Promise<void> {
-    await this.prefs.put(MIN_CYCLES_KEY, thresholds.minCycles);
-    await this.prefs.put(COMMAND_SHARE_KEY, thresholds.internalCommandShare);
-    await this.prefs.put(ALERT_DAYS_KEY, thresholds.alertDays);
-    await this.prefs.put(REDUCE_AT_KEY, thresholds.reduceAt);
+    const safe = sanitizeThresholds(thresholds);
+    await this.prefs.put(MIN_CYCLES_KEY, safe.minCycles);
+    await this.prefs.put(COMMAND_SHARE_KEY, safe.internalCommandShare);
+    await this.prefs.put(ALERT_DAYS_KEY, safe.alertDays);
+    await this.prefs.put(REDUCE_AT_KEY, safe.reduceAt);
     await this.prefs.flush();
   }
 

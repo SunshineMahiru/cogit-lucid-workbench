@@ -20,6 +20,21 @@ export function defaultThresholds(): FatigueThresholds {
   return { minCycles: 3, internalCommandShare: 0.4, alertDays: 3, reduceAt: 3 };
 }
 
+/** Clamps a threshold set into the ranges the settings screen accepts. */
+export function sanitizeThresholds(raw: FatigueThresholds): FatigueThresholds {
+  const defaults = defaultThresholds();
+  const minCycles = Number.isFinite(raw.minCycles) ? raw.minCycles : defaults.minCycles;
+  const share = Number.isFinite(raw.internalCommandShare) ? raw.internalCommandShare : defaults.internalCommandShare;
+  const alertDays = Number.isFinite(raw.alertDays) ? raw.alertDays : defaults.alertDays;
+  const reduceAt = Number.isFinite(raw.reduceAt) ? raw.reduceAt : defaults.reduceAt;
+  return {
+    minCycles: Math.round(Math.min(50, Math.max(1, minCycles))),
+    internalCommandShare: Math.round(Math.min(1, Math.max(0.05, share)) * 20) / 20,
+    alertDays: Math.round(Math.min(7, Math.max(1, alertDays))),
+    reduceAt: Math.round(Math.min(5, Math.max(1, reduceAt)))
+  };
+}
+
 export interface FatigueInput {
   cycles: CycleSample[];
   /** Weekly counts of sessions that produced another ultimate reason, oldest first. */

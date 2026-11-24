@@ -18,6 +18,12 @@ import {
   PAGE_BACKGROUND_GROUPS,
   PageBackgroundService
 } from '../settings/PageBackgroundService';
+import { MetaStateStore } from '../settings/MetaStateStore';
+import {
+  FatigueThresholds,
+  defaultThresholds,
+  sanitizeThresholds
+} from '../analysis/meta/Fatigue';
 import { BackupService, RestoreOutcome, RestoreReport } from '../settings/BackupService';
 import { BackupOptionsStore } from '../settings/BackupOptionsStore';
 import { BackupCopy, BackupInventory } from '../settings/BackupInventory';
@@ -100,7 +106,13 @@ export struct SettingsPage {
   @Local clearArmed: boolean = false;
   @Local encryptionFallback: boolean = false;
   @Local backgroundRows: BackgroundRowState[] = initialBackgroundRows();
+  @Local thresholdCycles: string = '';
+  @Local thresholdShare: string = '';
+  @Local thresholdAlertDays: string = '';
+  @Local thresholdReduceAt: string = '';
+  @Local thresholdNotice: string = '';
   private store: SettingsStore | null = null;
+  private metaStore: MetaStateStore | null = null;
   private hostContext: common.Context | null = null;
   private navStack: NavPathStack = new NavPathStack();
 
@@ -139,11 +151,85 @@ export struct SettingsPage {
         this.backupIncludeBackgrounds = false;
       }
       await this.loadSafetyCopies();
+      await this.loadThresholds(context);
       this.schemaIssueCount = getSchemaIssues().length;
       this.isLoading = false;
     } catch (error) {
       this.isLoading = false;
       this.showToast('设置读取失败，已使用默认值');
+    }
+  }
+
+  private async loadThresholds(context: common.Context): Promise<void> {
+    try {
+      this.metaStore = await MetaStateStore.open(context);
+      const meta = await this.metaStore.load();
+      this.fillThresholdFields(meta.thresholds);
+    } catch (error) {
+      this.fillThresholdFields(defaultThresholds());
+    }
+  }
+
+  private fillThresholdFields(thresholds: FatigueThresholds): void {
+    this.thresholdCycles = `${thresholds.minCycles}`;
+    this.thresholdShare = `${Math.round(thresholds.internalCommandShare * 100)}`;
+    this.thresholdAlertDays = `${thresholds.alertDays}`;
+    this.thresholdReduceAt = `${thresholds.reduceAt}`;
+  }
+
+  /** Writes one threshold set per valid keystroke; invalid text leaves the stored value alone. */
+  private async writeThresholds(): Promise<void> {
+    if (this.hostContext === null) {
+      return;
+    }
+    const cyclesText = this.thresholdCycles.trim();
+    const shareText = this.thresholdShare.trim();
+    const daysText = this.thresholdAlertDays.trim();
+    const reduceText = this.thresholdReduceAt.trim();
+    if (cyclesText.length === 0 || shareText.length === 0 ||
+      daysText.length === 0 || reduceText.length === 0) {
+      return;
+    }
+    const cycles = Number(cyclesText);
+    const share = Number(shareText);
+    const days = Number(daysText);
+    const reduceAt = Number(reduceText);
+    if (!Number.isFinite(cycles) || !Number.isFinite(share) ||
+      !Number.isFinite(days) || !Number.isFinite(reduceAt)) {
+      return;
+    }
+    try {
+      if (this.metaStore === null) {
+        this.metaStore = await MetaStateStore.open(this.hostContext);
+      }
+      await this.metaStore.setThresholds(sanitizeThresholds({
+        minCycles: cycles,
+        internalCommandShare: share / 100,
+        alertDays: days,
+        reduceAt: reduceAt
+      }));
+      this.thresholdNotice = '';
+    } catch (error) {
+      this.thresholdNotice = '门槛没写进去';
+      await this.loadThresholds(this.hostContext);
+    }
+  }
+
+  private async resetThresholds(): Promise<void> {
+    if (this.hostContext === null) {
+      return;
+    }
+    const defaults = defaultThresholds();
+    try {
+      if (this.metaStore === null) {
+        this.metaStore = await MetaStateStore.open(this.hostContext);
+      }
+      await this.metaStore.setThresholds(defaults);
+      this.fillThresholdFields(defaults);
+      this.thresholdNotice = '';
+    } catch (error) {
+      this.thresholdNotice = '门槛没写进去';
+      await this.loadThresholds(this.hostContext);
     }
   }
 
@@ -1212,6 +1298,106 @@ export struct SettingsPage {
                     .fontSize(AppTheme.font.caption)
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
+                  Text('疲惫条件门槛')
+                    .fontSize(AppTheme.font.bodyStrong)
+                    .fontColor(AppTheme.color.text)
+                    .width('100%')
+                  Text('阈值全部可改；改完立即生效，下一次评估按新值。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  Row() {
+                    Text('完整轮次门槛（1–50）')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.textSecondary)
+                      .layoutWeight(1)
+                    TextInput({ text: this.thresholdCycles })
+                      .id('settings_fatigue_min_cycles')
+                      .type(InputType.Number)
+                      .width(76)
+                      .fontSize(AppTheme.font.body)
+                      .backgroundColor(AppTheme.color.surfaceAlt)
+                      .borderRadius(AppTheme.radius.sm)
+                      .onChange((value: string) => {
+                        this.thresholdCycles = value;
+                        this.writeThresholds();
+                      })
+                  }
+                  .width('100%')
+                  Row() {
+                    Text('内部命令占比 %（5–100）')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.textSecondary)
+                      .layoutWeight(1)
+                    TextInput({ text: this.thresholdShare })
+                      .id('settings_fatigue_command_share')
+                      .type(InputType.Number)
+                      .width(76)
+                      .fontSize(AppTheme.font.body)
+                      .backgroundColor(AppTheme.color.surfaceAlt)
+                      .borderRadius(AppTheme.radius.sm)
+                      .onChange((value: string) => {
+                        this.thresholdShare = value;
+                        this.writeThresholds();
+                      })
+                  }
+                  .width('100%')
+                  Row() {
+                    Text('报警天数门槛（1–7）')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.textSecondary)
+                      .layoutWeight(1)
+                    TextInput({ text: this.thresholdAlertDays })
+                      .id('settings_fatigue_alert_days')
+                      .type(InputType.Number)
+                      .width(76)
+                      .fontSize(AppTheme.font.body)
+                      .backgroundColor(AppTheme.color.surfaceAlt)
+                      .borderRadius(AppTheme.radius.sm)
+                      .onChange((value: string) => {
+                        this.thresholdAlertDays = value;
+                        this.writeThresholds();
+                      })
+                  }
+                  .width('100%')
+                  Row() {
+                    Text('触发门槛：命中几条（1–5）')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.textSecondary)
+                      .layoutWeight(1)
+                    TextInput({ text: this.thresholdReduceAt })
+                      .id('settings_fatigue_reduce_at')
+                      .type(InputType.Number)
+                      .width(76)
+                      .fontSize(AppTheme.font.body)
+                      .backgroundColor(AppTheme.color.surfaceAlt)
+                      .borderRadius(AppTheme.radius.sm)
+                      .onChange((value: string) => {
+                        this.thresholdReduceAt = value;
+                        this.writeThresholds();
+                      })
+                  }
+                  .width('100%')
+                  Text('恢复默认')
+                    .id('settings_fatigue_reset')
+                    .fontSize(AppTheme.font.body)
+                    .fontColor(AppTheme.color.primary)
+                    .padding({
+                      left: AppTheme.spacing.s8,
+                      right: AppTheme.spacing.s8,
+                      top: AppTheme.spacing.s6,
+                      bottom: AppTheme.spacing.s6
+                    })
+                    .onClick(() => {
+                      this.resetThresholds();
+                    })
+                  if (this.thresholdNotice.length > 0) {
+                    Text(this.thresholdNotice)
+                      .id('settings_fatigue_notice')
+                      .fontSize(AppTheme.font.caption)
+                      .fontColor(AppTheme.color.warning)
+                      .width('100%')
+                  }
                   Text('主色自取')
                     .fontSize(AppTheme.font.bodyStrong)
                     .fontColor(AppTheme.color.text)

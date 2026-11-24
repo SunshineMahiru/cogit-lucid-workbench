@@ -2322,6 +2322,23 @@ test('追问上限随强度降档', () => {
   assert.strictEqual(promptCap('full', true), 0);
 });
 
+test('疲惫门槛越界夹紧与百分比步进', () => {
+  const { sanitizeThresholds, defaultThresholds } = require('./out2/analysis/meta/Fatigue');
+  assert.deepStrictEqual(
+    sanitizeThresholds({ minCycles: 0, internalCommandShare: 3, alertDays: 9, reduceAt: 0 }),
+    { minCycles: 1, internalCommandShare: 1, alertDays: 7, reduceAt: 1 });
+  assert.deepStrictEqual(
+    sanitizeThresholds({
+      minCycles: Number.NaN, internalCommandShare: Number.NaN,
+      alertDays: Number.NaN, reduceAt: Number.NaN
+    }),
+    defaultThresholds());
+  assert.strictEqual(
+    sanitizeThresholds(Object.assign(defaultThresholds(), { internalCommandShare: 0.47 })).internalCommandShare,
+    0.45);
+  assert.deepStrictEqual(sanitizeThresholds(defaultThresholds()), defaultThresholds());
+});
+
 test('三档渲染块数严格递减', () => {
   const { renderDensity } = require('./out2/analysis/meta/Density');
   const blocks = (level) => Object.values(renderDensity(level, false)).filter(Boolean).length;
