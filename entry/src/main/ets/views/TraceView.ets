@@ -9,10 +9,10 @@ import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, requestTabRefresh, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { PREVIEW_WRITE_BLOCKED } from '../preview/PreviewMode';
+import { AppSettings, SettingsStore, defaultAppSettings, tracePageTabs } from '../settings';
 
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
-const PAGE_LABELS: string[] = ['时间线', '年历', '年轮'];
 const YEAR_COLUMNS = '1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr';
 const CELL_HEIGHT = 18;
 
@@ -33,6 +33,7 @@ export struct TraceView {
   @Local traceYear: number = new Date().getFullYear();
   @Local yearDensity: number[] = [];
   @Local saving: boolean = false;
+  @Local settings: AppSettings = defaultAppSettings();
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
 
@@ -45,17 +46,37 @@ export struct TraceView {
         this.refreshToken += 1;
         this.loadToday();
         this.loadYear();
+        this.loadSettings();
       };
       subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
     this.loadToday();
     this.loadYear();
+    this.loadSettings();
   }
 
   aboutToDisappear(): void {
     if (this.tabListener !== null) {
       unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
       this.tabListener = null;
+    }
+  }
+
+  private async loadSettings(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await SettingsStore.open(context);
+      this.settings = await store.load();
+      if (!this.settings.freeThinkEnabled) {
+        this.freeMode = false;
+      }
+      if (!this.settings.ringsEnabled && this.pageTab >= 2) {
+        this.pageTab = 0;
+      }
+    } catch (error) {
     }
   }
 
@@ -206,24 +227,30 @@ export struct TraceView {
     Row({ space: AppTheme.spacing.s16 }) {
       this.linkText('复盘历史', 'trace.entry.review_history', ROUTES.REVIEW_HISTORY)
       this.linkText('已放下', 'trace.entry.let_go', ROUTES.LET_GO)
-      Text('随便想想')
-        .id('trace.mode.free')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(this.freeMode ? AppTheme.color.primaryDeep : AppTheme.color.textMuted)
-        .height(AppTheme.spacing.touchMin)
-        .accessibilityText('随便想想')
-        .onClick(() => {
-          this.freeMode = !this.freeMode;
-        })
+      if (this.settings.freeThinkEnabled) {
+        Text('随便想想')
+          .id('trace.mode.free')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(this.freeMode ? AppTheme.color.primaryDeep : AppTheme.color.textMuted)
+          .height(AppTheme.spacing.touchMin)
+          .accessibilityText('随便想想')
+          .onClick(() => {
+            this.freeMode = !this.freeMode;
+          })
+      }
     }
     .width('100%')
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
   }
 
+  private tabs(): string[] {
+    return tracePageTabs(this.settings.ringsEnabled);
+  }
+
   @Builder
   pageTabs() {
     Row() {
-      ForEach(PAGE_LABELS, (label: string, index: number) => {
+      ForEach(this.tabs(), (label: string, index: number) => {
         Column() {
           Text(label)
             .fontSize(AppTheme.font.body)
@@ -411,7 +438,7 @@ export struct TraceView {
         .onClick(() => {
           this.open(ROUTES.YEAR_RINGS);
         })
-      Text('我的形状')
+      Text(this.settings.shapeEnabled ? '我的形状' : '我的')
         .id('trace.entry.mine')
         .fontSize(AppTheme.font.body)
         .fontColor(AppTheme.color.primary)

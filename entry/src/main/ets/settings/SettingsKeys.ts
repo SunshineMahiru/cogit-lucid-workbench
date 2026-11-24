@@ -19,5 +19,10 @@ export const SETTINGS_KEYS = {
   SUBTRACTION_DEMO: 'subtraction_demo',
   DAILY_LINE_ENABLED: 'daily_line_enabled',
   REDUCE_MOTION: 'reduce_motion',
+  RINGS_ENABLED: 'rings_enabled',
+  ENCOUNTER_ENABLED: 'encounter_enabled',
+  FREE_THINK_ENABLED: 'free_think_enabled',
+  QUIET_ROOM_ENABLED: 'quiet_room_enabled',
+  SHAPE_ENABLED: 'shape_enabled',
   PROMPT_REFUSED: 'prompt_refused'
 } as const;

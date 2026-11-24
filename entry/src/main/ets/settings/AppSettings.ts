@@ -28,6 +28,16 @@ export interface AppSettings {
   dailyLineEnabled: boolean;
   /** When true, rituals keep their state change but drop motion and haptics */
   reduceMotion: boolean;
+  /** Rings tab and its entry; turning it off never stops the daily counts */
+  ringsEnabled: boolean;
+  /** The encounter entry on the mine page */
+  encounterEnabled: boolean;
+  /** The free-think mode of the capture bar */
+  freeThinkEnabled: boolean;
+  /** Leaving the no-reason mode for the quiet room page */
+  quietRoomEnabled: boolean;
+  /** The shape card on the mine page */
+  shapeEnabled: boolean;
 }
 
 /** Upper bound accepted for the monthly budget, in yuan. */
@@ -46,7 +56,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   subtractionEnabled: true,
   subtractionDemo: false,
   dailyLineEnabled: true,
-  reduceMotion: false
+  reduceMotion: false,
+  ringsEnabled: true,
+  encounterEnabled: true,
+  freeThinkEnabled: true,
+  quietRoomEnabled: true,
+  shapeEnabled: true
 };
 
 /** Returns a fresh copy of the defaults so callers cannot mutate the shared constant. */
@@ -63,7 +78,12 @@ export function defaultAppSettings(): AppSettings {
     subtractionEnabled: DEFAULT_SETTINGS.subtractionEnabled,
     subtractionDemo: DEFAULT_SETTINGS.subtractionDemo,
     dailyLineEnabled: DEFAULT_SETTINGS.dailyLineEnabled,
-    reduceMotion: DEFAULT_SETTINGS.reduceMotion
+    reduceMotion: DEFAULT_SETTINGS.reduceMotion,
+    ringsEnabled: DEFAULT_SETTINGS.ringsEnabled,
+    encounterEnabled: DEFAULT_SETTINGS.encounterEnabled,
+    freeThinkEnabled: DEFAULT_SETTINGS.freeThinkEnabled,
+    quietRoomEnabled: DEFAULT_SETTINGS.quietRoomEnabled,
+    shapeEnabled: DEFAULT_SETTINGS.shapeEnabled
   };
 }
 
@@ -88,7 +108,12 @@ export function sanitizeAppSettings(settings: AppSettings): AppSettings {
     subtractionEnabled: settings.subtractionEnabled !== false,
     subtractionDemo: settings.subtractionDemo === true,
     dailyLineEnabled: settings.dailyLineEnabled !== false,
-    reduceMotion: settings.reduceMotion === true
+    reduceMotion: settings.reduceMotion === true,
+    ringsEnabled: settings.ringsEnabled !== false,
+    encounterEnabled: settings.encounterEnabled !== false,
+    freeThinkEnabled: settings.freeThinkEnabled !== false,
+    quietRoomEnabled: settings.quietRoomEnabled !== false,
+    shapeEnabled: settings.shapeEnabled !== false
   };
 }
 

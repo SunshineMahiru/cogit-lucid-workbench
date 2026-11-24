@@ -4,6 +4,7 @@ import { IdentityCard } from '../components/IdentityCard';
 import { MyShapeCard } from '../components/MyShapeCard';
 import { SectionCard } from '../components/SectionCard';
 import { ROUTES } from '../navigation/Routes';
+import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 
 /**
  * Mine tab: the identity card moved here from the old home page, plus the profile, settings and
@@ -14,7 +15,24 @@ export struct MineView {
   @Require @Param pathStack: NavPathStack;
   @Local identityVersion: number = 0;
   @Local shapeVersion: number = 0;
+  @Local settings: AppSettings = defaultAppSettings();
   private lastPushAt: number = 0;
+
+  aboutToAppear(): void {
+    this.loadSettings();
+  }
+
+  private async loadSettings(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await SettingsStore.open(context);
+      this.settings = await store.load();
+    } catch (error) {
+    }
+  }
 
   private push(route: string, reloadIdentity: boolean): void {
     const now = Date.now();
@@ -67,15 +85,17 @@ export struct MineView {
 
       Scroll() {
         Column({ space: AppTheme.spacing.s12 }) {
-          SectionCard() {
-            MyShapeCard({
-              refreshToken: this.shapeVersion,
-              onPick: () => {
-                this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, null, () => {
-                  this.shapeVersion += 1;
-                });
-              }
-            })
+          if (this.settings.shapeEnabled) {
+            SectionCard() {
+              MyShapeCard({
+                refreshToken: this.shapeVersion,
+                onPick: () => {
+                  this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, null, () => {
+                    this.shapeVersion += 1;
+                  });
+                }
+              })
+            }
           }
 
           SectionCard() {
@@ -96,7 +116,9 @@ export struct MineView {
               this.entryRow('mine_entry_lexicon', '我的词典', '改应用里的称呼', ROUTES.LEXICON, false, true)
               this.entryRow('mine_entry_relation', '旧关系', '只读历史', ROUTES.RELATION, false, true)
               this.entryRow('mine_entry_rule', '规则', '五档位置与试用', ROUTES.RULE, false, true)
-              this.entryRow('mine_entry_encounter', '偶然相遇', '两条旧痕迹并置', ROUTES.ENCOUNTER, false, false)
+              if (this.settings.encounterEnabled) {
+                this.entryRow('mine_entry_encounter', '偶然相遇', '两条旧痕迹并置', ROUTES.ENCOUNTER, false, false)
+              }
             }
             .width('100%')
           }

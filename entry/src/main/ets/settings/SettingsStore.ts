@@ -46,6 +46,11 @@ export class SettingsStore {
     const subtractionDemo = await this.prefs.get(SETTINGS_KEYS.SUBTRACTION_DEMO, defaults.subtractionDemo);
     const dailyLine = await this.prefs.get(SETTINGS_KEYS.DAILY_LINE_ENABLED, defaults.dailyLineEnabled);
     const reduceMotion = await this.prefs.get(SETTINGS_KEYS.REDUCE_MOTION, defaults.reduceMotion);
+    const ringsEnabled = await this.prefs.get(SETTINGS_KEYS.RINGS_ENABLED, defaults.ringsEnabled);
+    const encounterEnabled = await this.prefs.get(SETTINGS_KEYS.ENCOUNTER_ENABLED, defaults.encounterEnabled);
+    const freeThinkEnabled = await this.prefs.get(SETTINGS_KEYS.FREE_THINK_ENABLED, defaults.freeThinkEnabled);
+    const quietRoomEnabled = await this.prefs.get(SETTINGS_KEYS.QUIET_ROOM_ENABLED, defaults.quietRoomEnabled);
+    const shapeEnabled = await this.prefs.get(SETTINGS_KEYS.SHAPE_ENABLED, defaults.shapeEnabled);
     let providerValue = typeof provider === 'string' ? provider as LlmProvider : defaults.llmProvider;
     // Legacy installs only had llm_enabled; preserve "on" as the local mock provider.
     if (enabled === true && providerValue === 'template') {
@@ -63,7 +68,12 @@ export class SettingsStore {
       subtractionEnabled: typeof subtractionEnabled === 'boolean' ? subtractionEnabled : defaults.subtractionEnabled,
       subtractionDemo: typeof subtractionDemo === 'boolean' ? subtractionDemo : defaults.subtractionDemo,
       dailyLineEnabled: typeof dailyLine === 'boolean' ? dailyLine : defaults.dailyLineEnabled,
-      reduceMotion: typeof reduceMotion === 'boolean' ? reduceMotion : defaults.reduceMotion
+      reduceMotion: typeof reduceMotion === 'boolean' ? reduceMotion : defaults.reduceMotion,
+      ringsEnabled: typeof ringsEnabled === 'boolean' ? ringsEnabled : defaults.ringsEnabled,
+      encounterEnabled: typeof encounterEnabled === 'boolean' ? encounterEnabled : defaults.encounterEnabled,
+      freeThinkEnabled: typeof freeThinkEnabled === 'boolean' ? freeThinkEnabled : defaults.freeThinkEnabled,
+      quietRoomEnabled: typeof quietRoomEnabled === 'boolean' ? quietRoomEnabled : defaults.quietRoomEnabled,
+      shapeEnabled: typeof shapeEnabled === 'boolean' ? shapeEnabled : defaults.shapeEnabled
     });
   }
 
@@ -82,6 +92,11 @@ export class SettingsStore {
     await prefs.put(SETTINGS_KEYS.SUBTRACTION_DEMO, safe.subtractionDemo);
     await prefs.put(SETTINGS_KEYS.DAILY_LINE_ENABLED, safe.dailyLineEnabled);
     await prefs.put(SETTINGS_KEYS.REDUCE_MOTION, safe.reduceMotion);
+    await prefs.put(SETTINGS_KEYS.RINGS_ENABLED, safe.ringsEnabled);
+    await prefs.put(SETTINGS_KEYS.ENCOUNTER_ENABLED, safe.encounterEnabled);
+    await prefs.put(SETTINGS_KEYS.FREE_THINK_ENABLED, safe.freeThinkEnabled);
+    await prefs.put(SETTINGS_KEYS.QUIET_ROOM_ENABLED, safe.quietRoomEnabled);
+    await prefs.put(SETTINGS_KEYS.SHAPE_ENABLED, safe.shapeEnabled);
     await prefs.flush();
   }
 
@@ -104,6 +119,11 @@ export class SettingsStore {
     await this.prefs.put(SETTINGS_KEYS.SUBTRACTION_DEMO, safe.subtractionDemo);
     await this.prefs.put(SETTINGS_KEYS.DAILY_LINE_ENABLED, safe.dailyLineEnabled);
     await this.prefs.put(SETTINGS_KEYS.REDUCE_MOTION, safe.reduceMotion);
+    await this.prefs.put(SETTINGS_KEYS.RINGS_ENABLED, safe.ringsEnabled);
+    await this.prefs.put(SETTINGS_KEYS.ENCOUNTER_ENABLED, safe.encounterEnabled);
+    await this.prefs.put(SETTINGS_KEYS.FREE_THINK_ENABLED, safe.freeThinkEnabled);
+    await this.prefs.put(SETTINGS_KEYS.QUIET_ROOM_ENABLED, safe.quietRoomEnabled);
+    await this.prefs.put(SETTINGS_KEYS.SHAPE_ENABLED, safe.shapeEnabled);
     await this.prefs.flush();
   }
 

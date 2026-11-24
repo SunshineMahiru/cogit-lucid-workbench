@@ -283,7 +283,12 @@ export struct SettingsPage {
       subtractionEnabled: this.settings.subtractionEnabled,
       subtractionDemo: this.settings.subtractionDemo,
       dailyLineEnabled: this.settings.dailyLineEnabled,
-      reduceMotion: this.settings.reduceMotion
+      reduceMotion: this.settings.reduceMotion,
+      ringsEnabled: this.settings.ringsEnabled,
+      encounterEnabled: this.settings.encounterEnabled,
+      freeThinkEnabled: this.settings.freeThinkEnabled,
+      quietRoomEnabled: this.settings.quietRoomEnabled,
+      shapeEnabled: this.settings.shapeEnabled
     };
   }
 
@@ -1461,6 +1466,107 @@ export struct SettingsPage {
                       .fontColor(AppTheme.color.warning)
                       .width('100%')
                   }
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+
+              SectionCard() {
+                Column({ space: 10 }) {
+                  Text('装饰')
+                    .fontSize(AppTheme.font.subtitle)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(AppTheme.color.text)
+                    .width('100%')
+                  Text('所有装饰可关，默认克制。关掉之后应用完整可用。')
+                    .fontSize(AppTheme.font.body)
+                    .fontColor(AppTheme.color.textSecondary)
+                    .width('100%')
+                  Row() {
+                    Text('年轮')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.text)
+                      .layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.ringsEnabled })
+                      .id('settings_deco_rings')
+                      .onChange((on: boolean) => {
+                        this.settings.ringsEnabled = on;
+                        this.isDirty = true;
+                      })
+                  }
+                  .width('100%')
+                  Text('关掉之后痕迹页只有时间线与年历；按日计数照常累计，其余不变。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  Row() {
+                    Text('偶然相遇')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.text)
+                      .layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.encounterEnabled })
+                      .id('settings_deco_encounter')
+                      .onChange((on: boolean) => {
+                        this.settings.encounterEnabled = on;
+                        this.isDirty = true;
+                      })
+                  }
+                  .width('100%')
+                  Text('关掉之后「我的」页少这一行；旧痕迹照常保留，其余不变。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  Row() {
+                    Text('随便想想')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.text)
+                      .layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.freeThinkEnabled })
+                      .id('settings_deco_free_think')
+                      .onChange((on: boolean) => {
+                        this.settings.freeThinkEnabled = on;
+                        this.isDirty = true;
+                      })
+                  }
+                  .width('100%')
+                  Text('关掉之后输入条回到普通现场；写下的痕迹照常保存，其余不变。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  Row() {
+                    Text('安静房间')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.text)
+                      .layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.quietRoomEnabled })
+                      .id('settings_deco_quiet_room')
+                      .onChange((on: boolean) => {
+                        this.settings.quietRoomEnabled = on;
+                        this.isDirty = true;
+                      })
+                  }
+                  .width('100%')
+                  Text('关掉之后「今天不讲道理」只设模式不进入房间页；无理由模式照常可用，其余不变。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
+                  Row() {
+                    Text('我的形状')
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.text)
+                      .layoutWeight(1)
+                    Toggle({ type: ToggleType.Switch, isOn: this.settings.shapeEnabled })
+                      .id('settings_deco_shape')
+                      .onChange((on: boolean) => {
+                        this.settings.shapeEnabled = on;
+                        this.isDirty = true;
+                      })
+                  }
+                  .width('100%')
+                  Text('关掉之后「我的」页少这张卡与挑句入口；身份与设置照常可达，其余不变。')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(AppTheme.color.textMuted)
+                    .width('100%')
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)

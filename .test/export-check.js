@@ -920,7 +920,12 @@ async function main() {
       subtractionEnabled: true,
       subtractionDemo: false,
       dailyLineEnabled: true,
-      reduceMotion: false
+      reduceMotion: false,
+      ringsEnabled: true,
+      encounterEnabled: true,
+      freeThinkEnabled: true,
+      quietRoomEnabled: true,
+      shapeEnabled: true
     });
   });
 

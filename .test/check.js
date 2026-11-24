@@ -3591,6 +3591,28 @@ test('监控自审读取应用自己的四周记录', () => {
   assert.strictEqual(capped.includes(full[0]), false);
 });
 
+test('五个装饰开关默认全开且只关自己的入口', () => {
+  const { defaultAppSettings, sanitizeAppSettings } = require('./out2/settings/AppSettings');
+  const { tracePageTabs, decorationVisibility } = require('./out2/settings/Decoration');
+  const defaults = defaultAppSettings();
+  assert.deepStrictEqual(
+    [defaults.ringsEnabled, defaults.encounterEnabled, defaults.freeThinkEnabled,
+      defaults.quietRoomEnabled, defaults.shapeEnabled],
+    [true, true, true, true, true]);
+  const missing = sanitizeAppSettings(Object.assign(defaultAppSettings(), { ringsEnabled: undefined }));
+  assert.strictEqual(missing.ringsEnabled, true);
+  const off = sanitizeAppSettings(Object.assign(defaultAppSettings(), { ringsEnabled: false }));
+  const visibility = decorationVisibility(off);
+  assert.strictEqual(visibility.rings, false);
+  assert.strictEqual(visibility.encounter, true);
+  assert.strictEqual(visibility.freeThink, true);
+  assert.strictEqual(visibility.quietRoom, true);
+  assert.strictEqual(visibility.shape, true);
+  assert.deepStrictEqual(tracePageTabs(true), ['时间线', '年历', '年轮']);
+  assert.strictEqual(tracePageTabs(false).length, 2);
+  assert.strictEqual(tracePageTabs(false).includes('年轮'), false);
+});
+
 test('时间闸在到期前拒绝结论且等待只能延长', () => {
   const { createGate, gateStatusText, toGateStatus } = require('./out2/model/Gate');
   const { gateState, checkConclusion, checkWaitChange } = require('./out2/analysis/time/TimeGate');

@@ -7,6 +7,7 @@ import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaSta
 import { MetaMetricsService } from '../settings/MetaMetricsService';
 import { FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
+import { SettingsStore } from '../settings';
 import { Internalization } from '../analysis/meta/Internalization';
 import {
   READY_NARRATIVES,
@@ -32,6 +33,7 @@ export struct VowPage {
   @Local rejectedTemplates: boolean = false;
   @Local pleasureText: string = '';
   @Local inner: Internalization | null = null;
+  @Local quietRoomEnabled: boolean = true;
   private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
@@ -55,6 +57,11 @@ export struct VowPage {
       this.vows = [];
     } finally {
       this.isLoading = false;
+    }
+    try {
+      const settingsStore = await SettingsStore.open(hostContext);
+      this.quietRoomEnabled = (await settingsStore.load()).quietRoomEnabled;
+    } catch (error) {
     }
   }
 
@@ -168,7 +175,7 @@ export struct VowPage {
       this.getUIContext().getPromptAction().showToast({
         message: on ? '已进无理由模式：不再询问意义' : '已恢复完整监控'
       });
-      if (on && this.navStack !== null) {
+      if (on && this.quietRoomEnabled && this.navStack !== null) {
         this.navStack.pushPathByName(ROUTES.QUIET_ROOM, null);
       }
     } catch (error) {
