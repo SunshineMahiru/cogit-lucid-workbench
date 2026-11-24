@@ -38,7 +38,7 @@ import { RecentNotesCard } from './dashboard/RecentNotesCard';
 import { ModuleRail, ModuleStatus } from './dashboard/ModuleRail';
 import { ReadingCard } from '../components/ReadingCard';
 import { SectionCard } from '../components/SectionCard';
-import { WelcomeCard } from '../components/WelcomeCard';
+
 import { ReviewPromptPanel } from '../components/ReviewPromptPanel';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { HomeQuickMenuPanel } from '../components/HomeQuickMenuPanel';
@@ -114,7 +114,7 @@ export struct WorkbenchView {
   @Local dbMessage: string = '';
   @Local dataNotice: string = '';
   @Local encryptionNotice: string = '';
-  @Local showWelcome: boolean = false;
+
   @Local promptVisible: boolean = true;
   @Local appSettings: AppSettings = defaultAppSettings();
   @Local promptStats: PromptStats = { shown: 0, refused: 0 };
@@ -137,7 +137,7 @@ export struct WorkbenchView {
     this.startClock();
     this.loadSettings();
     this.loadLayout();
-    this.loadWelcome();
+    this.loadOnboarding();
     this.loadPromptStats();
     if (this.tabListener === null) {
       this.tabListener = () => {
@@ -238,16 +238,21 @@ export struct WorkbenchView {
     }
   }
 
-  private async loadWelcome(): Promise<void> {
+  /** First run opens the three-screen guide; a finished guide never reopens by itself. */
+  private async loadOnboarding(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
       return;
     }
     try {
       const onboarding = await OnboardingStore.open(context);
-      this.showWelcome = !(await onboarding.isSeen());
+      const seen = await onboarding.isSeen();
+      if (!seen) {
+        this.pathStack.pushPathByName(ROUTES.ONBOARDING, null);
+      }
     } catch (error) {
-      this.showWelcome = true;
+      // Preferences unavailable: still show the guide this run; it is not silently lost.
+      this.pathStack.pushPathByName(ROUTES.ONBOARDING, null);
     }
   }
 
@@ -488,18 +493,6 @@ export struct WorkbenchView {
     }
   }
 
-  private dismissWelcome(): void {
-    this.showWelcome = false;
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) {
-      return;
-    }
-    OnboardingStore.open(context).then((store: OnboardingStore) => {
-      store.markSeen().catch(() => {
-      });
-    }).catch(() => {
-    });
-  }
 
   private afterCapture(): void {
     this.subtractionExited = true;
@@ -1061,19 +1054,7 @@ export struct WorkbenchView {
   @Builder
   normalList() {
     List({ space: AppTheme.spacing.s12 }) {
-      if (this.showWelcome) {
-        ListItem() {
-          WelcomeCard({
-            onStart: () => {
-              this.dismissWelcome();
-              this.openNoteEditor();
-            },
-            onDismiss: () => {
-              this.dismissWelcome();
-            }
-          })
-        }
-      }
+
       ForEach(this.order, (kind: HomeBlockKind) => {
         ListItem() {
           this.blockContent(kind)
