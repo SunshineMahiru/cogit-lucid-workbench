@@ -1,5 +1,6 @@
-import { AppTheme } from '../theme/AppTheme';
-import { surfaceStyle } from '../theme/SurfaceSpec';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { ROLE_LINE_HEIGHT, surfaceStyle } from '../theme/SurfaceSpec';
+import { formatMonthDayTime } from '../analysis/time/DateTime';
 import { AppDestination } from '../components/AppDestination';
 import {
   NoteDetail,
@@ -297,8 +298,15 @@ export struct NoteDetailPage {
     return `写下时距现场 ${Math.round(hours / 24)} 天`;
   }
 
+  /** Feeling breathes, fact is set tight, the other two tracks keep the body height. */
   private trackLineHeight(kind: MaterialKind): number {
-    return kind === 'feeling' ? 28 : 22;
+    if (kind === 'feeling') {
+      return ROLE_LINE_HEIGHT.feeling;
+    }
+    if (kind === 'scene') {
+      return ROLE_LINE_HEIGHT.fact;
+    }
+    return LINE_HEIGHT.body;
   }
 
   private trackPadding(kind: MaterialKind): Padding {
@@ -396,27 +404,66 @@ export struct NoteDetailPage {
       Column({ space: AppTheme.spacing.s6 }) {
         Text(title)
           .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontWeight(FONT_WEIGHT.caption)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
         ForEach(this.trackMaterials(kind), (material: ExperienceMaterial) => {
           Column({ space: AppTheme.spacing.s4 }) {
+            if (kind === 'scene') {
+              // A fact leads with its time and says that it is a fact; the hairline alone carries no meaning.
+              Row({ space: AppTheme.spacing.s8 }) {
+                Text(formatMonthDayTime(material.observedAt))
+                  .id('trace.detail.fact.stamp')
+                  .fontSize(AppTheme.font.caption)
+                  .fontWeight(FONT_WEIGHT.caption)
+                  .fontColor(AppTheme.color.inkQuiet)
+                Text('事实')
+                  .id('trace.detail.fact.label')
+                  .fontSize(AppTheme.font.caption)
+                  .fontWeight(FONT_WEIGHT.caption)
+                  .fontColor(AppTheme.color.inkQuiet)
+              }
+              .width('100%')
+            }
             Text(this.trackMeta(material))
               .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontWeight(FONT_WEIGHT.caption)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
-            Text(material.text)
-              .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(this.trackLineHeight(kind))
-              .fontColor(AppTheme.color.text)
-              .width('100%')
+            if (kind === 'scene') {
+              Text(material.text)
+                .id('trace.detail.fact.body')
+                .fontSize(AppTheme.font.body)
+                .fontWeight(FONT_WEIGHT.body)
+                .lineHeight(this.trackLineHeight(kind))
+                .fontColor(AppTheme.color.ink)
+                .width('100%')
+            } else if (kind === 'feeling') {
+              Text(material.text)
+                .id('trace.detail.feeling')
+                .fontSize(AppTheme.font.bodyStrong)
+                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .lineHeight(this.trackLineHeight(kind))
+                .fontColor(AppTheme.color.ink)
+                .width('100%')
+            } else {
+              Text(material.text)
+                .fontSize(AppTheme.font.bodyStrong)
+                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .lineHeight(this.trackLineHeight(kind))
+                .fontColor(AppTheme.color.ink)
+                .width('100%')
+            }
             Text(`它能支持什么：${formSupportsText(material.form)}`)
               .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontWeight(FONT_WEIGHT.caption)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
             if (this.trackGap(material).length > 0) {
               Text(this.trackGap(material))
                 .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontWeight(FONT_WEIGHT.caption)
+                .fontColor(AppTheme.color.inkQuiet)
                 .width('100%')
             }
             if (kind === 'existing_action') {

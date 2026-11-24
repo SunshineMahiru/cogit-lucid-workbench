@@ -214,39 +214,41 @@ export struct LimitView {
   @Builder
   scissorBlock() {
     Column({ space: AppTheme.spacing.s8 }) {
-      Row() {
-        Text('剪刀差')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-          .layoutWeight(1)
-        Text(this.report === null ? '--' : this.report.gap.toFixed(2))
-          .fontSize(AppTheme.font.subtitle)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-      }
-      .width('100%')
-
-      ScissorChart({ points: this.report === null ? [] : this.report.scissor, plotHeight: 140 })
-
-      Text(this.report === null ? '还不清楚：代价记录没读出来。' :
-        `功能与愉悦的平均差值（${this.report.daySamples} 天同时评过两项）。`)
-        .fontSize(AppTheme.font.caption)
-        .lineHeight(18)
-        .fontColor(AppTheme.color.textMuted)
+      SurfaceFace({ form: 'open', nodeId: 'limit.scissors' }) {
+        Row() {
+          Text('剪刀差')
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontWeight(FONT_WEIGHT.bodyStrong)
+            .fontColor(AppTheme.color.ink)
+            .layoutWeight(1)
+          Text(this.report === null ? '--' : this.report.gap.toFixed(2))
+            .fontSize(AppTheme.font.reading)
+            .fontWeight(FONT_WEIGHT.reading)
+            .fontColor(AppTheme.color.ink)
+        }
         .width('100%')
+
+        ScissorChart({ points: this.report === null ? [] : this.report.scissor, plotHeight: 140, showNote: false })
+
+        Text(this.report === null ? '还不清楚：代价记录没读出来。' :
+          `功能与愉悦的平均差值（${this.report.daySamples} 天同时评过两项）。`)
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(LINE_HEIGHT.note)
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+      }
+      // The caveat sits on the page below the chart, never inside the strain wash of the gap.
       Text('这只描述本人记录的自评，不构成健康判断。')
-        .fontSize(AppTheme.font.caption)
-        .lineHeight(18)
-        .fontColor(AppTheme.color.textMuted)
+        .id('limit.scissors.note')
+        .fontSize(AppTheme.font.note)
+        .fontWeight(FONT_WEIGHT.note)
+        .lineHeight(LINE_HEIGHT.note)
+        .fontColor(AppTheme.color.inkFaint)
         .width('100%')
     }
-    .id('limit.scissor')
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
   }
 
   @Builder

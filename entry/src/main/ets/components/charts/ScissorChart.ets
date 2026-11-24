@@ -10,6 +10,8 @@ export struct ScissorChart {
   @Param points: ScissorPoint[] = [];
   @Param maxValue: number = 4;
   @Param plotHeight: number = 150;
+  /** The host may move the health caveat onto the page below the chart. */
+  @Param showNote: boolean = true;
   @Local canvasWidth: number = 320;
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
@@ -59,6 +61,29 @@ export struct ScissorChart {
     this.context.stroke();
   }
 
+  /** The widening space between the two lines, filled with the strain wash before the lines. */
+  private gapFill(functionValues: number[], pleasureValues: number[], width: number, height: number): void {
+    if (functionValues.length < 2) {
+      return;
+    }
+    this.context.fillStyle = AppTheme.color.strainWash;
+    this.context.beginPath();
+    for (let index = 0; index < functionValues.length; index += 1) {
+      const x = this.xAt(index, width);
+      const y = this.yAt(functionValues[index], height);
+      if (index === 0) {
+        this.context.moveTo(x, y);
+      } else {
+        this.context.lineTo(x, y);
+      }
+    }
+    for (let index = pleasureValues.length - 1; index >= 0; index -= 1) {
+      this.context.lineTo(this.xAt(index, width), this.yAt(pleasureValues[index], height));
+    }
+    this.context.closePath();
+    this.context.fill();
+  }
+
   private draw(): void {
     const width = Math.max(40, this.canvasWidth - 8);
     const height = Math.max(40, this.plotHeight - 12);
@@ -79,6 +104,7 @@ export struct ScissorChart {
       functionValues.push(point.functionScore);
       pleasureValues.push(point.pleasureScore);
     }
+    this.gapFill(functionValues, pleasureValues, width, height);
     this.line(functionValues, AppTheme.color.primary, width, height);
     this.line(pleasureValues, AppTheme.color.accentGold, width, height);
   }
@@ -93,6 +119,7 @@ export struct ScissorChart {
     } else {
       Column({ space: AppTheme.spacing.s4 }) {
         Canvas(this.context)
+          .id('limit.scissors.gap')
           .width('100%')
           .height(this.plotHeight)
           .onReady(() => {
@@ -125,10 +152,12 @@ export struct ScissorChart {
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textSecondary)
           .width('100%')
-        Text('这只描述本人记录的自评，不构成健康判断。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
+        if (this.showNote) {
+          Text('这只描述本人记录的自评，不构成健康判断。')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)

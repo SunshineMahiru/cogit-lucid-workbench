@@ -4,7 +4,7 @@ import { currentBrandColor } from './BrandState';
 import { mixHex } from './Contrast';
 import {
   DARK_INK, DARK_STRAIN, HATCH_RATIO, INK_FAINT_RATIO, INK_QUIET_RATIO,
-  LIGHT_INK, LIGHT_STRAIN
+  LIGHT_INK, LIGHT_STRAIN, STRAIN_WASH_RATIO
 } from './ClaimInkSpec';
 
 /** Semantic colour set shared by pages and components. */
@@ -17,6 +17,8 @@ export interface ThemePalette {
   inkFaint: string;
   hatch: string;
   strain: string;
+  /** Wash of the strain colour that fills the scissor gap; text on it must be ink or strain. */
+  strainWash: string;
   primary: string;
   primaryDeep: string;
   text: ResourceColor;
@@ -388,6 +390,8 @@ export function resolveColorHex(color: ResourceColor, context: common.Context | 
 /** Lightness fallbacks for the two system-backed surfaces, used when no context is at hand. */
 const LIGHT_PAGE_HEX = '#F1F3F5';
 const DARK_PAGE_HEX = '#111417';
+const LIGHT_SURFACE_HEX = '#FFFFFF';
+const DARK_SURFACE_HEX = '#1A1A1A';
 
 /** Builds the palette once; system-backed fields stay fixed, retained fields follow applyTheme. */
 function createColor(): ThemePalette {
@@ -399,6 +403,7 @@ function createColor(): ThemePalette {
     inkFaint: LIGHT_INK,
     hatch: LIGHT_INK,
     strain: LIGHT_STRAIN,
+    strainWash: LIGHT_STRAIN,
     primary: LIGHT.primary,
     primaryDeep: LIGHT.primaryDeep,
     text: $r('sys.color.font_primary'),
@@ -486,11 +491,15 @@ export function applyInk(context: common.Context | undefined | null, dark: boole
   const ink = dark ? DARK_INK : LIGHT_INK;
   const page = resolveColorHex(AppTheme.color.page, context);
   const base = page.length > 0 ? page : (dark ? DARK_PAGE_HEX : LIGHT_PAGE_HEX);
+  const sheet = resolveColorHex(AppTheme.color.surface, context);
+  const sheetBase = sheet.length > 0 ? sheet : (dark ? DARK_SURFACE_HEX : LIGHT_SURFACE_HEX);
+  const strain = dark ? DARK_STRAIN : LIGHT_STRAIN;
   AppTheme.color.ink = ink;
   AppTheme.color.inkQuiet = mixHex(ink, base, INK_QUIET_RATIO);
   AppTheme.color.inkFaint = mixHex(ink, base, INK_FAINT_RATIO);
   AppTheme.color.hatch = mixHex(ink, base, HATCH_RATIO);
-  AppTheme.color.strain = dark ? DARK_STRAIN : LIGHT_STRAIN;
+  AppTheme.color.strain = strain;
+  AppTheme.color.strainWash = mixHex(strain, sheetBase, STRAIN_WASH_RATIO);
 }
 
 /** Switches the retained colours before the page tree renders. */

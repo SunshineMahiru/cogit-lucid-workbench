@@ -69,6 +69,8 @@ export function claimInkSpec(strength: number): ClaimInkSpec {
 export const INK_QUIET_RATIO = 0.19;
 export const INK_FAINT_RATIO = 0.37;
 export const HATCH_RATIO = 0.60;
+/** How far the strain colour is washed toward the sheet to fill the scissor gap. */
+export const STRAIN_WASH_RATIO = 0.88;
 export const LIGHT_INK = '#10233A';
 export const DARK_INK = '#E8EAED';
 export const LIGHT_STRAIN = '#A6412B';

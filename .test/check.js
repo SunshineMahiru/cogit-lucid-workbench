@@ -1697,7 +1697,10 @@ test('现场详情按四轨并列且不合并', () => {
   assert.ok(page.includes("this.trackBlock('body', '身体')"));
   assert.ok(page.includes("this.trackBlock('existing_action', '我当时已经做了什么')"));
   assert.ok(page.includes('写下时距现场'));
-  assert.ok(page.includes("kind === 'feeling' ? 28 : 22"));
+  // Line heights come from the role constants the frozen plan adds; the old 28/22 pair is retired.
+  assert.ok(page.includes('return ROLE_LINE_HEIGHT.feeling;'));
+  assert.ok(page.includes('return ROLE_LINE_HEIGHT.fact;'));
+  assert.ok(page.includes('return LINE_HEIGHT.body;'));
 });
 
 test('密级严格度排序与取最严格值', () => {
@@ -2243,6 +2246,45 @@ test('角色行高按冻结计划取值', () => {
   assert.strictEqual(ROLE_LINE_HEIGHT.feeling, 30);
   assert.strictEqual(ROLE_LINE_HEIGHT.fact, 20);
   assert.strictEqual(ROLE_LINE_HEIGHT.ringYear, 44);
+});
+
+test('淡墨压张口底色不合格', () => {
+  const { readableOn } = require('./out2/theme/ContrastRules');
+  assert.strictEqual(readableOn('inkFaint', 'strainWash'), false);
+});
+
+test('满墨压张口底色合格', () => {
+  const { readableOn } = require('./out2/theme/ContrastRules');
+  assert.strictEqual(readableOn('ink', 'strainWash'), true);
+});
+
+test('负荷色压张口底色合格', () => {
+  const { readableOn } = require('./out2/theme/ContrastRules');
+  assert.strictEqual(readableOn('strain', 'strainWash'), true);
+});
+
+test('淡墨压页面底合格', () => {
+  const { readableOn } = require('./out2/theme/ContrastRules');
+  assert.strictEqual(readableOn('inkFaint', 'page'), true);
+});
+
+test('描边压一级白底远低于正文下限', () => {
+  const { contrastOf } = require('./out2/theme/ContrastRules');
+  assert.ok(contrastOf('hairline', 'surface') < 2.0);
+});
+
+test('斜纹色不得用于承载含义的图标', () => {
+  const { readableOn } = require('./out2/theme/ContrastRules');
+  assert.strictEqual(readableOn('hatch', 'page'), false);
+});
+
+test('深色下满墨、负荷色、页面底与斜纹的判定成立', () => {
+  const { readableOn, contrastOf } = require('./out2/theme/ContrastRules');
+  assert.strictEqual(readableOn('ink', 'strainWash', true), true);
+  assert.strictEqual(readableOn('strain', 'strainWash', true), true);
+  assert.strictEqual(readableOn('inkFaint', 'page', true), true);
+  assert.strictEqual(readableOn('hatch', 'page', true), false);
+  assert.ok(contrastOf('hairline', 'surface', true) < 2.0);
 });
 
 test('月份轴标签不再被截断', () => {
