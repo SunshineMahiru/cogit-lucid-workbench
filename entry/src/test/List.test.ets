@@ -4,9 +4,13 @@ import { isExportable } from '../main/ets/export/ExportFilter';
 import { SecurityLevel } from '../main/ets/model/SecurityLevel';
 import { validatePredictionDraft } from '../main/ets/prediction/PredictionValidation';
 import payloadTest from './Payload.test';
+import planInsightsTest from './PlanInsights.test';
+import subtractionModeTest from './SubtractionMode.test';
 
 export default function testsuite() {
   payloadTest();
+  subtractionModeTest();
+  planInsightsTest();
   describe('AnalysisRules', () => {
     it('rejectsEmptyPredictionTarget', 0, () => {
       const errors = validatePredictionDraft({

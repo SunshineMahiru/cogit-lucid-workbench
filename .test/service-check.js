@@ -366,11 +366,9 @@ const { AnchorDao } = require('./out2/db/dao/AnchorDao');
 const { ReviewResultDao } = require('./out2/db/dao/ReviewResultDao');
 const { ReviewMaterialDao } = require('./out2/db/dao/ReviewMaterialDao');
 const { RequestAuditDao } = require('./out2/db/dao/RequestAuditDao');
-const { buildNodeProgress, carryRatePercent, carrySeries } = require('./out2/plan/PlanInsights');
 const { DB_TABLES, DB_TABLES_CHILD_FIRST, LEVELED_TABLES } = require('./out2/db/DbConstants');
 const { TABLE_CREATE_SQLS } = require('./out2/db/schemas');
 const { EventDao } = require('./out2/db/dao/EventDao');
-const { shouldEnterSubtraction } = require('./out2/analysis/meta/SubtractionMode');
 const { DecisionDao } = require('./out2/db/dao/DecisionDao');
 const { prepareExportBundle, allExportOptions } = require('./out2/export/ExportFilter');
 const { renderExportDocument } = require('./out2/export/render');
@@ -2551,51 +2549,6 @@ async function main() {
     assert.strictEqual(row.payload.anchorCitations[0].reason, '这条锚点对应本周的睡眠记录');
   });
 
-  await test('清单处理四类计数可核对', () => {
-    const node = {
-      id: 'pn_1', planId: 'pl_1', weekIndex: 1,
-      startDate: '2026-11-02', endDate: '2026-11-08', status: 'closed'
-    };
-    const items = [
-      { id: 'pi_1', nodeId: 'pn_1', text: '完成项', done: true, sortOrder: 0 },
-      { id: 'pi_2', nodeId: 'pn_1', text: '延续项', done: false, carriedFrom: 'pi_old', sortOrder: 1 },
-      { id: 'pi_3', nodeId: 'pn_1', text: '暂停项', done: false, disposition: 'paused', sortOrder: 2 },
-      { id: 'pi_4', nodeId: 'pn_1', text: '舍弃项', done: false, disposition: 'discarded', sortOrder: 3 },
-      { id: 'pi_5', nodeId: 'pn_1', text: '新开项', done: false, sortOrder: 4 }
-    ];
-    const rows = buildNodeProgress([node], items);
-    assert.strictEqual(rows.length, 1);
-    assert.strictEqual(rows[0].done, 1);
-    assert.strictEqual(rows[0].openCarried, 1);
-    assert.strictEqual(rows[0].paused, 1);
-    assert.strictEqual(rows[0].discarded, 1);
-    assert.strictEqual(rows[0].total, 5);
-  });
-
-  await test('延续率排除暂停与舍弃项', () => {
-    const row = {
-      nodeId: 'pn_1', weekIndex: 1, startDate: '', endDate: '', status: 'closed',
-      done: 0, openCarried: 1, openNew: 1, paused: 1, discarded: 1, total: 4
-    };
-    assert.strictEqual(carryRatePercent(row), 50);
-  });
-
-  await test('清单走势跳过没有清单的周', () => {
-    const rows = [
-      {
-        nodeId: 'pn_1', weekIndex: 1, startDate: '', endDate: '', status: 'closed',
-        done: 1, openCarried: 0, openNew: 0, paused: 0, discarded: 0, total: 1
-      },
-      {
-        nodeId: 'pn_2', weekIndex: 2, startDate: '', endDate: '', status: 'closed',
-        done: 0, openCarried: 0, openNew: 0, paused: 0, discarded: 0, total: 0
-      }
-    ];
-    const points = carrySeries(rows);
-    assert.strictEqual(points.length, 1);
-    assert.strictEqual(points[0].label, '第1周');
-  });
-
   await test('审计只保存编号密级与剔除数，不保存正文', async () => {
     reset();
     const dao = new RequestAuditDao(store);
@@ -2637,69 +2590,6 @@ async function main() {
     });
     assert.strictEqual(item.materialCount, 2);
     assert.strictEqual(item.evidenceCount, 1);
-  });
-
-  await test('减法模式：空输入不触发', () => {
-    assert.strictEqual(shouldEnterSubtraction({
-      writes: [],
-      prompts: { shown: 0, refused: 0 }
-    }), false);
-  });
-
-  await test('减法模式：仅现场多条不触发', () => {
-    assert.strictEqual(shouldEnterSubtraction({
-      writes: [
-        { kind: 'scene', chars: 120, hour: 10 },
-        { kind: 'scene', chars: 80, hour: 15 },
-        { kind: 'scene', chars: 60, hour: 21 }
-      ],
-      prompts: { shown: 0, refused: 0 }
-    }), false);
-  });
-
-  await test('减法模式：解释比例达阈值触发', () => {
-    assert.strictEqual(shouldEnterSubtraction({
-      writes: [
-        { kind: 'scene', chars: 40, hour: 10 },
-        { kind: 'feeling', chars: 20, hour: 11 },
-        { kind: 'interpretation', chars: 90, hour: 12 }
-      ],
-      prompts: { shown: 0, refused: 0 }
-    }), true);
-  });
-
-  await test('减法模式：拒绝率达到阈值触发', () => {
-    assert.strictEqual(shouldEnterSubtraction({
-      writes: [],
-      prompts: { shown: 5, refused: 3 }
-    }), true);
-  });
-
-  await test('减法模式：夜间比例达阈值触发', () => {
-    assert.strictEqual(shouldEnterSubtraction({
-      writes: [
-        { kind: 'scene', chars: 30, hour: 23 },
-        { kind: 'scene', chars: 30, hour: 4 },
-        { kind: 'scene', chars: 30, hour: 10 },
-        { kind: 'scene', chars: 30, hour: 15 }
-      ],
-      prompts: { shown: 0, refused: 0 }
-    }), true);
-  });
-
-  await test('减法模式：三项均低于阈值不触发', () => {
-    const writes = [];
-    for (let i = 0; i < 49; i += 1) {
-      writes.push({ kind: 'scene', chars: 1, hour: 23 });
-    }
-    for (let i = 0; i < 51; i += 1) {
-      writes.push({ kind: 'scene', chars: 1, hour: 12 });
-    }
-    writes.push({ kind: 'interpretation', chars: 149, hour: 12 });
-    assert.strictEqual(shouldEnterSubtraction({
-      writes: writes,
-      prompts: { shown: 100, refused: 59 }
-    }), false);
   });
 
   await test('他者三表分离，我的记录不会读成对方说过', async () => {
