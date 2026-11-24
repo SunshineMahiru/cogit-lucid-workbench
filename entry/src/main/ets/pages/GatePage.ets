@@ -1,6 +1,7 @@
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
+import { SurfaceFace } from '../theme/Surface';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { TextButton } from '../components/TextButton';
 import { ModelPicker } from '../components/ModelPicker';
@@ -392,7 +393,7 @@ export struct GatePage {
   @Builder
   conclusionCard() {
     if (this.selected !== null && this.gateView !== null) {
-      SectionCard() {
+      Column() {
         Column({ space: AppTheme.spacing.s8 }) {
           Text(this.selected.question)
             .fontSize(AppTheme.font.subtitle)
@@ -507,7 +508,7 @@ export struct GatePage {
   @Builder
   letterCard() {
     if (this.selected !== null) {
-      SectionCard() {
+      Column() {
         Column({ space: AppTheme.spacing.s8 }) {
           Text(this.replyTarget === null ? '刻字' : `回应：${this.replyTarget.title}`)
             .fontSize(AppTheme.font.bodyStrong)
@@ -653,8 +654,17 @@ export struct GatePage {
           }
         }
 
-        this.conclusionCard()
-        this.letterCard()
+        // The question and its inscriptions form one open face; the conclusion entry opens with the day.
+        if (this.selected !== null) {
+          SurfaceFace({ form: 'open', nodeId: 'gate.detail' }) {
+            Column({ space: AppTheme.spacing.s12 }) {
+              this.conclusionCard()
+              this.letterCard()
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+        }
         DriftPanel()
       }
       .width('100%')

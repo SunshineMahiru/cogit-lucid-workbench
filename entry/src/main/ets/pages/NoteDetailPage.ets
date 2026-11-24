@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { surfaceStyle } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import {
   NoteDetail,
@@ -762,8 +763,12 @@ export struct NoteDetailPage {
               .alignItems(HorizontalAlign.Start)
             }
           }
+          // The whole record is one open face: meta, title, body, revisions and the four tracks.
+          .id('trace.detail')
           .width('100%')
-          .padding(AppTheme.spacing.s20)
+          .padding(AppTheme.spacing.s12)
+          .backgroundColor(AppTheme.color.surface)
+          .borderRadius(surfaceStyle('open').radius)
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
