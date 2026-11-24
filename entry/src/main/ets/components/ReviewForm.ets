@@ -6,7 +6,7 @@ import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { PlanItem } from '../model/PlanItem';
 import { ReviewPeriod } from '../model/ReviewPeriod';
 import { SecurityLevel, strictestSecurityLevel } from '../model/SecurityLevel';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
 import { formatHitRate } from '../model/HomeModel';
@@ -50,7 +50,8 @@ import { RunTemplate } from '../model/RunTemplate';
 import { RunPathReplay } from './RunPathReplay';
 import { ModelPicker } from './ModelPicker';
 import { StrengthMeter } from './StrengthMeter';
-import { claimInk, ClaimInkStyle, needsDowngradeReason } from '../theme/ClaimInk';
+import { claimInk, ClaimInkStyle, claimInkSpec, needsDowngradeReason } from '../theme/ClaimInk';
+import { RenderDensity, heldFontKey, renderDensity } from '../analysis/meta/Density';
 import { SurfaceFace } from '../theme/Surface';
 import { surfaceStyle } from '../theme/SurfaceSpec';
 import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
@@ -111,6 +112,9 @@ export struct ReviewForm {
   @Param planNodeId: string = '';
   /** The author's own arrangement; when present it decides the steps, their order and the budget. */
   @Param template: RunTemplate | null = null;
+  /** Monitor strength and the no-reason switch, passed by the host; they decide what still renders. */
+  @Param monitorLevel: string = 'full';
+  @Param noReasonMode: boolean = false;
   @Event onBackToPlan: () => void = () => {};
   /** Opens one of the pages this step needs; the host owns the stack. */
   @Event onOpenRoute: (route: string) => void = () => {};
@@ -203,8 +207,33 @@ export struct ReviewForm {
     return this.claimVerdict().cannotSay;
   }
 
+  /** The claim's ink; the silent monitor steps a held claim down to the body size, its label stays. */
   private claimStyle(): ClaimInkStyle {
-    return claimInk(this.claimVerdict().value.cap);
+    const cap = this.claimVerdict().value.cap;
+    const base = claimInk(cap);
+    if (heldFontKey(this.monitorLevel) === 'body' && claimInkSpec(cap).fontToken === 'subtitle') {
+      return {
+        nodeId: base.nodeId,
+        labelNodeId: base.labelNodeId,
+        reasonNodeId: base.reasonNodeId,
+        scaleNodeId: base.scaleNodeId,
+        label: base.label,
+        fontSize: AppTheme.font.body,
+        fontWeight: FONT_WEIGHT.body,
+        lineHeight: LINE_HEIGHT.body,
+        color: base.color
+      };
+    }
+    return base;
+  }
+
+  private claimDensity(): RenderDensity {
+    return renderDensity(this.monitorLevel, this.noReasonMode);
+  }
+
+  /** The scale always shows for a concluded claim; a held one loses it only in the silent level. */
+  private claimMeterVisible(): boolean {
+    return !needsDowngradeReason(this.claimVerdict().value.cap) || this.claimDensity().heldScale;
   }
   @Local runElapsed: number = 0;
   @Local runStopped: boolean = false;
@@ -1789,20 +1818,22 @@ export struct ReviewForm {
   claimBody() {
     Column({ space: AppTheme.spacing.s6 }) {
       this.claimTextBlock()
-      StrengthMeter({
-        cap: this.claimVerdict().value.cap,
-        scopeLabel: scopeLabel(this.claimDraft?.scope ?? 'my_model'),
-        supporting: this.claimSupportingText(),
-        challenging: this.claimChallengingText(),
-        cannotSay: this.claimCannotSay(),
-        reason: this.claimDraft?.downgradeReason ?? '',
-        reasonId: this.claimStyle().reasonNodeId,
-        meterId: this.claimStyle().scaleNodeId,
-        showReason: needsDowngradeReason(this.claimVerdict().value.cap),
-        onReasonChange: (value: string) => {
-          this.updateClaimDowngrade(value);
-        }
-      })
+      if (this.claimMeterVisible()) {
+        StrengthMeter({
+          cap: this.claimVerdict().value.cap,
+          scopeLabel: scopeLabel(this.claimDraft?.scope ?? 'my_model'),
+          supporting: this.claimSupportingText(),
+          challenging: this.claimChallengingText(),
+          cannotSay: this.claimCannotSay(),
+          reason: this.claimDraft?.downgradeReason ?? '',
+          reasonId: this.claimStyle().reasonNodeId,
+          meterId: this.claimStyle().scaleNodeId,
+          showReason: needsDowngradeReason(this.claimVerdict().value.cap) && this.claimDensity().heldReason,
+          onReasonChange: (value: string) => {
+            this.updateClaimDowngrade(value);
+          }
+        })
+      }
       if (precisionFields(this.precision).showExactField) {
         Row({ space: AppTheme.spacing.s8 }) {
           TextInput({

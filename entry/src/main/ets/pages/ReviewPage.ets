@@ -1,4 +1,5 @@
 import { ReviewPeriod } from '../model/ReviewPeriod';
+import { MetaStateStore } from '../settings/MetaStateStore';
 import { ReviewForm } from '../components/ReviewForm';
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
@@ -17,10 +18,30 @@ export struct ReviewPage {
   @Local planNodeId: string = '';
   @Local templates: RunTemplate[] = [];
   @Local chosen: RunTemplate | null = null;
+  @Local monitorLevel: string = 'full';
+  @Local noReasonMode: boolean = false;
   private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
     this.loadTemplates();
+    this.loadMeta();
+  }
+
+  /** The monitor strength decides what the form still renders; without a store the form stays full. */
+  private async loadMeta(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const store = await MetaStateStore.open(context);
+      const meta = await store.load();
+      this.monitorLevel = meta.monitorLevel;
+      this.noReasonMode = meta.noReasonMode;
+    } catch (error) {
+      this.monitorLevel = 'full';
+      this.noReasonMode = false;
+    }
   }
 
   @Builder
@@ -118,6 +139,8 @@ export struct ReviewPage {
         TabContent() {
           ReviewForm({
             period: ReviewPeriod.WEEK,
+            monitorLevel: this.monitorLevel,
+            noReasonMode: this.noReasonMode,
             planId: this.planId,
             planNodeId: this.planNodeId,
             template: this.chosen,
@@ -137,6 +160,8 @@ export struct ReviewPage {
         TabContent() {
           ReviewForm({
             period: ReviewPeriod.MONTH,
+            monitorLevel: this.monitorLevel,
+            noReasonMode: this.noReasonMode,
             template: this.chosen,
             onOpenRoute: (route: string) => {
               this.openRoute(route);

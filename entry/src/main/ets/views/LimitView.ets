@@ -8,6 +8,8 @@ import { DimensionTotal } from '../analysis/cost/CostLedger';
 import { CostDimension, COST_DIMENSIONS, costDimensionText } from '../model/CostNote';
 import { GateService } from '../gate/GateService';
 import { Gate } from '../model/Gate';
+import { MetaStateStore } from '../settings/MetaStateStore';
+import { RenderDensity, renderDensity } from '../analysis/meta/Density';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
@@ -32,6 +34,8 @@ export struct LimitView {
   @Local overview: StatusOverview = EMPTY_OVERVIEW;
   @Local report: CostReport | null = null;
   @Local gates: Gate[] = [];
+  @Local monitorLevel: string = 'full';
+  @Local noReasonMode: boolean = false;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
 
@@ -78,6 +82,20 @@ export struct LimitView {
     } catch (error) {
       this.gates = [];
     }
+    try {
+      const store = await MetaStateStore.open(context);
+      const meta = await store.load();
+      this.monitorLevel = meta.monitorLevel;
+      this.noReasonMode = meta.noReasonMode;
+    } catch (error) {
+      this.monitorLevel = 'full';
+      this.noReasonMode = false;
+    }
+  }
+
+  /** What the monitor still shows on this screen at its current strength. */
+  private density(): RenderDensity {
+    return renderDensity(this.monitorLevel, this.noReasonMode);
   }
 
   private open(route: string): void {
@@ -214,29 +232,31 @@ export struct LimitView {
   @Builder
   scissorBlock() {
     Column({ space: AppTheme.spacing.s8 }) {
-      SurfaceFace({ form: 'open', nodeId: 'limit.scissors' }) {
-        Row() {
-          Text('剪刀差')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontWeight(FONT_WEIGHT.bodyStrong)
-            .fontColor(AppTheme.color.ink)
-            .layoutWeight(1)
-          Text(this.report === null ? '--' : this.report.gap.toFixed(2))
-            .fontSize(AppTheme.font.reading)
-            .fontWeight(FONT_WEIGHT.reading)
-            .fontColor(AppTheme.color.ink)
-        }
-        .width('100%')
-
-        ScissorChart({ points: this.report === null ? [] : this.report.scissor, plotHeight: 140, showNote: false })
-
-        Text(this.report === null ? '还不清楚：代价记录没读出来。' :
-          `功能与愉悦的平均差值（${this.report.daySamples} 天同时评过两项）。`)
-          .fontSize(AppTheme.font.note)
-          .fontWeight(FONT_WEIGHT.note)
-          .lineHeight(LINE_HEIGHT.note)
-          .fontColor(AppTheme.color.inkFaint)
+      if (this.density().scissors) {
+        SurfaceFace({ form: 'open', nodeId: 'limit.scissors' }) {
+          Row() {
+            Text('剪刀差')
+              .fontSize(AppTheme.font.bodyStrong)
+              .fontWeight(FONT_WEIGHT.bodyStrong)
+              .fontColor(AppTheme.color.ink)
+              .layoutWeight(1)
+            Text(this.report === null ? '--' : this.report.gap.toFixed(2))
+              .fontSize(AppTheme.font.reading)
+              .fontWeight(FONT_WEIGHT.reading)
+              .fontColor(AppTheme.color.ink)
+          }
           .width('100%')
+
+          ScissorChart({ points: this.report === null ? [] : this.report.scissor, plotHeight: 140, showNote: false })
+
+          Text(this.report === null ? '还不清楚：代价记录没读出来。' :
+            `功能与愉悦的平均差值（${this.report.daySamples} 天同时评过两项）。`)
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(LINE_HEIGHT.note)
+            .fontColor(AppTheme.color.inkFaint)
+            .width('100%')
+        }
       }
       // The caveat sits on the page below the chart, never inside the strain wash of the gap.
       Text('这只描述本人记录的自评，不构成健康判断。')
@@ -294,8 +314,9 @@ export struct LimitView {
             .lineHeight(LINE_HEIGHT.note)
             .fontColor(AppTheme.color.inkFaint)
             .width('100%')
-        } else {
+        } else if (this.density().costCount) {
           Text(`共 ${this.report.costSamples} 条代价记录；未标注的不按零计入。`)
+            .id('limit.cost.count')
             .fontSize(AppTheme.font.reading)
             .fontWeight(FONT_WEIGHT.reading)
             .lineHeight(LINE_HEIGHT.reading)

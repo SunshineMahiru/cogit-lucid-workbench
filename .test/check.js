@@ -2287,6 +2287,73 @@ test('深色下满墨、负荷色、页面底与斜纹的判定成立', () => {
   assert.ok(contrastOf('hairline', 'surface', true) < 2.0);
 });
 
+test('减弱与静默都收起计数', () => {
+  const { quietIndicators } = require('./out2/analysis/meta/Fatigue');
+  assert.strictEqual(quietIndicators('reduced', false), true);
+  assert.strictEqual(quietIndicators('silent', false), true);
+  assert.strictEqual(quietIndicators('full', false), false);
+});
+
+test('无理由模式一律收起计数', () => {
+  const { quietIndicators } = require('./out2/analysis/meta/Fatigue');
+  assert.strictEqual(quietIndicators('full', true), true);
+});
+
+test('只有静默停止追问', () => {
+  const { asksQuestions } = require('./out2/analysis/meta/Fatigue');
+  assert.strictEqual(asksQuestions('silent', false), false);
+  assert.strictEqual(asksQuestions('full', false), true);
+  assert.strictEqual(asksQuestions('reduced', false), true);
+});
+
+test('追问上限随强度降档', () => {
+  const { promptCap } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(promptCap('full', false), 3);
+  assert.strictEqual(promptCap('reduced', false), 1);
+  assert.strictEqual(promptCap('silent', false), 0);
+  assert.strictEqual(promptCap('full', true), 0);
+});
+
+test('三档渲染块数严格递减', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  const blocks = (level) => Object.values(renderDensity(level, false)).filter(Boolean).length;
+  assert.ok(blocks('full') > blocks('reduced'));
+  assert.ok(blocks('reduced') > blocks('silent'));
+  // No-reason mode never adds a block on top of its level.
+  const noReason = Object.values(renderDensity('full', true)).filter(Boolean).length;
+  assert.ok(noReason < blocks('full'));
+});
+
+test('越线与到期在三档都渲染', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  for (const level of ['full', 'reduced', 'silent']) {
+    const density = renderDensity(level, false);
+    assert.strictEqual(density.bodyAlert, true, level);
+    assert.strictEqual(density.gateDue, true, level);
+  }
+});
+
+test('恢复条件在三档都渲染', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  for (const level of ['full', 'reduced', 'silent']) {
+    assert.strictEqual(renderDensity(level, false).monitorRecover, true, level);
+  }
+});
+
+test('静默档未定面降到正文字号', () => {
+  const { heldFontKey } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(heldFontKey('silent'), 'body');
+  assert.strictEqual(heldFontKey('full'), 'subtitle');
+  assert.strictEqual(heldFontKey('reduced'), 'subtitle');
+});
+
+test('文字标签在三档都保留', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  for (const level of ['full', 'reduced', 'silent']) {
+    assert.strictEqual(renderDensity(level, false).claimLabel, true, level);
+  }
+});
+
 test('月份轴标签不再被截断', () => {
   const chart = fs.readFileSync('entry/src/main/ets/components/charts/SimpleLineChart.ets', 'utf8');
   const view = fs.readFileSync('entry/src/main/ets/views/AnalyticsView.ets', 'utf8');
