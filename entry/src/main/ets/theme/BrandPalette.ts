@@ -62,6 +62,9 @@ function untilReadable(brand: string, dark: boolean): string {
  * primary is what the interface uses, and the nearest compliant value is offered separately
  * so the author decides whether to adopt it.
  */
+/** The six preset brand colours offered as initial favourites in the colour picker. */
+export const BRAND_SWATCHES: string[] = ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9'];
+
 export function derivePalette(brand: string, dark: boolean): BrandPalette {
   const source = isHexColor(brand) ? brand.trim().toUpperCase() : '#4A6FA5';
   const surface = dark ? DARK_SURFACE : LIGHT_SURFACE;

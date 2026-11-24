@@ -6132,6 +6132,24 @@ test('反馈不取主色', () => {
   }
 });
 
+test('取色模式取光谱与滑块', () => {
+  const { pickerOptions } = require('./out2/theme/HdsStyle');
+  assert.deepStrictEqual(pickerOptions(), { tabs: [1, 2], circleRadius: 12 });
+});
+
+test('回调颜色归一化', () => {
+  const { normalizePickedColor } = require('./out2/theme/HdsStyle');
+  assert.strictEqual(normalizePickedColor('FF75D9'), '#FF75D9');
+  assert.strictEqual(normalizePickedColor('#ff75d9'), '#FF75D9');
+  assert.strictEqual(normalizePickedColor('#FF75D9'), '#FF75D9');
+  assert.strictEqual(normalizePickedColor(''), '');
+});
+
+test('初始收藏取预设六色', () => {
+  const { initialFavorites } = require('./out2/theme/HdsStyle');
+  assert.deepStrictEqual(initialFavorites(), ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9']);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
   for (const failure of failures) {

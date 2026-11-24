@@ -41,12 +41,12 @@ import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
 import { BrandStore } from '../settings/BrandStore';
 import { brandHint, nearestCompliant } from '../theme/BrandPalette';
+import { HdsColorPicker, HdsColorPickerTabType } from '@kit.UIDesignKit';
+import { pickerOptions, normalizePickedColor, initialFavorites } from '../theme/HdsStyle';
 import { isHexColor } from '../theme/Contrast';
 import { refreshBrand } from '../theme/AppTheme';
 import { setReduceMotion } from '../theme/MotionState';
 import { resourceManager } from '@kit.LocalizationKit';
-
-const BRAND_SWATCHES: string[] = ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9'];
 
 interface ModelOption {
   id: string;
@@ -1410,19 +1410,23 @@ export struct SettingsPage {
                     .fontSize(AppTheme.font.bodyStrong)
                     .fontColor(AppTheme.color.text)
                     .width('100%')
-                  Flex({ wrap: FlexWrap.Wrap }) {
-                    ForEach(BRAND_SWATCHES, (hex: string) => {
-                      ChoiceChip({
-                        label: hex,
-                        chipId: `settings_brand_${hex.substring(1)}`,
-                        selected: this.brandDraft.toUpperCase() === hex,
-                        onTap: () => {
-                          this.brandDraft = hex;
-                          this.brandNotice = '';
-                        }
-                      })
-                    }, (hex: string) => `${hex}_${this.brandDraft.toUpperCase() === hex ? 1 : 0}`)
+                  Column() {
+                    HdsColorPicker({
+                      initialColor: this.brandDraft.length > 0 ? this.brandDraft : '#4A6FA5',
+                      initialFavoriteColors: initialFavorites(),
+                      options: {
+                        tabs: [HdsColorPickerTabType.SPECTRUM, HdsColorPickerTabType.SLIDERS],
+                        circleRadius: pickerOptions().circleRadius
+                      },
+                      onColorSelected: (color: string) => {
+                        this.brandDraft = normalizePickedColor(color);
+                        this.brandNotice = '';
+                      }
+                    })
+                      .width('100%')
+                      .height(500)
                   }
+                  .id('settings_brand_picker')
                   .width('100%')
                   TextInput({ text: this.brandDraft, placeholder: '#RRGGBB，留空放回默认' })
                     .id('settings_brand_hex')

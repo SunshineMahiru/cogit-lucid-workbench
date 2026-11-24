@@ -1,4 +1,5 @@
 /** Frozen style values for the HDS structural components; keys map to AppTheme colour tokens. */
+import { BRAND_SWATCHES } from './BrandPalette';
 
 /** Title bar style for HdsNavDestination: opaque neutral surface, never the brand colour. */
 export interface HdsTitleBarStyle {
@@ -65,4 +66,32 @@ export function snackbarStyle(): HdsSnackbarStyle {
     durationMs: 5000,
     operationType: 1
   };
+}
+
+/** Colour picker options: spectrum and sliders tabs, default circle radius. */
+export interface HdsPickerOptions {
+  /** HdsColorPickerTabType.SPECTRUM (1) and SLIDERS (2). */
+  tabs: number[];
+  circleRadius: number;
+}
+
+/** Returns the frozen picker options consumed by the settings colour picker. */
+export function pickerOptions(): HdsPickerOptions {
+  return { tabs: [1, 2], circleRadius: 12 };
+}
+
+/** Normalises a picked colour to upper-case #RRGGBB; empty stays empty, ARGB drops its alpha. */
+export function normalizePickedColor(raw: string): string {
+  const trimmed = raw.trim().toUpperCase();
+  if (trimmed.length === 0) {
+    return '';
+  }
+  const hex = trimmed.startsWith('#') ? trimmed.substring(1) : trimmed;
+  const rgb = hex.length === 8 ? hex.substring(2) : hex;
+  return `#${rgb}`;
+}
+
+/** Returns the preset favourites seeded into the picker; favourites are not persisted. */
+export function initialFavorites(): string[] {
+  return BRAND_SWATCHES;
 }
