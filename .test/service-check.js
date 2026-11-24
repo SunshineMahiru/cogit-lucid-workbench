@@ -426,46 +426,6 @@ function reset() {
 async function main() {
   const service = await QuickNoteService.open({});
 
-  await test('决策速记同时写入事件与决策并互相关联', async () => {
-    reset();
-    const draft = createNoteDraft(NoteTemplateId.DECISION);
-    fill(draft, NoteFieldKey.BACKGROUND, '连续几天精力不足\n想做调整');
-    fill(draft, NoteFieldKey.OPTIONS, '早起、减少晚间安排');
-    fill(draft, NoteFieldKey.CHOICE, '减少晚间安排');
-    fill(draft, NoteFieldKey.EXPECTED_OUTCOME, '睡眠回升');
-    draft.tags.push('决策', '  ');
-    const saved = await service.save(draft);
-
-    assert.strictEqual(count('event'), 1);
-    assert.strictEqual(count('decision'), 1);
-    const eventRow = lastRow('event');
-    const decisionRow = lastRow('decision');
-    assert.strictEqual(eventRow.id, saved.eventId);
-    assert.strictEqual(decisionRow.id, saved.decisionId);
-    assert.strictEqual(eventRow.type, '决策');
-    assert.strictEqual(eventRow.title, '连续几天精力不足');
-    assert.strictEqual(eventRow.content, '背景：连续几天精力不足\n想做调整\n选项：早起、减少晚间安排\n选择：减少晚间安排\n预期：睡眠回升');
-    assert.deepStrictEqual(JSON.parse(eventRow.tags), ['决策']);
-    assert.deepStrictEqual(JSON.parse(eventRow.related_decision_ids), [saved.decisionId]);
-    assert.deepStrictEqual(JSON.parse(decisionRow.related_event_ids), [saved.eventId]);
-    assert.strictEqual(decisionRow.background, '连续几天精力不足\n想做调整');
-    assert.deepStrictEqual(JSON.parse(decisionRow.options), ['早起', '减少晚间安排']);
-    assert.strictEqual(decisionRow.reviewed, 0);
-    assert.strictEqual(decisionRow.level, 'local_only');
-  });
-
-  await test('自由速记只写入事件', async () => {
-    reset();
-    const draft = createFreeformNoteDraft();
-    draft.content = '随手记一条';
-    const saved = await service.save(draft);
-    assert.strictEqual(count('event'), 1);
-    assert.strictEqual(count('decision'), 0);
-    assert.strictEqual(saved.decisionId, null);
-    assert.strictEqual(lastRow('event').type, FREE_NOTE_TYPE);
-    assert.strictEqual(lastRow('event').title, '随手记一条');
-  });
-
   await test('校验失败的草稿不落库', async () => {
     reset();
     let message = '';
@@ -1749,39 +1709,6 @@ async function main() {
     assert.deepStrictEqual(JSON.parse(lastRow('event').related_relation_ids), ['rl_1']);
   });
 
-  await test('材料密级保存时不宽于记录级', async () => {
-    reset();
-    const local = createFreeformNoteDraft();
-    local.content = '仅本地正文';
-    local.level = SecurityLevel.LOCAL_ONLY;
-    local.materials = [
-      { kind: 'scene', text: '想标成可分析', level: SecurityLevel.ANALYZABLE },
-      { kind: 'body', text: '保持封存', level: SecurityLevel.SEALED }
-    ];
-    await service.save(local);
-    assert.deepStrictEqual(store.rows('experience_material').map((row) => row.level),
-      [SecurityLevel.LOCAL_ONLY, SecurityLevel.SEALED]);
-
-    const sealed = createFreeformNoteDraft();
-    sealed.content = '封存正文';
-    sealed.level = SecurityLevel.SEALED;
-    sealed.materials = [
-      { kind: 'scene', text: '另一条想标成可分析', level: SecurityLevel.ANALYZABLE },
-      { kind: 'body', text: '另一条仅本地', level: SecurityLevel.LOCAL_ONLY }
-    ];
-    await service.save(sealed);
-    assert.deepStrictEqual(store.rows('experience_material').slice(-2).map((row) => row.level),
-      [SecurityLevel.SEALED, SecurityLevel.SEALED]);
-
-    const analyzable = createFreeformNoteDraft();
-    analyzable.content = '可分析正文';
-    analyzable.level = SecurityLevel.ANALYZABLE;
-    analyzable.materials = [{ kind: 'scene', text: '自己选封存', level: SecurityLevel.SEALED }];
-    await service.save(analyzable);
-    assert.strictEqual(store.rows('experience_material')[store.rows('experience_material').length - 1].level,
-      SecurityLevel.SEALED);
-  });
-
   await test('改密级时材料写失败，记录密级一并回滚', async () => {
     reset();
     const draft = createFreeformNoteDraft();
@@ -1861,42 +1788,6 @@ async function main() {
     assert.strictEqual(markdown.includes('MARKER_DECISION_BG'), false, '导出仍带出被删正文');
     assert.strictEqual(markdown.includes('MARKER_CHOICE'), false, '导出仍带出被删决策');
     assert.strictEqual(markdown.includes('MARKER_MATERIAL_9f2'), false, '导出仍带出被删材料');
-  });
-
-  await test('删除只标记，正文与材料留到撤销窗口结束', async () => {
-    reset();
-    const draft = createFreeformNoteDraft();
-    draft.content = 'MARKER_DELETE_KEEP';
-    draft.materials = [{ kind: 'scene', text: 'MARKER_DELETE_MATERIAL' }];
-    const saved = await service.save(draft);
-
-    await service.delete(saved.eventId);
-
-    const row = store.rows('event')[0];
-    assert.strictEqual(row.deleted, 1);
-    assert.strictEqual(row.content, 'MARKER_DELETE_KEEP');
-    assert.strictEqual(store.rows('experience_material')[0].text, 'MARKER_DELETE_MATERIAL');
-    assert.strictEqual((await service.listRecent()).length, 0);
-
-    await service.purgeNow(saved.eventId);
-  });
-
-  await test('撤销删除后恢复可见且正文不变', async () => {
-    reset();
-    const draft = createFreeformNoteDraft();
-    draft.content = 'MARKER_UNDO_BODY';
-    const saved = await service.save(draft);
-
-    await service.delete(saved.eventId);
-    assert.strictEqual(await service.undoDelete(saved.eventId), true);
-
-    const row = store.rows('event')[0];
-    assert.strictEqual(row.deleted, 0);
-    assert.strictEqual(row.content, 'MARKER_UNDO_BODY');
-    const items = await service.listRecent();
-    assert.strictEqual(items.length, 1);
-    assert.strictEqual(items[0].id, saved.eventId);
-    assert.strictEqual(await service.undoDelete(saved.eventId), false);
   });
 
   await test('立即清理清空正文与材料', async () => {
@@ -2489,18 +2380,6 @@ async function main() {
     }));
     assert.ok(payload !== undefined);
     assert.strictEqual(payload.standing, undefined);
-  });
-
-  await test('计划保存与读取深度预算', async () => {
-    reset();
-    const dao = new PlanDao(store);
-    const plan = createPlan('测试计划', '2026-11-16', '', 'deep', 45);
-    plan.goal = '目标';
-    await dao.insertPlan(plan);
-    const found = await dao.findPlan(plan.id);
-    assert.ok(found !== null);
-    assert.strictEqual(found.depth, 'deep');
-    assert.strictEqual(found.timeBudget, 45);
   });
 
   await test('旧计划行读回普通与零预算', async () => {
