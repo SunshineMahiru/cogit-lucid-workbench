@@ -66,3 +66,26 @@ export function closeRunPath(path: RunPathStep[], atSecond: number): RunPathStep
   next[next.length - 1] = { step: last.step, enteredAt: last.enteredAt, leftAt: atSecond };
   return next;
 }
+
+/** Whether a step is open this session; a closed step can never be a navigation target. */
+export function isOpenStep(openSteps: number[], step: number): boolean {
+  return openSteps.includes(step);
+}
+
+/** The next open step after the given one, or null when the given one is last. */
+export function nextOpenStep(openSteps: number[], step: number): number | null {
+  const at = openSteps.indexOf(step);
+  if (at < 0 || at + 1 >= openSteps.length) {
+    return null;
+  }
+  return openSteps[at + 1];
+}
+
+/** The previous open step before the given one, or null when the given one is first. */
+export function previousOpenStep(openSteps: number[], step: number): number | null {
+  const at = openSteps.indexOf(step);
+  if (at <= 0) {
+    return null;
+  }
+  return openSteps[at - 1];
+}

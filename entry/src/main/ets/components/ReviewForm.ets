@@ -68,7 +68,7 @@ import {
   budgetRemaining,
   planFor
 } from '../analysis/run/Scheduler';
-import { RunPathEvent, closeRunPath, reduceRunPath } from '../analysis/run/RunPath';
+import { RunPathEvent, closeRunPath, nextOpenStep, reduceRunPath } from '../analysis/run/RunPath';
 
 const ZONE_LABELS: string[] = [
   '现场与既有行动',
@@ -133,7 +133,6 @@ export struct ReviewForm {
   /** Zones open this session, in the order they are walked. */
   @Local openSteps: number[] = [0, 1, 2, 3, 4, LAST_ZONE];
   @Local showTimer: boolean = true;
-  @Local zoneOffsets: number[] = [0, 0, 0, 0, 0, 0];
   private scroller: Scroller = new Scroller();
   @Local promptVisible: boolean = true;
   @Local monitorPaused: boolean = false;
@@ -1002,25 +1001,13 @@ export struct ReviewForm {
     this.persistDraft();
   }
 
-  /** Scrolls the continuous page to the zone whose top offset was measured at layout time. */
-  private scrollToZone(index: number): void {
-    if (this.zoneOffsets[LAST_ZONE] <= 0) {
-      return;
-    }
+  /** Brings the freshly shown step back to the top of the scroll area. */
+  private scrollToTop(): void {
     this.scroller.scrollTo({
       xOffset: 0,
-      yOffset: this.zoneOffsets[index],
+      yOffset: 0,
       animation: { duration: 240, curve: Curve.EaseOut }
     });
-  }
-
-  private setZoneOffset(index: number, offset: number): void {
-    if (offset < 0 || Math.abs(this.zoneOffsets[index] - offset) < 0.5) {
-      return;
-    }
-    const next: number[] = this.zoneOffsets.slice();
-    next[index] = offset;
-    this.zoneOffsets = next;
   }
 
   /** Folds one navigation event into the path and moves the interface to the resulting step. */
@@ -1033,13 +1020,25 @@ export struct ReviewForm {
   /** An explicit user move: a rail click, next, previous or fold-back. */
   private selectStep(index: number): void {
     this.applyPathEvent({ kind: 'select', step: index, atSecond: this.runElapsed, openSteps: this.openSteps });
-    this.scrollToZone(index);
+    this.scrollToTop();
   }
 
   /** An app-driven correction such as the save gate restoring the scene; the path stays as walked. */
   private revealStep(index: number): void {
     this.applyPathEvent({ kind: 'reveal', step: index, atSecond: this.runElapsed, openSteps: this.openSteps });
-    this.scrollToZone(index);
+    this.scrollToTop();
+  }
+
+  /** The next key disables on the last open step so it can never produce an out-of-range step. */
+  private nextStepEnabled(): boolean {
+    return nextOpenStep(this.openSteps, this.activeZone) !== null;
+  }
+
+  private goNextStep(): void {
+    const next = nextOpenStep(this.openSteps, this.activeZone);
+    if (next !== null) {
+      this.selectStep(next);
+    }
   }
 
   private closedPath(): RunPathStep[] {
@@ -1549,24 +1548,6 @@ export struct ReviewForm {
     .alignItems(HorizontalAlign.Center)
   }
 
-  private zoneFilled(index: number): boolean {
-    const payload = this.currentPayload();
-    const texts: string[] = [payload.scene, payload.relation, payload.model, payload.evidence, payload.cost, payload.revision];
-    if (texts[index].trim().length > 0) {
-      return true;
-    }
-    if (index === 0) {
-      return this.selectedMaterialIds.length > 0;
-    }
-    if (index === 3) {
-      return this.evidenceDrafts.length > 0;
-    }
-    if (index === 4) {
-      return this.costDrafts.length > 0;
-    }
-    return false;
-  }
-
   @Builder
   zoneHeader(index: number) {
     Row({ space: AppTheme.spacing.s8 }) {
@@ -1593,37 +1574,38 @@ export struct ReviewForm {
     .alignItems(VerticalAlign.Center)
   }
 
-  /** Fixed right-hand jump rail; the dot keeps the evidence colour, opacity marks filled zones. */
+  /** Six tiled step cells; closed steps stay visible as dark cells marked 未开 and cannot be tapped. */
   @Builder
-  zoneRail() {
-    Column({ space: AppTheme.spacing.s6 }) {
-      ForEach(this.openSteps, (index: number) => {
-        Column({ space: AppTheme.spacing.s2 }) {
-          Circle()
-            .width(8)
-            .height(8)
-            .fill(evidenceStyle(ZONE_SOURCES[index]).color)
-            .opacity(this.zoneFilled(index) ? 1 : 0.3)
-          Text(ZONE_SHORT_LABELS[index])
+  stepRail() {
+    Row({ space: AppTheme.spacing.s6 }) {
+      ForEach([0, 1, 2, 3, 4, LAST_ZONE], (index: number) => {
+        Column({ space: AppTheme.spacing.s4 }) {
+          Text(this.openSteps.includes(index) ? ZONE_SHORT_LABELS[index] : '未开')
             .fontSize(AppTheme.font.caption)
-            .fontColor(index === this.activeZone ? AppTheme.color.text : AppTheme.color.textSecondary)
+            .fontColor(this.openSteps.includes(index) ? AppTheme.color.text : AppTheme.color.textMuted)
             .maxLines(1)
+          Row()
+            .width('100%')
+            .height(3)
+            .borderRadius(AppTheme.radius.xs)
+            .backgroundColor(index === this.activeZone ? AppTheme.color.primary : Color.Transparent)
+            .id(index === this.activeZone ? 'run.rail.current' : `run_rail_mark_${index}`)
         }
-        .width(40)
-        .padding({ top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-        .backgroundColor(index === this.activeZone ? AppTheme.color.tint : Color.Transparent)
+        .layoutWeight(1)
+        .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+        .backgroundColor(this.openSteps.includes(index) ? AppTheme.color.surface : AppTheme.color.surfaceAlt)
         .borderRadius(AppTheme.radius.sm)
-        .border({ width: index === this.activeZone ? 1 : 0, color: AppTheme.color.borderSelected })
-        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-        .id(`review_rail_${index}`)
+        .opacity(this.openSteps.includes(index) ? 1 : 0.6)
+        .id(`run.rail.${index}`)
         .onClick(() => {
-          this.selectStep(index);
+          if (this.openSteps.includes(index)) {
+            this.selectStep(index);
+          }
         })
       }, (index: number) => `rail_${index}`)
     }
-    .width(48)
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-    .alignItems(HorizontalAlign.Center)
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
   }
 
   /** One page this step needs, visible in the step that uses it. */
@@ -1947,11 +1929,6 @@ export struct ReviewForm {
       SectionCard({ contentPadding: AppTheme.spacing.s16 }) {
         Column({ space: AppTheme.spacing.s10 }) {
           this.zoneHeader(index)
-          Text(ZONE_HINTS[index])
-            .fontSize(AppTheme.font.body)
-            .lineHeight(20)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
 
           if (index === 0 && this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
             ReviewPromptPanel({
@@ -2143,10 +2120,6 @@ export struct ReviewForm {
     }
     .width('100%')
     .id(`zone_${index}`)
-    .onAreaChange((oldValue: Area, newValue: Area) => {
-      const top = newValue.position.y;
-      this.setZoneOffset(index, typeof top === 'number' ? top : 0);
-    })
   }
 
   @Builder
@@ -2776,7 +2749,9 @@ export struct ReviewForm {
         .justifyContent(FlexAlign.Center)
         .padding(AppTheme.spacing.s24)
       } else {
-        Row() {
+        Column() {
+          this.runHeader()
+
           Scroll(this.scroller) {
             Column({ space: 12 }) {
               Column({ space: 8 }) {
@@ -2805,56 +2780,84 @@ export struct ReviewForm {
               .backgroundColor(AppTheme.color.surface)
               .borderRadius(AppTheme.radius.md)
 
-              this.runHeader()
               this.terminatePanel()
               this.metaPanel()
-
               this.depthEditor()
 
-              ForEach(this.openSteps, (step: number) => {
-                this.zoneSection(step)
-              }, (step: number) => `zone_${step}`)
+              Text(ZONE_HINTS[this.activeZone])
+                .id('run.step.question')
+                .fontSize(AppTheme.font.headline)
+                .fontWeight(FONT_WEIGHT.headline)
+                .lineHeight(LINE_HEIGHT.headline)
+                .fontColor(AppTheme.color.text)
+                .width('100%')
+
+              this.zoneSection(this.activeZone)
             }
             .width('100%')
-            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s8, top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s16 })
+            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s16 })
             .alignItems(HorizontalAlign.Start)
           }
           .layoutWeight(1)
-          .height('100%')
+          .width('100%')
           .scrollBar(BarState.Off)
           .align(Alignment.Top)
 
-          this.zoneRail()
+          this.stepRail()
+
+          if (!this.terminateOpen) {
+            Row({ space: 12 }) {
+              Text('保存并停')
+                .id('run.step.save')
+                .fontSize(AppTheme.font.subtitle)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
+                .textAlign(TextAlign.Center)
+                .height(AppTheme.spacing.touch)
+                .layoutWeight(1)
+                .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
+                .borderRadius(AppTheme.radius.control)
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+                .accessibilityText('保存并停')
+                .onClick(() => {
+                  if (this.isSaving) {
+                    return;
+                  }
+                  this.complete();
+                })
+              Text('下一步')
+                .id('run.step.next')
+                .fontSize(AppTheme.font.body)
+                .fontColor(this.nextStepEnabled() ? AppTheme.color.primary : AppTheme.color.textMuted)
+                .textAlign(TextAlign.Center)
+                .height(AppTheme.spacing.touch)
+                .layoutWeight(1)
+                .border({ width: 1, color: AppTheme.color.border })
+                .borderRadius(AppTheme.radius.control)
+                .enabled(this.nextStepEnabled())
+                .accessibilityText('下一步')
+                .onClick(() => {
+                  this.goNextStep();
+                })
+              Text('舍弃')
+                .id('run.step.discard')
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.textSecondary)
+                .textAlign(TextAlign.Center)
+                .height(AppTheme.spacing.touch)
+                .constraintSize({ minWidth: AppTheme.spacing.touch })
+                .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+                .accessibilityText('舍弃')
+                .onClick(() => {
+                  this.discardRun();
+                })
+            }
+            .width('100%')
+            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s24 })
+          }
         }
         .width('100%')
         .layoutWeight(1)
-        .alignItems(VerticalAlign.Top)
-
-        Row({ space: 12 }) {
-          Text(`${this.activeZone + 1} / ${LAST_ZONE + 1}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-          Text('保存复盘')
-            .id('review_save')
-            .fontSize(AppTheme.font.subtitle)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
-            .textAlign(TextAlign.Center)
-            .layoutWeight(1)
-            .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-            .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-            .borderRadius(20)
-            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-            .accessibilityText('保存复盘')
-            .onClick(() => {
-              if (this.isSaving) {
-                return;
-              }
-              this.complete();
-            })
-        }
-        .width('100%')
-        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s24 })
       }
     }
     .width('100%')

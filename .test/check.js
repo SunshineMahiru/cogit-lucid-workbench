@@ -117,7 +117,9 @@ const { toNoteListItem, toNoteListItems, formatNoteTime, NOTE_SUMMARY_MAX_LENGTH
 const { securityLevelText } = require('./out2/note/NoteDetail');
 const { planLegacyPredictionMerges } = require('./out2/prediction/PredictionLegacyMigration');
 const { mergeWeeklyDraft } = require('./out2/review/ReviewDraftMerge');
-const { reduceRunPath, closeRunPath, RUN_PATH_KINDS } = require('./out2/analysis/run/RunPath');
+const {
+  reduceRunPath, closeRunPath, RUN_PATH_KINDS, nextOpenStep, previousOpenStep, isOpenStep
+} = require('./out2/analysis/run/RunPath');
 
 let passed = 0;
 let skipped = 0;
@@ -1654,16 +1656,20 @@ test('复盘一等结果与锚点三问已接线', () => {
   assert.ok(form.includes("if (this.standing !== 'decided' || this.decisionType === null)"));
 });
 
-test('复盘一屏连续六区与侧边跳转已接线', () => {
+test('复盘一屏一步与六格步号轨已接线', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
-  assert.ok(form.includes('ForEach(this.openSteps, (step: number) => {'));
-  assert.ok(form.includes('this.zoneSection(step)'));
-  assert.ok(form.includes('this.zoneRail()'));
+  assert.ok(form.includes('this.zoneSection(this.activeZone)'));
+  assert.ok(form.includes('this.stepRail()'));
   assert.ok(form.includes('evidenceStyle(ZONE_SOURCES[index]).color'));
   assert.ok(form.includes('.id(`zone_${index}`)'));
-  assert.ok(form.includes('.id(`review_rail_${index}`)'));
+  assert.ok(form.includes('.id(`run.rail.${index}`)'));
+  assert.ok(form.includes("id('run.step.question')"));
+  assert.ok(form.includes("id('run.step.save')"));
+  assert.ok(form.includes("id('run.step.next')"));
+  assert.ok(form.includes("id('run.step.discard')"));
+  assert.strictEqual(form.includes('ForEach(this.openSteps, (step: number) => {'), false);
   assert.strictEqual(form.includes('zoneTabs'), false);
-  assert.strictEqual(form.includes('this.step'), false);
+  assert.strictEqual(form.includes('@Local step'), false);
 });
 
 test('数据库版本随批次递增且包含新增列', () => {
@@ -2784,6 +2790,25 @@ test('关闭运行把最后一步的离开时间写成已投入秒数', () => {
   const closed = closeRunPath([{ step: 0, enteredAt: 0, leftAt: 0 }, { step: 5, enteredAt: 30, leftAt: 30 }], 120);
   assert.strictEqual(closed[closed.length - 1].leftAt, 120);
   assert.deepStrictEqual(closeRunPath([], 120), []);
+});
+
+// contracts-05 五一：步号格与三键的开放步判定，判定值照抄冻结契约表格。
+test('下一步越过未填区', () => {
+  assert.strictEqual(nextOpenStep([0, 1, 5], 1), 5);
+});
+
+test('最后一个开放步没有下一步', () => {
+  assert.strictEqual(nextOpenStep([0, 1, 5], 5), null);
+});
+
+test('上一步回到上一开放步', () => {
+  assert.strictEqual(previousOpenStep([0, 1, 5], 5), 1);
+  assert.strictEqual(previousOpenStep([0, 1, 5], 0), null);
+});
+
+test('关闭的步不可作为目标', () => {
+  assert.strictEqual(isOpenStep([0, 5], 2), false);
+  assert.strictEqual(isOpenStep([0, 5], 5), true);
 });
 
 test('终止三出口与路径记录已接线', () => {
