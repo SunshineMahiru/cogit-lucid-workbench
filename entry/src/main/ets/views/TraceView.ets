@@ -14,6 +14,10 @@ import { AppSettings, SettingsStore, defaultAppSettings, tracePageTabs } from '.
 import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
 import { RenderDensity, renderDensity } from '../analysis/meta/Density';
 import { traceCountText } from '../analysis/note/TraceCount';
+import { dueGate } from '../analysis/time/GateDue';
+import { GateService } from '../gate/GateService';
+import { Gate } from '../model/Gate';
+import { GateEntryParams } from '../navigation/RouteParams';
 
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -42,6 +46,8 @@ export struct TraceView {
   @Local noReasonMode: boolean = false;
   /** Live note roots; negative means the count could not be read. */
   @Local traceCount: number = -1;
+  /** The one gate the timeline may point at; null when nothing is due. */
+  @Local dueLine: Gate | null = null;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
 
@@ -55,7 +61,8 @@ export struct TraceView {
         this.loadToday();
         this.loadYear();
         this.loadSettings();
-        this.loadMonitorAndCount();
+this.loadMonitorAndCount();
+        this.loadDueGates();
       };
       subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
@@ -63,6 +70,7 @@ export struct TraceView {
     this.loadYear();
     this.loadSettings();
     this.loadMonitorAndCount();
+    this.loadDueGates();
   }
 
   aboutToDisappear(): void {
@@ -100,6 +108,21 @@ export struct TraceView {
       this.traceCount = await service.countVisible();
     } catch (error) {
       this.traceCount = -1;
+    }
+  }
+
+  /** Gates feed the timeline's due line; a failed read hides only that line. */
+  private async loadDueGates(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      const service = await GateService.open(context);
+      const gates = await service.list();
+      this.dueLine = dueGate(gates, Date.now());
+    } catch (error) {
+      this.dueLine = null;
     }
   }
 
@@ -209,6 +232,16 @@ export struct TraceView {
     this.pathStack.pushPathByName(route, null);
   }
 
+  private openGate(gate: Gate): void {
+    const now = Date.now();
+    if (now - this.lastPushAt < 600) {
+      return;
+    }
+    this.lastPushAt = now;
+    const params: GateEntryParams = { gateId: gate.id };
+    this.pathStack.pushPathByName(ROUTES.GATE, params);
+  }
+
   private afterCapture(): void {
     this.refreshToken += 1;
     this.loadYear();
@@ -283,6 +316,31 @@ export struct TraceView {
     }
     .width('100%')
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+  }
+
+  /** One line, no badge: the timeline points at the open gate when its day has come. */
+  @Builder
+  dueGateRow(gate: Gate) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(`门『${gate.question}』已到可结论时间`)
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FontWeight.Regular)
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(16)
+        .fontColor([AppTheme.color.inkQuiet])
+    }
+    .id('trace.gate.due')
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .accessibilityText(`门${gate.question}已到可结论时间`)
+    .onClick(() => {
+      this.openGate(gate);
+    })
   }
 
   private tabs(): string[] {
@@ -526,6 +584,9 @@ export struct TraceView {
               .fontColor(AppTheme.color.inkFaint)
               .width('100%')
               .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+          }
+          if (this.dueLine !== null) {
+            this.dueGateRow(this.dueLine as Gate)
           }
           NoteListView({
             pathStack: this.pathStack,

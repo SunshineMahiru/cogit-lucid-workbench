@@ -2476,6 +2476,40 @@ test('只有完整档渲染痕迹计数', () => {
   assert.strictEqual(renderDensity('silent', false).traceCount, false);
 });
 
+test('只取最早可结论且未结论的门', () => {
+  const { dueGate } = require('./out2/analysis/time/GateDue');
+  const gate = (id, earliest, status) => {
+    return {
+      id: id, question: `问题${id}`, askedAt: 0, earliestConclusionAt: earliest,
+      conclusion: '', concludedAt: 0, modelId: '', status: status, level: 'local_only'
+    };
+  };
+  const now = 1000;
+  const gates = [
+    gate('a', now - 10, 'outside'),
+    gate('b', now - 100, 'outside'),
+    gate('c', now - 200, 'answered'),
+    gate('d', now + 100, 'outside')
+  ];
+  assert.strictEqual(dueGate(gates, now).id, 'b');
+});
+
+test('无到期门返回空', () => {
+  const { dueGate } = require('./out2/analysis/time/GateDue');
+  const gate = {
+    id: 'a', question: '问题', askedAt: 0, earliestConclusionAt: 1001,
+    conclusion: '', concludedAt: 0, modelId: '', status: 'outside', level: 'local_only'
+  };
+  assert.strictEqual(dueGate([gate], 1000), null);
+});
+
+test('三档都渲染到期刻字', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  for (const level of ['full', 'reduced', 'silent']) {
+    assert.strictEqual(renderDensity(level, false).gateDue, true, level);
+  }
+});
+
 test('静默档未定面降到正文字号', () => {
   const { heldFontKey } = require('./out2/analysis/meta/Density');
   assert.strictEqual(heldFontKey('silent'), 'body');
