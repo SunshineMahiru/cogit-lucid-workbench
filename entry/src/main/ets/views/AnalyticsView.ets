@@ -18,6 +18,11 @@ import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
 import { hostDisplayName, remoteHosts } from '../network/RemoteFallback';
+import { ExerciseRepository } from '../network/ExerciseRepository';
+import { CalibrationExercise, exerciseOptions } from '../network/CalibrationExercises';
+import { PracticeStore } from '../settings/PracticeStore';
+import { PracticeAttempt, practiceBuckets, practiceCannotSay,
+  practiceLabels, practiceNotice } from '../analysis/calibration/PracticeStats';
 import { renderDensity } from '../analysis/meta/Density';
 import { remoteActivitySummary, remoteCoverageSummary, remoteMonthsSummary,
   remoteReadingsSummary } from '../analysis/metrics/RemoteSummary';
@@ -76,7 +81,14 @@ export struct AnalyticsView {
   @Local remoteSource: string = '';
   @Local remoteLoading: boolean = false;
   @Local remoteError: string = '';
+  @Local exercises: CalibrationExercise[] = [];
+  @Local exercisesLoading: boolean = false;
+  @Local exercisesError: string = '';
+  @Local attempts: PracticeAttempt[] = [];
+  @Local attemptSaveError: string = '';
   private repository: RemoteStatsRepository = new RemoteStatsRepository();
+  private exerciseRepository: ExerciseRepository = new ExerciseRepository();
+  private practiceStore: PracticeStore | null = null;
   private loadToken: number = 0;
 
   aboutToAppear(): void {
@@ -542,6 +554,94 @@ export struct AnalyticsView {
     if (this.remoteOpen && this.remoteStats === null && !this.remoteLoading) {
       this.loadRemote();
     }
+    if (this.remoteOpen && this.exercises.length === 0 && !this.exercisesLoading) {
+      this.loadExercises();
+    }
+  }
+
+  private async loadExercises(): Promise<void> {
+    this.exercisesLoading = true;
+    this.exercisesError = '';
+    try {
+      this.exercises = await this.exerciseRepository.fetch();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '练习加载失败';
+      const hostKeys = remoteHosts().map((host) => host.key).join('、');
+      this.exercisesError = `${hostKeys} 均不可达：${message}`;
+    } finally {
+      this.exercisesLoading = false;
+    }
+    await this.loadAttempts();
+  }
+
+  private async loadAttempts(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    try {
+      if (this.practiceStore === null) {
+        this.practiceStore = await PracticeStore.open(context);
+      }
+      this.attempts = await this.practiceStore.loadAttempts();
+    } catch (error) {
+      this.attemptSaveError = '练习作答读取失败，可重答';
+    }
+  }
+
+  private async answer(exercise: CalibrationExercise, choice: number): Promise<void> {
+    this.attemptSaveError = '';
+    const context = this.getUIContext().getHostContext();
+    if (this.practiceStore === null) {
+      if (context === undefined) {
+        this.attemptSaveError = '本机存储不可用，作答没有存上，可重答';
+        return;
+      }
+      try {
+        this.practiceStore = await PracticeStore.open(context);
+      } catch (error) {
+        this.attemptSaveError = '练习作答没有存上，可重答';
+        return;
+      }
+    }
+    try {
+      this.attempts = await (this.practiceStore as PracticeStore).saveAttempt({
+        id: exercise.id, choice: choice, outcome: exercise.outcome
+      });
+    } catch (error) {
+      this.attemptSaveError = '练习作答没有存上，可重答';
+    }
+  }
+
+  private async clearAttempts(): Promise<void> {
+    this.attemptSaveError = '';
+    if (this.practiceStore === null) {
+      return;
+    }
+    try {
+      await this.practiceStore.clear();
+      this.attempts = [];
+    } catch (error) {
+      this.attemptSaveError = '清空没有完成，可再试一次';
+    }
+  }
+
+  private attemptFor(exercise: CalibrationExercise): PracticeAttempt | null {
+    for (const attempt of this.attempts) {
+      if (attempt.id === exercise.id) {
+        return attempt;
+      }
+    }
+    return null;
+  }
+
+  private chosenLevel(exercise: CalibrationExercise): number {
+    const attempt = this.attemptFor(exercise);
+    return attempt === null ? 0 : attempt.choice;
+  }
+
+  private outcomeText(exercise: CalibrationExercise): string {
+    return `实际结果：${exercise.outcome === 1 ? '成立' : '未成立'} · ${exercise.explanation}`;
   }
 
   private async loadRemote(): Promise<void> {
@@ -1013,6 +1113,118 @@ export struct AnalyticsView {
   }
 
   @Builder
+  practiceChoice(exercise: CalibrationExercise, level: number) {
+    Text(`${level}`)
+      .id(`${this.idPrefix}_exercise_${exercise.id}_choice_${level}`)
+      .fontSize(AppTheme.font.body)
+      .fontColor(this.chosenLevel(exercise) === level ?
+        AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+      .textAlign(TextAlign.Center)
+      .width(48)
+      .height(40)
+      .backgroundColor(this.chosenLevel(exercise) === level ? AppTheme.color.tint : AppTheme.color.chip)
+      .borderRadius(AppTheme.radius.sm)
+      .onClick(() => {
+        this.answer(exercise, level);
+      })
+  }
+
+  @Builder
+  practiceItem(exercise: CalibrationExercise, index: number) {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(`${index + 1}. ${exercise.prompt}`)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Row({ space: AppTheme.spacing.s6 }) {
+        ForEach(exerciseOptions(), (level: number) => {
+          this.practiceChoice(exercise, level)
+        }, (level: number) => `${level}`)
+      }
+      .width('100%')
+      if (this.attemptFor(exercise) !== null) {
+        Text(this.outcomeText(exercise))
+          .id(`${this.idPrefix}_exercise_${exercise.id}_outcome`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textSecondary)
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  practiceBlock() {
+    Column({ space: AppTheme.spacing.s6 }) {
+      Text('校准练习')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text(practiceNotice())
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.warning)
+        .width('100%')
+      if (this.exercisesError.length > 0) {
+        Column({ space: AppTheme.spacing.s4 }) {
+          Text(this.exercisesError)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.danger)
+          Text('重试')
+            .id(`${this.idPrefix}_exercise_retry`)
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.primary)
+            .onClick(() => {
+              this.loadExercises();
+            })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      } else if (this.exercisesLoading) {
+        Skeleton({ surface: 'block', nodeId: `${this.idPrefix}_exercise_skeleton` })
+      } else if (this.exercises.length === 0) {
+        Text(practiceLabels()[5])
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.textSecondaryStrong)
+          .width('100%')
+      } else {
+        ForEach(this.exercises, (exercise: CalibrationExercise, index: number) => {
+          this.practiceItem(exercise, index)
+        }, (exercise: CalibrationExercise) => exercise.id)
+        if (this.attemptSaveError.length > 0) {
+          Text(this.attemptSaveError)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.warning)
+            .width('100%')
+        }
+        if (renderDensity(this.monitorLevel, this.noReasonMode).calibrationChart) {
+          Text('练习校准')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          CalibrationScatter({ buckets: practiceBuckets(this.attempts), minSamples: 1 })
+            .id(`${this.idPrefix}_exercise_scatter`)
+          Text(practiceCannotSay())
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+        Text(practiceLabels()[4])
+          .id(`${this.idPrefix}_exercise_reset`)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .onClick(() => {
+            this.clearAttempts();
+          })
+      }
+    }
+    .id(`${this.idPrefix}_exercise`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s12 })
+  }
+
+  @Builder
   remoteActivityBlock() {
     Column({ space: AppTheme.spacing.s4 }) {
       Text('记录时段分布')
@@ -1343,6 +1555,7 @@ export struct AnalyticsView {
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
             this.remoteCalibrationBlock()
+            this.practiceBlock()
             this.remoteActivityBlock()
             this.remoteSleepBlock()
             this.remoteHorizonBlock()
