@@ -102,3 +102,28 @@ export function dueInscriptions(items: Inscription[], now: number): Inscription[
     return !items.some((other: Inscription): boolean => other.replyTo === item.id);
   });
 }
+/** The one reached letter the timeline points at; the earliest unlock day wins, then the earliest writing. */
+export function firstDueLetter(items: Inscription[], now: number): Inscription | null {
+  const due = dueInscriptions(items, now);
+  let first: Inscription | null = null;
+  for (const item of due) {
+    if (first === null || item.unlockAt < first.unlockAt ||
+      (item.unlockAt === first.unlockAt && item.writtenAt < first.writtenAt)) {
+      first = item;
+    }
+  }
+  return first;
+}
+
+/** A deep link to a sealed letter stops at its sealed face until the unlock day. */
+export function inscriptionDeepLinkState(item: Inscription, now: number): 'sealed' | 'readable' {
+  if (item.sealedAt > 0 && now < item.unlockAt) {
+    return 'sealed';
+  }
+  return 'readable';
+}
+
+/** What a reply row says about the letter it answers; a missing original says so. */
+export function replyLinkLabel(original: Inscription | null): string {
+  return original === null ? '原文已不在' : `原文：${original.title}`;
+}

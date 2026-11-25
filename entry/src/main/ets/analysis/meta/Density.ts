@@ -17,6 +17,8 @@ export interface RenderDensity {
   claimLabel: boolean;
   bodyAlert: boolean;
   gateDue: boolean;
+  /** A reached letter is a time veto, so the line survives every level. */
+  inscriptionDue: boolean;
   monitorRecover: boolean;
   noReasonEntry: boolean;
 }
@@ -25,21 +27,21 @@ const FULL: RenderDensity = {
   scissors: true, scissorsEntry: false, bearing: true, bearingEntry: false, calibrationChart: true,
   traceCount: true, costCount: true, bearingCount: true,
   heldReason: true, heldScale: true, claimLabel: true,
-  bodyAlert: true, gateDue: true, monitorRecover: true, noReasonEntry: true
+  bodyAlert: true, gateDue: true, inscriptionDue: true, monitorRecover: true, noReasonEntry: true
 };
 
 const REDUCED: RenderDensity = {
   scissors: false, scissorsEntry: true, bearing: false, bearingEntry: true, calibrationChart: false,
   traceCount: false, costCount: false, bearingCount: false,
   heldReason: true, heldScale: true, claimLabel: true,
-  bodyAlert: true, gateDue: true, monitorRecover: true, noReasonEntry: true
+  bodyAlert: true, gateDue: true, inscriptionDue: true, monitorRecover: true, noReasonEntry: true
 };
 
 const SILENT: RenderDensity = {
   scissors: false, scissorsEntry: false, bearing: false, bearingEntry: false, calibrationChart: false,
   traceCount: false, costCount: false, bearingCount: false,
   heldReason: false, heldScale: false, claimLabel: true,
-  bodyAlert: true, gateDue: true, monitorRecover: true, noReasonEntry: true
+  bodyAlert: true, gateDue: true, inscriptionDue: true, monitorRecover: true, noReasonEntry: true
 };
 
 /** Which blocks render at this level; no-reason mode hides every count on top of the level. */
@@ -53,8 +55,8 @@ export function renderDensity(level: string, noReasonMode: boolean): RenderDensi
     bearingEntry: base.bearingEntry, calibrationChart: base.calibrationChart,
     traceCount: false, costCount: false, bearingCount: false,
     heldReason: base.heldReason, heldScale: base.heldScale, claimLabel: base.claimLabel,
-    bodyAlert: base.bodyAlert, gateDue: base.gateDue, monitorRecover: base.monitorRecover,
-    noReasonEntry: base.noReasonEntry
+    bodyAlert: base.bodyAlert, gateDue: base.gateDue, inscriptionDue: base.inscriptionDue,
+    monitorRecover: base.monitorRecover, noReasonEntry: base.noReasonEntry
   };
 }
 

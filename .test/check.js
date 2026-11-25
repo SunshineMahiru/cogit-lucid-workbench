@@ -2142,6 +2142,62 @@ test('选中行收起详情承接标题', () => {
   assert.strictEqual(visibleOtherRows(others, '').length, 2);
 });
 
+test('到期刻字行三档常驻', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  for (const level of ['full', 'reduced', 'silent']) {
+    assert.strictEqual(renderDensity(level, false).inscriptionDue, true, level);
+  }
+});
+
+test('到期刻字行取最早未回应一封', () => {
+  const { firstDueLetter } = require('./out2/analysis/time/TimeGate');
+  const letter = (overrides) => Object.assign({
+    id: 'insc_1', gateId: 'gate_1', title: '标题', text: '正文', writtenAt: 10,
+    sealedAt: 1, sealShape: 'round', unlockAt: 100, replyTo: '',
+    recordType: '', recordId: '', level: 'local_only'
+  }, overrides);
+  const items = [
+    letter({ id: 'a', unlockAt: 200 }),
+    letter({ id: 'b', unlockAt: 100, writtenAt: 20 }),
+    letter({ id: 'c', unlockAt: 50, writtenAt: 5 }),
+    letter({ id: 'd', unlockAt: 300, replyTo: 'c' })
+  ];
+  assert.strictEqual(firstDueLetter(items, 150).id, 'b');
+  const tied = [
+    letter({ id: 'late', unlockAt: 100, writtenAt: 30 }),
+    letter({ id: 'early', unlockAt: 100, writtenAt: 10 })
+  ];
+  assert.strictEqual(firstDueLetter(tied, 150).id, 'early');
+  assert.strictEqual(firstDueLetter([letter({ unlockAt: 400 })], 150), null);
+  assert.strictEqual(firstDueLetter([letter({ sealedAt: 0, unlockAt: 10 })], 150), null);
+});
+
+test('深链参数携带门与刻字', () => {
+  const { inscriptionDueParams } = require('./out2/navigation/RouteParams');
+  assert.deepStrictEqual(inscriptionDueParams({ gateId: 'gate_1', id: 'insc_1' }), {
+    gateId: 'gate_1',
+    inscriptionId: 'insc_1'
+  });
+});
+
+test('未到期深链停在封存面', () => {
+  const { inscriptionDeepLinkState } = require('./out2/analysis/time/TimeGate');
+  const sealed = { sealedAt: 10, unlockAt: 100 };
+  assert.strictEqual(inscriptionDeepLinkState(sealed, 99), 'sealed');
+  assert.strictEqual(inscriptionDeepLinkState(sealed, 100), 'readable');
+  assert.strictEqual(inscriptionDeepLinkState({ sealedAt: 0, unlockAt: 100 }, 0), 'readable');
+});
+
+test('回应行链接原文标题', () => {
+  const { replyLinkLabel } = require('./out2/analysis/time/TimeGate');
+  assert.strictEqual(replyLinkLabel({ title: '给一年后的自己' }), '原文：给一年后的自己');
+});
+
+test('原文缺失链接显示已不在', () => {
+  const { replyLinkLabel } = require('./out2/analysis/time/TimeGate');
+  assert.strictEqual(replyLinkLabel(null), '原文已不在');
+});
+
 function strengthInput(scope, evidence, extra) {
   const base = {
     scope: scope,

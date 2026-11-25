@@ -14,7 +14,7 @@ import { SEAL_SHAPES, sealShapeLabel } from '../model/Gate';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { sealFeedback } from '../app/Haptics';
 import { SettingsStore } from '../settings/SettingsStore';
-import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
+import { GateState, InscriptionState, checkConclusion, inscriptionState, replyLinkLabel } from '../analysis/time/TimeGate';
 import { visibleGateRows } from '../analysis/time/GateDue';
 import { distanceText } from '../analysis/time/Distance';
 import { DriftPanel } from '../components/DriftPanel';
@@ -42,6 +42,13 @@ export struct GatePage {
   @Local reduceMotion: boolean = false;
   /** Gate id carried by the route; empty when the page opens on the list. */
   @Local requestedGateId: string = '';
+  /** Letter id carried by the route; empty when the link points at the gate itself. */
+  @Local requestedInscriptionId: string = '';
+  /** Letter the deep link located; its row keeps the selected border while the page stays open. */
+  @Local highlightedLetterId: string = '';
+  /** Reply row whose original body is unfolded; empty when none is open. */
+  @Local originOpenId: string = '';
+  private scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.load();
@@ -72,6 +79,8 @@ export struct GatePage {
         const target = this.gates.find((item: Gate): boolean => item.id === requested);
         if (target !== undefined) {
           await this.openGate(target);
+        } else {
+          this.requestedInscriptionId = '';
         }
       } else if (this.selected !== null) {
         const current = this.gates.find((item: Gate): boolean => item.id === this.selected?.id);
@@ -115,6 +124,8 @@ export struct GatePage {
       if (this.selected === null || this.selected.id !== gate.id) {
         this.gateView = null;
         this.letters = [];
+        this.highlightedLetterId = '';
+        this.originOpenId = '';
       }
       this.selected = gate;
       this.refusal = '';
@@ -143,10 +154,49 @@ export struct GatePage {
       const service = await GateService.open(hostContext);
       this.gateView = await service.state(gate);
       this.letters = await service.inscriptions(gate.id);
+      this.locateRequestedInscription();
     } catch (error) {
       this.gateView = null;
       this.letters = [];
     }
+  }
+
+  /** A due-letter link lands on that row; a missing id falls back to the gate list without a crash. */
+  private locateRequestedInscription(): void {
+    const wanted = this.requestedInscriptionId;
+    if (wanted.length === 0) {
+      return;
+    }
+    this.requestedInscriptionId = '';
+    const found = this.letters.find((item: Inscription): boolean => item.id === wanted);
+    if (found === undefined) {
+      return;
+    }
+    this.highlightedLetterId = wanted;
+    setTimeout(() => {
+      this.scrollLetterIntoView(wanted);
+    }, 50);
+  }
+
+  private scrollLetterIntoView(id: string): void {
+    try {
+      const utils = this.getUIContext().getComponentUtils();
+      const viewport = utils.getRectangleById('gate.scroll');
+      const target = utils.getRectangleById(`gate_letter_${id}`);
+      const offset = this.scroller.currentOffset();
+      const delta = target.windowOffset.y - viewport.windowOffset.y;
+      const yOffset = Math.max(0, offset.yOffset + delta - AppTheme.spacing.s16);
+      this.scroller.scrollTo({ xOffset: 0, yOffset: yOffset });
+    } catch (error) {
+    }
+  }
+
+  private replyOrigin(item: Inscription): Inscription | null {
+    if (item.replyTo.length === 0) {
+      return null;
+    }
+    const found = this.letters.find((candidate: Inscription): boolean => candidate.id === item.replyTo);
+    return found === undefined ? null : found;
   }
 
   private async addLetter(): Promise<void> {
@@ -403,12 +453,39 @@ export struct GatePage {
         }
       }
       .width('100%')
+
+      if (item.replyTo.length > 0) {
+        Text(replyLinkLabel(this.replyOrigin(item)))
+          .id(`gate_reply_link_${item.id}`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(this.replyOrigin(item) === null ? AppTheme.color.textMuted : AppTheme.color.primary)
+          .width('100%')
+          .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+          .accessibilityText(replyLinkLabel(this.replyOrigin(item)))
+          .onClick(() => {
+            if (this.replyOrigin(item) !== null) {
+              this.originOpenId = this.originOpenId === item.id ? '' : item.id;
+            }
+          })
+        if (this.originOpenId === item.id && this.replyOrigin(item) !== null) {
+          Text((this.replyOrigin(item) as Inscription).text)
+            .id(`gate_reply_origin_${item.id}`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .width('100%')
+        }
+      }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding(AppTheme.spacing.s8)
     .backgroundColor(AppTheme.color.surfaceAlt)
     .borderRadius(AppTheme.radius.sm)
+    .id(`gate_letter_${item.id}`)
+    .border({
+      width: this.highlightedLetterId === item.id ? 1 : 0,
+      color: AppTheme.color.borderSelected
+    })
     .gesture(LongPressGesture({ duration: 500 })
       .onAction(() => {
         if (item.sealedAt === 0) {
@@ -671,7 +748,7 @@ export struct GatePage {
 
   @Builder
   body() {
-    Scroll() {
+    Scroll(this.scroller) {
       Column({ space: AppTheme.spacing.s12 }) {
         this.askCard()
 
@@ -722,6 +799,8 @@ export struct GatePage {
     .scrollBar(BarState.Off)
     .align(Alignment.Top)
     .backgroundColor(Color.Transparent)
+
+    .id('gate.scroll')
   }
 
   build() {
@@ -737,6 +816,8 @@ export struct GatePage {
         }
         const params = context.pathInfo.param as GateEntryParams;
         const gateId: string = params.gateId ?? '';
+        const inscriptionId: string = params.inscriptionId ?? '';
+        this.requestedInscriptionId = inscriptionId;
         if (gateId.length === 0) {
           return;
         }

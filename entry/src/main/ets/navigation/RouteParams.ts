@@ -1,6 +1,7 @@
 import { NoteTemplateId } from '../note/NoteTemplateId';
 import { PredictionStatus } from '../model/PredictionStatus';
 import { PlanLinkModule } from '../model/PlanLinkModule';
+import { Inscription } from '../model/Gate';
 
 /** Parameters accepted by the note editor route. */
 export interface NoteEditParams {
@@ -109,6 +110,13 @@ export interface PlanAttachParams {
 /** Parameters accepted by the gate route; a present id opens that gate directly. */
 export interface GateEntryParams {
   gateId: string;
+  /** Letter to locate inside that gate; absent opens the gate itself. */
+  inscriptionId?: string;
+}
+
+/** Parameters that carry both the gate and the reached letter a due line points at. */
+export function inscriptionDueParams(letter: Inscription): GateEntryParams {
+  return { gateId: letter.gateId, inscriptionId: letter.id };
 }
 
 /** Parameters accepted by the status editor; null uses today. */

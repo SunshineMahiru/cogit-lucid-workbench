@@ -16,9 +16,10 @@ import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
 import { RenderDensity, renderDensity } from '../analysis/meta/Density';
 import { traceCountText } from '../analysis/note/TraceCount';
 import { dueGate } from '../analysis/time/GateDue';
+import { firstDueLetter } from '../analysis/time/TimeGate';
 import { GateService } from '../gate/GateService';
-import { Gate } from '../model/Gate';
-import { GateEntryParams } from '../navigation/RouteParams';
+import { Gate, Inscription } from '../model/Gate';
+import { GateEntryParams, inscriptionDueParams } from '../navigation/RouteParams';
 
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -49,6 +50,9 @@ export struct TraceView {
   @Local traceCount: number = -1;
   /** The one gate the timeline may point at; null when nothing is due. */
   @Local dueLine: Gate | null = null;
+  /** The one reached letter the timeline may point at; null when nothing is due. */
+  @Local dueLetter: Inscription | null = null;
+  @Local dueLetterCount: number = 0;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
 
@@ -120,10 +124,16 @@ this.loadMonitorAndCount();
     }
     try {
       const service = await GateService.open(context);
+      const now = Date.now();
       const gates = await service.list();
-      this.dueLine = dueGate(gates, Date.now());
+      this.dueLine = dueGate(gates, now);
+      const letters = await service.dueLetters(now);
+      this.dueLetterCount = letters.length;
+      this.dueLetter = firstDueLetter(letters, now);
     } catch (error) {
       this.dueLine = null;
+      this.dueLetter = null;
+      this.dueLetterCount = 0;
     }
   }
 
@@ -243,6 +253,17 @@ this.loadMonitorAndCount();
     this.pathStack.pushPathByName(ROUTES.GATE, params);
   }
 
+  /** Carries both ids so the gate page can locate the reached letter instead of stopping at the list. */
+  private openDueLetter(letter: Inscription): void {
+    const now = Date.now();
+    if (now - this.lastPushAt < 600) {
+      return;
+    }
+    this.lastPushAt = now;
+    const params: GateEntryParams = inscriptionDueParams(letter);
+    this.pathStack.pushPathByName(ROUTES.GATE, params);
+  }
+
   private afterCapture(): void {
     this.refreshToken += 1;
     this.loadYear();
@@ -345,6 +366,32 @@ this.loadMonitorAndCount();
     .accessibilityText(`门${gate.question}已到可结论时间`)
     .onClick(() => {
       this.openGate(gate);
+    })
+  }
+
+  /** One line, no badge: a reached letter the author can open, read and answer. */
+  @Builder
+  dueInscriptionRow(letter: Inscription) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(this.dueLetterCount > 1 ? `有 ${this.dueLetterCount} 封到期的刻字` : '有一封到期的刻字')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FontWeight.Regular)
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(16)
+        .fontColor([AppTheme.color.inkQuiet])
+    }
+    .id('trace.inscription.due')
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .accessibilityText(this.dueLetterCount > 1 ?
+      `有 ${this.dueLetterCount} 封到期的刻字` : '有一封到期的刻字')
+    .onClick(() => {
+      this.openDueLetter(letter);
     })
   }
 
@@ -592,6 +639,9 @@ this.loadMonitorAndCount();
           }
           if (this.dueLine !== null) {
             this.dueGateRow(this.dueLine as Gate)
+          }
+          if (this.density().inscriptionDue && this.dueLetter !== null) {
+            this.dueInscriptionRow(this.dueLetter as Inscription)
           }
           NoteListView({
             pathStack: this.pathStack,
