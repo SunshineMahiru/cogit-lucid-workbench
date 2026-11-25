@@ -5,7 +5,7 @@ import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { VowService } from '../vow/VowService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
-import { MetaMetricsService } from '../settings/MetaMetricsService';
+import { MetaMetricsService, InternalizationReadout } from '../settings/MetaMetricsService';
 import { FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
 import { SettingsStore } from '../settings';
@@ -34,6 +34,7 @@ export struct VowPage {
   @Local rejectedTemplates: boolean = false;
   @Local pleasureText: string = '';
   @Local inner: Internalization | null = null;
+  @Local trend: InternalizationReadout | null = null;
   @Local quietRoomEnabled: boolean = true;
   private navStack: NavPathStack | null = null;
 
@@ -54,6 +55,7 @@ export struct VowPage {
       this.vows = await service.list();
       const metrics = await MetaMetricsService.open(hostContext);
       this.inner = await metrics.read();
+      this.trend = await metrics.readTrend();
     } catch (error) {
       this.vows = [];
     } finally {
@@ -236,6 +238,13 @@ export struct VowPage {
           if (this.inner.notice.length > 0) {
             Text(this.inner.notice)
               .id('vow_internalization_notice')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.warning)
+              .width('100%')
+          }
+          if (this.trend !== null && this.trend.advice.suggestLower) {
+            Text('有一个量比上一窗口上升，可以选择降低监控强度。')
+              .id('vow_internalization_trend')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.warning)
               .width('100%')

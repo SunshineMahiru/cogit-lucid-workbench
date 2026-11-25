@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Anchor } from '../model/Anchor';
 import { showFeedback } from './Feedback';
@@ -13,6 +14,7 @@ import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
 import { MetaMetricsService } from '../settings/MetaMetricsService';
 import { MetaStateStore } from '../settings/MetaStateStore';
+import { openZone, reducedDefaults } from '../analysis/meta/InternalizationTrend';
 import { noReasonTransition } from '../analysis/meta/MonitorLevels';
 import { formatHitRate } from '../model/HomeModel';
 import { isPlanDate } from '../plan/PlanValidation';
@@ -817,6 +819,7 @@ export struct ReviewForm {
           this.selectedMaterialIds = draft.materialIds.slice();
         }
       }
+      await this.applyInternalizationDefaults(hostContext);
       this.isLoading = false;
       this.applyWalkSample();
     } catch (error) {
@@ -992,6 +995,35 @@ export struct ReviewForm {
       // A failed ask record never blocks the run; the next panel render tries again.
       hilog.error(DOMAIN, TAG, 'record prompt ask failed: %{private}s', error.message);
     });
+  }
+
+  /**
+   * When every comparable quantity fell and the author still revises notes, this run opens
+   * smaller: no default prompt, the scene zone alone. A saved template always wins.
+   */
+  private async applyInternalizationDefaults(hostContext: common.Context): Promise<void> {
+    if (this.template !== null) {
+      return;
+    }
+    try {
+      const metrics = await MetaMetricsService.open(hostContext);
+      const readout = await metrics.readTrend();
+      if (!readout.reduceDefaults) {
+        return;
+      }
+      const reduced = reducedDefaults();
+      this.promptVisible = reduced.promptVisible;
+      this.openSteps = reduced.openSteps;
+      this.activeZone = this.openSteps[0];
+    } catch (error) {
+      // Reduced defaults are an option, never a gate; a failed read keeps the full default.
+    }
+  }
+
+  /** An explicit tap on a closed zone opens it; reduced defaults never block writing. */
+  private openStep(index: number): void {
+    this.openSteps = openZone(this.openSteps, index);
+    this.selectStep(index);
   }
 
   private persistDraft(): void {
@@ -1765,7 +1797,7 @@ export struct ReviewForm {
     .alignItems(VerticalAlign.Center)
   }
 
-  /** Six tiled step cells; closed steps stay visible as dark cells marked 未开 and cannot be tapped. */
+  /** Six tiled step cells; closed steps stay visible as cells marked 未开, and a tap opens one. */
   @Builder
   stepRail() {
     Row({ space: AppTheme.spacing.s6 }) {
@@ -1789,9 +1821,11 @@ export struct ReviewForm {
         .opacity(this.openSteps.includes(index) ? 1 : 0.6)
         .id(`run.rail.${index}`)
         .onClick(() => {
-          if (this.openSteps.includes(index)) {
-            this.selectStep(index);
+          if (!this.openSteps.includes(index)) {
+            this.openStep(index);
+            return;
           }
+          this.selectStep(index);
         })
       }, (index: number) => `rail_${index}`)
     }

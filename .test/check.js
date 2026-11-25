@@ -5612,6 +5612,84 @@ test('追问记账空键不写', () => {
   assert.strictEqual(repeatedPromptCount([{ promptKey: '', shownAt: 2000 }], 2000, 30), 0);
 });
 
+test('内化趋势按前后两窗判定', () => {
+  const { internalizationTrend } = require('./out2/analysis/meta/InternalizationTrend');
+  const windowOf = (mandatorySteps, repeatedPrompts, metaShare) => {
+    return { mandatorySteps: mandatorySteps, repeatedPrompts: repeatedPrompts, metaShare: metaShare };
+  };
+  const previous = windowOf(3, 2, 0.4);
+  assert.deepStrictEqual(internalizationTrend(windowOf(2, 1, 0.2), previous),
+    { allDown: true, anyUp: false, mixed: false });
+  assert.deepStrictEqual(internalizationTrend(windowOf(2, 3, 0.2), previous),
+    { allDown: false, anyUp: true, mixed: false });
+  assert.deepStrictEqual(internalizationTrend(windowOf(3, 2, 0.1), previous),
+    { allDown: false, anyUp: false, mixed: true });
+  // A null share on either side takes that quantity out of the comparison.
+  assert.deepStrictEqual(internalizationTrend(windowOf(2, 1, null), windowOf(3, 2, null)),
+    { allDown: true, anyUp: false, mixed: false });
+  assert.deepStrictEqual(internalizationTrend(windowOf(2, 1, 0.2), windowOf(3, 2, null)),
+    { allDown: true, anyUp: false, mixed: false });
+});
+
+test('三量同降且产出修订才减默认', () => {
+  const { internalizationTrend, shouldReduceDefaults } = require('./out2/analysis/meta/InternalizationTrend');
+  const down = internalizationTrend({ mandatorySteps: 1, repeatedPrompts: 0, metaShare: 0.1 },
+    { mandatorySteps: 2, repeatedPrompts: 1, metaShare: 0.2 });
+  assert.strictEqual(shouldReduceDefaults(down, true), true);
+  assert.strictEqual(shouldReduceDefaults(down, false), false);
+  const up = internalizationTrend({ mandatorySteps: 3, repeatedPrompts: 0, metaShare: 0.1 },
+    { mandatorySteps: 2, repeatedPrompts: 1, metaShare: 0.2 });
+  assert.strictEqual(shouldReduceDefaults(up, true), false);
+  const mixed = internalizationTrend({ mandatorySteps: 2, repeatedPrompts: 1, metaShare: 0.1 },
+    { mandatorySteps: 2, repeatedPrompts: 1, metaShare: 0.2 });
+  assert.strictEqual(shouldReduceDefaults(mixed, true), false);
+});
+
+test('任一量上升不自动加监控', () => {
+  const { internalizationTrend, trendAdvice } = require('./out2/analysis/meta/InternalizationTrend');
+  const up = internalizationTrend({ mandatorySteps: 3, repeatedPrompts: 0, metaShare: 0.1 },
+    { mandatorySteps: 2, repeatedPrompts: 1, metaShare: 0.2 });
+  assert.strictEqual(trendAdvice(up).autoRaise, false);
+  assert.strictEqual(trendAdvice(up).suggestLower, true);
+  const down = internalizationTrend({ mandatorySteps: 1, repeatedPrompts: 0, metaShare: 0.1 },
+    { mandatorySteps: 2, repeatedPrompts: 1, metaShare: 0.2 });
+  assert.strictEqual(trendAdvice(down).autoRaise, false);
+  assert.strictEqual(trendAdvice(down).suggestLower, false);
+});
+
+test('减默认只降提示与展开不阻断', () => {
+  const { reducedDefaults, openZone } = require('./out2/analysis/meta/InternalizationTrend');
+  assert.deepStrictEqual(reducedDefaults(), { promptVisible: false, openSteps: [0] });
+  assert.deepStrictEqual(openZone([0], 3), [0, 3]);
+  assert.deepStrictEqual(openZone([0], 0), [0]);
+  assert.deepStrictEqual(openZone([0, 3], 2), [0, 2, 3]);
+});
+
+test('减默认接在活壳运行上', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  assert.ok(form.includes('await this.applyInternalizationDefaults(hostContext)'));
+  assert.ok(form.includes('const readout = await metrics.readTrend()'));
+  assert.ok(form.includes('if (!readout.reduceDefaults)'));
+  assert.ok(form.includes('const reduced = reducedDefaults()'));
+  assert.ok(form.includes('this.promptVisible = reduced.promptVisible'));
+  assert.ok(form.includes('this.openSteps = reduced.openSteps'));
+  assert.ok(form.includes('this.openSteps = openZone(this.openSteps, index)'));
+  const method = form.substring(form.indexOf('private async applyInternalizationDefaults('),
+    form.indexOf('private openStep('));
+  assert.ok(method.includes('if (this.template !== null) {'));
+  assert.strictEqual(method.includes('setMonitorLevel'), false);
+});
+
+test('上升提示在承诺页三量卡', () => {
+  const vow = fs.readFileSync('entry/src/main/ets/pages/VowPage.ets', 'utf8');
+  assert.ok(vow.includes("id('vow_internalization_trend')"));
+  assert.ok(vow.includes('this.trend.advice.suggestLower'));
+  assert.ok(vow.includes('metrics.readTrend()'));
+  const trendBlock = vow.substring(vow.indexOf('this.trend.advice.suggestLower'),
+    vow.indexOf('ForEach(this.inner.cannotSay'));
+  assert.strictEqual(trendBlock.includes('setMonitorLevel'), false);
+});
+
 test('结算按事件发生时间，判断不可撤回', () => {
   const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/PredictionSettlePage.ets', 'utf8');
