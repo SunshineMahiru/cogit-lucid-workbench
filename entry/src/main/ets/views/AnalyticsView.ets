@@ -16,6 +16,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
+import { hostDisplayName, remoteHosts } from '../network/RemoteFallback';
 import { renderDensity } from '../analysis/meta/Density';
 import { RemoteStats, StatsActivity, StatsCalibration, StatsConfidence, StatsCoverage, StatsHorizon,
   StatsInteraction, StatsMonthDetail, StatsOutcome, StatsReading, StatsSleepBucket } from '../network/RemoteStats';
@@ -69,6 +70,7 @@ export struct AnalyticsView {
   @Local remoteOpen: boolean = false;
   @Local remoteMonthIndex: number = 0;
   @Local remoteStats: RemoteStats | null = null;
+  @Local remoteSource: string = '';
   @Local remoteLoading: boolean = false;
   @Local remoteError: string = '';
   private repository: RemoteStatsRepository = new RemoteStatsRepository();
@@ -530,10 +532,15 @@ export struct AnalyticsView {
   private async loadRemote(): Promise<void> {
     this.remoteLoading = true;
     this.remoteError = '';
+    this.remoteSource = '';
     try {
-      this.remoteStats = await this.repository.fetch();
+      const fetched = await this.repository.fetch('/stats-12m.json');
+      this.remoteStats = fetched.stats;
+      this.remoteSource = fetched.source;
     } catch (error) {
-      this.remoteError = error instanceof Error ? error.message : '远端数据加载失败';
+      const message = error instanceof Error ? error.message : '远端数据加载失败';
+      const hostKeys = remoteHosts().map((host) => host.key).join('、');
+      this.remoteError = `${hostKeys} 均不可达：${message}`;
     } finally {
       this.remoteLoading = false;
     }
@@ -1281,6 +1288,7 @@ export struct AnalyticsView {
                 .fontSize(AppTheme.font.caption)
                 .fontColor(AppTheme.color.danger)
               Text('重试')
+                .id(`${this.idPrefix}_remote_retry`)
                 .fontSize(AppTheme.font.body)
                 .fontColor(AppTheme.color.primary)
                 .onClick(() => {
@@ -1301,6 +1309,11 @@ export struct AnalyticsView {
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
             Text(`远端示例生成于 ${this.remoteGeneratedAt()}，仅作参考。`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+            Text(`来源：${hostDisplayName(this.remoteSource)}`)
+              .id(`${this.idPrefix}_remote_source`)
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
               .width('100%')

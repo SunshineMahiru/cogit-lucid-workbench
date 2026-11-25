@@ -121,9 +121,18 @@ const {
   reduceRunPath, closeRunPath, RUN_PATH_KINDS, nextOpenStep, previousOpenStep, isOpenStep
 } = require('./out2/analysis/run/RunPath');
 const { nextSheet } = require('./out2/analysis/run/RunSheet');
+const {
+  remoteHosts,
+  remoteTimeoutMs,
+  fetchWithFallback,
+  backoffDelayMs,
+  retryPlan
+} = require('./out2/network/RemoteFallback');
 
 let passed = 0;
 let skipped = 0;
+let asyncPending = 0;
+let syncDone = false;
 const failures = [];
 
 // Batch runs skip the source-text checks; the milestone run leaves them on.
@@ -140,17 +149,48 @@ if (SKIP_SOURCE) {
   };
 }
 
+function recordFailure(name, error) {
+  if (error.message === SKIP_SIGNAL) {
+    skipped += 1;
+    return;
+  }
+  failures.push(`${name}: ${error.message}`);
+}
+
 function test(name, fn) {
   try {
-    fn();
-    passed += 1;
-  } catch (error) {
-    if (error.message === SKIP_SIGNAL) {
-      skipped += 1;
+    const result = fn();
+    if (result && typeof result.then === 'function') {
+      asyncPending += 1;
+      result.then(() => {
+        passed += 1;
+        asyncPending -= 1;
+        finishIfIdle();
+      }, (error) => {
+        asyncPending -= 1;
+        recordFailure(name, error);
+        finishIfIdle();
+      });
       return;
     }
-    failures.push(`${name}: ${error.message}`);
+    passed += 1;
+  } catch (error) {
+    recordFailure(name, error);
   }
+}
+
+function finishIfIdle() {
+  if (!syncDone || asyncPending > 0) {
+    return;
+  }
+  if (failures.length > 0) {
+    console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
+    for (const failure of failures) {
+      console.error(`  - ${failure}`);
+    }
+    process.exit(1);
+  }
+  console.log(`PASSED ${passed} / ${passed} (skipped ${skipped})`);
 }
 
 function relation(overrides) {
@@ -1786,6 +1826,118 @@ test('远端其余七节接入并复用比率条组件', () => {
   assert.ok((view.match(/MetricBar\(\{/g) || []).length >= 4);
   assert.ok(bar.includes('private barWidth()'));
   assert.strictEqual(bar.includes('private width()'), false);
+});
+
+test('远端主机顺序先Gitee后GitHub', () => {
+  assert.deepStrictEqual(remoteHosts(), [
+    { key: 'gitee', base: 'https://gitee.com/theangelnextdoor/cogit-lucid-workbench/raw/main/docs/mock' },
+    { key: 'github', base: 'https://raw.githubusercontent.com/SunshineMahiru/cogit-lucid-workbench/main/docs/mock' }
+  ]);
+});
+
+test('远端请求超时六秒', async () => {
+  assert.strictEqual(remoteTimeoutMs(), 6000);
+  const timeouts = [];
+  const request = async (url, timeoutMs) => {
+    timeouts.push(timeoutMs);
+    return '{}';
+  };
+  await fetchWithFallback([{ key: 'gitee', url: 'https://host/a' }], request, async () => {});
+  assert.strictEqual(timeouts[0], 6000);
+});
+
+test('首主机成功不再请求第二主机', async () => {
+  const calls = [];
+  const request = async (url) => {
+    calls.push(url);
+    return '{"ok":true}';
+  };
+  const outcome = await fetchWithFallback(
+    [{ key: 'gitee', url: 'gitee-u' }, { key: 'github', url: 'github-u' }],
+    request, async () => {});
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(outcome.source, 'gitee');
+});
+
+test('首主机失败按序取第二主机', async () => {
+  const calls = [];
+  const request = async (url) => {
+    calls.push(url);
+    if (url === 'gitee-u') {
+      throw new Error('gitee down');
+    }
+    return '{}';
+  };
+  const outcome = await fetchWithFallback(
+    [{ key: 'gitee', url: 'gitee-u' }, { key: 'github', url: 'github-u' }],
+    request, async () => {});
+  assert.deepStrictEqual(calls, ['gitee-u', 'github-u']);
+  assert.strictEqual(outcome.source, 'github');
+});
+
+test('双主机都失败抛出末次原因', async () => {
+  const calls = [];
+  const request = async (url) => {
+    calls.push(url);
+    throw new Error(`fail ${url}`);
+  };
+  await assert.rejects(
+    fetchWithFallback(
+      [{ key: 'gitee', url: 'gitee-u' }, { key: 'github', url: 'github-u' }],
+      request, async () => {}),
+    (error) => error.message === 'fail github-u'
+  );
+  assert.strictEqual(calls.length, 4);
+  // One round = both hosts exactly once, in order.
+  assert.deepStrictEqual(calls.slice(0, 2), ['gitee-u', 'github-u']);
+});
+
+test('失败自动退避一轮即止', async () => {
+  let requests = 0;
+  const request = async () => {
+    requests += 1;
+    throw new Error('unreachable');
+  };
+  let sleeps = 0;
+  const sleep = async () => {
+    sleeps += 1;
+  };
+  await assert.rejects(
+    fetchWithFallback([{ key: 'gitee', url: 'a' }, { key: 'github', url: 'b' }], request, sleep),
+    /unreachable/
+  );
+  assert.strictEqual(requests, 4);
+  assert.strictEqual(sleeps, 1);
+});
+
+test('退避延迟五百起翻倍封顶四千', () => {
+  assert.strictEqual(backoffDelayMs(0), 500);
+  assert.strictEqual(backoffDelayMs(1), 1000);
+  assert.strictEqual(backoffDelayMs(2), 2000);
+  assert.strictEqual(backoffDelayMs(5), 4000);
+});
+
+test('手动重试立即重走双主机', async () => {
+  assert.deepStrictEqual(retryPlan(), { autoRounds: 1, firstDelayMs: 500 });
+  const events = [];
+  const request = async (url) => {
+    events.push(`req:${url}`);
+    throw new Error('down');
+  };
+  const sleep = async (ms) => {
+    events.push(`sleep:${ms}`);
+  };
+  await assert.rejects(
+    fetchWithFallback(
+      [{ key: 'gitee', url: 'gitee-u' }, { key: 'github', url: 'github-u' }],
+      request, sleep),
+    /down/
+  );
+  // A manual retry starts a fresh round: the first round runs before any sleep,
+  // the automatic round waits exactly firstDelayMs between the two rounds.
+  assert.deepStrictEqual(events, [
+    'req:gitee-u', 'req:github-u', 'sleep:500', 'req:gitee-u', 'req:github-u'
+  ]);
 });
 
 function strengthInput(scope, evidence, extra) {
@@ -6559,12 +6711,11 @@ test('正文列宽上限六百四十', () => {
   assert.strictEqual(contentMaxWidth(), 640);
 });
 
-if (failures.length > 0) {
-  console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
-  for (const failure of failures) {
-    console.error(`  - ${failure}`);
-  }
-  process.exit(1);
+if (failures.length > 0 || asyncPending > 0) {
+  // Async cases finish their own accounting; wait for them before reporting.
+  syncDone = true;
+  finishIfIdle();
+} else {
+  syncDone = true;
+  finishIfIdle();
 }
-
-console.log(`PASSED ${passed} / ${passed} (skipped ${skipped})`);

@@ -1,11 +1,17 @@
 import { HttpClient } from './HttpClient';
 import { RemoteStats, parseRemoteStats } from './RemoteStats';
+import {
+  fetchWithFallback, remoteHosts, remoteSleep,
+  RemoteHost, RemoteRequestUrl, RemoteFetchOutcome
+} from './RemoteFallback';
 
-const GITEE_BASE = 'https://gitee.com/theangelnextdoor/cogit-lucid-workbench/raw/main/docs/mock';
-const GITHUB_BASE = 'https://raw.githubusercontent.com/SunshineMahiru/cogit-lucid-workbench/main/docs/mock';
-const TIMEOUT_MS = 6000;
+/** Parsed remote stats payload plus the host key that served it. */
+export interface RemoteStatsFetch {
+  stats: RemoteStats;
+  source: string;
+}
 
-/** Loads the monthly analytics JSON from Gitee first, then GitHub; throws only after both fail. */
+/** Loads remote read-only JSON through the shared two-host fallback path. */
 export class RemoteStatsRepository {
   private client: HttpClient;
 
@@ -13,18 +19,16 @@ export class RemoteStatsRepository {
     this.client = client;
   }
 
-  async fetch(): Promise<RemoteStats> {
-    const suffix = `/stats-12m.json?t=${Date.now()}`;
-    const urls: string[] = [`${GITEE_BASE}${suffix}`, `${GITHUB_BASE}${suffix}`];
-    let lastMessage = 'stats unavailable';
-    for (const url of urls) {
-      try {
-        const body = await this.client.getJson(url, TIMEOUT_MS);
-        return parseRemoteStats(body);
-      } catch (error) {
-        lastMessage = error instanceof Error ? error.message : 'stats unavailable';
-      }
-    }
-    throw new Error(lastMessage);
+  async fetch(suffix: string): Promise<RemoteStatsFetch> {
+    const stamp = Date.now();
+    const urls: RemoteRequestUrl[] = remoteHosts().map((host: RemoteHost): RemoteRequestUrl => {
+      return { key: host.key, url: `${host.base}${suffix}?t=${stamp}` };
+    });
+    const outcome: RemoteFetchOutcome = await fetchWithFallback(
+      urls,
+      (url: string, timeoutMs: number): Promise<string> => this.client.getJson(url, timeoutMs),
+      remoteSleep
+    );
+    return { stats: parseRemoteStats(outcome.body), source: outcome.source };
   }
 }
