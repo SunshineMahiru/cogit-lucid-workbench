@@ -136,6 +136,13 @@ const {
   remoteCoverageSummary,
   remoteCaveat
 } = require('./out2/analysis/metrics/RemoteSummary');
+const { parseExercises, exerciseOptions } = require('./out2/network/CalibrationExercises');
+const {
+  practiceBuckets,
+  practiceCannotSay,
+  practiceNotice,
+  practiceLabels
+} = require('./out2/analysis/calibration/PracticeStats');
 
 let passed = 0;
 let skipped = 0;
@@ -2038,6 +2045,69 @@ test('相关非因果四节逐节声明', () => {
   assert.ok(remoteCaveat('activity').includes('不构成作息建议'));
   assert.ok(remoteCaveat('readings').includes('不作健康判断'));
   assert.ok(remoteCaveat('interactions').includes('不表示关系质量'));
+});
+
+test('练习题解析缺字段即拒绝', () => {
+  const valid = [
+    { id: 'ex_1', prompt: 'p1', options: [0.5, 0.6, 0.7, 0.8, 0.9], outcome: 1, explanation: 'e1' },
+    { id: 'ex_2', prompt: 'p2', options: [0.5, 0.6, 0.7, 0.8, 0.9], outcome: 0, explanation: 'e2' }
+  ];
+  assert.strictEqual(parseExercises(valid).length, 2);
+  const eight = [];
+  for (let i = 0; i < 8; i += 1) {
+    eight.push({ id: `ex_${i}`, prompt: `p${i}`, options: [0.5, 0.6, 0.7, 0.8, 0.9], outcome: i % 2, explanation: `e${i}` });
+  }
+  assert.strictEqual(parseExercises(eight).length, 8);
+  for (const missing of ['id', 'prompt', 'options', 'outcome']) {
+    const broken = Object.assign({}, eight[0]);
+    delete broken[missing];
+    assert.throws(() => parseExercises([broken]), undefined, missing);
+  }
+});
+
+test('练习选项五档概率', () => {
+  assert.deepStrictEqual(exerciseOptions(), [0.5, 0.6, 0.7, 0.8, 0.9]);
+  for (const bad of [0.4, 1.0, 0]) {
+    assert.throws(() => parseExercises([
+      { id: 'ex_1', prompt: 'p', options: [0.5, 0.6, 0.7, 0.8, bad], outcome: 1, explanation: 'e' }
+    ]), undefined, `${bad}`);
+  }
+});
+
+test('练习曲线与真实校准分开', () => {
+  const attempts = [
+    { id: 'ex_1', choice: 0.7, outcome: 1 },
+    { id: 'ex_2', choice: 0.7, outcome: 0 },
+    { id: 'ex_3', choice: 0.9, outcome: 1 }
+  ];
+  const buckets = practiceBuckets(attempts);
+  assert.deepStrictEqual(buckets, [
+    { label: '0.7', predicted: 0.7, actual: 0.5, samples: 2 },
+    { label: '0.9', predicted: 0.9, actual: 1, samples: 1 }
+  ]);
+  assert.ok(practiceCannotSay().includes('不计入真实判断命中率'));
+  const mapper = fs.readFileSync('entry/src/main/ets/analytics/LocalStatsMapper.ts', 'utf8');
+  assert.strictEqual(mapper.includes('attempts'), false);
+});
+
+test('练习块标合成练习', () => {
+  assert.ok(practiceNotice().includes('合成练习'));
+  assert.ok(practiceNotice().includes('不计入真实判断'));
+});
+
+test('练习无激励表述', () => {
+  for (const label of practiceLabels()) {
+    for (const banned of ['得分', '等级', '排行', '连续']) {
+      assert.strictEqual(label.includes(banned), false, `${label}:${banned}`);
+    }
+  }
+});
+
+test('练习散点随完整档', () => {
+  const { renderDensity } = require('./out2/analysis/meta/Density');
+  assert.strictEqual(renderDensity('full', false).calibrationChart, true);
+  assert.strictEqual(renderDensity('reduced', false).calibrationChart, false);
+  assert.strictEqual(renderDensity('silent', false).calibrationChart, false);
 });
 
 function strengthInput(scope, evidence, extra) {
