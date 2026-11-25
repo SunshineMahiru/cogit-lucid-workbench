@@ -53,3 +53,11 @@ export async function insertRow(table: string, values: relationalStore.ValuesBuc
   const store = await testStore();
   return store.insert(table, values);
 }
+/** Overrides the columns of one row by id, for fixtures that store damaged values directly. */
+export async function updateRow(table: string, values: relationalStore.ValuesBucket,
+  id: string): Promise<number> {
+  const store = await testStore();
+  const predicates = new relationalStore.RdbPredicates(table);
+  predicates.equalTo('id', id);
+  return store.update(values, predicates);
+}

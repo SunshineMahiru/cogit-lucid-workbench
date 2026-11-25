@@ -4,7 +4,24 @@ import { createFreeformNoteDraft, createNoteDraft } from '../../../main/ets/note
 import { NoteDraft } from '../../../main/ets/note/NoteDraft';
 import { NoteFieldKey } from '../../../main/ets/note/NoteFieldKey';
 import { NoteTemplateId } from '../../../main/ets/note/NoteTemplateId';
-import { count, lastRow, resetData, rows, testContext, testStore } from '../support/DataTestSupport';
+import { DELETED_NOTE_TITLE } from '../../../main/ets/note/NoteListMapper';
+import { HomeDataService } from '../../../main/ets/data/HomeDataService';
+import { ExportService } from '../../../main/ets/export/ExportService';
+import { ExportOptions } from '../../../main/ets/export/ExportOptions';
+import { SecurityLevel } from '../../../main/ets/model/SecurityLevel';
+import {
+  count, lastRow, resetData, rows, testContext, testStore, updateRow
+} from '../support/DataTestSupport';
+
+/** Opens every export category so the assertions can tell what the file carries. */
+function allExportOptions(): ExportOptions {
+  return {
+    includeLocalOnly: true,
+    includeOtherStatements: false,
+    includeDemoRecords: true,
+    includeHistory: false
+  };
+}
 
 function fill(draft: NoteDraft, key: NoteFieldKey, value: string): void {
   for (const entry of draft.entries) {
@@ -173,6 +190,227 @@ export default function noteTest() {
       expect(items[0].title).assertEqual('第一行');
       expect(items[0].summary).assertEqual('第一行 第二行');
       expect(/^\d{2}:\d{2}$/.test(items[0].timeLabel)).assertTrue();
+    });
+
+    it('按 id 查询详情，缺失返回 null', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = '详情内容';
+      const saved = await service.save(draft);
+      const detail = await service.findNote(saved.eventId);
+      expect(detail !== null).assertTrue();
+      if (detail === null) {
+        return;
+      }
+      expect(detail.id).assertEqual(saved.eventId);
+      expect(detail.content).assertEqual('详情内容');
+      expect(detail.type).assertEqual(FREE_NOTE_TYPE);
+      expect(detail.level).assertEqual('local_only');
+      expect(detail.timeLabel.length > 0).assertTrue();
+      expect(await service.findNote('missing')).assertNull();
+    });
+
+    it('修订写入新版本，列表只显示最新版', 0, async () => {
+      const first = createFreeformNoteDraft();
+      first.content = '原始正文';
+      first.timestamp = 1000;
+      const saved = await service.save(first);
+      const originalRow = await lastRow('event');
+      expect(originalRow.version).assertEqual(1);
+      expect(originalRow.revision_of).assertEqual('');
+
+      const draft = createFreeformNoteDraft();
+      draft.content = '修订正文';
+      draft.timestamp = 2000;
+      const revision = await service.saveRevision(saved.eventId, draft);
+      expect(revision.version).assertEqual(2);
+      expect(revision.eventId === saved.eventId).assertFalse();
+
+      const allRows = await rows('event');
+      expect(allRows.length).assertEqual(2);
+      const revisionRow = allRows.find((row) => row.id === revision.eventId);
+      expect(revisionRow !== undefined).assertTrue();
+      if (revisionRow === undefined) {
+        return;
+      }
+      expect(revisionRow.revision_of).assertEqual(saved.eventId);
+      expect(revisionRow.version).assertEqual(2);
+      expect(revisionRow.content).assertEqual('修订正文');
+      const keptRow = allRows.find((row) => row.id === saved.eventId);
+      expect(keptRow !== undefined).assertTrue();
+      if (keptRow === undefined) {
+        return;
+      }
+      expect(keptRow.content).assertEqual('原始正文');
+      expect(keptRow.version).assertEqual(1);
+      expect(keptRow.revision_of).assertEqual('');
+
+      const items = await service.listRecent();
+      expect(items.length).assertEqual(1);
+      expect(items[0].id).assertEqual(revision.eventId);
+      expect(items[0].version).assertEqual(2);
+
+      const second = createFreeformNoteDraft();
+      second.content = '再次修订';
+      second.timestamp = 3000;
+      const third = await service.saveRevision(revision.eventId, second);
+      expect(third.version).assertEqual(3);
+      const thirdRow = (await rows('event')).find((row) => row.id === third.eventId);
+      expect(thirdRow !== undefined).assertTrue();
+      if (thirdRow !== undefined) {
+        expect(thirdRow.revision_of).assertEqual(saved.eventId);
+      }
+      const latest = await service.listRecent();
+      expect(latest.length).assertEqual(1);
+      expect(latest[0].id).assertEqual(third.eventId);
+    });
+
+    it('按类型筛选与首页近期都只显示最新版', 0, async () => {
+      const first = createFreeformNoteDraft();
+      first.content = '初稿';
+      first.timestamp = 1000;
+      const saved = await service.save(first);
+
+      const draft = createFreeformNoteDraft();
+      draft.content = '改稿';
+      draft.timestamp = 2000;
+      const revision = await service.saveRevision(saved.eventId, draft);
+
+      const typed = await service.listByTypePage(FREE_NOTE_TYPE, 10, 0);
+      expect(typed.length).assertEqual(1);
+      expect(typed[0].id).assertEqual(revision.eventId);
+
+      const home = await HomeDataService.open(await testContext());
+      const recent = await home.loadRecentNotes(5);
+      expect(recent.length).assertEqual(1);
+      expect(recent[0].id).assertEqual(revision.eventId);
+    });
+
+    it('分页按去重后的根切片，第二页不含重复根', 0, async () => {
+      const expectedIds: string[] = [];
+      for (let index = 0; index < 3; index += 1) {
+        const draft = createFreeformNoteDraft();
+        draft.content = `根 ${index}`;
+        draft.timestamp = 1000 + index * 10;
+        const saved = await service.save(draft);
+        expectedIds.push(saved.eventId);
+        if (index < 2) {
+          const revision = createFreeformNoteDraft();
+          revision.content = `根 ${index} 修订`;
+          revision.timestamp = 1005 + index * 10;
+          const savedRevision = await service.saveRevision(saved.eventId, revision);
+          expectedIds[expectedIds.length - 1] = savedRevision.eventId;
+        }
+      }
+      const pageOne = await service.listRecentPage(2, 0);
+      const pageTwo = await service.listRecentPage(2, 2);
+      expect(pageOne.length).assertEqual(2);
+      expect(pageTwo.length).assertEqual(1);
+      const ids = pageOne.concat(pageTwo).map((item) => item.id);
+      expect(new Set(ids).size).assertEqual(3);
+      for (const id of ids) {
+        expect(expectedIds.includes(id)).assertTrue();
+      }
+    });
+
+    it('删除最新版后整条链不再出现在列表', 0, async () => {
+      const first = createFreeformNoteDraft();
+      first.content = '待删初稿';
+      first.timestamp = 1000;
+      const saved = await service.save(first);
+
+      const draft = createFreeformNoteDraft();
+      draft.content = '待删改稿';
+      draft.timestamp = 2000;
+      const revision = await service.saveRevision(saved.eventId, draft);
+
+      await service.delete(revision.eventId);
+
+      expect((await service.listRecent()).length).assertEqual(0);
+      expect((await service.listByTypePage(FREE_NOTE_TYPE, 10, 0)).length).assertEqual(0);
+      const home = await HomeDataService.open(await testContext());
+      expect((await home.loadRecentNotes(5)).length).assertEqual(0);
+      const chain = await rows('event');
+      expect(chain.length).assertEqual(2);
+      for (const row of chain) {
+        expect(row.deleted).assertEqual(1);
+        expect((row.content as string).length > 0).assertTrue();
+        expect(row.title === DELETED_NOTE_TITLE).assertFalse();
+      }
+      await service.purgeNow(revision.eventId);
+    });
+
+    it('连续两次修订版本号递增且不重复', 0, async () => {
+      const first = createFreeformNoteDraft();
+      first.content = 'v1';
+      first.timestamp = 1000;
+      const saved = await service.save(first);
+
+      const second = createFreeformNoteDraft();
+      second.content = 'v2';
+      second.timestamp = 2000;
+      const v2 = await service.saveRevision(saved.eventId, second);
+
+      const third = createFreeformNoteDraft();
+      third.content = 'v3';
+      third.timestamp = 3000;
+      const v3 = await service.saveRevision(v2.eventId, third);
+
+      expect(v2.version).assertEqual(2);
+      expect(v3.version).assertEqual(3);
+      const versions = (await rows('event')).map((row) => row.version as number)
+        .sort((left, right) => left - right);
+      expect(versions).assertDeepEquals([1, 2, 3]);
+      const items = await service.listRecent();
+      expect(items.length).assertEqual(1);
+      expect(items[0].version).assertEqual(3);
+    });
+
+    it('历史版本按序号升序返回，导出只带最新版', 0, async () => {
+      const first = createFreeformNoteDraft();
+      first.content = 'MARKER_V1';
+      first.timestamp = 1000;
+      first.level = SecurityLevel.ANALYZABLE;
+      const saved = await service.save(first);
+
+      const draft = createFreeformNoteDraft();
+      draft.content = 'MARKER_V2';
+      draft.timestamp = 2000;
+      draft.level = SecurityLevel.ANALYZABLE;
+      const revision = await service.saveRevision(saved.eventId, draft);
+
+      const versions = await service.listRevisions(revision.eventId);
+      expect(versions.length).assertEqual(2);
+      expect(versions.map((item) => item.version)).assertDeepEquals([1, 2]);
+      expect(versions[0].id).assertEqual(saved.eventId);
+      expect(versions[1].id).assertEqual(revision.eventId);
+
+      const detail = await service.findNote(revision.eventId);
+      expect(detail !== null).assertTrue();
+      if (detail === null) {
+        return;
+      }
+      expect(detail.version).assertEqual(2);
+      expect(detail.revisionOf).assertEqual(saved.eventId);
+
+      const exportService = await ExportService.open(await testContext());
+      const markdown = await exportService.buildMarkdown(3000, allExportOptions());
+      expect(markdown.includes('MARKER_V2')).assertTrue();
+      expect(markdown.includes('MARKER_V1')).assertFalse();
+    });
+
+    it('按时间范围取速记时间戳，封存记录不计入', 0, async () => {
+      const early = createFreeformNoteDraft();
+      early.content = '早一条';
+      early.timestamp = 1000;
+      await service.save(early);
+      const late = createFreeformNoteDraft();
+      late.content = '晚一条';
+      late.timestamp = 2000;
+      const savedLate = await service.save(late);
+
+      expect(await service.timestampsBetween(1500, 2500)).assertDeepEquals([2000]);
+      await updateRow('event', { level: 'sealed' }, savedLate.eventId);
+      expect(await service.timestampsBetween(1500, 2500)).assertDeepEquals([]);
     });
   });
 }
