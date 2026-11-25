@@ -1,16 +1,17 @@
 import { beforeAll, beforeEach, describe, expect, it } from '@ohos/hypium';
 import { FREE_NOTE_TYPE, QuickNoteService } from '../../../main/ets/note/QuickNoteService';
 import { createFreeformNoteDraft, createNoteDraft } from '../../../main/ets/note/NoteDraftFactory';
-import { NoteDraft } from '../../../main/ets/note/NoteDraft';
+import { NoteDraft, NoteDepth } from '../../../main/ets/note/NoteDraft';
 import { NoteFieldKey } from '../../../main/ets/note/NoteFieldKey';
 import { NoteTemplateId } from '../../../main/ets/note/NoteTemplateId';
 import { DELETED_NOTE_TITLE } from '../../../main/ets/note/NoteListMapper';
 import { HomeDataService } from '../../../main/ets/data/HomeDataService';
+import { RelationService } from '../../../main/ets/relation/RelationService';
 import { ExportService } from '../../../main/ets/export/ExportService';
 import { ExportOptions } from '../../../main/ets/export/ExportOptions';
 import { SecurityLevel } from '../../../main/ets/model/SecurityLevel';
 import {
-  count, lastRow, resetData, rows, testContext, testStore, updateRow
+  count, insertRow, lastRow, resetData, rows, testContext, testStore, updateRow
 } from '../support/DataTestSupport';
 
 /** Opens every export category so the assertions can tell what the file carries. */
@@ -411,6 +412,197 @@ export default function noteTest() {
       expect(await service.timestampsBetween(1500, 2500)).assertDeepEquals([2000]);
       await updateRow('event', { level: 'sealed' }, savedLate.eventId);
       expect(await service.timestampsBetween(1500, 2500)).assertDeepEquals([]);
+    });
+
+    it('损坏的 JSON 字段只影响该字段，不阻断列表', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = '正常速记';
+      await service.save(draft);
+      const relationService = await RelationService.open(await testContext());
+      await relationService.seedDemoRelations();
+
+      const eventRow = await lastRow('event');
+      const eventId = eventRow.id as string;
+      await updateRow('event', {
+        tags: '{not json',
+        related_decision_ids: '{"a":1}'
+      }, eventId);
+      const relationRow = await lastRow('relation');
+      const relationId = relationRow.id as string;
+      await updateRow('relation', {
+        interaction_log: '[{"timestamp":"x","content":1}]'
+      }, relationId);
+
+      const notes = await service.listRecent();
+      expect(notes.length).assertEqual(1);
+      expect(notes[0].tags).assertDeepEquals([]);
+      const relations = await relationService.list(null);
+      expect(relations.length).assertEqual(3);
+      const damaged = relations.find((item) => item.id === relationId);
+      expect(damaged !== undefined).assertTrue();
+      if (damaged !== undefined) {
+        expect(damaged.interactionCount).assertEqual(0);
+      }
+    });
+
+    it('快速档不生成决策记录且类型为速记', 0, async () => {
+      const draft = createNoteDraft(NoteTemplateId.DECISION);
+      draft.depth = NoteDepth.QUICK;
+      draft.content = '一句现场';
+      const saved = await service.save(draft);
+      expect(saved.decisionId).assertNull();
+      const row = (await rows('event')).find((item) => item.id === saved.eventId);
+      expect(row !== undefined).assertTrue();
+      if (row !== undefined) {
+        expect(row.type).assertEqual('速记');
+      }
+      expect(await count('decision')).assertEqual(0);
+    });
+
+    it('首页最近速记跳过封存记录', 0, async () => {
+      await insertRow('event', {
+        id: 'ev_local',
+        title: '本机速记',
+        content: '正文',
+        type: '自由',
+        timestamp: 2000,
+        tags: '[]',
+        level: 'local_only',
+        depth: 'normal',
+        related_decision_ids: '[]',
+        related_relation_ids: '[]',
+        revision_of: '',
+        version: 1,
+        deleted: 0
+      });
+      await insertRow('event', {
+        id: 'ev_sealed',
+        title: '封存速记',
+        content: '不该出现',
+        type: '自由',
+        timestamp: 3000,
+        tags: '[]',
+        level: 'sealed',
+        depth: 'normal',
+        related_decision_ids: '[]',
+        related_relation_ids: '[]',
+        revision_of: '',
+        version: 1,
+        deleted: 0
+      });
+      const home = await HomeDataService.open(await testContext());
+      const notes = await home.loadRecentNotes(5);
+      expect(notes.map((note) => note.id)).assertDeepEquals(['ev_local']);
+    });
+
+    it('更新速记保留 id、类型与时间戳并覆盖可编辑字段', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = '原始内容';
+      draft.timestamp = 1000;
+      const saved = await service.save(draft);
+
+      const edited = createFreeformNoteDraft();
+      edited.content = '更新后的内容';
+      edited.timestamp = 9999;
+      edited.tags = ['复盘', '  '];
+      edited.relatedRelationIds = ['rl_1'];
+      edited.level = SecurityLevel.ANALYZABLE;
+      const detail = await service.updateNote(saved.eventId, edited);
+
+      const row = await lastRow('event');
+      expect(row.id).assertEqual(saved.eventId);
+      expect(row.type).assertEqual(FREE_NOTE_TYPE);
+      expect(row.timestamp).assertEqual(1000);
+      expect(row.content).assertEqual('更新后的内容');
+      expect(row.title).assertEqual('更新后的内容');
+      expect(JSON.parse(row.tags as string)).assertDeepEquals(['复盘']);
+      expect(JSON.parse(row.related_relation_ids as string)).assertDeepEquals(['rl_1']);
+      expect(row.level).assertEqual('analyzable');
+      expect(detail.id).assertEqual(saved.eventId);
+    });
+
+    it('编辑速记按草稿重写材料并回传材料', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = '正文';
+      draft.tags = ['原标签'];
+      draft.relatedRelationIds = ['rl_1'];
+      draft.materials = [
+        { kind: 'scene', text: '原来的现场', source: 'direct', form: '' },
+        { kind: 'feeling', text: '紧张', source: 'direct', form: '' }
+      ];
+      const saved = await service.save(draft);
+
+      const edited = createFreeformNoteDraft();
+      edited.content = '正文';
+      edited.tags = ['原标签'];
+      edited.relatedRelationIds = ['rl_1'];
+      edited.materials = [
+        { kind: 'scene', text: '改过的现场', source: 'reading', form: 'dialogue' },
+        { kind: 'body', text: '胸口发紧', source: 'direct', form: '' }
+      ];
+      const detail = await service.updateNote(saved.eventId, edited);
+
+      const materialRows = await rows('experience_material');
+      expect(materialRows.map((row) => row.kind)).assertDeepEquals(['scene', 'body']);
+      expect(materialRows[0].text).assertEqual('改过的现场');
+      expect(materialRows[0].source).assertEqual('reading');
+      expect(materialRows[0].form).assertEqual('dialogue');
+      expect(materialRows[1].text).assertEqual('胸口发紧');
+      expect((detail.materials ?? []).map((material) => material.kind)).assertDeepEquals(['scene', 'body']);
+      expect(JSON.parse((await lastRow('event')).tags as string)).assertDeepEquals(['原标签']);
+      expect(JSON.parse((await lastRow('event')).related_relation_ids as string)).assertDeepEquals(['rl_1']);
+    });
+
+    it('删除清空正文、材料与关联文本，导出不再带出', 0, async () => {
+      const draft = createNoteDraft(NoteTemplateId.DECISION);
+      fill(draft, NoteFieldKey.BACKGROUND, 'MARKER_DECISION_BG');
+      fill(draft, NoteFieldKey.OPTIONS, '甲、乙');
+      fill(draft, NoteFieldKey.CHOICE, 'MARKER_CHOICE');
+      fill(draft, NoteFieldKey.EXPECTED_OUTCOME, 'MARKER_EXPECT');
+      draft.timestamp = 1000;
+      draft.level = SecurityLevel.ANALYZABLE;
+      draft.materials = [{ kind: 'scene', text: 'MARKER_MATERIAL_9f2' }];
+      const saved = await service.save(draft);
+      await insertRow('plan_link', {
+        id: 'lk_1',
+        plan_id: 'pl_1',
+        node_id: 'pn_1',
+        module: 'note',
+        target_id: saved.eventId,
+        label: 'MARKER_LINK_LABEL',
+        created_at: 1000
+      });
+
+      await service.delete(saved.eventId);
+      await service.purgeNow(saved.eventId);
+
+      const eventRow = (await rows('event'))[0];
+      expect(eventRow.deleted).assertEqual(1);
+      expect(eventRow.content).assertEqual('');
+      expect(eventRow.title).assertEqual(DELETED_NOTE_TITLE);
+      expect(eventRow.id).assertEqual(saved.eventId);
+      expect(eventRow.timestamp).assertEqual(1000);
+      expect(eventRow.level).assertEqual(SecurityLevel.ANALYZABLE);
+
+      const decisionRow = (await rows('decision'))[0];
+      expect(decisionRow.title).assertEqual('');
+      expect(decisionRow.background).assertEqual('');
+      expect(decisionRow.options).assertEqual('[]');
+      expect(decisionRow.choice).assertEqual('');
+      expect(decisionRow.expected_outcome).assertEqual('');
+      expect(decisionRow.id).assertEqual(saved.decisionId);
+
+      const materialRow = (await rows('experience_material'))[0];
+      expect(materialRow.deleted).assertEqual(1);
+      expect(materialRow.text).assertEqual('');
+
+      expect((await rows('plan_link'))[0].label).assertEqual(DELETED_NOTE_TITLE);
+
+      const exportService = await ExportService.open(await testContext());
+      const markdown = await exportService.buildMarkdown(1000, allExportOptions());
+      expect(markdown.includes('MARKER_DECISION_BG')).assertFalse();
+      expect(markdown.includes('MARKER_CHOICE')).assertFalse();
+      expect(markdown.includes('MARKER_MATERIAL_9f2')).assertFalse();
     });
   });
 }
