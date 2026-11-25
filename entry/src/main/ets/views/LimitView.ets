@@ -277,6 +277,7 @@ export struct LimitView {
         .maxLines(1)
     }
     .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -544,6 +545,7 @@ export struct LimitView {
         .maxLines(1)
     }
     .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
     .alignItems(HorizontalAlign.Start)
   }
 

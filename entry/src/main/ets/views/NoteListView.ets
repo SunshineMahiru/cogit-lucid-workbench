@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { showFeedback } from '../components/Feedback';
 import { NoteListItem, QuickNoteService } from '../note';
 import { NoteDetailParams, NoteEditParams } from '../navigation/RouteParams';
@@ -306,7 +306,7 @@ export struct NoteListView {
           .fontColor(AppTheme.color.onPrimary)
           .width(48)
           .height(48)
-          .lineHeight(48)
+          .lineHeight(LINE_HEIGHT.display)
           .textAlign(TextAlign.Center)
           .backgroundColor(AppTheme.color.primary)
           .borderRadius(AppTheme.radius.xl)

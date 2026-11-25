@@ -2256,6 +2256,39 @@ test('角色行高按冻结计划取值', () => {
   assert.strictEqual(ROLE_LINE_HEIGHT.ringYear, 44);
 });
 
+test('十二角色行高按视觉方案取值', () => {
+  const { roleLineHeight } = require('./out2/theme/SurfaceSpec');
+  const roles = ['ringYear', 'stepQuestion', 'claimSettled', 'claimHeld', 'claimLead',
+    'feeling', 'fact', 'reading', 'body', 'label', 'note', 'count'];
+  assert.deepStrictEqual(roles.map((role) => roleLineHeight(role)),
+    [44, 34, 30, 28, 22, 30, 20, 20, 22, 16, 18, 20]);
+});
+
+test('标签行高十六不改既有caption', () => {
+  const { ROLE_LINE_HEIGHT } = require('./out2/theme/SurfaceSpec');
+  assert.strictEqual(ROLE_LINE_HEIGHT.label, 16);
+  const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
+  assert.ok(theme.includes('caption: 18'));
+});
+
+test('既有三角色行高不变', () => {
+  const { ROLE_LINE_HEIGHT } = require('./out2/theme/SurfaceSpec');
+  assert.strictEqual(ROLE_LINE_HEIGHT.feeling, 30);
+  assert.strictEqual(ROLE_LINE_HEIGHT.fact, 20);
+  assert.strictEqual(ROLE_LINE_HEIGHT.ringYear, 44);
+});
+
+test('可点控件最低四十推荐四十八', () => {
+  const { touchTargetSpec } = require('./out2/theme/SurfaceSpec');
+  assert.deepStrictEqual(touchTargetSpec('button'), { min: 40, recommended: 48 });
+  assert.deepStrictEqual(touchTargetSpec('chip'), { min: 40, recommended: 48 });
+});
+
+test('标签紧凑行高四十八', () => {
+  const { touchTargetSpec } = require('./out2/theme/SurfaceSpec');
+  assert.deepStrictEqual(touchTargetSpec('labelRow'), { min: 40, recommended: 48, compactContent: true });
+});
+
 test('淡墨压张口底色不合格', () => {
   const { readableOn } = require('./out2/theme/ContrastRules');
   assert.strictEqual(readableOn('inkFaint', 'strainWash'), false);

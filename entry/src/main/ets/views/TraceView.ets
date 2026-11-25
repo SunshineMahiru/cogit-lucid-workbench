@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { TabHeader } from '../components/TabHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
@@ -284,15 +285,19 @@ this.loadMonitorAndCount();
 
   @Builder
   linkText(label: string, entryId: string, route: string) {
-    Text(label)
-      .id(entryId)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(AppTheme.color.primary)
-      .height(AppTheme.spacing.touchMin)
-      .accessibilityText(label)
-      .onClick(() => {
-        this.open(route);
-      })
+    Row() {
+      Text(label)
+        .fontSize(AppTheme.font.caption)
+        .lineHeight(ROLE_LINE_HEIGHT.label)
+        .fontColor(AppTheme.color.primary)
+    }
+    .id(entryId)
+    .height(AppTheme.spacing.touch)
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(label)
+    .onClick(() => {
+      this.open(route);
+    })
   }
 
   /** The timeline's own entries: past runs, what was let go, and the free mode of the input. */
@@ -523,7 +528,7 @@ this.loadMonitorAndCount();
         .width('100%')
       Text(`${this.traceYear} 年共 ${this.recordedDays()} 天有记录。年轮把一年画成同心圆，一圈一周。`)
         .fontSize(AppTheme.font.caption)
-        .lineHeight(18)
+        .lineHeight(ROLE_LINE_HEIGHT.label)
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
       Text('打开年轮')

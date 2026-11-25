@@ -1,7 +1,7 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
-import { ROLE_LINE_HEIGHT, surfaceStyle } from '../theme/SurfaceSpec';
+import { ROLE_LINE_HEIGHT, roleLineHeight, surfaceStyle } from '../theme/SurfaceSpec';
 import { formatMonthDayTime } from '../analysis/time/DateTime';
 import { AppDestination } from '../components/AppDestination';
 import {
@@ -730,7 +730,7 @@ export struct NoteDetailPage {
 
             Text(this.detail.content)
               .fontSize(AppTheme.font.subtitle)
-              .lineHeight(24)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.text)
               .width('100%')
 
