@@ -1,13 +1,17 @@
+import { common } from '@kit.AbilityKit';
 import { AppTheme } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
-import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { Plan } from '../model/Plan';
 import { PlanStatus } from '../model/PlanStatus';
+import { Direction } from '../model/Direction';
+import { Anchor } from '../model/Anchor';
 import { PlanService } from '../plan';
+import { DirectionService } from '../plan/DirectionService';
+import { AnchorService } from '../anchor/AnchorService';
 import { PlanDetailParams, PlanEditParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { planPreviewStore } from '../preview/PlanPreviewStore';
@@ -18,10 +22,17 @@ import { notifyHomeRefresh, subscribeHomeRefresh, unsubscribeHomeRefresh } from 
 @ComponentV2
 export struct PlanListPage {
   @Local plans: Plan[] = [];
+  @Local directions: Direction[] = [];
+  @Local anchors: Anchor[] = [];
+  @Local editingDirection: Direction | null = null;
+  @Local directionText: string = '';
+
+  @Local directionAnchorId: string = '';
   @Local isLoading: boolean = true;
   @Local isPreview: boolean = false;
   @Local listVersion: number = 0;
   private service: PlanService | null = null;
+  private directionService: DirectionService | null = null;
   private navStack: NavPathStack | null = null;
   private hasShownOnce: boolean = false;
   private listener: (() => void) | null = null;
@@ -54,6 +65,7 @@ export struct PlanListPage {
     try {
       this.service = await PlanService.open(hostContext);
       this.plans = await this.service.listPlans();
+      await this.loadDirections(hostContext);
       this.isPreview = false;
     } catch (error) {
       this.isPreview = true;
@@ -72,7 +84,41 @@ export struct PlanListPage {
       return;
     }
     this.plans = await this.service.listPlans();
+    if (this.directionService !== null) {
+      this.directions = await this.directionService.list();
+    }
     this.listVersion += 1;
+  }
+
+  private async loadDirections(hostContext: common.Context): Promise<void> {
+    try {
+      this.directionService = await DirectionService.open(hostContext);
+      this.directions = await this.directionService.list();
+      this.anchors = await (await AnchorService.open(hostContext)).list();
+    } catch (error) {
+      this.directions = [];
+      this.anchors = [];
+    }
+  }
+
+
+  private async saveDirection(): Promise<void> {
+    const current = this.editingDirection;
+    if (current === null || this.directionService === null) {
+      return;
+    }
+    const saved: Direction = {
+      id: current.id, text: this.directionText.trim(), goal: current.goal,
+      anchorId: this.directionAnchorId, sourcePlanId: current.sourcePlanId,
+      level: current.level, createdAt: current.createdAt
+    };
+    try {
+      await this.directionService.save(saved);
+      this.directions = await this.directionService.list();
+      this.editingDirection = null;
+    } catch (error) {
+      showFeedback(this.getUIContext(), '方向保存失败');
+    }
   }
 
   private primaryPlan(): Plan | null {
@@ -197,20 +243,59 @@ export struct PlanListPage {
     }
   }
 
-  private addMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    return [{
-      content: {
-        label: '＋',
-        type: TextStyleMode.NORMAL,
-        componentId: 'plan_create',
-        action: () => {
-          this.openEditor(null);
-        }
+  @Builder
+  directionSection() {
+    Column({ space: 8 }) {
+      Text('方向').fontSize(AppTheme.font.subtitle).fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text).width('100%')
+      if (this.directions.length === 0) {
+        Text('还没有方向。').fontSize(AppTheme.font.body).fontColor(AppTheme.color.textMuted).width('100%')
+      } else {
+        ForEach(this.directions, (direction: Direction) => {
+          Column({ space: 2 }) {
+            Text(direction.text.length > 0 ? direction.text : '未命名方向')
+              .id(`direction.row_${direction.id}`).fontSize(AppTheme.font.bodyStrong)
+              .fontColor(AppTheme.color.text).width('100%')
+            Text(direction.anchorId.length > 0 ? '已关联价值锚点' : '未关联价值锚点')
+              .fontSize(AppTheme.font.caption).fontColor(AppTheme.color.primary).width('100%')
+          }
+          .width('100%').padding(AppTheme.spacing.s10).backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.sm).onClick(() => {
+            this.editingDirection = direction;
+            this.directionText = direction.text;
+            this.directionAnchorId = direction.anchorId;
+          })
+        }, (direction: Direction) => direction.id)
       }
-    }];
+      if (this.editingDirection !== null) {
+        TextInput({ text: this.directionText, placeholder: '方向写一句' })
+          .id('direction.text').backgroundColor(AppTheme.color.surfaceAlt).onChange((value: string) => {
+            this.directionText = value;
+          })
+        Scroll() {
+          Row({ space: 6 }) {
+            ForEach(this.anchors, (anchor: Anchor) => {
+              Text(anchor.text).fontSize(AppTheme.font.caption)
+                .fontColor(this.directionAnchorId === anchor.id ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
+                .padding(AppTheme.spacing.s6)
+                .backgroundColor(this.directionAnchorId === anchor.id ? AppTheme.color.primary : AppTheme.color.chip)
+                .borderRadius(AppTheme.radius.md).onClick(() => {
+                  this.directionAnchorId = anchor.id;
+                })
+            }, (anchor: Anchor) => anchor.id)
+          }
+        }.scrollable(ScrollDirection.Horizontal).width('100%')
+        Text('保存').id('direction.save').fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.primary).onClick(() => {
+            this.saveDirection();
+          })
+      }
+    }
+    .id('direction.list').width('100%').alignItems(HorizontalAlign.Start)
   }
 
   @Builder
+
   primaryCard(plan: Plan) {
     SectionCard() {
       Column({ space: 6 }) {
@@ -234,12 +319,7 @@ export struct PlanListPage {
             .onClick(() => {
               this.openDetail(plan.id);
             })
-            Text('编辑')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
-              .onClick(() => {
-                this.openEditor(plan.id);
-              })
+
           }
         }
         .width('100%')
@@ -283,12 +363,7 @@ export struct PlanListPage {
             .onClick(() => {
               this.openDetail(plan.id);
             })
-          Text('设为主目标')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primary)
-            .onClick(() => {
-              this.setPrimary(plan.id);
-            })
+
         }
         .width('100%')
 
@@ -322,12 +397,7 @@ export struct PlanListPage {
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-        Text('恢复')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .onClick(() => {
-            this.restore(plan.id);
-          })
+
       }
       .width('100%')
     }
@@ -352,13 +422,7 @@ export struct PlanListPage {
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-        Text('恢复')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .id(`plan_resume_${plan.id}`)
-          .onClick(() => {
-            this.resume(plan.id);
-          })
+
       }
       .width('100%')
     }
@@ -377,15 +441,12 @@ export struct PlanListPage {
       .height('100%')
       .justifyContent(FlexAlign.Center)
     } else if (this.plans.length === 0) {
-      Column() {
+      Column({ space: 12 }) {
+        this.directionSection()
         NoteEmptyState({
-          title: '还没有计划',
-          hint: '先把一个长期目标写下来，再按周节点推进',
-          actionLabel: '新建目标',
-          dashed: true,
-          onAction: () => {
-            this.openEditor(null);
-          }
+          title: '还没有旧计划',
+          hint: '旧计划层只读保留；新的行动与方向在上方继续。',
+          dashed: true
         })
       }
       .width('100%')
@@ -395,14 +456,15 @@ export struct PlanListPage {
     } else {
       Scroll() {
         Column({ space: 12 }) {
+          this.directionSection()
           SectionCard() {
             Column({ space: 4 }) {
-              Text('把长期目标切成七日节点')
+              Text('旧计划层只读保留')
                 .fontSize(AppTheme.font.bodyStrong)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(AppTheme.color.text)
                 .width('100%')
-              Text('首页只展示主目标；其他目标可以随时切换为主目标。进入目标即可管理周节点、清单与关联记录。')
+              Text('这里只保留旧计划、周节点与清单的查看；新的写入入口在行动与方向里。')
                 .fontSize(AppTheme.font.body)
                 .lineHeight(roleLineHeight('body'))
                 .fontColor(AppTheme.color.textSecondary)
@@ -465,7 +527,7 @@ export struct PlanListPage {
       content: () => {
         this.listBody()
       },
-      menuItems: this.addMenuItems(),
+      menuItems: [],
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
       },

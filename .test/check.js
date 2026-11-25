@@ -1595,6 +1595,21 @@ test('计划图标注样本范围', () => {
   assert.ok(source.includes('个周节点的清单记录'));
 });
 
+test('计划入口收缩为行动加方向', () => {
+  const list = fs.readFileSync('entry/src/main/ets/pages/PlanListPage.ets', 'utf8');
+  const node = fs.readFileSync('entry/src/main/ets/pages/PlanNodePage.ets', 'utf8');
+  const detail = fs.readFileSync('entry/src/main/ets/pages/PlanDetailPage.ets', 'utf8');
+  assert.ok(list.includes("id('direction.list')"));
+  assert.ok(list.includes('id(`direction.row_${direction.id}`)'));
+  assert.ok(list.includes('DirectionService'));
+  const writeKeys = ['plan_create', 'plan_item_input', 'plan_item_add', 'plan_node_close',
+    'plan_link_open', 'plan_project_input', 'plan_project_add', 'plan_detail_menu_edit'];
+  for (const key of writeKeys) {
+    assert.strictEqual(list.includes(key) || node.includes(key) || detail.includes(key), false,
+      `${key} 仍是写入入口`);
+  }
+});
+
 test('方向关联价值锚点', () => {
   const { createDirection, directionAnchorState } = require('./out2/model/Direction');
   const direction = createDirection('把注意力留给长期问题', 1000);

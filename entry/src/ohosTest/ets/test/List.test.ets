@@ -19,6 +19,7 @@ import demoSeedTest from './DemoSeed.test';
 import practiceTest from './Practice.test';
 import metaTest from './Meta.test';
 import lexiconTest from './Lexicon.test';
+import planContractionTest from './PlanContraction.test';
 
 export default function testsuite() {
   abilityTest();
@@ -42,4 +43,5 @@ export default function testsuite() {
   practiceTest();
   metaTest();
   lexiconTest();
+  planContractionTest();
 }

@@ -497,9 +497,7 @@ export struct PlanNodePage {
         .fontColor(item.done ? AppTheme.color.success : AppTheme.color.textMuted)
         .width(26)
         .textAlign(TextAlign.Center)
-        .onClick(() => {
-          this.toggle(item);
-        })
+
       Column({ space: 2 }) {
         Text(item.text)
           .fontSize(AppTheme.font.bodyStrong)
@@ -515,12 +513,7 @@ export struct PlanNodePage {
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
-      Text('删除')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .onClick(() => {
-          this.remove(item);
-        })
+
     }
     .width('100%')
     .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
@@ -711,7 +704,7 @@ export struct PlanNodePage {
                 .fontSize(AppTheme.font.caption)
                 .fontColor(AppTheme.color.textMuted)
                 .width('100%')
-              if (this.plan !== null) {
+if (this.plan !== null) {
                 Text(this.plan.title)
                   .fontSize(AppTheme.font.bodyStrong)
                   .fontColor(AppTheme.color.textSecondary)
@@ -731,9 +724,6 @@ export struct PlanNodePage {
                       .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
                       .backgroundColor(this.selectedProjectId.length === 0 ? AppTheme.color.primary : AppTheme.color.chip)
                       .borderRadius(AppTheme.radius.md)
-                      .onClick(() => {
-                        this.assignProject('');
-                      })
                     ForEach(this.projects, (project: PlanProject) => {
                       Text(project.name)
                         .fontSize(AppTheme.font.caption)
@@ -741,9 +731,6 @@ export struct PlanNodePage {
                         .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
                         .backgroundColor(this.selectedProjectId === project.id ? AppTheme.color.primary : AppTheme.color.chip)
                         .borderRadius(AppTheme.radius.md)
-                        .onClick(() => {
-                          this.assignProject(project.id);
-                        })
                     }, (project: PlanProject) =>
                       `${project.id}_${project.name}_${this.selectedProjectId === project.id ? 1 : 0}`)
                   }
@@ -756,6 +743,7 @@ export struct PlanNodePage {
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
+
 
           SectionCard() {
             Column({ space: 8 }) {
@@ -840,7 +828,7 @@ export struct PlanNodePage {
                 .fontColor(AppTheme.color.text)
                 .width('100%')
               if (this.items.length === 0) {
-                Text('还没有清单项，先加一条')
+                Text('还没有清单项。')
                   .fontSize(AppTheme.font.body)
                   .fontColor(AppTheme.color.textMuted)
                   .width('100%')
@@ -863,13 +851,7 @@ export struct PlanNodePage {
                   .fontWeight(FontWeight.Medium)
                   .fontColor(AppTheme.color.text)
                   .layoutWeight(1)
-                Text('选择记录')
-                  .id('plan_link_open')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.primary)
-                  .onClick(() => {
-                    this.openLinkPicker();
-                  })
+
               }
               .width('100%')
               if (this.links.length === 0) {
@@ -895,44 +877,19 @@ export struct PlanNodePage {
             .alignItems(HorizontalAlign.Start)
           }
 
+          Text('旧计划层只读保留：清单只可查看，新的写入在行动与方向里。')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
           if (this.node.status === PlanNodeStatus.OPEN) {
-            SectionCard() {
-              Row({ space: 8 }) {
-                TextInput({ text: this.newText, placeholder: '加一条本周要做的事' })
-                  .id('plan_item_input')
-                  .maxLength(120)
-                  .layoutWeight(1)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .onChange((value: string) => {
-                    this.newText = value;
-                  })
-                Text('添加')
-                  .id('plan_item_add')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.primary)
-                  .onClick(() => {
-                    this.addItem();
-                  })
-              }
-              .width('100%')
-            }
-          }
-
-          if (this.node.status === PlanNodeStatus.OPEN) {
-            Text(this.isSaving ? '处理中…' : '结束本周')
-              .id('plan_node_close')
+            Text('本周尚未结束（只读）')
               .fontSize(AppTheme.font.subtitle)
-              .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
+              .fontColor(AppTheme.color.textMuted)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
+              .backgroundColor(AppTheme.color.surfaceAlt)
               .borderRadius(AppTheme.radius.md)
-              .onClick(() => {
-                if (!this.isSaving) {
-                  this.openClosePanel();
-                }
-              })
           } else {
             Text(this.isPreview ? '本周已结束' : '本周已结束，清单已写入周复盘草稿')
               .fontSize(AppTheme.font.bodyStrong)

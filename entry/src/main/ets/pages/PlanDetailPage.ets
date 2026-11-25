@@ -1,7 +1,7 @@
 import { AppTheme } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
-import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
+
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -527,19 +527,6 @@ export struct PlanDetailPage {
     }
   }
 
-  private editMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    const items: Array<HdsNavigationMenuItemOptions> = [
-      { content: { label: '编辑', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_edit', action: () => { this.openEditor(); } } }
-    ];
-    if (this.plan !== null && this.plan.status === PlanStatus.ACTIVE) {
-      items.push({ content: { label: '暂停', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_pause', action: () => { this.openPause(); } } });
-    }
-    if (this.plan !== null && this.plan.status === PlanStatus.PAUSED) {
-      items.push({ content: { label: '恢复', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_resume', action: () => { this.resumePlan(); } } });
-    }
-    items.push({ content: { label: '归档', type: TextStyleMode.NORMAL, componentId: 'plan_detail_menu_archive', action: () => { this.confirmArchive(); } } });
-    return items;
-  }
 
   @Builder
   pauseSheet() {
@@ -883,67 +870,21 @@ export struct PlanDetailPage {
                 .fontColor(AppTheme.color.textSecondary)
                 .width('100%')
               if (this.projects.length === 0) {
-                Text('还没有项目分组；项目是可选的，不影响周节点。')
+                Text('还没有项目分组；旧项目只读保留。')
                   .fontSize(AppTheme.font.caption)
                   .fontColor(AppTheme.color.textMuted)
                   .width('100%')
               } else {
                 ForEach(this.projects, (project: PlanProject) => {
-                  Row({ space: 6 }) {
-                    Text(project.name)
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.text)
-                      .layoutWeight(1)
-                    Text('改名')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.primary)
-                      .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                      .onClick(() => {
-                        this.beginRenameProject(project);
-                      })
-                    Text('删除')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.danger)
-                      .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                      .onClick(() => {
-                        this.confirmDeleteProject(project);
-                      })
-                  }
-                  .width('100%')
-                  .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s4, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .borderRadius(AppTheme.radius.sm)
+                  Text(project.name)
+                    .fontSize(AppTheme.font.bodyStrong)
+                    .fontColor(AppTheme.color.text)
+                    .width('100%')
+                    .padding(AppTheme.spacing.s6)
+                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .borderRadius(AppTheme.radius.sm)
                 }, (project: PlanProject) => `${project.id}_${project.name}`)
               }
-              Row({ space: 8 }) {
-                TextInput({
-                  text: this.newProjectName,
-                  placeholder: this.editingProjectId.length > 0 ? '新的项目名称' : '新项目名称'
-                })
-                  .id('plan_project_input')
-                  .maxLength(30)
-                  .layoutWeight(1)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .onChange((value: string) => {
-                    this.newProjectName = value;
-                  })
-                if (this.editingProjectId.length > 0) {
-                  Text('取消')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .onClick(() => {
-                      this.cancelRenameProject();
-                    })
-                }
-                Text(this.editingProjectId.length > 0 ? '保存' : '添加')
-                  .id('plan_project_add')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.primary)
-                  .onClick(() => {
-                    this.submitProject();
-                  })
-              }
-              .width('100%')
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
@@ -1015,7 +956,7 @@ export struct PlanDetailPage {
       content: () => {
         this.detailBody()
       },
-      menuItems: this.editMenuItems(),
+      menuItems: [],
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param === undefined) {
