@@ -28,6 +28,8 @@ import { TrackRatio } from '../analysis/note/TrackRatio';
 import { previewStore } from '../preview/PreviewStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { DELETE_UNDO_WINDOW_MS } from '../note/QuickNoteService';
+import { reduceMotionOn } from '../theme/MotionState';
+import { deleteMotion } from '../theme/Motion';
 
 /** Read-only view of one stored note. */
 @ComponentV2
@@ -576,7 +578,6 @@ export struct NoteDetailPage {
       })
       .backgroundColor(AppTheme.color.surface)
       .borderRadius(AppTheme.radius.md)
-      .shadow({ radius: 12, color: '#22000000', offsetX: 0, offsetY: 2 })
     }
     .width('100%')
     .padding({
@@ -585,6 +586,17 @@ export struct NoteDetailPage {
       bottom: AppTheme.spacing.s16
     })
     .alignItems(HorizontalAlign.Center)
+  }
+
+  /** The deleted face closes over the old one; the undo entry follows it. */
+  private deletedTransition(): TransitionEffect {
+    const motion = deleteMotion(reduceMotionOn());
+    if (motion.durationMs === 0) {
+      return TransitionEffect.IDENTITY;
+    }
+    return TransitionEffect.OPACITY
+      .combine(TransitionEffect.scale({ x: 0.97, y: 0.97 }))
+      .animation({ duration: motion.durationMs, curve: Curve.EaseOut });
   }
 
   build() {
@@ -655,6 +667,7 @@ export struct NoteDetailPage {
         .padding(AppTheme.spacing.s20)
         .alignItems(HorizontalAlign.Start)
         .backgroundColor(Color.Transparent)
+        .transition(this.deletedTransition())
       } else {
         Scroll() {
           Column({ space: 12 }) {

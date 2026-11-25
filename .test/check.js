@@ -3834,6 +3834,53 @@ test('六项仪式的时长表与减少动效总开关', () => {
   }
 });
 
+test('根切换取标准曲线且减少动效归零', () => {
+  const { rootSwitchMotion } = require('./out2/theme/Motion');
+  assert.deepStrictEqual(rootSwitchMotion(false), {
+    durationMs: 150,
+    curve: [0.4, 0, 0.2, 1],
+    translateVp: 8,
+    opacityFrom: 0
+  });
+  assert.strictEqual(rootSwitchMotion(true).durationMs, 0);
+});
+
+test('计时条取墨色与热空且只在剩余不足两成呼吸', () => {
+  const { timerBarSpec, timerBreath } = require('./out2/theme/Motion');
+  assert.deepStrictEqual(timerBarSpec(), {
+    lineKey: 'ink',
+    trackKey: 'heatEmpty',
+    breathBelow: 0.2,
+    breathColorUnchanged: true
+  });
+  assert.strictEqual(timerBreath(0.19, false), true);
+  assert.strictEqual(timerBreath(0.2, false), false);
+  assert.strictEqual(timerBreath(0.1, true), false);
+});
+
+test('运行键阴影按裁决取值', () => {
+  const { runKeyShadow } = require('./out2/theme/Motion');
+  assert.deepStrictEqual(runKeyShadow().options, {
+    radius: 12,
+    offsetX: 0,
+    offsetY: 4,
+    color: 'rgba(0,0,0,0.08)'
+  });
+  assert.strictEqual(runKeyShadow().preferredStyle, 'FLOATING_SM');
+});
+
+test('删除过渡二百毫秒且减少动效归零', () => {
+  const { deleteMotion } = require('./out2/theme/Motion');
+  assert.strictEqual(deleteMotion(false).durationMs, 200);
+  assert.strictEqual(deleteMotion(true).durationMs, 0);
+});
+
+test('保存收束取既有仪式时长', () => {
+  const { ritualMotion } = require('./out2/theme/Motion');
+  assert.deepStrictEqual(ritualMotion(false, 'close'), { durationMs: 200, haptics: true });
+  assert.deepStrictEqual(ritualMotion(true, 'close'), { durationMs: 0, haptics: false });
+});
+
 test('时间闸在到期前拒绝结论且等待只能延长', () => {
   const { createGate, gateStatusText, toGateStatus } = require('./out2/model/Gate');
   const { gateState, checkConclusion, checkWaitChange } = require('./out2/analysis/time/TimeGate');

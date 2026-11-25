@@ -1,7 +1,9 @@
 import { AppTheme } from '../theme/AppTheme';
-import { window } from '@kit.ArkUI';
+import { curves, window } from '@kit.ArkUI';
 import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
+import { reduceMotionOn } from '../theme/MotionState';
+import { rootSwitchMotion, runKeyShadow } from '../theme/Motion';
 import { PageBackground } from '../components/PageBackground';
 import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndexFor, keyAtContentIndex } from '../navigation/TabItems';
 import { LexiconStore } from '../settings/LexiconStore';
@@ -38,6 +40,9 @@ export struct WorkbenchShell {
   @Local startVisible: boolean = false;
   /** Content index of the two-content tab container, mirrored from the position index. */
   @Local contentIndex: number = 0;
+  /** Fade-in of the content layer when the selected root position changes. */
+  @Local contentOpacity: number = 1;
+  @Local contentShiftVp: number = 0;
   /** Drives external switches, e.g. a page-level back press returning to the trace position. */
   private controller: HdsTabsController = new HdsTabsController();
   private lastPushAt: number = 0;
@@ -112,7 +117,22 @@ export struct WorkbenchShell {
     const key = tabKeyAt(index);
     setActiveTab(key);
     this.backgroundKey = tabItemAt(index).backgroundKey;
+    this.playRootSwitch();
     requestTabRefresh(key);
+  }
+
+  /** The tab content snaps over; this layer fades the new position in. The tab bar duration stays frozen. */
+  private playRootSwitch(): void {
+    const motion = rootSwitchMotion(reduceMotionOn());
+    this.contentOpacity = motion.opacityFrom;
+    this.contentShiftVp = motion.translateVp;
+    this.getUIContext().animateTo({
+      duration: motion.durationMs,
+      curve: curves.cubicBezierCurve(motion.curve[0], motion.curve[1], motion.curve[2], motion.curve[3])
+    }, () => {
+      this.contentOpacity = 1;
+      this.contentShiftVp = 0;
+    });
   }
 
   /** One push per screen, so a repeated tap cannot open two copies of the same page. */
@@ -171,13 +191,28 @@ export struct WorkbenchShell {
     this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.key));
   }
 
+  /** The system floating shadow when available; the frozen options otherwise, converted from vp. */
+  private runKeyShadowStyle(): ShadowStyle | ShadowOptions {
+    const shadow = runKeyShadow();
+    if (shadow.preferredStyle === 'FLOATING_SM') {
+      return ShadowStyle.OUTER_FLOATING_SM;
+    }
+    const options = shadow.options;
+    return {
+      radius: this.getUIContext().vp2px(options.radius),
+      offsetX: this.getUIContext().vp2px(options.offsetX),
+      offsetY: this.getUIContext().vp2px(options.offsetY),
+      color: options.color
+    };
+  }
+
   /** The raised key: a short press opens the start sheet, a long press opens the author's own walks. */
   @Builder
   runKey() {
     Stack() {
       Circle({ width: RUN_KEY_SIZE, height: RUN_KEY_SIZE })
         .fill(AppTheme.color.primary)
-        .shadow({ radius: 12, color: '#22000000', offsetX: 0, offsetY: 2 })
+        .shadow(this.runKeyShadowStyle())
       SymbolGlyph($r('sys.symbol.scope'))
         .fontSize(24)
         .fontColor([AppTheme.color.onPrimary])
@@ -265,12 +300,24 @@ export struct WorkbenchShell {
       Column() {
         HdsTabs({ index: this.contentIndex, controller: this.controller }) {
           TabContent() {
-            TraceView({ pathStack: this.pathStack })
+            Stack() {
+              TraceView({ pathStack: this.pathStack })
+            }
+            .width('100%')
+            .height('100%')
+            .opacity(this.contentOpacity)
+            .translate({ y: this.contentShiftVp })
           }
           .tabBar(this.tabCell(tabIndex(TabKey.TRACE), 'shell.tab.trace'))
 
           TabContent() {
-            LimitView({ pathStack: this.pathStack })
+            Stack() {
+              LimitView({ pathStack: this.pathStack })
+            }
+            .width('100%')
+            .height('100%')
+            .opacity(this.contentOpacity)
+            .translate({ y: this.contentShiftVp })
           }
           .tabBar(this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit'))
         }

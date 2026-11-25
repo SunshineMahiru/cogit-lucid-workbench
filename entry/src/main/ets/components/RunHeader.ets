@@ -1,5 +1,7 @@
 import { AppTheme } from '../theme/AppTheme';
 import { RunBreadth, RunDepth, Situation, stepRemainingSeconds } from '../analysis/run/Scheduler';
+import { reduceMotionOn } from '../theme/MotionState';
+import { timerBarSpec, timerBreath } from '../theme/Motion';
 
 const SITUATIONS: Situation[] = ['task', 'relation', 'mixed'];
 
@@ -81,6 +83,18 @@ export struct RunHeader {
     return value === this.situation ? AppTheme.color.tint : AppTheme.color.chip;
   }
 
+  private timerLineColor(): ResourceColor {
+    return timerBarSpec().lineKey === 'ink' ? AppTheme.color.ink : AppTheme.color.text;
+  }
+
+  private timerTrackColor(): ResourceColor {
+    return timerBarSpec().trackKey === 'heatEmpty' ? AppTheme.color.heatEmpty : AppTheme.color.track;
+  }
+
+  private timerBreathing(): boolean {
+    return timerBreath(this.remaining, reduceMotionOn());
+  }
+
   build() {
     Column({ space: AppTheme.spacing.s6 }) {
       Row({ space: AppTheme.spacing.s6 }) {
@@ -117,13 +131,22 @@ export struct RunHeader {
             Row()
               .width('100%')
               .height(6)
-              .backgroundColor(AppTheme.color.track)
+              .backgroundColor(this.timerTrackColor())
               .borderRadius(AppTheme.radius.xs)
+              .id(`${this.idPrefix}_timer_track`)
             Row()
               .width(this.barWidth())
               .height(6)
-              .backgroundColor(AppTheme.color.primary)
+              .backgroundColor(this.timerLineColor())
               .borderRadius(AppTheme.radius.xs)
+              .opacity(this.timerBreathing() ? 0.55 : 1)
+              .animation({
+                duration: this.timerBreathing() ? 900 : 0,
+                curve: Curve.EaseInOut,
+                iterations: this.timerBreathing() ? -1 : 1,
+                playMode: PlayMode.Alternate
+              })
+              .id(`${this.idPrefix}_timer_bar`)
           }
           .layoutWeight(1)
         } else {

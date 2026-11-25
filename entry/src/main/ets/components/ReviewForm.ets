@@ -37,6 +37,9 @@ import { previewStore } from '../preview/PreviewStore';
 import { ReviewDraftStore } from '../review/ReviewDraftStore';
 import { RecentDecisionItem } from '../review/ReviewService';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
+import { sealFeedback } from '../app/Haptics';
+import { reduceMotionOn } from '../theme/MotionState';
+import { ritualMotion } from '../theme/Motion';
 import { RunHeader } from './RunHeader';
 import { RunService } from '../run/RunService';
 import { Run, RunExtension, RunPathStep, RunPrecision } from '../model/Run';
@@ -1605,6 +1608,22 @@ export struct ReviewForm {
     this.persistDraft();
   }
 
+  /** The saved face closes over the form; one touch marks the boundary where the device supports it. */
+  private async settleSaved(): Promise<void> {
+    this.saved = true;
+    await sealFeedback(ritualMotion(reduceMotionOn(), 'close').haptics);
+  }
+
+  private savedTransition(): TransitionEffect {
+    const motion = ritualMotion(reduceMotionOn(), 'close');
+    if (motion.durationMs === 0) {
+      return TransitionEffect.IDENTITY;
+    }
+    return TransitionEffect.OPACITY
+      .combine(TransitionEffect.scale({ x: 0.98, y: 0.98 }))
+      .animation({ duration: motion.durationMs, curve: Curve.EaseOut });
+  }
+
   private async complete(): Promise<void> {
     if (this.isSaving) {
       return;
@@ -1624,7 +1643,7 @@ export struct ReviewForm {
     if (this.isPreview) {
       previewStore.saveReview(this.period, this.buildDraft(), this.stats.rangeLabel);
       notifyHomeRefresh();
-      this.saved = true;
+      await this.settleSaved();
       showFeedback(this.getUIContext(), '演示模式：复盘已保存在当前会话');
       return;
     }
@@ -1641,7 +1660,7 @@ export struct ReviewForm {
         await this.draftStore.clearFor(this.period, this.planNodeId);
       }
       notifyHomeRefresh();
-      this.saved = true;
+      await this.settleSaved();
       showFeedback(this.getUIContext(), '复盘已保存');
     } catch (error) {
       showFeedback(this.getUIContext(), '保存失败，请重试');
@@ -3280,6 +3299,7 @@ export struct ReviewForm {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
         .padding(AppTheme.spacing.s24)
+        .transition(this.savedTransition())
       } else {
         Column() {
           this.runHeader()

@@ -70,6 +70,7 @@ export struct AppDestination {
       }
     })
     .hideTitleBar(this.hideTitleBar)
+    .systemTransition(NavigationSystemTransitionType.DEFAULT)
     .backgroundColor(AppTheme.color.page)
     .onReady((context: NavDestinationContext) => {
       this.navStack = context.pathStack;
