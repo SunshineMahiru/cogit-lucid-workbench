@@ -1,4 +1,6 @@
+import { curves } from '@kit.ArkUI';
 import { AppTheme } from '../theme/AppTheme';
+import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -13,6 +15,7 @@ import { ChoiceChip } from '../components/ChoiceChip';
 import { sealFeedback } from '../app/Haptics';
 import { SettingsStore } from '../settings/SettingsStore';
 import { GateState, InscriptionState, checkConclusion, inscriptionState } from '../analysis/time/TimeGate';
+import { visibleGateRows } from '../analysis/time/GateDue';
 import { distanceText } from '../analysis/time/Distance';
 import { DriftPanel } from '../components/DriftPanel';
 import { GateEntryParams } from '../navigation/RouteParams';
@@ -103,10 +106,33 @@ export struct GatePage {
     }
   }
 
-  private async openGate(gate: Gate): Promise<void> {
-    this.selected = gate;
-    this.refusal = '';
-    this.replyTarget = null;
+  /**
+   * Moves the question title between the list row and the detail title. Both nodes share one id
+   * and never render together: the selected row leaves the list in the same frame.
+   */
+  private applyGateSelection(gate: Gate, animate: boolean): void {
+    const apply = (): void => {
+      if (this.selected === null || this.selected.id !== gate.id) {
+        this.gateView = null;
+        this.letters = [];
+      }
+      this.selected = gate;
+      this.refusal = '';
+      this.replyTarget = null;
+    };
+    if (!animate) {
+      apply();
+      return;
+    }
+    const motion = sharedElementMotion(this.reduceMotion);
+    this.getUIContext().animateTo({
+      duration: motion.durationMs,
+      curve: curves.cubicBezierCurve(motion.curve[0], motion.curve[1], motion.curve[2], motion.curve[3])
+    }, apply);
+  }
+
+  private async openGate(gate: Gate, animate: boolean = false): Promise<void> {
+    this.applyGateSelection(gate, animate);
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
       this.gateView = null;
@@ -301,6 +327,7 @@ export struct GatePage {
         .fontSize(AppTheme.font.bodyStrong)
         .fontColor(AppTheme.color.text)
         .width('100%')
+        .geometryTransition(`gate_shared_${item.id}`)
       Text(item.status === 'answered' ? '已结论' :
         (Date.now() >= item.earliestConclusionAt ? '已到可结论时间' : '门外'))
         .fontSize(AppTheme.font.caption)
@@ -314,7 +341,7 @@ export struct GatePage {
     .backgroundColor(AppTheme.color.surfaceAlt)
     .borderRadius(AppTheme.radius.sm)
     .onClick(() => {
-      this.openGate(item);
+      this.openGate(item, true);
     })
   }
 
@@ -402,14 +429,21 @@ export struct GatePage {
   }
 
   @Builder
+  sharedGateTitle() {
+    if (this.selected !== null) {
+      Text(this.selected.question)
+        .fontSize(AppTheme.font.subtitle)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+        .geometryTransition(`gate_shared_${this.selected.id}`)
+    }
+  }
+
+  @Builder
   conclusionCard() {
     if (this.selected !== null && this.gateView !== null) {
       Column() {
         Column({ space: AppTheme.spacing.s8 }) {
-          Text(this.selected.question)
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
           Text(this.gateView.waitText)
             .fontSize(AppTheme.font.body)
             .fontColor(this.gateView.open ? AppTheme.color.primaryDeep : AppTheme.color.warning)
@@ -656,7 +690,7 @@ export struct GatePage {
                 .fontSize(AppTheme.font.caption)
                 .fontColor(AppTheme.color.textMuted)
                 .width('100%')
-              ForEach(this.gates, (item: Gate) => {
+              ForEach(visibleGateRows(this.gates, this.selected?.id ?? ''), (item: Gate) => {
                 this.gateRow(item)
               }, (item: Gate) => `${item.id}_${item.status}_${item.earliestConclusionAt}`)
             }
@@ -669,6 +703,7 @@ export struct GatePage {
         if (this.selected !== null) {
           SurfaceFace({ form: 'open', nodeId: 'gate.detail' }) {
             Column({ space: AppTheme.spacing.s12 }) {
+              this.sharedGateTitle()
               this.conclusionCard()
               this.letterCard()
             }

@@ -1,4 +1,6 @@
+import { curves } from '@kit.ArkUI';
 import { AppTheme } from '../theme/AppTheme';
+import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -9,8 +11,9 @@ import { JointPracticeSection } from '../components/JointPracticeSection';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
 import { OtherService } from '../other/OtherService';
-import { INFERENCE_ZONES, InferenceZone, Other, inferenceZoneLabel } from '../model/Other';
+import { INFERENCE_ZONES, InferenceZone, Other, inferenceZoneLabel, visibleOtherRows } from '../model/Other';
 import { TrustLevel } from '../model/TrustLevel';
+import { SettingsStore } from '../settings/SettingsStore';
 import { ReviewEntryParams } from '../review/StepEntry';
 
 const TIERS: TrustLevel[] = [TrustLevel.FRIENDLY, TrustLevel.SINCERE, TrustLevel.TRANSPARENT];
@@ -31,6 +34,7 @@ export struct OtherPage {
   @Local evidenceLink: string = '';
   @Local lookBackDaysText: string = '';
   @Local notice: string = '';
+  @Local reduceMotion: boolean = false;
   /** Person a step entry asked for; they are selected once the list is loaded. */
   private requestedOtherId: string = '';
 
@@ -47,6 +51,8 @@ export struct OtherPage {
     try {
       const service = await OtherService.open(hostContext);
       this.others = await service.list();
+      const settings = await SettingsStore.open(hostContext);
+      this.reduceMotion = (await settings.load()).reduceMotion;
       if (this.requestedOtherId.length > 0) {
         const wanted = this.others.find((item: Other): boolean => item.id === this.requestedOtherId);
         this.requestedOtherId = '';
@@ -60,6 +66,17 @@ export struct OtherPage {
     } finally {
       this.isLoading = false;
     }
+  }
+
+  private selectOther(item: Other): void {
+    const motion = sharedElementMotion(this.reduceMotion);
+    this.getUIContext().animateTo({
+      duration: motion.durationMs,
+      curve: curves.cubicBezierCurve(motion.curve[0], motion.curve[1], motion.curve[2], motion.curve[3])
+    }, () => {
+      this.selected = item;
+      this.notice = '';
+    });
   }
 
   private async create(): Promise<void> {
@@ -164,6 +181,7 @@ export struct OtherPage {
             .fontSize(AppTheme.font.subtitle)
             .fontColor(AppTheme.color.text)
             .width('100%')
+            .geometryTransition(`other_shared_${this.selected.id}`)
           Text('披露层级只描述范围，不产生任何推断许可。')
             .fontSize(AppTheme.font.caption)
             .fontColor(AppTheme.color.textMuted)
@@ -309,12 +327,13 @@ export struct OtherPage {
         } else {
           SectionCard() {
             Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(this.others, (item: Other) => {
+              ForEach(visibleOtherRows(this.others, this.selected?.id ?? ''), (item: Other) => {
                 Column({ space: AppTheme.spacing.s2 }) {
                   Text(item.alias)
                     .fontSize(AppTheme.font.bodyStrong)
                     .fontColor(AppTheme.color.text)
                     .width('100%')
+                    .geometryTransition(`other_shared_${item.id}`)
                   Text(this.otherSummary(item))
                     .fontSize(AppTheme.font.caption)
                     .fontColor(AppTheme.color.textMuted)
@@ -327,8 +346,7 @@ export struct OtherPage {
                 .backgroundColor(AppTheme.color.surfaceAlt)
                 .borderRadius(AppTheme.radius.sm)
                 .onClick(() => {
-                  this.selected = item;
-                  this.notice = '';
+                  this.selectOther(item);
                 })
               }, (item: Other) =>
                 `${item.id}_${item.disclosure}_${item.noInferenceZones.length}_${item.lookBackAt}`)

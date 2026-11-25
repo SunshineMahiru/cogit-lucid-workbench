@@ -16,3 +16,13 @@ export function dueGate(gates: Gate[], now: number): Gate | null {
   }
   return due;
 }
+/**
+ * Rows other than the selected gate. The selected row leaves the list so its question can move
+ * into the detail title instead of rendering twice.
+ */
+export function visibleGateRows(gates: Gate[], selectedId: string): Gate[] {
+  if (selectedId.length === 0) {
+    return gates;
+  }
+  return gates.filter((gate: Gate): boolean => gate.id !== selectedId);
+}

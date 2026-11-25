@@ -2110,6 +2110,38 @@ test('练习散点随完整档', () => {
   assert.strictEqual(renderDensity('silent', false).calibrationChart, false);
 });
 
+test('共享元素同目的地成对', () => {
+  const { sharedElementPairs } = require('./out2/theme/Motion');
+  assert.deepStrictEqual(sharedElementPairs(), [
+    { screen: 'gate', sharedIdPrefix: 'gate_shared_' },
+    { screen: 'other', sharedIdPrefix: 'other_shared_' }
+  ]);
+});
+
+test('共享元素二百五十毫秒标准曲线', () => {
+  const { sharedElementMotion } = require('./out2/theme/Motion');
+  assert.deepStrictEqual(sharedElementMotion(false), {
+    durationMs: 250,
+    curve: [0.4, 0, 0.2, 1]
+  });
+});
+
+test('减少动效共享元素归零', () => {
+  const { sharedElementMotion } = require('./out2/theme/Motion');
+  assert.strictEqual(sharedElementMotion(true).durationMs, 0);
+});
+
+test('选中行收起详情承接标题', () => {
+  const { visibleGateRows } = require('./out2/analysis/time/GateDue');
+  const { visibleOtherRows } = require('./out2/model/Other');
+  const gates = [{ id: 'g1' }, { id: 'g2' }];
+  assert.deepStrictEqual(visibleGateRows(gates, 'g2'), [{ id: 'g1' }]);
+  assert.strictEqual(visibleGateRows(gates, '').length, 2);
+  const others = [{ id: 'o1' }, { id: 'o2' }];
+  assert.deepStrictEqual(visibleOtherRows(others, 'o1'), [{ id: 'o2' }]);
+  assert.strictEqual(visibleOtherRows(others, '').length, 2);
+});
+
 function strengthInput(scope, evidence, extra) {
   const base = {
     scope: scope,

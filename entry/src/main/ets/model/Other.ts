@@ -71,6 +71,17 @@ export interface OtherReply {
   level: SecurityLevel;
 }
 
+/**
+ * Rows other than the selected person. The selected row leaves the list so the alias can move
+ * into the profile title instead of rendering twice.
+ */
+export function visibleOtherRows(others: Other[], selectedId: string): Other[] {
+  if (selectedId.length === 0) {
+    return others;
+  }
+  return others.filter((item: Other): boolean => item.id !== selectedId);
+}
+
 export function createOther(alias: string, now: number): Other {
   return {
     id: `other_${now}`,

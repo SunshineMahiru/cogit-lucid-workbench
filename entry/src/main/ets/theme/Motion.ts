@@ -98,3 +98,29 @@ export interface DeleteMotion {
 export function deleteMotion(reduceMotion: boolean): DeleteMotion {
   return { durationMs: reduceMotion ? 0 : 200 };
 }
+/** Screens that pair a list row with its detail title inside the same destination. */
+export interface SharedElementPair {
+  screen: string;
+  sharedIdPrefix: string;
+}
+
+/** Only same-destination pairs; a cross-destination pair stays outside this contract. */
+export function sharedElementPairs(): SharedElementPair[] {
+  return [
+    { screen: 'gate', sharedIdPrefix: 'gate_shared_' },
+    { screen: 'other', sharedIdPrefix: 'other_shared_' }
+  ];
+}
+
+export interface SharedElementMotion {
+  durationMs: number;
+  /** Cubic-bezier control points: x1, y1, x2, y2. */
+  curve: number[];
+}
+
+export function sharedElementMotion(reduceMotion: boolean): SharedElementMotion {
+  return {
+    durationMs: reduceMotion ? 0 : 250,
+    curve: [0.4, 0, 0.2, 1]
+  };
+}
