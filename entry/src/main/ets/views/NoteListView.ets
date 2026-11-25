@@ -6,6 +6,7 @@ import { ROUTES } from '../navigation/Routes';
 import { NoteCard } from '../components/NoteCard';
 import { echoSuffix } from '../analysis/note/DailyLine';
 import { NoteEmptyState } from '../components/NoteEmptyState';
+import { Skeleton } from '../components/Skeleton';
 import { previewStore } from '../preview/PreviewStore';
 
 const PAGE_SIZE = 20;
@@ -231,14 +232,12 @@ export struct NoteListView {
 
         if (this.isLoading && !this.hasLoaded) {
           Column() {
-            LoadingProgress()
-              .width(32)
-              .height(32)
-              .color(AppTheme.color.primary)
+            Skeleton({ surface: 'list', nodeId: 'trace.list.skeleton' })
           }
           .width('100%')
           .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Start)
+          .padding(AppTheme.spacing.s12)
         } else if (this.visibleItems().length === 0) {
           Column() {
             NoteEmptyState({

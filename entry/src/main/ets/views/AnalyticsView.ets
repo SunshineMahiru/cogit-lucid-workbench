@@ -1,4 +1,5 @@
 import { SectionCard } from '../components/SectionCard';
+import { Skeleton } from '../components/Skeleton';
 import { ChartSection } from '../components/charts/ChartSection';
 import { SimpleLineChart } from '../components/charts/SimpleLineChart';
 import { SimpleBarChart } from '../components/charts/SimpleBarChart';
@@ -615,13 +616,9 @@ export struct AnalyticsView {
   @Builder
   stateCard() {
     if (this.isLoading) {
-      Row({ space: AppTheme.spacing.s8 }) {
-        LoadingProgress().width(16).height(16).color(AppTheme.color.primary)
-        Text('正在读取本机记录…')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textMuted)
+      SectionCard() {
+        Skeleton({ surface: 'block', nodeId: `${this.idPrefix}_local_skeleton` })
       }
-      .width('100%')
     } else if (this.errorText.length > 0) {
       Column({ space: AppTheme.spacing.s4 }) {
         Text(this.report !== null ? '本机数据读取失败，当前显示演示数据' : '本机数据读取失败')
@@ -1275,13 +1272,7 @@ export struct AnalyticsView {
 
         if (this.remoteOpen) {
           if (this.remoteLoading) {
-            Row({ space: AppTheme.spacing.s8 }) {
-              LoadingProgress().width(16).height(16).color(AppTheme.color.primary)
-              Text('正在加载远端数据…')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-            }
-            .width('100%')
+            Skeleton({ surface: 'remote', nodeId: `${this.idPrefix}_skeleton` })
           } else if (this.remoteError.length > 0) {
             Column({ space: AppTheme.spacing.s4 }) {
               Text(this.remoteError)

@@ -128,6 +128,7 @@ const {
   backoffDelayMs,
   retryPlan
 } = require('./out2/network/RemoteFallback');
+const { skeletonSpec } = require('./out2/theme/SkeletonSpec');
 
 let passed = 0;
 let skipped = 0;
@@ -1938,6 +1939,29 @@ test('手动重试立即重走双主机', async () => {
   assert.deepStrictEqual(events, [
     'req:gitee-u', 'req:github-u', 'sleep:500', 'req:gitee-u', 'req:github-u'
   ]);
+});
+
+test('骨架取中性色不含主色', () => {
+  const spec = skeletonSpec('list');
+  assert.deepStrictEqual(spec.colorKeys, { bar: 'track', block: 'heatEmpty' });
+  assert.strictEqual(JSON.stringify(spec).includes('primary'), false);
+});
+
+test('列表骨架三行卡片形', () => {
+  const spec = skeletonSpec('list');
+  assert.strictEqual(spec.rows.length, 3);
+  for (const row of spec.rows) {
+    assert.deepStrictEqual(row, { titlePercent: 60, summaryPercent: 90, timePercent: 20 });
+  }
+});
+
+test('骨架静态无动画', () => {
+  assert.strictEqual(skeletonSpec('list').animated, false);
+  assert.strictEqual(skeletonSpec('remote').animated, false);
+});
+
+test('远端骨架占位三块', () => {
+  assert.deepStrictEqual(skeletonSpec('remote').blocks, ['axis', 'bars', 'scatter']);
 });
 
 function strengthInput(scope, evidence, extra) {
