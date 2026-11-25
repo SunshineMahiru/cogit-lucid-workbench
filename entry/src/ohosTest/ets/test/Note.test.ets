@@ -4,7 +4,7 @@ import { createFreeformNoteDraft, createNoteDraft } from '../../../main/ets/note
 import { NoteDraft } from '../../../main/ets/note/NoteDraft';
 import { NoteFieldKey } from '../../../main/ets/note/NoteFieldKey';
 import { NoteTemplateId } from '../../../main/ets/note/NoteTemplateId';
-import { count, lastRow, resetData, rows, testContext } from '../support/DataTestSupport';
+import { count, lastRow, resetData, rows, testContext, testStore } from '../support/DataTestSupport';
 
 function fill(draft: NoteDraft, key: NoteFieldKey, value: string): void {
   for (const entry of draft.entries) {
@@ -89,6 +89,90 @@ export default function noteTest() {
       expect(items.length).assertEqual(1);
       expect(items[0].id).assertEqual(saved.eventId);
       expect(await service.undoDelete(saved.eventId)).assertFalse();
+    });
+
+    it('校验失败的草稿不落库', 0, async () => {
+      let message = '';
+      try {
+        await service.save(createNoteDraft(NoteTemplateId.EMOTION));
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).assertEqual('触发不能为空');
+      expect(await count('event')).assertEqual(0);
+      expect(await count('decision')).assertEqual(0);
+    });
+
+    it('决策写入失败时回滚已写入的事件', 0, async () => {
+      const store = await testStore();
+      await store.executeSql(
+        `CREATE TRIGGER mig_b01_fail_decision BEFORE INSERT ON decision ` +
+        `BEGIN SELECT RAISE(ABORT, 'insert failed: decision'); END`);
+      let failed = false;
+      try {
+        const draft = createNoteDraft(NoteTemplateId.DECISION);
+        fill(draft, NoteFieldKey.BACKGROUND, '背景');
+        try {
+          await service.save(draft);
+        } catch (error) {
+          failed = true;
+        }
+      } finally {
+        await store.executeSql('DROP TRIGGER IF EXISTS mig_b01_fail_decision');
+      }
+      expect(failed).assertTrue();
+      expect(await count('event')).assertEqual(0);
+      expect(await count('decision')).assertEqual(0);
+    });
+
+    it('时间戳为 0 时用当前时间补上', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = '补时间戳';
+      draft.timestamp = 0;
+      const before = Date.now();
+      await service.save(draft);
+      const savedAt = (await lastRow('event')).timestamp as number;
+      expect(savedAt >= before && savedAt <= Date.now()).assertTrue();
+    });
+
+    it('列表按时间倒序并遵守条数上限', 0, async () => {
+      for (let index = 0; index < 3; index += 1) {
+        const draft = createFreeformNoteDraft();
+        draft.content = `第 ${index} 条`;
+        draft.timestamp = 1000 + index;
+        await service.save(draft);
+      }
+      const items = await service.listRecent(2);
+      expect(items.length).assertEqual(2);
+      expect(items.map((item) => item.timestamp)).assertDeepEquals([1002, 1001]);
+      expect((await service.listRecent(0)).length).assertEqual(3);
+      expect((await service.listRecent(-5)).length).assertEqual(3);
+    });
+
+    it('按类型筛选列表，空类型退化为全部', 0, async () => {
+      const emotion = createNoteDraft(NoteTemplateId.EMOTION);
+      fill(emotion, NoteFieldKey.TRIGGER, '临时改期');
+      await service.save(emotion);
+
+      const body = createNoteDraft(NoteTemplateId.BODY);
+      fill(body, NoteFieldKey.BODY_SIGNAL, '早起头沉');
+      await service.save(body);
+
+      const emotions = await service.listByType('情绪');
+      expect(emotions.length).assertEqual(1);
+      expect(emotions[0].type).assertEqual('情绪');
+      expect((await service.listByType('  ')).length).assertEqual(2);
+      expect((await service.listByType('人际')).length).assertEqual(0);
+    });
+
+    it('列表行带摘要与时间标签', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = '第一行\n第二行';
+      await service.save(draft);
+      const items = await service.listRecent();
+      expect(items[0].title).assertEqual('第一行');
+      expect(items[0].summary).assertEqual('第一行 第二行');
+      expect(/^\d{2}:\d{2}$/.test(items[0].timeLabel)).assertTrue();
     });
   });
 }
