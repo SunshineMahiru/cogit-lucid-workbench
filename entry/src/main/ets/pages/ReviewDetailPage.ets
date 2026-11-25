@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { common } from '@kit.AbilityKit';
 import { AppDestination } from '../components/AppDestination';
@@ -186,7 +187,7 @@ export struct ReviewDetailPage {
           .width('100%')
         Text(body.length > 0 ? body : '（未填写）')
           .fontSize(AppTheme.font.bodyStrong)
-          .lineHeight(21)
+          .lineHeight(roleLineHeight('body'))
           .fontColor(AppTheme.color.text)
           .width('100%')
       }
@@ -205,7 +206,7 @@ export struct ReviewDetailPage {
           .width('100%')
         Text(body.trim().length > 0 ? body : '未填写')
           .fontSize(AppTheme.font.bodyStrong)
-          .lineHeight(21)
+          .lineHeight(roleLineHeight('body'))
           .fontColor(body.trim().length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
           .width('100%')
       }
@@ -252,7 +253,7 @@ export struct ReviewDetailPage {
             } else {
               Text(summaryOf(row.textSnapshot))
                 .fontSize(AppTheme.font.bodyStrong)
-                .lineHeight(19)
+                .lineHeight(roleLineHeight('body'))
                 .fontColor(AppTheme.color.text)
                 .width('100%')
             }
@@ -285,7 +286,7 @@ export struct ReviewDetailPage {
             .width('100%')
             Text(item.note.length > 0 ? item.note : '（未填写说明）')
               .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(19)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(item.note.length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
               .width('100%')
           }
@@ -317,7 +318,7 @@ export struct ReviewDetailPage {
             .width('100%')
             Text(note.text.length > 0 ? note.text : '（未填写说明）')
               .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(19)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(note.text.length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
               .width('100%')
           }
@@ -354,7 +355,7 @@ export struct ReviewDetailPage {
         .width('100%')
       Text(value.trim().length > 0 ? value : '未填写')
         .fontSize(AppTheme.font.bodyStrong)
-        .lineHeight(20)
+        .lineHeight(roleLineHeight('body'))
         .fontColor(value.trim().length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
         .width('100%')
     }
@@ -419,7 +420,7 @@ export struct ReviewDetailPage {
           Column({ space: 2 }) {
             Text(item.missing ? '来源已删除' : (item.title.length > 0 ? item.title : '（未填写标题）'))
               .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(19)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(item.missing ? AppTheme.color.textMuted : AppTheme.color.text)
               .width('100%')
             if (!item.missing) {
@@ -622,7 +623,7 @@ export struct ReviewDetailPage {
                     .width('100%')
                   Text(this.detail.action.length > 0 ? this.detail.action : '（未填写）')
                     .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(21)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.text)
                     .width('100%')
                 }
@@ -647,7 +648,7 @@ export struct ReviewDetailPage {
                     Column({ space: 2 }) {
                       Text(anchor.text)
                         .fontSize(AppTheme.font.bodyStrong)
-                        .lineHeight(19)
+                        .lineHeight(roleLineHeight('body'))
                         .fontColor(AppTheme.color.text)
                         .width('100%')
                       Text(anchor.source)

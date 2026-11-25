@@ -13,6 +13,7 @@ import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { previewStore } from '../preview/PreviewStore';
@@ -432,7 +433,7 @@ export struct PredictionDetailPage {
           .width('100%')
         Text(value)
           .fontSize(AppTheme.font.bodyStrong)
-          .lineHeight(20)
+          .lineHeight(roleLineHeight('body'))
           .fontColor(AppTheme.color.text)
           .width('100%')
       }
@@ -499,7 +500,7 @@ export struct PredictionDetailPage {
 
             Text(this.detail.judgment)
               .fontSize(AppTheme.font.subtitle)
-              .lineHeight(24)
+              .lineHeight(roleLineHeight('claimHeld'))
               .fontColor(AppTheme.color.text)
               .width('100%')
 
@@ -578,7 +579,7 @@ export struct PredictionDetailPage {
                   .width('100%')
                 Text(this.detail.reason)
                   .fontSize(AppTheme.font.bodyStrong)
-                  .lineHeight(22)
+                  .lineHeight(roleLineHeight('body'))
                   .fontColor(AppTheme.color.text)
                   .width('100%')
               }
@@ -616,7 +617,7 @@ if (this.versions.length > 0) {
 
                     Text(item.judgment)
                       .fontSize(AppTheme.font.bodyStrong)
-                      .lineHeight(20)
+                      .lineHeight(roleLineHeight('body'))
                       .fontColor(AppTheme.color.text)
                       .width('100%')
                     Text(`置信度 ${this.confidenceText(item)}`)
@@ -628,27 +629,27 @@ if (this.versions.length > 0) {
                       Column({ space: 3 }) {
                         Text(`修订原因：${item.revisionReason}`)
                           .fontSize(AppTheme.font.caption)
-                          .lineHeight(17)
+                          .lineHeight(roleLineHeight('note'))
                           .fontColor(AppTheme.color.textSecondary)
                           .width('100%')
                         if (item.invalidated !== undefined && item.invalidated.length > 0) {
                           Text(`取消什么：${item.invalidated}`)
                             .fontSize(AppTheme.font.caption)
-                            .lineHeight(17)
+                            .lineHeight(roleLineHeight('note'))
                             .fontColor(AppTheme.color.textMuted)
                             .width('100%')
                         }
                         if (item.preserved !== undefined && item.preserved.length > 0) {
                           Text(`保存什么：${item.preserved}`)
                             .fontSize(AppTheme.font.caption)
-                            .lineHeight(17)
+                            .lineHeight(roleLineHeight('note'))
                             .fontColor(AppTheme.color.textMuted)
                             .width('100%')
                         }
                         if (item.repositioned !== undefined && item.repositioned.length > 0) {
                           Text(`重新定位：${item.repositioned}`)
                             .fontSize(AppTheme.font.caption)
-                            .lineHeight(17)
+                            .lineHeight(roleLineHeight('note'))
                             .fontColor(AppTheme.color.textMuted)
                             .width('100%')
                         }

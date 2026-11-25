@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { SectionCard } from './SectionCard';
 import { ReviewPeriod } from '../model/ReviewPeriod';
 import {
@@ -166,7 +167,7 @@ export struct ReviewPromptPanel {
               '真机不自动猜地址；请在设置里填写宿主机局域网地址后重试' :
               `先启动 mock-server，确认 ${API_BASE_URL}/review-prompts 可访问`)
               .fontSize(AppTheme.font.caption)
-              .lineHeight(15)
+              .lineHeight(roleLineHeight('note'))
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
             Text('当前显示本地回退提示')
@@ -176,7 +177,7 @@ export struct ReviewPromptPanel {
             ForEach(this.prompts, (prompt: ReviewPrompt) => {
               Text(`· ${prompt.text}`)
                 .fontSize(AppTheme.font.bodyStrong)
-                .lineHeight(19)
+                .lineHeight(roleLineHeight('body'))
                 .fontColor(AppTheme.color.text)
                 .width('100%')
             }, (prompt: ReviewPrompt) => prompt.id)
@@ -192,7 +193,7 @@ export struct ReviewPromptPanel {
             Row({ space: 8 }) {
               Text('当前离线，以下为内置示例提示')
                 .fontSize(AppTheme.font.caption)
-                .lineHeight(15)
+                .lineHeight(roleLineHeight('note'))
                 .fontColor(AppTheme.color.textMuted)
                 .layoutWeight(1)
               Text('重试连接')
@@ -207,7 +208,7 @@ export struct ReviewPromptPanel {
           if (this.visiblePrompts().length > 0) {
             Text(this.visiblePrompts()[this.promptIndex % this.visiblePrompts().length].text)
               .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(22)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.text)
               .width('100%')
             Row({ space: 12 }) {

@@ -59,7 +59,7 @@ import { StrengthMeter } from './StrengthMeter';
 import { claimInk, ClaimInkStyle, claimInkSpec, needsDowngradeReason } from '../theme/ClaimInk';
 import { RenderDensity, heldFontKey, renderDensity } from '../analysis/meta/Density';
 import { SurfaceFace } from '../theme/Surface';
-import { surfaceStyle } from '../theme/SurfaceSpec';
+import { roleLineHeight, surfaceStyle } from '../theme/SurfaceSpec';
 import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
 import { EvidenceClass, evidenceClassText } from '../model/EvidenceClass';
 import { AnalysisResult } from '../analysis/types';
@@ -1932,7 +1932,7 @@ export struct ReviewForm {
             Row() {
               Text(anchor.text)
                 .fontSize(AppTheme.font.bodyStrong)
-                .lineHeight(20)
+                .lineHeight(roleLineHeight('body'))
                 .fontColor(AppTheme.color.text)
                 .layoutWeight(1)
               if (this.isAnchorSelected(anchor.id)) {
@@ -2255,7 +2255,7 @@ export struct ReviewForm {
         .width('100%')
       Text('写下这条判断；证据决定它能说到多重，不足的地方要写降级理由。')
         .fontSize(AppTheme.font.caption)
-        .lineHeight(17)
+        .lineHeight(roleLineHeight('note'))
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
       TextInput({ text: this.claimDraft?.text ?? '', placeholder: '这条判断是什么' })
@@ -2748,7 +2748,7 @@ export struct ReviewForm {
           .width('100%')
         Text('把这一区的代价分成一条条，并标出是否承受得住。')
           .fontSize(AppTheme.font.caption)
-          .lineHeight(17)
+          .lineHeight(roleLineHeight('note'))
           .fontColor(AppTheme.color.textSecondary)
           .width('100%')
       }
@@ -2867,7 +2867,7 @@ export struct ReviewForm {
         .width('100%')
       Text('这次行动的动力来自哪里；可跳过，再点一次取消。')
         .fontSize(AppTheme.font.caption)
-        .lineHeight(17)
+        .lineHeight(roleLineHeight('note'))
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
@@ -2907,7 +2907,7 @@ export struct ReviewForm {
         .width('100%')
       Text('快速只写现场；普通走完六区；深入再回看模型与证据。')
         .fontSize(AppTheme.font.caption)
-        .lineHeight(17)
+        .lineHeight(roleLineHeight('note'))
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
@@ -2992,7 +2992,7 @@ export struct ReviewForm {
         .width('100%')
       Text('不形成决定也可以保存；选择后不会要求填写决定原因。')
         .fontSize(AppTheme.font.caption)
-        .lineHeight(17)
+        .lineHeight(roleLineHeight('note'))
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
@@ -3020,7 +3020,7 @@ export struct ReviewForm {
           .width('100%')
         Text('选一种类型并写清原因；不选类型时只保存复盘。')
           .fontSize(AppTheme.font.caption)
-          .lineHeight(17)
+          .lineHeight(roleLineHeight('note'))
           .fontColor(AppTheme.color.textSecondary)
           .width('100%')
       }
@@ -3271,7 +3271,7 @@ export struct ReviewForm {
             .fontColor(AppTheme.color.textSecondary)
           Text(this.savedSummary())
             .fontSize(AppTheme.font.subtitle)
-            .lineHeight(22)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(AppTheme.color.text)
             .textAlign(TextAlign.Center)
           if (this.lastRun !== null) {

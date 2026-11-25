@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -327,7 +328,7 @@ export struct ReviewHistoryPage {
 
                         Text(item.action.length > 0 ? item.action : '（未填写行动）')
                           .fontSize(AppTheme.font.bodyStrong)
-                          .lineHeight(20)
+                          .lineHeight(roleLineHeight('body'))
                           .fontColor(AppTheme.color.text)
                           .width('100%')
                           .maxLines(2)

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -624,7 +625,7 @@ export struct PredictionCreatePage {
 
             Text('提交后不可修改；结算日不能早于今天，当天到期的预测当天即可结算。')
               .fontSize(AppTheme.font.caption)
-              .lineHeight(17)
+              .lineHeight(roleLineHeight('note'))
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
           }

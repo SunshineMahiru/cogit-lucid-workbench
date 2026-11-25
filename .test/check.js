@@ -4651,7 +4651,7 @@ test('圆角与热区按官方角色取值', () => {
   const card = fs.readFileSync('entry/src/main/ets/components/SectionCard.ets', 'utf8');
   assert.ok(card.includes('.borderRadius(AppTheme.radius.card)'));
   const chip = fs.readFileSync('entry/src/main/ets/components/TagChip.ets', 'utf8');
-  assert.ok(chip.includes('.constraintSize({ minHeight: AppTheme.spacing.touchMin })'));
+  assert.ok(chip.includes('.constraintSize({ minWidth: AppTheme.spacing.touchMin, minHeight: AppTheme.spacing.touchMin })'));
   assert.ok(chip.includes('.borderRadius(AppTheme.radius.badge)'));
   assert.ok(chip.includes('.textAlign(TextAlign.Center)'));
 });
@@ -4663,7 +4663,7 @@ test('行动页的选择与动作走统一热区组件', () => {
   assert.ok(chip.includes('.constraintSize({ minHeight: AppTheme.spacing.touchMin })'));
   assert.ok(chip.includes('.borderRadius(AppTheme.radius.badge)'));
   assert.ok(chip.includes('.id(this.chipId)'));
-  assert.ok(button.includes('.constraintSize({ minHeight: AppTheme.spacing.touch })'));
+  assert.ok(button.includes('.constraintSize({ minWidth: AppTheme.spacing.touch, minHeight: AppTheme.spacing.touch })'));
   assert.ok(button.includes('.borderRadius(AppTheme.radius.control)'));
   assert.ok(button.includes('.id(this.buttonId)'));
   assert.ok(page.includes("import { ChoiceChip } from '../components/ChoiceChip'"));

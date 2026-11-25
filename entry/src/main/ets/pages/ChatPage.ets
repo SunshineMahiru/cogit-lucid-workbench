@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsActionBar, ActionBarButton, ActionBarStyle } from '@kit.UIDesignKit';
 import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
 import { actionBarStyle } from '../theme/HdsStyle';
@@ -572,7 +573,7 @@ export struct ChatPage {
       Text('带进来的记录会先按密级与关系边界筛选；对方自述不会进入。')
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
-        .lineHeight(18)
+        .lineHeight(roleLineHeight('note'))
         .width('100%')
     }
     .width('100%')
@@ -596,7 +597,7 @@ export struct ChatPage {
             Text(turn.text)
               .fontSize(AppTheme.font.body)
               .fontColor(AppTheme.color.text)
-              .lineHeight(22)
+              .lineHeight(roleLineHeight('body'))
               .width('100%')
             if (turn.role === 'assistant' && index === this.turns.length - 1) {
               this.candidatePanel()

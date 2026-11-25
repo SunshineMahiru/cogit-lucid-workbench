@@ -2,6 +2,7 @@ import { Anchor } from '../model/Anchor';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { SettingsStore } from '../settings/SettingsStore';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { ReviewAgentPanel } from '../components/ReviewAgentPanel';
@@ -72,7 +73,7 @@ export struct ReviewAgentPage {
         Column({ space: 12 }) {
           Text('先写事实与解释，再让 Agent 找差距；结果只作提示，不替代你的判断。')
             .fontSize(AppTheme.font.body)
-            .lineHeight(18)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(AppTheme.color.textSecondary)
             .width('100%')
 
@@ -125,7 +126,7 @@ export struct ReviewAgentPage {
                 ForEach(this.anchors, (anchor: Anchor) => {
                   Text(`· ${anchor.text}`)
                     .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(19)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.text)
                     .width('100%')
                 }, (anchor: Anchor) => anchor.id)

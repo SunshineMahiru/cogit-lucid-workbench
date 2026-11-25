@@ -4,6 +4,7 @@ import { AppTheme } from '../theme/AppTheme';
 @ComponentV2
 export struct TagChip {
   @Param label: string = '';
+  @Param chipId: string = '';
   @Param tone: ResourceColor = AppTheme.color.primary;
   @Param surface: ResourceColor = AppTheme.color.evPracticeSurface;
   @Param selected: boolean = false;
@@ -12,11 +13,12 @@ export struct TagChip {
 
   build() {
     Text(this.label)
+      .id(this.chipId)
       .fontSize(AppTheme.font.caption)
       .fontColor(this.selected ? this.tone : AppTheme.color.textSecondary)
       .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Regular)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+      .constraintSize({ minWidth: AppTheme.spacing.touchMin, minHeight: AppTheme.spacing.touchMin })
       .textAlign(TextAlign.Center)
       .backgroundColor(this.selected ? this.surface : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.badge)

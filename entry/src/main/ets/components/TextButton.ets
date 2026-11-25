@@ -20,7 +20,7 @@ export struct TextButton {
         top: AppTheme.spacing.s8,
         bottom: AppTheme.spacing.s8
       })
-      .constraintSize({ minHeight: AppTheme.spacing.touch })
+      .constraintSize({ minWidth: AppTheme.spacing.touch, minHeight: AppTheme.spacing.touch })
       .textAlign(TextAlign.Center)
       .borderRadius(AppTheme.radius.control)
       .onClick(() => {

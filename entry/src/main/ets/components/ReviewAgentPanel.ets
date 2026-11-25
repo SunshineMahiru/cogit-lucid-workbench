@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { Anchor } from '../model/Anchor';
 import { SecurityLevel, securityRank } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { ContradictionCandidate, ContradictionInput } from '../analysis/contradiction/ContradictionAnalyzer';
 import { AgentAuditMeta, AgentOutcome, ReviewAgent } from '../review';
 import { buildAnalysisInput, filterConfirmedInput } from '../security/RequestBuilder';
@@ -502,26 +503,26 @@ export struct ReviewAgentPanel {
           Column({ space: 4 }) {
             Text(candidate.gap)
               .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(19)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.text)
               .width('100%')
             if ((candidate.basis ?? '').trim().length > 0) {
               Text(`依据：${(candidate.basis as string).trim()}`)
                 .fontSize(AppTheme.font.caption)
-                .lineHeight(16)
+                .lineHeight(roleLineHeight('note'))
                 .fontColor(AppTheme.color.textMuted)
                 .width('100%')
             }
             if ((candidate.unknowns ?? '').trim().length > 0) {
               Text(`未知：${(candidate.unknowns as string).trim()}`)
                 .fontSize(AppTheme.font.caption)
-                .lineHeight(16)
+                .lineHeight(roleLineHeight('note'))
                 .fontColor(AppTheme.color.warning)
                 .width('100%')
             }
             Text(candidate.prompt)
               .fontSize(AppTheme.font.body)
-              .lineHeight(17)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
             Row({ space: 6 }) {

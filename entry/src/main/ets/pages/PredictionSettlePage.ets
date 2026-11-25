@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -237,7 +238,7 @@ export struct PredictionSettlePage {
                     .width('100%')
                   Text(this.detail.judgment)
                     .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(21)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                   Text(`置信度 ${this.detail.confidence}% · 结算日 ${this.detail.settlementDate}`)
@@ -266,7 +267,7 @@ export struct PredictionSettlePage {
                     })
                   Text('按事件发生时间判定，不按你何时得知。事件提前落定就写那一天，可以早于到期日结算；留空按判断自己写的到期日计。')
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(15)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }
