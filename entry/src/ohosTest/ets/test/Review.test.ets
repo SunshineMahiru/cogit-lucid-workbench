@@ -3,6 +3,7 @@ import { ReviewService } from '../../../main/ets/review/ReviewService';
 import { ReviewPeriod } from '../../../main/ets/model/ReviewPeriod';
 import { ReviewResultDao } from '../../../main/ets/db/dao/ReviewResultDao';
 import { EvidenceItemDao } from '../../../main/ets/db/dao/EvidenceItemDao';
+import { CostNoteDao } from '../../../main/ets/db/dao/CostNoteDao';
 import { AnchorService } from '../../../main/ets/anchor/AnchorService';
 import { QuickNoteService } from '../../../main/ets/note/QuickNoteService';
 import { createFreeformNoteDraft } from '../../../main/ets/note/NoteDraftFactory';
@@ -14,6 +15,8 @@ import {
 interface StoredReviewPayload {
   materialIds: string[];
   decisionIds: string[];
+  scene: string;
+  revision: string;
 }
 
 export default function reviewTest() {
@@ -355,6 +358,309 @@ export default function reviewTest() {
       const citations = row.payload.anchorCitations ?? [];
       expect(citations.length).assertEqual(1);
       expect(citations[0].reason).assertEqual('这条锚点对应本周的睡眠记录');
+    });
+
+    it('删除被引用的速记后快照清空正文并标记缺失', 0, async () => {
+      const noteService = await QuickNoteService.open(await testContext());
+      const noteDraft = createFreeformNoteDraft();
+      noteDraft.content = 'MARKER_SNAPSHOT_GONE';
+      const saved = await noteService.save(noteDraft);
+      const materialId = (await rows('experience_material'))[0].id as string;
+
+      const reviewId = await service.save(ReviewPeriod.WEEK, {
+        facts: '本周有三天晚睡',
+        interpretation: '',
+        contradiction: '',
+        action: '',
+        materialIds: [materialId],
+        anchorIds: []
+      }, '11-09 ~ 11-15');
+      expect((await rows('review_material'))[0].text_snapshot).assertEqual('MARKER_SNAPSHOT_GONE');
+
+      await noteService.delete(saved.eventId);
+      await noteService.purgeNow(saved.eventId);
+
+      const row = (await rows('review_material'))[0];
+      expect(row.text_snapshot).assertEqual('');
+      expect(row.source_snapshot).assertEqual('');
+      expect(row.snapshot_missing).assertEqual(1);
+      const snapshots = await service.materials(reviewId);
+      expect(snapshots.length).assertEqual(1);
+      expect(snapshots[0].textSnapshot).assertEqual('');
+      expect(snapshots[0].snapshotMissing).assertTrue();
+    });
+
+    it('六区有内容时旧四列按六区回填，草稿里的旧行动不进入记录', 0, async () => {
+      const id = await service.save(ReviewPeriod.WEEK, {
+        facts: '',
+        interpretation: '',
+        contradiction: '',
+        action: '上次草稿留下的行动',
+        payload: {
+          scene: '只写了现场',
+          model: '',
+          relation: '',
+          evidence: '',
+          cost: '',
+          revision: ''
+        },
+        anchorIds: []
+      }, '11-09 ~ 11-15');
+
+      const detail = await service.find(id);
+      expect(detail !== null).assertTrue();
+      if (detail === null) {
+        return;
+      }
+      expect(detail.facts).assertEqual('只写了现场');
+      expect(detail.action).assertEqual('');
+      const stored = JSON.parse((await rows('review_result'))[0].payload as string) as StoredReviewPayload;
+      expect(stored.scene).assertEqual('只写了现场');
+      expect(stored.revision).assertEqual('');
+    });
+
+    it('复盘保存时同事务写入主决定', 0, async () => {
+      const reviewId = await service.save(ReviewPeriod.WEEK, {
+        facts: '',
+        interpretation: '',
+        contradiction: '',
+        action: '',
+        payload: {
+          scene: '只写了现场',
+          model: '',
+          relation: '',
+          evidence: '',
+          cost: '',
+          revision: '',
+          depth: 'deep',
+          timeBudget: 30,
+          decisionDraft: {
+            type: 'switch',
+            reason: '换一种做法',
+            action: '先试一周',
+            commitment: '每天记录',
+            relationId: '',
+            planItemId: '',
+            outcome: '',
+            reviewAt: '2026-11-20'
+          }
+        },
+        anchorIds: []
+      }, '11-16 ~ 11-22');
+
+      const decisionRows = await rows('decision_record');
+      expect(decisionRows.length).assertEqual(1);
+      expect(decisionRows[0].review_id).assertEqual(reviewId);
+      expect(decisionRows[0].id).assertEqual(`${reviewId}_decision`);
+      expect(decisionRows[0].type).assertEqual('switch');
+      expect(decisionRows[0].reason).assertEqual('换一种做法');
+      expect(decisionRows[0].action).assertEqual('先试一周');
+      expect(decisionRows[0].commitment).assertEqual('每天记录');
+      expect(decisionRows[0].review_at).assertEqual('2026-11-20');
+      expect(decisionRows[0].level).assertEqual('local_only');
+      expect(decisionRows[0].depth).assertEqual('deep');
+      expect(decisionRows[0].time_budget).assertEqual(30);
+
+      const read = await service.reviewDecision(reviewId);
+      expect(read !== null).assertTrue();
+      if (read === null) {
+        return;
+      }
+      expect(read.type).assertEqual('switch');
+      expect(read.planItemId).assertEqual('');
+      expect(read.depth).assertEqual('deep');
+      expect(read.timeBudget).assertEqual(30);
+    });
+
+    it('决定写入后成本失败时整笔复盘回滚', 0, async () => {
+      const store = await testStore();
+      await store.executeSql(
+        `CREATE TRIGGER mig_b06_fail_cost BEFORE INSERT ON cost_note ` +
+        `BEGIN SELECT RAISE(ABORT, 'insert failed: cost_note'); END`);
+      let failed = false;
+      try {
+        try {
+          await service.save(ReviewPeriod.WEEK, {
+            facts: '',
+            interpretation: '',
+            contradiction: '',
+            action: '',
+            payload: {
+              scene: '只写了现场',
+              model: '',
+              relation: '',
+              evidence: '',
+              cost: '',
+              revision: '',
+              decisionDraft: {
+                type: 'continue',
+                reason: '继续观察',
+                action: '',
+                commitment: '',
+                relationId: '',
+                planItemId: '',
+                outcome: '',
+                reviewAt: ''
+              },
+              costDrafts: [
+                { dimension: 'time', text: '代价', bearable: true }
+              ]
+            },
+            anchorIds: []
+          }, '11-16 ~ 11-22');
+        } catch (error) {
+          failed = true;
+        }
+      } finally {
+        await store.executeSql('DROP TRIGGER IF EXISTS mig_b06_fail_cost');
+      }
+      expect(failed).assertTrue();
+      expect((await rows('decision_record')).length).assertEqual(0);
+      expect((await rows('review_result')).length).assertEqual(0);
+      expect((await rows('review_decision')).length).assertEqual(0);
+      expect((await rows('cost_note')).length).assertEqual(0);
+    });
+
+    it('成本 DAO 读取旧维度时归一为其他', 0, async () => {
+      await insertRow('cost_note', {
+        id: 'cn_old',
+        review_id: 'rv_cost',
+        dimension: 'attention',
+        text: '旧维度',
+        bearable: 1,
+        created_at: 1
+      });
+      const dao = new CostNoteDao(await testStore());
+      const costRows = await dao.queryByReview('rv_cost');
+      expect(costRows.length).assertEqual(1);
+      expect(costRows[0].dimension).assertEqual('other');
+    });
+
+    it('复盘材料包含状态与关系候选', 0, async () => {
+      await insertRow('status_record', {
+        id: 'st_1',
+        date: '2026-11-15',
+        sleep_hours: 7,
+        exercise_count: 1,
+        alert_count: 0,
+        note: '状态备注',
+        body_signals: '肩颈紧',
+        function_state: '能写两行',
+        emotion: '',
+        environment: '',
+        capacity: '',
+        function_gain: '',
+        cost_paid: '晚上疲惫',
+        unknown_readings: '',
+        corrected_at: 0,
+        revisions: '',
+        level: 'local_only',
+        deleted: 0
+      });
+      await insertRow('relation', {
+        id: 'rl_1',
+        name: '同事',
+        trust_level: 'friendly',
+        interaction_log: '[{"timestamp":1000,"content":"他说下周三有空","source":"stated","citation":"hidden","allowContext":false}]',
+        raw_material_test: 0,
+        forbid_analysis: 0,
+        correction: '',
+        correction_at: 0,
+        level: 'local_only',
+        deleted: 0,
+        notes: ''
+      });
+      const items = await service.recentMaterials(20);
+      const status = items.find((item) => item.id === 'status:st_1');
+      const relation = items.find((item) => item.id === 'relation:rl_1');
+      expect(status !== undefined).assertTrue();
+      if (status === undefined) {
+        return;
+      }
+      expect(status.source).assertEqual('direct');
+      expect(status.text.includes('能写两行')).assertTrue();
+      expect(relation !== undefined).assertTrue();
+      if (relation === undefined) {
+        return;
+      }
+      expect(relation.source).assertEqual('interaction');
+      expect(relation.interactionSource).assertEqual('stated');
+      expect(relation.text).assertEqual('他说下周三有空');
+    });
+
+    it('封存关系不进入材料候选', 0, async () => {
+      await insertRow('relation', {
+        id: 'rl_sealed',
+        name: '封存关系',
+        trust_level: 'friendly',
+        interaction_log: '[]',
+        raw_material_test: 0,
+        forbid_analysis: 0,
+        correction: '',
+        correction_at: 0,
+        level: 'sealed',
+        deleted: 0,
+        notes: ''
+      });
+      const items = await service.recentMaterials(20);
+      expect(items.some((item) => item.id === 'relation:rl_sealed')).assertFalse();
+    });
+
+    it('引用状态与关系后写入快照', 0, async () => {
+      await insertRow('status_record', {
+        id: 'st_snap',
+        date: '2026-11-15',
+        sleep_hours: 7,
+        exercise_count: 1,
+        alert_count: 0,
+        note: '状态快照',
+        body_signals: '',
+        function_state: '',
+        emotion: '',
+        environment: '',
+        capacity: '',
+        function_gain: '',
+        cost_paid: '',
+        unknown_readings: '',
+        corrected_at: 0,
+        revisions: '',
+        level: 'local_only',
+        deleted: 0
+      });
+      await insertRow('relation', {
+        id: 'rl_snap',
+        name: '同事',
+        trust_level: 'friendly',
+        interaction_log: '[{"timestamp":1000,"content":"一起吃了午饭","source":"joint"}]',
+        raw_material_test: 0,
+        forbid_analysis: 0,
+        correction: '',
+        correction_at: 0,
+        level: 'local_only',
+        deleted: 0,
+        notes: ''
+      });
+      const reviewId = await service.save(ReviewPeriod.WEEK, {
+        facts: '',
+        interpretation: '',
+        contradiction: '',
+        action: '',
+        payload: {
+          scene: '现场',
+          model: '',
+          relation: '',
+          evidence: '',
+          cost: '',
+          revision: '',
+          materialIds: ['status:st_snap', 'relation:rl_snap']
+        },
+        materialIds: ['status:st_snap', 'relation:rl_snap'],
+        anchorIds: []
+      }, '11-16 ~ 11-22');
+      const snapshots = await service.materials(reviewId);
+      expect(snapshots.length).assertEqual(2);
+      expect(snapshots.every((row) => row.textSnapshot.length > 0)).assertTrue();
+      expect(snapshots.every((row) => row.snapshotMissing === false)).assertTrue();
     });
   });
 }
