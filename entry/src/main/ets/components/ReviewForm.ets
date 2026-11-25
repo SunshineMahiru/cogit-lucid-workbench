@@ -1,3 +1,4 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { Anchor } from '../model/Anchor';
 import { showFeedback } from './Feedback';
 import { CostDimension, CostDraft } from '../model/CostNote';
@@ -10,6 +11,7 @@ import { SecurityLevel, strictestSecurityLevel } from '../model/SecurityLevel';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
+import { MetaMetricsService } from '../settings/MetaMetricsService';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import { noReasonTransition } from '../analysis/meta/MonitorLevels';
 import { formatHitRate } from '../model/HomeModel';
@@ -116,6 +118,8 @@ const META_QUESTIONS: string[] = [
 /** Dominant evidence source per zone; drives the chip colour shared with prediction and relation. */
 const ZONE_SOURCES: EvidenceSource[] = ['practice', 'other_person', 'book', 'public', 'body', 'time'];
 const ZONE_SHORT_LABELS: string[] = ['现场', '关系', '模型', '校正', '成本', '修订'];
+const DOMAIN = 0x0000;
+const TAG = 'CogitLucidReviewForm';
 
 /** Six-zone review form for one period, written as one continuous page; each tab owns its own draft. */
 @ComponentV2
@@ -974,6 +978,20 @@ export struct ReviewForm {
       planId: this.planId,
       planNodeId: this.planNodeId
     };
+  }
+
+  /** Which question the app put in front of the author, so repeats can be counted later. */
+  private recordPromptAsk(promptKey: string): void {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined || this.isPreview) {
+      return;
+    }
+    MetaMetricsService.open(hostContext).then((service: MetaMetricsService) => {
+      return service.recordAsk(promptKey);
+    }).catch((error: Error) => {
+      // A failed ask record never blocks the run; the next panel render tries again.
+      hilog.error(DOMAIN, TAG, 'record prompt ask failed: %{private}s', error.message);
+    });
   }
 
   private persistDraft(): void {
@@ -2546,6 +2564,9 @@ export struct ReviewForm {
           if (index === 0 && this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
             ReviewPromptPanel({
               period: this.period,
+              onAsk: (promptKey: string) => {
+                this.recordPromptAsk(promptKey);
+              },
               onDismiss: () => {
                 this.promptVisible = false;
               }

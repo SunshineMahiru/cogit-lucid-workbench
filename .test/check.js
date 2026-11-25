@@ -5585,6 +5585,33 @@ test('追问按问题记账，承诺页显示内化三量', () => {
   assert.strictEqual(leveled.includes('PROMPT_ASK'), false);
 });
 
+test('活壳追问按问题记账', () => {
+  const panel = fs.readFileSync('entry/src/main/ets/components/ReviewPromptPanel.ets', 'utf8');
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const home = fs.readFileSync('entry/src/main/ets/views/WorkbenchView.ets', 'utf8');
+  const crypto = require('crypto');
+  assert.ok(panel.includes('this.onAsk(visible[this.promptIndex % visible.length].id)'));
+  const instantiation = form.substring(form.indexOf('ReviewPromptPanel({'),
+    form.indexOf('onDismiss:', form.indexOf('ReviewPromptPanel({')));
+  assert.ok(instantiation.includes('onAsk: (promptKey: string) => {'));
+  assert.ok(instantiation.includes('this.recordPromptAsk(promptKey)'));
+  assert.ok(form.includes('service.recordAsk(promptKey)'));
+  // WorkbenchView has no instantiation site; its frozen wiring stays byte-identical.
+  const normalized = home.replace(/\r\n/g, '\n');
+  assert.strictEqual(crypto.createHash('sha256').update(normalized, 'utf8').digest('hex'),
+    '87336f0962791ed466b3004f1d5396618e9966a1012af35f2bfbbe20981281bf');
+});
+
+test('追问记账空键不写', () => {
+  const metrics = fs.readFileSync('entry/src/main/ets/settings/MetaMetricsService.ts', 'utf8');
+  const record = metrics.substring(metrics.indexOf('async recordAsk('), metrics.indexOf('async read('));
+  assert.ok(record.includes('if (promptKey.length === 0) {'));
+  assert.ok(record.includes('return;'));
+  assert.ok(record.includes('await this.asks.record(promptKey, now);'));
+  const { repeatedPromptCount } = require('./out2/analysis/meta/Internalization');
+  assert.strictEqual(repeatedPromptCount([{ promptKey: '', shownAt: 2000 }], 2000, 30), 0);
+});
+
 test('结算按事件发生时间，判断不可撤回', () => {
   const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/PredictionSettlePage.ets', 'utf8');
