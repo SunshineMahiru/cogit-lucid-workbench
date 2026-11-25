@@ -7,7 +7,10 @@ import { ReviewService } from '../../../main/ets/review/ReviewService';
 import { ReviewPeriod } from '../../../main/ets/model/ReviewPeriod';
 import { ReviewMaterialDao } from '../../../main/ets/db/dao/ReviewMaterialDao';
 import { OtherService } from '../../../main/ets/other/OtherService';
-import { count, insertRow, resetData, rows, testContext, testStore } from '../support/DataTestSupport';
+import { migrateRelationsToOthers } from '../../../main/ets/other/OtherMigration';
+import { CostService } from '../../../main/ets/cost/CostService';
+import { ModelService } from '../../../main/ets/claim/ModelService';
+import { count, insertRow, resetData, rows, testContext, testStore, updateRow } from '../support/DataTestSupport';
 
 export default function otherTest() {
   describe('OtherData', () => {
@@ -178,6 +181,179 @@ export default function otherTest() {
       expect(effect.samples).assertEqual(2);
       expect(effect.excluded).assertEqual(1);
       expect(effect.meanDrop).assertEqual(2);
+    });
+
+    it('旧关系按来源确定分流，第二次运行不重复', 0, async () => {
+      await insertRow('relation', {
+        id: 'rel_old',
+        name: '例：一位旧联系人',
+        trust_level: 'sincere',
+        interaction_log: '[{"timestamp":100,"content":"例：对方说过的话","source":"stated","citation":"quote","allowContext":true},' +
+          '{"timestamp":200,"content":"例：我的观察","source":"observation"},' +
+          '{"timestamp":300,"content":"例：共同做过的事","source":"joint"},' +
+          '{"timestamp":400,"content":"例：不出本机的一句","source":"stated","citation":"hidden","allowContext":true}]',
+        raw_material_test: 0,
+        forbid_analysis: 1,
+        level: 'local_only',
+        deleted: 0,
+        correction: '例：对方的纠正',
+        correction_at: 500,
+        notes: ''
+      });
+      expect(await migrateRelationsToOthers(await testStore())).assertEqual(1);
+      const others = await rows('other');
+      expect(others.length).assertEqual(1);
+      expect(others[0].id).assertEqual('other_rel_old');
+      expect(others[0].disclosure).assertEqual('sincere');
+      expect(others[0].no_inference_zones).assertEqual('motive,personality,course,health,family');
+      const voices = await rows('other_voice');
+      const inferences = await rows('my_inference');
+      expect(voices.length).assertEqual(3);
+      expect(inferences.length).assertEqual(2);
+      expect(inferences.map((row) => row.origin)).assertDeepEquals(['observation', 'joint']);
+      expect(inferences.map((row) => row.zone)).assertDeepEquals(['', '']);
+      const hidden = voices.find((row) => row.id === 'voice_rel_old_3');
+      expect(hidden !== undefined).assertTrue();
+      if (hidden === undefined) {
+        return;
+      }
+      expect(hidden.allow_context).assertEqual(0);
+      const quoted = voices.find((row) => row.id === 'voice_rel_old_0');
+      expect(quoted !== undefined).assertTrue();
+      if (quoted === undefined) {
+        return;
+      }
+      expect(quoted.allow_context).assertEqual(1);
+      expect(voices.some((row) => row.id === 'voice_rel_old_correction')).assertTrue();
+      expect((await rows('relation')).length).assertEqual(1);
+      expect(await migrateRelationsToOthers(await testStore())).assertEqual(0);
+      expect((await rows('other_voice')).length).assertEqual(3);
+      expect((await rows('my_inference')).length).assertEqual(2);
+    });
+
+    it('回看日到期只列出，不推送', 0, async () => {
+      const service = await OtherService.open(await testContext());
+      const other = await service.create('例：一位同事', 1000);
+      other.lookBackAt = 5000;
+      await service.save(other);
+      expect((await service.dueLookBacks(4000)).length).assertEqual(0);
+      expect((await service.dueLookBacks(5000)).length).assertEqual(1);
+      const untouched = await service.create('例：未设回看日', 2000);
+      expect(untouched.lookBackAt).assertEqual(0);
+      expect((await service.dueLookBacks(99999)).length).assertEqual(1);
+    });
+
+    it('待回应计数排除封存行', 0, async () => {
+      const service = await OtherService.open(await testContext());
+      const other = await service.create('例：一位同事', 1000);
+      await service.addInference(other, 'course', '例：第一条', 1100);
+      await service.addInference(other, 'course', '例：第二条', 1200);
+      const inferences = await service.inferences(other.id);
+      await service.markAwaiting(inferences[0], true);
+      await service.markAwaiting(inferences[1], true);
+      expect(await service.awaitingReplyCount()).assertEqual(2);
+      await service.answer(inferences[0], '例：对方的回应', 1300);
+      expect(await service.awaitingReplyCount()).assertEqual(1);
+      await updateRow('my_inference', { level: 'sealed' }, inferences[1].id);
+      expect(await service.awaitingReplyCount()).assertEqual(0);
+    });
+
+    it('共同实践存盘，参与方式来源未标注不能保存', 0, async () => {
+      const service = await OtherService.open(await testContext());
+      const person = await service.create('例：一位同事', 1000);
+      const practice = await service.startJoint(person.id, '例：一起做一件事', 1100);
+      practice.participationMode = '例：对方可接受的方式';
+      practice.myInput = '例：我投入的部分';
+      const noSource = await service.saveJoint(practice);
+      expect(noSource.accepted).assertFalse();
+      expect((await rows('joint_practice'))[0].mode_source).assertEqual('');
+      practice.modeSource = 'jointly_agreed';
+      practice.outcome = '例：实际结果';
+      expect((await service.saveJoint(practice)).accepted).assertTrue();
+      const stored = (await service.joints(person.id))[0];
+      expect(stored.modeSource).assertEqual('jointly_agreed');
+      expect(stored.otherInput).assertEqual('');
+      const evidence = await service.jointEvidence(person.id);
+      expect(evidence.length).assertEqual(1);
+      expect(evidence[0].source).assertEqual('other');
+      const second = await service.startJoint(person.id, '例：另一件事', 1200);
+      second.participationMode = '例：方式';
+      second.modeSource = 'stated';
+      second.myInput = '例：投入';
+      await service.saveJoint(second);
+      expect((await service.jointEvidence(person.id)).length).assertEqual(1);
+    });
+
+    it('共同实践双方代价进同一个账本，重复保存不翻倍', 0, async () => {
+      const service = await OtherService.open(await testContext());
+      const person = await service.create('例：一位同事', 1000);
+      const practice = await service.startJoint(person.id, '例：一起做一件事', 1100);
+      practice.participationMode = '例：方式';
+      practice.modeSource = 'stated';
+      practice.myInput = '例：投入';
+      practice.myCost = '例：我付出的代价';
+      practice.otherCost = '例：对方付出的代价';
+      await service.saveJoint(practice);
+      const costRows = await rows('cost_note');
+      expect(costRows.length).assertEqual(2);
+      expect(costRows.map((row) => row.bearer).sort()).assertDeepEquals(['me', 'other']);
+      expect(costRows[0].joint_id).assertEqual(practice.id);
+      expect(costRows[0].review_id).assertEqual('');
+      expect(costRows[0].dimension).assertEqual('relationship');
+      expect(costRows[0].magnitude).assertNull();
+
+      practice.myCost = '例：改写后的代价';
+      await service.saveJoint(practice);
+      expect((await rows('cost_note')).length).assertEqual(2);
+      const mine = (await rows('cost_note')).find((row) => row.bearer === 'me');
+      expect(mine !== undefined).assertTrue();
+      if (mine === undefined) {
+        return;
+      }
+      expect(mine.text).assertEqual('例：改写后的代价');
+
+      practice.otherCost = '';
+      await service.saveJoint(practice);
+      expect((await rows('cost_note')).length).assertEqual(1);
+
+      const costs = await CostService.open(await testContext());
+      const report = await costs.report();
+      expect(report.flow.value.me).assertEqual(1);
+      expect(report.flow.value.other).assertEqual(0);
+    });
+
+    it('关系抽象须并置两条现场，取用后成草稿修订', 0, async () => {
+      const service = await ModelService.open(await testContext());
+      const model = await service.create('例：一个可失效的假设', 1000);
+      const one = await service.addAbstraction(['s1'], '例：重复出现的关系', model.id, 1100);
+      expect(one.accepted).assertFalse();
+      expect(one.reason.includes('至少并置两条')).assertTrue();
+      const same = await service.addAbstraction(['s1', 's1'], '例：关系', model.id, 1100);
+      expect(same.accepted).assertFalse();
+      const noText = await service.addAbstraction(['s1', 's2'], '  ', model.id, 1100);
+      expect(noText.accepted).assertFalse();
+      expect(noText.reason.includes('应用不替你抽取')).assertTrue();
+      const noModel = await service.addAbstraction(['s1', 's2'], '例：关系', '', 1100);
+      expect(noModel.accepted).assertFalse();
+      expect((await service.addAbstraction(['s1', 's2'], '例：重复出现的关系', model.id, 1200)).accepted)
+        .assertTrue();
+      const candidates = await service.abstractionsFor(model.id);
+      expect(candidates.length).assertEqual(1);
+      expect(candidates[0].status).assertEqual('candidate');
+      expect(candidates[0].sceneIds).assertDeepEquals(['s1', 's2']);
+
+      const revised = await service.promoteAbstraction(candidates[0].id, 1300);
+      expect(revised !== null).assertTrue();
+      if (revised === null) {
+        return;
+      }
+      expect(revised.status).assertEqual('draft_revision');
+      expect(revised.variables.length).assertEqual(1);
+      expect(revised.variables[0].statement).assertEqual('例：重复出现的关系');
+      const after = await service.abstractionsFor(model.id);
+      expect(after[0].status).assertEqual('promoted');
+      expect(after[0].promotedTo).assertEqual(revised.id);
+      expect(await service.promoteAbstraction(candidates[0].id, 1400)).assertNull();
     });
   });
 }
