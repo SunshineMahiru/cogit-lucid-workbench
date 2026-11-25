@@ -8,7 +8,7 @@ import { PageBackground } from '../components/PageBackground';
 import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndexFor, keyAtContentIndex } from '../navigation/TabItems';
 import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
-import { requestTabRefresh, setActiveTab } from '../app/TabRefreshBus';
+import { requestTabRefresh, setActiveTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { TraceView } from '../views/TraceView';
 import { LimitView } from '../views/LimitView';
 import { ROUTES } from '../navigation/Routes';
@@ -53,6 +53,10 @@ export struct WorkbenchShell {
   private controller: HdsTabsController = new HdsTabsController();
   private navListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
+  /** Recomputed when the lexicon changes, so the bottom labels need no restart. */
+  private lexiconListener: () => void = (): void => {
+    this.refreshLabels();
+  };
 
   @Monitor('activeIndex')
   onActiveIndexChanged(): void {
@@ -67,9 +71,15 @@ export struct WorkbenchShell {
     this.readBottomInset();
     this.loadLexicon();
     this.watchNavPlacement();
+    subscribeTabRefresh(TabKey.TRACE, this.lexiconListener);
+    subscribeTabRefresh(TabKey.RUN, this.lexiconListener);
+    subscribeTabRefresh(TabKey.LIMIT, this.lexiconListener);
   }
 
   aboutToDisappear(): void {
+    unsubscribeTabRefresh(TabKey.TRACE, this.lexiconListener);
+    unsubscribeTabRefresh(TabKey.RUN, this.lexiconListener);
+    unsubscribeTabRefresh(TabKey.LIMIT, this.lexiconListener);
     if (this.navListener !== null) {
       this.navListener.off('change');
       this.navListener = null;

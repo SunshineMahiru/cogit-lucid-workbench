@@ -5690,6 +5690,43 @@ test('上升提示在承诺页三量卡', () => {
   assert.strictEqual(trendBlock.includes('setMonitorLevel'), false);
 });
 
+test('改词典即时生效且退役键不生效', () => {
+  const { TERM_KEYS, defaultTerm } = require('./out2/model/Lexicon');
+  const { applyLexicon, term, clearLexicon } = require('./out2/settings/Terms');
+  applyLexicon([{ key: 'trace', term: '刻痕', note: '', createdAt: 1 }]);
+  assert.strictEqual(term('trace'), '刻痕');
+  assert.strictEqual(term('review'), '省察');
+  // The retired keys keep no default and accept no override.
+  assert.strictEqual(TERM_KEYS.includes('workbench'), false);
+  assert.strictEqual(TERM_KEYS.includes('drawer'), false);
+  assert.strictEqual(TERM_KEYS.length, 23);
+  applyLexicon([{ key: 'workbench', term: '工作间', note: '', createdAt: 2 }]);
+  assert.strictEqual(term('workbench'), 'workbench');
+  assert.strictEqual(defaultTerm('workbench'), 'workbench');
+  clearLexicon();
+  assert.strictEqual(term('trace'), '痕迹');
+});
+
+test('复盘标题收口到词典', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/ReviewPage.ets', 'utf8');
+  assert.ok(page.includes("title: term('review')"));
+  assert.ok(page.includes(".tabBar(`周${term('review')}`)"));
+  assert.ok(page.includes(".tabBar(`月${term('review')}`)"));
+  assert.strictEqual(page.includes("title: '复盘'"), false);
+  const { defaultTerm } = require('./out2/model/Lexicon');
+  assert.strictEqual(defaultTerm('review'), '省察');
+});
+
+test('改词后底栏同步', () => {
+  const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
+  assert.ok(shell.includes('subscribeTabRefresh(TabKey.TRACE, this.lexiconListener)'));
+  assert.ok(shell.includes('subscribeTabRefresh(TabKey.RUN, this.lexiconListener)'));
+  assert.ok(shell.includes('subscribeTabRefresh(TabKey.LIMIT, this.lexiconListener)'));
+  assert.ok(shell.includes('unsubscribeTabRefresh(TabKey.TRACE, this.lexiconListener)'));
+  assert.ok(shell.includes('private lexiconListener: () => void'));
+  assert.ok(shell.includes('this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.key))'));
+});
+
 test('结算按事件发生时间，判断不可撤回', () => {
   const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/PredictionSettlePage.ets', 'utf8');

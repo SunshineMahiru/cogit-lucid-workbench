@@ -10,6 +10,7 @@ import { ChoiceChip } from '../components/ChoiceChip';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunTemplateService } from '../run/RunTemplateService';
 import { ReviewEntryParams, compactEntryParams } from '../review/StepEntry';
+import { term } from '../settings/Terms';
 
 /** Review session shell: week and month tabs, each owning its own draft. */
 @ComponentV2
@@ -92,7 +93,7 @@ export struct ReviewPage {
   build() {
     AppDestination({
       route: 'review',
-      title: '复盘',
+      title: term('review'),
       content: () => {
         this.reviewBody();
       },
@@ -146,7 +147,7 @@ export struct ReviewPage {
             }
           })
         }
-        .tabBar('周复盘')
+        .tabBar(`周${term('review')}`)
 
         TabContent() {
           ReviewForm({
@@ -165,7 +166,7 @@ export struct ReviewPage {
             }
           })
         }
-        .tabBar('月复盘')
+        .tabBar(`月${term('review')}`)
       }
       .barMode(BarMode.Fixed)
       .barHeight(44)

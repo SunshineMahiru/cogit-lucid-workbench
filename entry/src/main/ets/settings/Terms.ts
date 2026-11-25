@@ -1,4 +1,4 @@
-import { LexiconEntry, defaultTerm } from '../model/Lexicon';
+import { LexiconEntry, TERM_KEYS, defaultTerm } from '../model/Lexicon';
 
 /**
  * The words the interface uses right now. An unset concept keeps the app's default, so
@@ -9,6 +9,9 @@ let overrides: Map<string, string> = new Map<string, string>();
 export function applyLexicon(entries: LexiconEntry[]): void {
   const next: Map<string, string> = new Map<string, string>();
   for (const entry of entries) {
+    if (!TERM_KEYS.includes(entry.key)) {
+      continue;
+    }
     if (entry.term.trim().length > 0) {
       next.set(entry.key, entry.term.trim());
     }

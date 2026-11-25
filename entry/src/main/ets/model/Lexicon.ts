@@ -11,10 +11,8 @@ export interface LexiconEntry {
  * one of them can be replaced, and the private concept is never rewritten into jargon.
  */
 export const DEFAULT_TERMS: Record<string, string> = {
-  'workbench': '工作台',
   'logs': '日志',
   'prediction': '预测',
-  'drawer': '抽屉',
   'mine': '我的',
   'trace': '痕迹',
   'review': '省察',
@@ -40,7 +38,7 @@ export const DEFAULT_TERMS: Record<string, string> = {
 
 /** Every renameable concept, in the order the settings list shows them. */
 export const TERM_KEYS: string[] = [
-  'workbench', 'logs', 'prediction', 'drawer', 'mine',
+  'logs', 'prediction', 'mine',
   'trace', 'review', 'chat', 'limit', 'run', 'claim', 'model', 'tension',
   'act', 'cost', 'vow', 'gate', 'inscription', 'other', 'anchor',
   'rule', 'body', 'critique', 'scale', 'translation'
