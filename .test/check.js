@@ -1595,6 +1595,74 @@ test('计划图标注样本范围', () => {
   assert.ok(source.includes('个周节点的清单记录'));
 });
 
+test('方向关联价值锚点', () => {
+  const { createDirection, directionAnchorState } = require('./out2/model/Direction');
+  const direction = createDirection('把注意力留给长期问题', 1000);
+  assert.strictEqual(direction.anchorId, '');
+  assert.strictEqual(directionAnchorState(direction, ['an_1']), 'unlinked');
+  const linked = Object.assign({}, direction, { anchorId: 'an_1' });
+  assert.strictEqual(directionAnchorState(linked, ['an_1']), 'linked');
+  const missing = Object.assign({}, direction, { anchorId: 'an_404' });
+  assert.strictEqual(directionAnchorState(missing, ['an_1']), 'unlinked');
+});
+
+test('清单项按确定映射投影为行动', () => {
+  const { projectItemToAct } = require('./out2/plan/PlanContraction');
+  const { emptyWeights } = require('./out2/model/Act');
+  const item = { id: 'pi_1', nodeId: 'pn_1', text: '和一个人确认预算', done: true, sortOrder: 0, level: 'local_only' };
+  const act = projectItemToAct(item);
+  assert.strictEqual(act.whoWhatWhen, item.text);
+  assert.strictEqual(act.situation, 'task');
+  assert.strictEqual(act.outcome, null);
+  assert.deepStrictEqual(act.weights, emptyWeights());
+  assert.strictEqual(act.sourcePlanItemId, item.id);
+  // A name in the old text never reclassifies the item from the fixed task default.
+  const named = projectItemToAct(Object.assign({}, item, { text: '阿青确认预算' }));
+  assert.strictEqual(named.situation, 'task');
+});
+
+test('周节点按确定映射投影为运行', () => {
+  const { projectNodeToRun } = require('./out2/plan/PlanContraction');
+  const node = { id: 'pn_1', planId: 'pl_1', weekIndex: 1, startDate: '2026-11-02', endDate: '2026-11-08', status: 'closed', reviewId: 'rv_1' };
+  const run = projectNodeToRun(node);
+  assert.strictEqual(run.reviewId, 'rv_1');
+  assert.strictEqual(run.period, 'week');
+  assert.strictEqual(run.elapsedSeconds, 0);
+  assert.strictEqual(run.metaSeconds, 0);
+  assert.strictEqual(run.sourcePlanNodeId, node.id);
+  assert.strictEqual(run.createdAt, new Date(2026, 10, 2).getTime());
+  const open = projectNodeToRun(Object.assign({}, node, { reviewId: undefined }));
+  assert.strictEqual(open.reviewId, '');
+});
+
+test('计划投影为方向且分组不投影', () => {
+  const contraction = require('./out2/plan/PlanContraction');
+  const plan = { id: 'pl_1', title: '把长期问题写清楚', goal: '每周留下一次判断', startDate: '2026-11-02', status: 'active', isPrimary: false, level: 'local_only', createdAt: 5000 };
+  const direction = contraction.projectPlanToDirection(plan);
+  assert.strictEqual(direction.text, plan.title);
+  assert.strictEqual(direction.goal, plan.goal);
+  assert.strictEqual(direction.anchorId, '');
+  assert.strictEqual(direction.sourcePlanId, plan.id);
+  assert.strictEqual(typeof contraction.projectProjectToDirection, 'undefined');
+});
+
+test('计划收缩投影按来源幂等', () => {
+  const { projectContraction } = require('./out2/plan/PlanContraction');
+  const plan = { id: 'pl_1', title: '目标', goal: '说明', startDate: '2026-11-02', status: 'active', isPrimary: false, level: 'local_only', createdAt: 5000 };
+  const node = { id: 'pn_1', planId: 'pl_1', weekIndex: 1, startDate: '2026-11-02', endDate: '2026-11-08', status: 'closed' };
+  const item = { id: 'pi_1', nodeId: 'pn_1', text: '清单项', done: false, sortOrder: 0, level: 'local_only' };
+  const input = { plans: [plan], nodes: [node], items: [item], existing: { acts: [], runs: [], directions: [] } };
+  const first = projectContraction(input);
+  assert.deepStrictEqual([first.acts.length, first.runs.length, first.directions.length], [1, 1, 1]);
+  const second = projectContraction(Object.assign({}, input, {
+    existing: { acts: [item.id], runs: [node.id], directions: [plan.id] }
+  }));
+  assert.deepStrictEqual([second.acts.length, second.runs.length, second.directions.length], [0, 0, 0]);
+  assert.deepStrictEqual(second.skippedActs, [item.id]);
+  assert.deepStrictEqual(second.skippedRuns, [node.id]);
+  assert.deepStrictEqual(second.skippedDirections, [plan.id]);
+});
+
 test('复盘历史支持周期筛选', () => {
   const source = fs.readFileSync('entry/src/main/ets/pages/ReviewHistoryPage.ets', 'utf8');
   assert.ok(source.includes('history_period_week'));
@@ -1730,7 +1798,7 @@ test('复盘一屏一步与六格步号轨已接线', () => {
 
 test('数据库版本随批次递增且包含新增列', () => {
   const source = fs.readFileSync(DB_CONFIG_FILE, 'utf8');
-  assert.ok(/export const DB_VERSION\s*=\s*50;/.test(source), 'DB_VERSION 不是 50');
+  assert.ok(/export const DB_VERSION\s*=\s*51;/.test(source), 'DB_VERSION 不是 51');
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   assert.ok(schema.includes('removed_count INTEGER NOT NULL DEFAULT 0'));
   assert.ok(schema.includes('depth TEXT'));

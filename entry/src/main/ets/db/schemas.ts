@@ -217,6 +217,15 @@ export const TABLE_CREATE_SQLS: string[] = [
     label TEXT NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS ${DB_TABLES.DIRECTION} (
+    id TEXT PRIMARY KEY,
+    text TEXT NOT NULL DEFAULT '',
+    goal TEXT NOT NULL DEFAULT '',
+    anchor_id TEXT NOT NULL DEFAULT '',
+    source_plan_id TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'local_only',
+    created_at INTEGER NOT NULL DEFAULT 0
+  )`,
   `CREATE TABLE IF NOT EXISTS ${DB_TABLES.REQUEST_AUDIT} (
     id TEXT PRIMARY KEY,
     provider TEXT NOT NULL,
@@ -271,6 +280,7 @@ export const TABLE_CREATE_SQLS: string[] = [
   )`,
   `CREATE TABLE IF NOT EXISTS ${DB_TABLES.RUN} (
     id TEXT PRIMARY KEY,
+    source_plan_node_id TEXT NOT NULL DEFAULT '',
     period TEXT NOT NULL,
     review_id TEXT NOT NULL DEFAULT '',
     situation TEXT NOT NULL DEFAULT 'task',
@@ -450,6 +460,7 @@ export const TABLE_CREATE_SQLS: string[] = [
   )`,
   `CREATE TABLE IF NOT EXISTS ${DB_TABLES.ACT} (
     id TEXT PRIMARY KEY,
+    source_plan_item_id TEXT NOT NULL DEFAULT '',
     situation TEXT NOT NULL DEFAULT 'task',
     w_efficiency INTEGER NOT NULL DEFAULT 2,
     w_meaning INTEGER NOT NULL DEFAULT 2,

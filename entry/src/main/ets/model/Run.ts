@@ -30,6 +30,8 @@ export interface RunExtension {
  */
 export interface Run {
   id: string;
+  /** Old plan node this run was projected from; empty for runs written in place. */
+  sourcePlanNodeId: string;
   period: string;
   /** Review saved by this run; empty when the run was discarded */
   reviewId: string;
@@ -60,6 +62,7 @@ export interface Run {
 export function createRun(period: string, now: number): Run {
   return {
     id: `run_${now}`,
+    sourcePlanNodeId: '',
     period: period,
     reviewId: '',
     situation: 'task',

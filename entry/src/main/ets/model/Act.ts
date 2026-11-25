@@ -52,6 +52,8 @@ export interface ActWeights {
 
 export interface Act {
   id: string;
+  /** Old plan item this act was projected from; empty for acts written in place. */
+  sourcePlanItemId: string;
   situation: ActSituation;
   weights: ActWeights;
   weightReason: string;
@@ -95,6 +97,7 @@ export function emptyBottomLines(): BottomLine[] {
 export function createAct(situation: ActSituation, now: number): Act {
   return {
     id: `act_${now}`,
+    sourcePlanItemId: '',
     situation: situation,
     weights: emptyWeights(),
     weightReason: '',

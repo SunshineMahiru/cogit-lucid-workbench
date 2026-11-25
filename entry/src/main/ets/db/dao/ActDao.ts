@@ -158,7 +158,23 @@ export class ActDao {
     return ids;
   }
 
+  /** Source plan item ids already projected; ordinary acts never count as sources. */
+  async sourceIds(): Promise<string[]> {
+    const resultSet = await this.store.querySql(
+      `SELECT ${ACT_COLS.SOURCE_PLAN_ITEM_ID} AS source FROM ${DB_TABLES.ACT} WHERE ${ACT_COLS.SOURCE_PLAN_ITEM_ID} <> ''`);
+    const ids: string[] = [];
+    try {
+      while (resultSet.goToNextRow()) {
+        ids.push(ActDao.text(resultSet, 'source'));
+      }
+    } finally {
+      resultSet.close();
+    }
+    return ids;
+  }
+
   private writeActFields(values: relationalStore.ValuesBucket, act: Act): void {
+    values[ACT_COLS.SOURCE_PLAN_ITEM_ID] = act.sourcePlanItemId;
     values[ACT_COLS.SITUATION] = act.situation;
     values[ACT_COLS.W_EFFICIENCY] = act.weights.efficiency;
     values[ACT_COLS.W_MEANING] = act.weights.meaning;
@@ -199,6 +215,7 @@ export class ActDao {
     };
     return {
       id: ActDao.text(resultSet, ACT_COLS.ID),
+      sourcePlanItemId: ActDao.text(resultSet, ACT_COLS.SOURCE_PLAN_ITEM_ID),
       situation: toActSituation(ActDao.text(resultSet, ACT_COLS.SITUATION)),
       weights: weights,
       weightReason: ActDao.text(resultSet, ACT_COLS.WEIGHT_REASON),

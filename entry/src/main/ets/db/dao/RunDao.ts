@@ -15,6 +15,7 @@ export class RunDao {
   async insert(run: Run): Promise<number> {
     const values: relationalStore.ValuesBucket = {
       [RUN_COLS.ID]: run.id,
+      [RUN_COLS.SOURCE_PLAN_NODE_ID]: run.sourcePlanNodeId,
       [RUN_COLS.PERIOD]: run.period,
       [RUN_COLS.REVIEW_ID]: run.reviewId,
       [RUN_COLS.SITUATION]: run.situation,
@@ -100,6 +101,21 @@ export class RunDao {
     return rows;
   }
 
+  /** Source plan node ids already projected; ordinary runs never count as sources. */
+  async sourceIds(): Promise<string[]> {
+    const resultSet = await this.store.querySql(
+      `SELECT ${RUN_COLS.SOURCE_PLAN_NODE_ID} AS source FROM ${DB_TABLES.RUN} WHERE ${RUN_COLS.SOURCE_PLAN_NODE_ID} <> ''`);
+    const ids: string[] = [];
+    try {
+      while (resultSet.goToNextRow()) {
+        ids.push(RunDao.readText(resultSet, 'source'));
+      }
+    } finally {
+      resultSet.close();
+    }
+    return ids;
+  }
+
   async countByEndKind(kind: RunEndKind): Promise<number> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.RUN);
     predicates.equalTo(RUN_COLS.END_KIND, kind);
@@ -126,6 +142,7 @@ export class RunDao {
   private static read(resultSet: relationalStore.ResultSet): Run {
     return {
       id: RunDao.readText(resultSet, RUN_COLS.ID),
+      sourcePlanNodeId: RunDao.readText(resultSet, RUN_COLS.SOURCE_PLAN_NODE_ID),
       period: RunDao.readText(resultSet, RUN_COLS.PERIOD),
       reviewId: RunDao.readText(resultSet, RUN_COLS.REVIEW_ID),
       situation: RunDao.readText(resultSet, RUN_COLS.SITUATION) as Situation,

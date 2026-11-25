@@ -12,6 +12,7 @@ import {
 import { backfillReviewMaterials } from '../review/ReviewMaterialBackfill';
 import { migrateRelationsToOthers } from '../other/OtherMigration';
 import { backfillClaims } from '../claim/ClaimBackfill';
+import { migratePlanContraction } from '../plan/PlanContractionMigration';
 
 const META_ENCRYPTED = '/.db-encrypted';
 const META_ATTEMPTED = '/.db-encryption-attempted';
@@ -707,6 +708,24 @@ export class DbHelper {
     } catch (error) {
       hilog.warn(DOMAIN, TAG, 'claim backfill skipped: %{public}s', (error as Error).message);
     }
+    // DB 51: plan layers contract into acts and directions; source ids keep a second launch from
+    // adding rows, and the old tables stay untouched.
+    const db51Migrations: string[] = [
+      `ALTER TABLE act ADD COLUMN source_plan_item_id TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE run ADD COLUMN source_plan_node_id TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE direction ADD COLUMN source_plan_id TEXT NOT NULL DEFAULT ''`
+    ];
+    for (const sql of db51Migrations) {
+      try {
+        await store.executeSql(sql);
+      } catch (error) {
+      }
+    }
+    try {
+      await migratePlanContraction(store);
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'plan contraction skipped: %{public}s', (error as Error).message);
+    }
     const indexSqls: string[] = [
       `CREATE INDEX IF NOT EXISTS idx_event_timestamp ON event(timestamp)`,
       `CREATE INDEX IF NOT EXISTS idx_prediction_status_date ON prediction(status, settlement_date)`,
@@ -719,7 +738,10 @@ export class DbHelper {
       `CREATE INDEX IF NOT EXISTS idx_review_material_material ON review_material(material_id)`,
       `CREATE INDEX IF NOT EXISTS idx_claims_model ON claims(model_id)`,
       `CREATE INDEX IF NOT EXISTS idx_claims_origin ON claims(origin_id)`,
-      `CREATE INDEX IF NOT EXISTS idx_claim_evidence_claim ON claim_evidence(claim_id)`
+      `CREATE INDEX IF NOT EXISTS idx_claim_evidence_claim ON claim_evidence(claim_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_direction_source ON direction(source_plan_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_act_source_plan_item ON act(source_plan_item_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_run_source_plan_node ON run(source_plan_node_id)`
     ];
     for (const sql of indexSqls) {
       try {

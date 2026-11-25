@@ -15,6 +15,7 @@ export const DB_TABLES = {
   PLAN_NODE: 'plan_node',
   PLAN_ITEM: 'plan_item',
   PLAN_LINK: 'plan_link',
+  DIRECTION: 'direction',
   REQUEST_AUDIT: 'request_audit',
   EXPERIENCE_MATERIAL: 'experience_material',
   EVIDENCE_ITEM: 'evidence_item',
@@ -87,6 +88,7 @@ export const LEVELED_TABLES: string[] = [
   DB_TABLES.MY_INFERENCE,
   DB_TABLES.OTHER_REPLY,
   DB_TABLES.ACT,
+  DB_TABLES.DIRECTION,
   DB_TABLES.TRANSLATION,
   DB_TABLES.SCALE_VIEW,
   DB_TABLES.MODEL_CHALLENGE,
@@ -109,6 +111,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
   DB_TABLES.COST_NOTE,
   DB_TABLES.REQUEST_AUDIT,
   DB_TABLES.PLAN_LINK,
+  DB_TABLES.DIRECTION,
   DB_TABLES.PLAN_ITEM,
   DB_TABLES.PLAN_NODE,
   DB_TABLES.PLAN_PROJECT,
@@ -159,6 +162,7 @@ export const DB_TABLES_CHILD_FIRST: string[] = [
 /** Column names for the run table. */
 export const RUN_COLS = {
   ID: 'id',
+  SOURCE_PLAN_NODE_ID: 'source_plan_node_id',
   PERIOD: 'period',
   REVIEW_ID: 'review_id',
   SITUATION: 'situation',
@@ -371,6 +375,7 @@ export const RECOGNITION_COLS = {
 /** Column names for the act table. */
 export const ACT_COLS = {
   ID: 'id',
+  SOURCE_PLAN_ITEM_ID: 'source_plan_item_id',
   SITUATION: 'situation',
   W_EFFICIENCY: 'w_efficiency',
   W_MEANING: 'w_meaning',
@@ -817,6 +822,17 @@ export const PLAN_LINK_COLS = {
   MODULE: 'module',
   TARGET_ID: 'target_id',
   LABEL: 'label',
+  CREATED_AT: 'created_at'
+} as const;
+
+/** Column names for the direction table. */
+export const DIRECTION_COLS = {
+  ID: 'id',
+  TEXT: 'text',
+  GOAL: 'goal',
+  ANCHOR_ID: 'anchor_id',
+  SOURCE_PLAN_ID: 'source_plan_id',
+  LEVEL: 'level',
   CREATED_AT: 'created_at'
 } as const;
 
