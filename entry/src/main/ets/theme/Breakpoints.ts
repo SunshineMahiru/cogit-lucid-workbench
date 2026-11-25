@@ -20,8 +20,8 @@ export interface SplitSpans {
   right: ColumnSpan;
 }
 
-/** Screens with a split layout; tracks is the four-track detail body. */
-export type SplitScreen = 'limit' | 'mine' | 'tracks';
+/** Screens with a split layout; tracks is the four-track detail body, trace the timeline. */
+export type SplitScreen = 'limit' | 'mine' | 'tracks' | 'trace';
 
 /** GridRow breakpoints; the four bands start at 320, 600 and 840 vp. */
 export const GRID_BREAKPOINTS: string[] = ['320vp', '600vp', '840vp'];
@@ -64,15 +64,37 @@ export function navPlacementFor(widthVp: number): 'bottom' | 'side' {
 
 /** Grid spans of a split screen; phones stack every column at full twelve. */
 export function splitSpansFor(screen: 'tracks'): ColumnSpan;
+export function splitSpansFor(screen: 'trace'): SplitSpans;
 export function splitSpansFor(screen: 'limit' | 'mine'): SplitSpans;
 export function splitSpansFor(screen: SplitScreen): SplitSpans | ColumnSpan {
   if (screen === 'tracks') {
     return { xs: 12, sm: 12, md: 6, lg: 6 };
   }
+  if (screen === 'trace') {
+    return {
+      left: { xs: 12, sm: 12, md: 12, lg: 5 },
+      right: { xs: 12, sm: 12, md: 12, lg: 7 }
+    };
+  }
   return {
     left: { xs: 12, sm: 12, md: 5, lg: 5 },
     right: { xs: 12, sm: 12, md: 7, lg: 7 }
   };
+}
+
+/** Wide windows open the row beside the timeline; narrow windows keep the detail page push. */
+export function traceRowAction(widthVp: number): 'push' | 'inline' {
+  return widthVp >= LG_MIN_VP ? 'inline' : 'push';
+}
+
+/** The four tracks a trace detail face shows; the explanation track stays absent by default. */
+export function traceFaceTracks(): string[] {
+  return ['scene', 'feeling', 'body', 'existing_action'];
+}
+
+/** The one key that keeps the complete detail reachable from the side face. */
+export function traceFaceOpenLabel(): string {
+  return '打开完整详情';
 }
 
 /** Widest a reading column may grow on a wide window, in vp. */

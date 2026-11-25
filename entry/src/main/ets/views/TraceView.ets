@@ -1,9 +1,11 @@
 import { AppTheme } from '../theme/AppTheme';
+import { mediaquery } from '@kit.ArkUI';
 import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { TabHeader } from '../components/TabHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { NoteListView } from './NoteListView';
+import { NoteDetailFace } from '../components/NoteDetailFace';
 import { QuickNoteService } from '../note';
 import { StatusService } from '../status';
 import { formatDate } from '../analysis/time/DateTime';
@@ -19,7 +21,8 @@ import { dueGate } from '../analysis/time/GateDue';
 import { firstDueLetter } from '../analysis/time/TimeGate';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
-import { GateEntryParams, inscriptionDueParams } from '../navigation/RouteParams';
+import { GateEntryParams, NoteDetailParams, inscriptionDueParams } from '../navigation/RouteParams';
+import { GRID_BREAKPOINTS, LG_MIN_VP, splitSpansFor, traceRowAction } from '../theme/Breakpoints';
 
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -53,10 +56,15 @@ export struct TraceView {
   /** The one reached letter the timeline may point at; null when nothing is due. */
   @Local dueLetter: Inscription | null = null;
   @Local dueLetterCount: number = 0;
+  /** Wide windows show the row beside the timeline; narrow windows keep the full page push. */
+  @Local splitWide: boolean = false;
+  @Local selectedNoteId: string = '';
   private tabListener: (() => void) | null = null;
+  private splitListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
 
   aboutToAppear(): void {
+    this.watchTraceSplit();
     if (this.tabListener === null) {
       this.tabListener = () => {
         if (activeTab() !== TabKey.TRACE) {
@@ -83,6 +91,24 @@ this.loadMonitorAndCount();
       unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
       this.tabListener = null;
     }
+    if (this.splitListener !== null) {
+      this.splitListener.off('change');
+      this.splitListener = null;
+    }
+  }
+
+  /** The two-column timeline follows the same 840 vp boundary as the shell. */
+  private watchTraceSplit(): void {
+    const listener = this.getUIContext().getMediaQuery().matchMediaSync(`(min-width: ${LG_MIN_VP}vp)`);
+    this.applyTraceSplit(listener.matches);
+    listener.on('change', (result: mediaquery.MediaQueryResult) => {
+      this.applyTraceSplit(result.matches);
+    });
+    this.splitListener = listener;
+  }
+
+  private applyTraceSplit(matches: boolean): void {
+    this.splitWide = traceRowAction(matches ? LG_MIN_VP : 0) === 'inline';
   }
 
   private density(): RenderDensity {
@@ -262,6 +288,20 @@ this.loadMonitorAndCount();
     this.lastPushAt = now;
     const params: GateEntryParams = inscriptionDueParams(letter);
     this.pathStack.pushPathByName(ROUTES.GATE, params);
+  }
+
+  /** The complete detail keeps every editing path; the side face only reports the row. */
+  private openFullDetail(): void {
+    if (this.selectedNoteId.length === 0) {
+      return;
+    }
+    const now = Date.now();
+    if (now - this.lastPushAt < 600) {
+      return;
+    }
+    this.lastPushAt = now;
+    const params: NoteDetailParams = { noteId: this.selectedNoteId };
+    this.pathStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
   }
 
   private afterCapture(): void {
@@ -626,30 +666,55 @@ this.loadMonitorAndCount();
       this.pageTabs()
 
       if (this.pageTab === 0) {
-        Column() {
-          this.timelineLinks()
-          if (this.density().traceCount && this.traceCount >= 0) {
-            Text(traceCountText(this.traceCount))
-              .id('trace.count')
-              .fontSize(AppTheme.font.note)
-              .fontWeight(FontWeight.Regular)
-              .fontColor(AppTheme.color.inkFaint)
-              .width('100%')
-              .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+        GridRow({
+          columns: 12,
+          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+          breakpoints: { value: GRID_BREAKPOINTS }
+        }) {
+          GridCol({ span: splitSpansFor('trace').left }) {
+            Column() {
+              this.timelineLinks()
+              if (this.density().traceCount && this.traceCount >= 0) {
+                Text(traceCountText(this.traceCount))
+                  .id('trace.count')
+                  .fontSize(AppTheme.font.note)
+                  .fontWeight(FontWeight.Regular)
+                  .fontColor(AppTheme.color.inkFaint)
+                  .width('100%')
+                  .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+              }
+              if (this.dueLine !== null) {
+                this.dueGateRow(this.dueLine as Gate)
+              }
+              if (this.density().inscriptionDue && this.dueLetter !== null) {
+                this.dueInscriptionRow(this.dueLetter as Inscription)
+              }
+              NoteListView({
+                pathStack: this.pathStack,
+                refreshToken: this.refreshToken,
+                initialFilter: '',
+                showFab: false,
+                inlineSelect: this.splitWide,
+                onInlineSelect: (noteId: string) => {
+                  this.selectedNoteId = noteId;
+                }
+              })
+                .layoutWeight(1)
+            }
+            .id('trace.split.left')
+            .width('100%')
+            .height('100%')
           }
-          if (this.dueLine !== null) {
-            this.dueGateRow(this.dueLine as Gate)
+          if (this.splitWide) {
+            GridCol({ span: splitSpansFor('trace').right }) {
+              NoteDetailFace({
+                noteId: this.selectedNoteId,
+                onOpenFull: () => {
+                  this.openFullDetail();
+                }
+              })
+            }
           }
-          if (this.density().inscriptionDue && this.dueLetter !== null) {
-            this.dueInscriptionRow(this.dueLetter as Inscription)
-          }
-          NoteListView({
-            pathStack: this.pathStack,
-            refreshToken: this.refreshToken,
-            initialFilter: '',
-            showFab: false
-          })
-            .layoutWeight(1)
         }
         .width('100%')
         .layoutWeight(1)

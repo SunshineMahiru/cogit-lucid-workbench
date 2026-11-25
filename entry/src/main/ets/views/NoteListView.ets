@@ -25,6 +25,10 @@ export struct NoteListView {
   @Param initialFilter: string = '';
   /** The logs tab keeps the create entry in its header, so the floating button is optional. */
   @Param showFab: boolean = true;
+  /** Wide trace windows report the row to the side face instead of pushing the detail page. */
+  @Param inlineSelect: boolean = false;
+  @Event onInlineSelect: (noteId: string) => void = (_noteId: string) => {
+  };
   @Local service: QuickNoteService | null = null;
   @Local items: NoteListItem[] = [];
   @Local filter: string = '';
@@ -176,6 +180,10 @@ export struct NoteListView {
   }
 
   private openDetail(noteId: string): void {
+    if (this.inlineSelect) {
+      this.onInlineSelect(noteId);
+      return;
+    }
     const now = Date.now();
     if (now - this.lastPushAt < 600) {
       return;

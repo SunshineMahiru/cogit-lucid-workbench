@@ -2198,6 +2198,30 @@ test('原文缺失链接显示已不在', () => {
   assert.strictEqual(replyLinkLabel(null), '原文已不在');
 });
 
+test('痕迹分栏只在八百四十以上', () => {
+  const { splitSpansFor } = require('./out2/theme/Breakpoints');
+  assert.deepStrictEqual(splitSpansFor('trace'), {
+    left: { xs: 12, sm: 12, md: 12, lg: 5 },
+    right: { xs: 12, sm: 12, md: 12, lg: 7 }
+  });
+});
+
+test('宽档点行改右栏窄档仍push', () => {
+  const { traceRowAction } = require('./out2/theme/Breakpoints');
+  assert.strictEqual(traceRowAction(839), 'push');
+  assert.strictEqual(traceRowAction(840), 'inline');
+});
+
+test('右栏详情四轨并置不含解释', () => {
+  const { traceFaceTracks } = require('./out2/theme/Breakpoints');
+  assert.deepStrictEqual(traceFaceTracks(), ['scene', 'feeling', 'body', 'existing_action']);
+});
+
+test('右栏保留完整详情入口', () => {
+  const { traceFaceOpenLabel } = require('./out2/theme/Breakpoints');
+  assert.strictEqual(traceFaceOpenLabel(), '打开完整详情');
+});
+
 function strengthInput(scope, evidence, extra) {
   const base = {
     scope: scope,
