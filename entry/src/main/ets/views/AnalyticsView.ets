@@ -19,6 +19,8 @@ import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
 import { hostDisplayName, remoteHosts } from '../network/RemoteFallback';
 import { renderDensity } from '../analysis/meta/Density';
+import { remoteActivitySummary, remoteCoverageSummary, remoteMonthsSummary,
+  remoteReadingsSummary } from '../analysis/metrics/RemoteSummary';
 import { RemoteStats, StatsActivity, StatsCalibration, StatsConfidence, StatsCoverage, StatsHorizon,
   StatsInteraction, StatsMonthDetail, StatsOutcome, StatsReading, StatsSleepBucket } from '../network/RemoteStats';
 import {
@@ -363,7 +365,7 @@ export struct AnalyticsView {
       rows: ['一', '二', '三', '四', '五', '六', '日'],
       columns: columns,
       cells: cells,
-      legend: '记录次数（星期 × 小时）'
+      legend: `记录次数（星期 × 小时） · ${remoteActivitySummary(this.remoteStats).label}`
     };
     return result;
   }
@@ -439,6 +441,18 @@ export struct AnalyticsView {
       const day: CalendarDay = { date: item.date, count: item.recorded ? 1 : 0 };
       return day;
     });
+  }
+
+  private remoteMonthsLine(): string {
+    return this.remoteStats === null ? '' : remoteMonthsSummary(this.remoteStats).label;
+  }
+
+  private remoteReadingsTitle(): string {
+    return this.remoteStats === null ? '最近读数' : remoteReadingsSummary(this.remoteStats).label;
+  }
+
+  private remoteCoverageLine(): string {
+    return this.remoteStats === null ? '' : remoteCoverageSummary(this.remoteStats).label;
   }
 
   private localCalendar(report: LocalStatsReport): CalendarDay[] {
@@ -1010,6 +1024,10 @@ export struct AnalyticsView {
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
+      Text('相关展示不构成因果证明。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -1134,7 +1152,7 @@ export struct AnalyticsView {
   @Builder
   remoteReadingsBlock() {
     Column({ space: AppTheme.spacing.s4 }) {
-      Text('最近读数')
+      Text(this.remoteReadingsTitle())
         .fontSize(AppTheme.font.bodyStrong)
         .fontColor(AppTheme.color.text)
         .width('100%')
@@ -1153,6 +1171,10 @@ export struct AnalyticsView {
         .width('100%')
       }, (item: StatsReading) => item.date)
       Text('原始读数逐日列出，不作健康判断，也不推断长期轨迹。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
+      Text('相关展示不构成因果证明。')
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
@@ -1176,6 +1198,10 @@ export struct AnalyticsView {
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
+      Text('相关展示不构成因果证明。')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -1194,6 +1220,10 @@ export struct AnalyticsView {
         maxValue: 1,
         idPrefix: `${this.idPrefix}_remote_cover`
       })
+      Text(this.remoteCoverageLine())
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textMuted)
+        .width('100%')
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -1295,6 +1325,10 @@ export struct AnalyticsView {
               minValue: 0,
               axisLabelMode: 'month'
             })
+            Text(this.remoteMonthsLine())
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
             Text(`月份 ${this.remoteMonthRange()}`)
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)

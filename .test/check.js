@@ -129,6 +129,13 @@ const {
   retryPlan
 } = require('./out2/network/RemoteFallback');
 const { skeletonSpec } = require('./out2/theme/SkeletonSpec');
+const {
+  remoteMonthsSummary,
+  remoteActivitySummary,
+  remoteReadingsSummary,
+  remoteCoverageSummary,
+  remoteCaveat
+} = require('./out2/analysis/metrics/RemoteSummary');
 
 let passed = 0;
 let skipped = 0;
@@ -1962,6 +1969,75 @@ test('骨架静态无动画', () => {
 
 test('远端骨架占位三块', () => {
   assert.deepStrictEqual(skeletonSpec('remote').blocks, ['axis', 'bars', 'scatter']);
+});
+
+function remoteStatsFixture() {
+  return {
+    generatedAt: '',
+    range: '',
+    months: [
+      { label: 'm1', settled: 3, hit: 1, hitRate: 0.3 },
+      { label: 'm2', settled: 4, hit: 2, hitRate: 0.5 }
+    ],
+    calibration: [],
+    outcomes: { hit: 0, miss: 0, void: 0, superseded: 0 },
+    confidence: [],
+    horizon: [],
+    readings: [{ date: 'd1', sleep: 7, exercise: 1, alert: 0 }],
+    sleepBuckets: [],
+    interactions: [],
+    coverage: [
+      { date: 'c1', recorded: true },
+      { date: 'c2', recorded: false }
+    ],
+    activity: [
+      { weekday: 1, hour: 9, count: 2 },
+      { weekday: 2, hour: 10, count: 3 }
+    ],
+    monthly: []
+  };
+}
+
+test('远端折线附总结算数', () => {
+  const summary = remoteMonthsSummary(remoteStatsFixture());
+  assert.strictEqual(summary.settled, 7);
+  assert.strictEqual(summary.months, 2);
+  assert.ok(summary.label.includes('共'));
+  assert.ok(summary.label.includes('条已结算'));
+});
+
+test('时段热图附总记录次数', () => {
+  const summary = remoteActivitySummary(remoteStatsFixture());
+  assert.strictEqual(summary.total, 5);
+  assert.ok(summary.label.includes('次记录'));
+});
+
+test('读数节附天数', () => {
+  const stats = remoteStatsFixture();
+  assert.strictEqual(remoteReadingsSummary(stats).days, 1);
+  const many = remoteStatsFixture();
+  many.readings = [];
+  for (let i = 0; i < 12; i += 1) {
+    many.readings.push({ date: `d${i}`, sleep: 7, exercise: 0, alert: 0 });
+  }
+  const summary = remoteReadingsSummary(many);
+  assert.strictEqual(summary.days, 7);
+  assert.ok(summary.label.includes('天读数'));
+});
+
+test('覆盖节附天数与有记录天数', () => {
+  const summary = remoteCoverageSummary(remoteStatsFixture());
+  assert.strictEqual(summary.span, 2);
+  assert.strictEqual(summary.recorded, 1);
+});
+
+test('相关非因果四节逐节声明', () => {
+  for (const kind of ['sleep', 'activity', 'readings', 'interactions']) {
+    assert.ok(remoteCaveat(kind).includes('相关展示不构成因果证明'), kind);
+  }
+  assert.ok(remoteCaveat('activity').includes('不构成作息建议'));
+  assert.ok(remoteCaveat('readings').includes('不作健康判断'));
+  assert.ok(remoteCaveat('interactions').includes('不表示关系质量'));
 });
 
 function strengthInput(scope, evidence, extra) {
