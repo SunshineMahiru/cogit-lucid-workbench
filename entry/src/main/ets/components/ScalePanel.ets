@@ -3,6 +3,7 @@ import { showFeedback } from './Feedback';
 import { ActService } from '../act/ActService';
 import { SCALES, Scale, ScaleView, scaleLabel, scaleQuestion } from '../model/ScaleView';
 import { ScaleCoverage } from '../analysis/act/ScaleCoverage';
+import { term } from '../settings/Terms';
 
 /** Five projections of one scene, one column at a time; any of them may stay empty. */
 @ComponentV2
@@ -76,7 +77,7 @@ export struct ScalePanel {
 
   build() {
     Column({ space: AppTheme.spacing.s6 }) {
-      Text(this.expanded ? '收起尺度' : '换个尺度看')
+      Text(this.expanded ? `收起${term('scale')}` : `换个${term('scale')}看`)
         .id(`scale_toggle_${this.sceneId}`)
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.primary)

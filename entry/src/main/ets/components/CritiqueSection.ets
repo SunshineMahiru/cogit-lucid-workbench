@@ -15,6 +15,7 @@ import {
 } from '../model/Critique';
 import { isUnfinished } from '../analysis/model/Critique';
 import { SelfReviewRatio, StanceQuota } from '../analysis/model/Critique';
+import { term } from '../settings/Terms';
 
 /** Critique aimed at one model: the entry to the method, kept even when unfinished. */
 @ComponentV2
@@ -173,7 +174,7 @@ export struct CritiqueSection {
   build() {
     SectionCard() {
       Column({ space: AppTheme.spacing.s8 }) {
-        Text('凡事先批判')
+        Text(`凡事先${term('critique')}`)
           .fontSize(AppTheme.font.bodyStrong)
           .fontColor(AppTheme.color.text)
           .width('100%')

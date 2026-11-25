@@ -12,6 +12,7 @@ import { PlanAttachParams } from '../navigation/RouteParams';
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { PREVIEW_ANCHORS } from '../preview/PreviewData';
 import { PREVIEW_WRITE_BLOCKED } from '../preview/PreviewMode';
+import { term } from '../settings/Terms';
 
 /** Read-only value anchor library with a shortcut into the review flow. */
 @ComponentV2
@@ -499,7 +500,7 @@ export struct AnchorPage {
   build() {
     AppDestination({
       route: 'anchor',
-      title: '价值锚点',
+      title: term('anchor'),
       content: () => {
         this.anchorBody();
       },

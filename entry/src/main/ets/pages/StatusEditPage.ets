@@ -17,6 +17,7 @@ import { PlanStatus } from '../model/PlanStatus';
 import { PlanService } from '../plan';
 import { Plan } from '../model/Plan';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
+import { term } from '../settings/Terms';
 
 /** The five steps of each self-rating; unrated stays a separate choice. */
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
@@ -645,7 +646,7 @@ export struct StatusEditPage {
             if (this.statusMoreOpen) {
               SectionCard() {
                 Column({ space: 10 }) {
-                  Text('身体与当下')
+                  Text(`${term('body')}与当下`)
                     .fontSize(AppTheme.font.bodyStrong)
                     .fontColor(AppTheme.color.text)
                     .width('100%')

@@ -24,6 +24,7 @@ import {
 } from '../model/Act';
 import { PostureOutcome, PostureReport } from '../analysis/act/Posture';
 import { beneficiaryWarning } from '../analysis/act/BottomLines';
+import { term } from '../settings/Terms';
 
 const WEIGHT_KEYS: string[] = ['efficiency', 'meaning', 'sincerity', 'strategy', 'self', 'other'];
 const WEIGHT_LABELS: string[] = ['效率', '意义', '真诚', '策略', '自己', '他者'];
@@ -616,7 +617,7 @@ export struct ActPage {
   build() {
     AppDestination({
       route: 'act',
-      title: '行动与表达',
+      title: `${term('act')}与表达`,
       content: () => {
         this.body();
       }

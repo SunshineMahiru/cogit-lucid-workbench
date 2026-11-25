@@ -6,6 +6,7 @@ import { SectionCard } from '../components/SectionCard';
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { GRID_BREAKPOINTS, splitSpansFor } from '../theme/Breakpoints';
+import { term } from '../settings/Terms';
 
 /**
  * Mine tab: the identity card moved here from the old home page, plus the profile, settings and
@@ -82,7 +83,7 @@ export struct MineView {
 
   build() {
     Column() {
-      TabHeader({ title: '我的' })
+      TabHeader({ title: term('mine') })
 
       Scroll() {
         GridRow({

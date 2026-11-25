@@ -15,6 +15,7 @@ import { INFERENCE_ZONES, InferenceZone, Other, inferenceZoneLabel, visibleOther
 import { TrustLevel } from '../model/TrustLevel';
 import { SettingsStore } from '../settings/SettingsStore';
 import { ReviewEntryParams } from '../review/StepEntry';
+import { term } from '../settings/Terms';
 
 const TIERS: TrustLevel[] = [TrustLevel.FRIENDLY, TrustLevel.SINCERE, TrustLevel.TRANSPARENT];
 const TIER_LABELS: string[] = ['基本友善', '经过检验的真诚', '极少数透明'];
@@ -377,7 +378,7 @@ export struct OtherPage {
   build() {
     AppDestination({
       route: 'other',
-      title: '他者',
+      title: term('other'),
       content: () => {
         this.body();
       },

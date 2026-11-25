@@ -19,6 +19,7 @@ import { visibleGateRows } from '../analysis/time/GateDue';
 import { distanceText } from '../analysis/time/Distance';
 import { DriftPanel } from '../components/DriftPanel';
 import { GateEntryParams } from '../navigation/RouteParams';
+import { term } from '../settings/Terms';
 
 const DAY_MS = 86400000;
 
@@ -806,7 +807,7 @@ export struct GatePage {
   build() {
     AppDestination({
       route: 'gate',
-      title: '门与刻字',
+      title: `${term('gate')}与${term('inscription')}`,
       content: () => {
         this.body();
       },

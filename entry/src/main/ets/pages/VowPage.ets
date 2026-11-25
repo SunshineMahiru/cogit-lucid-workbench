@@ -21,6 +21,7 @@ import {
   vowStatusText
 } from '../model/Vow';
 import { ROUTES } from '../navigation/Routes';
+import { term } from '../settings/Terms';
 
 /** Vows started where no ready narrative fits, and the signal that tells the app to step back. */
 @ComponentV2
@@ -511,7 +512,7 @@ export struct VowPage {
   build() {
     AppDestination({
       route: 'vow',
-      title: '承诺',
+      title: term('vow'),
       content: () => {
         this.body();
       },

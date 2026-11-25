@@ -27,6 +27,8 @@ import { renderExportDocument } from './render';
 import { EXPORT_FILE_PREFIX } from './ExportRetention';
 import { formatFileStamp } from './MarkdownText';
 import { latestPerRoot } from '../note/QuickNoteService';
+import { LexiconStore } from '../settings/LexiconStore';
+import { lexiconExportEntries } from './LexiconExport';
 
 /** Outcome of one Markdown export. */
 export interface ExportResult {
@@ -51,8 +53,10 @@ export class ExportService {
   private evidenceDao: EvidenceItemDao;
   private costDao: CostNoteDao;
   private planDao: PlanDao;
+  private context: common.Context;
 
-  private constructor(store: relationalStore.RdbStore) {
+  private constructor(store: relationalStore.RdbStore, context: common.Context) {
+    this.context = context;
     this.eventDao = new EventDao(store);
     this.materialDao = new ExperienceMaterialDao(store);
     this.decisionDao = new DecisionDao(store);
@@ -70,7 +74,7 @@ export class ExportService {
   /** Opens the database and returns a service bound to it. */
   static async open(context: common.Context): Promise<ExportService> {
     const store = await DbHelper.init(context);
-    return new ExportService(store);
+    return new ExportService(store, context);
   }
 
   /** Renders the document without writing a file, for previews. */
@@ -166,6 +170,8 @@ export class ExportService {
         materials.push(material);
       }
     }
+    const lexiconStore = await LexiconStore.open(this.context);
+    const lexicon = lexiconExportEntries(await lexiconStore.load());
     const bundle: ExportBundle = {
       events: events,
       decisions: await this.decisionDao.queryAll(),
@@ -179,6 +185,7 @@ export class ExportService {
       materials: materials,
       plans: plans,
       decisionRecords: await this.decisionRecordDao.queryAll(),
+      lexicon: lexicon,
       exportedAt: exportedAt
     };
     return prepareExportBundle(bundle, options);

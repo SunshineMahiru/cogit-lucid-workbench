@@ -18,6 +18,7 @@ import shapeExportTest from './ShapeExport.test';
 import demoSeedTest from './DemoSeed.test';
 import practiceTest from './Practice.test';
 import metaTest from './Meta.test';
+import lexiconTest from './Lexicon.test';
 
 export default function testsuite() {
   abilityTest();
@@ -40,4 +41,5 @@ export default function testsuite() {
   demoSeedTest();
   practiceTest();
   metaTest();
+  lexiconTest();
 }

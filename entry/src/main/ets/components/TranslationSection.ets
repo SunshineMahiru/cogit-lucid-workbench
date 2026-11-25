@@ -7,6 +7,7 @@ import { Act } from '../model/Act';
 import { Other } from '../model/Other';
 import { LAYER_CONTENT, LAYER_LABELS, MEASURE_LABELS, Translation } from '../model/Expression';
 import { LayerReport } from '../analysis/act/Expression';
+import { term } from '../settings/Terms';
 
 /** Two columns, the four questions and the three layers, all kept beside the private original. */
 @ComponentV2
@@ -403,7 +404,7 @@ export struct TranslationSection {
   build() {
     SectionCard() {
       Column({ space: AppTheme.spacing.s8 }) {
-        Text('双栏翻译')
+        Text(term('translation'))
           .fontSize(AppTheme.font.bodyStrong)
           .fontColor(AppTheme.color.text)
           .width('100%')

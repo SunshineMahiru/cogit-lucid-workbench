@@ -18,6 +18,7 @@ import {
   rulePositionLabel
 } from '../model/Rule';
 import { LadderRung, RuleLadder } from '../analysis/rule/Ladder';
+import { term } from '../settings/Terms';
 
 /** Where each rule sits, and the moves the author recorded along the way. */
 @ComponentV2
@@ -434,7 +435,7 @@ export struct RulePage {
   build() {
     AppDestination({
       route: 'rule',
-      title: '规则',
+      title: term('rule'),
       content: () => {
         this.body();
       }

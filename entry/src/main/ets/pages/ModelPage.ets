@@ -18,6 +18,7 @@ import { PredictionStatus } from '../model/PredictionStatus';
 import { PredictionListItem } from '../prediction/PredictionListItem';
 import { previewStore } from '../preview/PreviewStore';
 import { ReviewEntryParams } from '../review/StepEntry';
+import { term } from '../settings/Terms';
 
 /** Models with their versions; a revision goes through the five steps before it counts. */
 @ComponentV2
@@ -515,7 +516,7 @@ export struct ModelPage {
   build() {
     AppDestination({
       route: 'model',
-      title: '模型',
+      title: term('model'),
       content: () => {
         this.body();
       },

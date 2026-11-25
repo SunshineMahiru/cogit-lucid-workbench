@@ -14,6 +14,7 @@ import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
 import { MetaMetricsService } from '../settings/MetaMetricsService';
 import { MetaStateStore } from '../settings/MetaStateStore';
+import { term } from '../settings/Terms';
 import { openZone, reducedDefaults } from '../analysis/meta/InternalizationTrend';
 import { noReasonTransition } from '../analysis/meta/MonitorLevels';
 import { formatHitRate } from '../model/HomeModel';
@@ -2300,7 +2301,7 @@ export struct ReviewForm {
   @Builder
   claimEditor() {
     Column({ space: AppTheme.spacing.s8 }) {
-      Text('判断')
+      Text(term('claim'))
         .fontSize(AppTheme.font.bodyStrong)
         .fontWeight(FontWeight.Medium)
         .fontColor(AppTheme.color.text)

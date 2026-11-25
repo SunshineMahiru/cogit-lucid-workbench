@@ -5,6 +5,7 @@ import { PredictionLogView } from '../views/PredictionLogView';
 import { PredictionListParams } from '../navigation/RouteParams';
 import { PredictionStatus } from '../model/PredictionStatus';
 import { ROUTES } from '../navigation/Routes';
+import { term } from '../settings/Terms';
 
 /**
  * Prediction log route: a thin wrapper around PredictionLogView. The title bar, the create entry
@@ -58,7 +59,7 @@ export struct PredictionListPage {
   build() {
     AppDestination({
       route: 'prediction_list',
-      title: '预测日志',
+      title: `${term('prediction')}${term('logs')}`,
       content: () => {
         this.listBody();
       },

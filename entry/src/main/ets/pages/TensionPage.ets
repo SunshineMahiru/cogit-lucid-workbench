@@ -16,6 +16,7 @@ import {
   tensionStatusText
 } from '../model/Tension';
 import { RankAccuracy, TensionScore, tooManyPrimary } from '../analysis/tension/Decisiveness';
+import { term } from '../settings/Terms';
 
 /** Tensions ranked by what hangs on them; the author still decides which one is primary. */
 @ComponentV2
@@ -512,7 +513,7 @@ export struct TensionPage {
   build() {
     AppDestination({
       route: 'tension',
-      title: '矛盾',
+      title: term('tension'),
       content: () => {
         this.body();
       }

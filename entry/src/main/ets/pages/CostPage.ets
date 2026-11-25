@@ -19,6 +19,7 @@ import {
   adviceText,
   capacityText
 } from '../analysis/cost/Adjudication';
+import { term } from '../settings/Terms';
 
 const CAPACITIES: Capacity[] = ['can', 'cannot', 'unknown'];
 
@@ -471,7 +472,7 @@ export struct CostPage {
   build() {
     AppDestination({
       route: 'cost',
-      title: '代价',
+      title: term('cost'),
       content: () => {
         this.body();
       },

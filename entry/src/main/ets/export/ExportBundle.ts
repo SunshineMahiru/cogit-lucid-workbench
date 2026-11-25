@@ -10,6 +10,7 @@ import { Relation } from '../model/Relation';
 import { ReviewResult } from '../model/ReviewResult';
 import { StatusRecord } from '../model/StatusRecord';
 import { PlanExport } from './PlanExport';
+import { LexiconExportEntry } from './LexiconExport';
 
 /** All records collected for one Markdown export. */
 export interface ExportBundle {
@@ -30,6 +31,8 @@ export interface ExportBundle {
   plans?: PlanExport[];
   /** Decisions written by review sessions; absent in older callers */
   decisionRecords?: DecisionRecord[];
+  /** Private concept words; absent when the author renamed nothing */
+  lexicon?: LexiconExportEntry[];
   /** Export time in milliseconds */
   exportedAt: number;
 }

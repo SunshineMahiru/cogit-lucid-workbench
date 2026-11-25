@@ -8,6 +8,7 @@ import { renderAnchorSection } from './AnchorSection';
 import { renderStatusSection } from './StatusSection';
 import { renderReviewSection } from './ReviewSection';
 import { renderPlanSection } from './PlanSection';
+import { renderLexiconSection } from './LexiconSection';
 
 export {
   renderDocumentHeader,
@@ -17,7 +18,8 @@ export {
   renderPredictionSection,
   renderAnchorSection,
   renderStatusSection,
-  renderReviewSection
+  renderReviewSection,
+  renderLexiconSection
 };
 
 /** Renders the whole Markdown document from a prepared bundle; empty sections are skipped. */
@@ -32,7 +34,8 @@ export function renderExportDocument(bundle: ExportBundle): string {
     renderStatusSection(bundle.statusRecords),
     renderReviewSection(bundle.reviews, bundle.anchors, bundle.decisionRecords ?? [],
       bundle.evidenceItems ?? [], bundle.costNotes ?? []),
-    renderPlanSection(bundle.plans ?? [])
+    renderPlanSection(bundle.plans ?? []),
+    renderLexiconSection(bundle.lexicon ?? [])
   ];
   const blocks: string[] = [];
   for (const section of sections) {

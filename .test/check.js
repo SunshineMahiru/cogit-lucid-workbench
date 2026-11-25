@@ -5727,6 +5727,61 @@ test('改词后底栏同步', () => {
   assert.ok(shell.includes('this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.key))'));
 });
 
+test('词典概念键正文全覆盖', () => {
+  const { TERM_KEYS } = require('./out2/model/Lexicon');
+  const files = [];
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir)) {
+      const full = `${dir}/${name}`;
+      if (fs.statSync(full).isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (full.endsWith('.ets') || full.endsWith('.ts')) {
+        files.push(full);
+      }
+    }
+  };
+  walk('entry/src/main/ets');
+  const body = files.filter((file) => !file.endsWith('LexiconPage.ets'))
+    .map((file) => fs.readFileSync(file, 'utf8')).join('\n');
+  for (const key of TERM_KEYS) {
+    const literal = body.includes(`term('${key}')`);
+    // The three root positions are mapped by key in the bottom bar.
+    const bottom = ['trace', 'run', 'limit'].includes(key) && body.includes('term(item.key)');
+    assert.ok(literal || bottom, `${key} 没有正文调用`);
+  }
+  assert.strictEqual(TERM_KEYS.length, 23);
+});
+
+test('导出保留私人概念标记', () => {
+  const { lexiconExportEntries } = require('./out2/export/LexiconExport');
+  const { renderLexiconSection } = require('./out2/export/render/LexiconSection');
+  const { renderExportDocument } = require('./out2/export/render');
+  const entries = [
+    { key: 'review', term: '过一遍', note: '', createdAt: 1 },
+    { key: 'trace', term: '刻痕', note: '', createdAt: 2 },
+    { key: 'gate', term: '门', note: '', createdAt: 3 },
+    { key: 'workbench', term: '工作间', note: '', createdAt: 4 }
+  ];
+  const kept = lexiconExportEntries(entries);
+  assert.strictEqual(kept.length, 2);
+  assert.deepStrictEqual(kept[0], { key: 'review', fallback: '省察', own: '过一遍' });
+  assert.deepStrictEqual(kept[1], { key: 'trace', fallback: '痕迹', own: '刻痕' });
+  const section = renderLexiconSection(kept);
+  assert.ok(section.includes('## 私人概念'));
+  assert.ok(section.includes('省察 → 过一遍（私人概念）'));
+  assert.ok(section.includes('痕迹 → 刻痕（私人概念）'));
+  const markdown = renderExportDocument({
+    events: [], decisions: [], relations: [], predictions: [], anchors: [],
+    statusRecords: [], reviews: [], lexicon: kept, exportedAt: 1000
+  });
+  assert.ok(markdown.includes('## 私人概念'));
+  assert.ok(markdown.includes('省察 → 过一遍（私人概念）'));
+  // Nothing renamed means no section at all.
+  assert.strictEqual(renderLexiconSection([]), '');
+});
+
 test('结算按事件发生时间，判断不可撤回', () => {
   const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/PredictionSettlePage.ets', 'utf8');
