@@ -1,0 +1,81 @@
+/**
+ * Shared breakpoints of the responsive layout. A window falls into one of four width bands and
+ * each band fixes the grid column count, the split spans and where the root tab bar sits.
+ */
+
+/** The four width bands of the twelve-column grid. */
+export type Breakpoint = 'xs' | 'sm' | 'md' | 'lg';
+
+/** One column group's span across the four bands. */
+export interface ColumnSpan {
+  xs: number;
+  sm: number;
+  md: number;
+  lg: number;
+}
+
+/** Left and right columns of a split screen, left first. */
+export interface SplitSpans {
+  left: ColumnSpan;
+  right: ColumnSpan;
+}
+
+/** Screens with a split layout; tracks is the four-track detail body. */
+export type SplitScreen = 'limit' | 'mine' | 'tracks';
+
+/** GridRow breakpoints; the four bands start at 320, 600 and 840 vp. */
+export const GRID_BREAKPOINTS: string[] = ['320vp', '600vp', '840vp'];
+
+/** Width in vp where the eight-column band starts. */
+export const MD_MIN_VP = 600;
+
+/** Width in vp where the twelve-column band and the side tabs start. */
+export const LG_MIN_VP = 840;
+
+/** Width band of a window; 359 is small, 600 is medium, 840 is large. */
+export function breakpointFor(widthVp: number): Breakpoint {
+  if (widthVp >= LG_MIN_VP) {
+    return 'lg';
+  }
+  if (widthVp >= MD_MIN_VP) {
+    return 'md';
+  }
+  if (widthVp >= 320) {
+    return 'sm';
+  }
+  return 'xs';
+}
+
+/** Column count of a width band; four below 600, eight to 839, twelve from 840. */
+export function gridColumnsFor(bp: Breakpoint): number {
+  if (bp === 'lg') {
+    return 12;
+  }
+  if (bp === 'md') {
+    return 8;
+  }
+  return 4;
+}
+
+/** Where the root tab bar sits; the side placement starts at 840 vp. */
+export function navPlacementFor(widthVp: number): 'bottom' | 'side' {
+  return widthVp >= LG_MIN_VP ? 'side' : 'bottom';
+}
+
+/** Grid spans of a split screen; phones stack every column at full twelve. */
+export function splitSpansFor(screen: 'tracks'): ColumnSpan;
+export function splitSpansFor(screen: 'limit' | 'mine'): SplitSpans;
+export function splitSpansFor(screen: SplitScreen): SplitSpans | ColumnSpan {
+  if (screen === 'tracks') {
+    return { xs: 12, sm: 12, md: 6, lg: 6 };
+  }
+  return {
+    left: { xs: 12, sm: 12, md: 5, lg: 5 },
+    right: { xs: 12, sm: 12, md: 7, lg: 7 }
+  };
+}
+
+/** Widest a reading column may grow on a wide window, in vp. */
+export function contentMaxWidth(): number {
+  return 640;
+}

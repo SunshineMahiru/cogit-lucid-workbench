@@ -1,5 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
-import { curves, window } from '@kit.ArkUI';
+import { curves, mediaquery, window } from '@kit.ArkUI';
 import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
@@ -13,10 +13,14 @@ import { TraceView } from '../views/TraceView';
 import { LimitView } from '../views/LimitView';
 import { ROUTES } from '../navigation/Routes';
 import { RUN_ENTRIES, RunEntry, runEntryLabel } from '../model/RunTemplate';
+import { LG_MIN_VP, navPlacementFor } from '../theme/Breakpoints';
 
 const BAR_HEIGHT = 56;
 const RUN_KEY_SIZE = 56;
 const RUN_KEY_LIFT = 12;
+/** Width of the side tab strip; each cell keeps at least the 48 vp touch target. */
+const SIDE_BAR_WIDTH = 64;
+const TAB_MIN_WIDTH = 48;
 const TAB_BAR = tabBarStyle();
 
 /**
@@ -43,8 +47,11 @@ export struct WorkbenchShell {
   /** Fade-in of the content layer when the selected root position changes. */
   @Local contentOpacity: number = 1;
   @Local contentShiftVp: number = 0;
+  /** Whether the root tab bar sits on the side; starts at the wide breakpoint. */
+  @Local sideNav: boolean = false;
   /** Drives external switches, e.g. a page-level back press returning to the trace position. */
   private controller: HdsTabsController = new HdsTabsController();
+  private navListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
 
   @Monitor('activeIndex')
@@ -59,6 +66,28 @@ export struct WorkbenchShell {
   aboutToAppear(): void {
     this.readBottomInset();
     this.loadLexicon();
+    this.watchNavPlacement();
+  }
+
+  aboutToDisappear(): void {
+    if (this.navListener !== null) {
+      this.navListener.off('change');
+      this.navListener = null;
+    }
+  }
+
+  /** The tab bar moves to the side at the wide breakpoint and stays at the bottom below it. */
+  private watchNavPlacement(): void {
+    const listener = this.getUIContext().getMediaQuery().matchMediaSync(`(min-width: ${LG_MIN_VP}vp)`);
+    this.applyNavPlacement(listener.matches);
+    listener.on('change', (result: mediaquery.MediaQueryResult) => {
+      this.applyNavPlacement(result.matches);
+    });
+    this.navListener = listener;
+  }
+
+  private applyNavPlacement(matches: boolean): void {
+    this.sideNav = navPlacementFor(matches ? LG_MIN_VP : 0) === 'side';
   }
 
   /** The interface speaks the author's words from the first frame it can. */
@@ -173,6 +202,7 @@ export struct WorkbenchShell {
     }
     .id(cellId)
     .width('100%')
+    .constraintSize({ minWidth: TAB_MIN_WIDTH })
     .height(BAR_HEIGHT)
     .justifyContent(FlexAlign.Center)
     .accessibilityText(this.tabLabel(index))
@@ -321,7 +351,8 @@ export struct WorkbenchShell {
           }
           .tabBar(this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit'))
         }
-        .barPosition(BarPosition.End)
+        .barPosition(this.sideNav ? BarPosition.Start : BarPosition.End)
+        .barWidth(this.sideNav ? SIDE_BAR_WIDTH : '100%')
         .barHeight(TAB_BAR.barHeightVp)
         .barBackgroundColor(AppTheme.color.surface)
         .barMode(BarMode.Fixed)

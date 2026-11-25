@@ -22,6 +22,7 @@ import { NoteDetailParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
+import { GRID_BREAKPOINTS, splitSpansFor } from '../theme/Breakpoints';
 
 const DAY_MS = 86400000;
 const GATE_ROWS = 3;
@@ -269,6 +270,8 @@ export struct LimitView {
         .lineHeight(LINE_HEIGHT.reading)
         .fontColor(AppTheme.color.ink)
         .maxLines(1)
+        .width('100%')
+        .textAlign(TextAlign.End)
       Text(label)
         .id('limit.body.reading.column')
         .fontSize(AppTheme.font.caption)
@@ -538,6 +541,8 @@ export struct LimitView {
         .lineHeight(LINE_HEIGHT.reading)
         .fontColor(AppTheme.color.ink)
         .maxLines(1)
+        .width(96)
+        .textAlign(TextAlign.End)
       Text(costDimensionText(dimension))
         .fontSize(AppTheme.font.caption)
         .fontWeight(FONT_WEIGHT.caption)
@@ -842,23 +847,23 @@ export struct LimitView {
         GridRow({
           columns: 12,
           gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
-          breakpoints: { value: ['320vp', '600vp', '840vp'] }
+          breakpoints: { value: GRID_BREAKPOINTS }
         }) {
-          GridCol({ span: { xs: 12, sm: 12, md: 4, lg: 4 } }) {
+          GridCol({ span: splitSpansFor('limit').left }) {
             Column({ space: AppTheme.spacing.s12 }) {
               this.bodyBlock()
-              this.scissorBlock()
+              this.monitorBlock()
               this.fatigueBlock()
             }
             .width('100%')
           }
 
-          GridCol({ span: { xs: 12, sm: 12, md: 8, lg: 8 } }) {
+          GridCol({ span: splitSpansFor('limit').right }) {
             Column({ space: AppTheme.spacing.s12 }) {
+              this.scissorBlock()
               this.costBlock()
               this.bearingBlock()
               this.gateBlock()
-              this.monitorBlock()
               this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
               this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
             }

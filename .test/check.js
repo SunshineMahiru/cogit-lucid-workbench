@@ -6514,6 +6514,51 @@ test('操作栏样式取冻结值', () => {
   assert.deepStrictEqual(actionBarStyle(), { backgroundKey: 'surface', blurStyle: 0, isHorizontal: true });
 });
 
+test('设备类型含平板与二合一', () => {
+  const manifest = JSON.parse(fs.readFileSync('entry/src/main/module.json5', 'utf8'));
+  assert.deepStrictEqual(manifest.module.deviceTypes, ['phone', 'tablet', '2in1']);
+});
+
+test('断点三档阈值', () => {
+  const { breakpointFor } = require('./out2/theme/Breakpoints');
+  assert.strictEqual(breakpointFor(359), 'sm');
+  assert.strictEqual(breakpointFor(600), 'md');
+  assert.strictEqual(breakpointFor(840), 'lg');
+});
+
+test('栏数四八十二', () => {
+  const { gridColumnsFor } = require('./out2/theme/Breakpoints');
+  assert.strictEqual(gridColumnsFor('sm'), 4);
+  assert.strictEqual(gridColumnsFor('md'), 8);
+  assert.strictEqual(gridColumnsFor('lg'), 12);
+});
+
+test('八百四十以上侧边页签', () => {
+  const { navPlacementFor } = require('./out2/theme/Breakpoints');
+  assert.strictEqual(navPlacementFor(839), 'bottom');
+  assert.strictEqual(navPlacementFor(840), 'side');
+});
+
+test('限度与我的分栏五比七', () => {
+  const { splitSpansFor } = require('./out2/theme/Breakpoints');
+  const expected = {
+    left: { xs: 12, sm: 12, md: 5, lg: 5 },
+    right: { xs: 12, sm: 12, md: 7, lg: 7 }
+  };
+  assert.deepStrictEqual(splitSpansFor('limit'), expected);
+  assert.deepStrictEqual(splitSpansFor('mine'), expected);
+});
+
+test('现场详情四轨两行两列', () => {
+  const { splitSpansFor } = require('./out2/theme/Breakpoints');
+  assert.deepStrictEqual(splitSpansFor('tracks'), { xs: 12, sm: 12, md: 6, lg: 6 });
+});
+
+test('正文列宽上限六百四十', () => {
+  const { contentMaxWidth } = require('./out2/theme/Breakpoints');
+  assert.strictEqual(contentMaxWidth(), 640);
+});
+
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length} / ${passed + failures.length} (skipped ${skipped})`);
   for (const failure of failures) {

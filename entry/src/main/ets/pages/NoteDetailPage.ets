@@ -30,6 +30,7 @@ import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { DELETE_UNDO_WINDOW_MS } from '../note/QuickNoteService';
 import { reduceMotionOn } from '../theme/MotionState';
 import { deleteMotion } from '../theme/Motion';
+import { GRID_BREAKPOINTS, contentMaxWidth, splitSpansFor } from '../theme/Breakpoints';
 
 /** Read-only view of one stored note. */
 @ComponentV2
@@ -799,10 +800,25 @@ export struct NoteDetailPage {
                       .width('100%')
                   }, (line: string) => line)
                 }
-                this.trackBlock('scene', '事实')
-                this.trackBlock('feeling', '感受')
-                this.trackBlock('body', '身体')
-                this.trackBlock('existing_action', '我当时已经做了什么')
+                GridRow({
+                  columns: 12,
+                  gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+                  breakpoints: { value: GRID_BREAKPOINTS }
+                }) {
+                  GridCol({ span: splitSpansFor('tracks') }) {
+                    this.trackBlock('scene', '事实')
+                  }
+                  GridCol({ span: splitSpansFor('tracks') }) {
+                    this.trackBlock('feeling', '感受')
+                  }
+                  GridCol({ span: splitSpansFor('tracks') }) {
+                    this.trackBlock('body', '身体')
+                  }
+                  GridCol({ span: splitSpansFor('tracks') }) {
+                    this.trackBlock('existing_action', '我当时已经做了什么')
+                  }
+                }
+                .width('100%')
                 this.trackBlock('interpretation', '解释')
                 this.trackBlock('unclassified', '未分类')
               }
@@ -814,6 +830,7 @@ export struct NoteDetailPage {
           // The whole record is one open face: meta, title, body, revisions and the four tracks.
           .id('trace.detail')
           .width('100%')
+          .constraintSize({ maxWidth: contentMaxWidth() })
           .padding(AppTheme.spacing.s12)
           .backgroundColor(AppTheme.color.surface)
           .borderRadius(surfaceStyle('open').radius)
