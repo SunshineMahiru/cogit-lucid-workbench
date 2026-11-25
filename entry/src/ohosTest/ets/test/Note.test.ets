@@ -604,5 +604,40 @@ export default function noteTest() {
       expect(markdown.includes('MARKER_CHOICE')).assertFalse();
       expect(markdown.includes('MARKER_MATERIAL_9f2')).assertFalse();
     });
+
+    it('立即清理清空正文与材料', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = 'MARKER_PURGE_BODY';
+      draft.materials = [{ kind: 'scene', text: 'MARKER_PURGE_MATERIAL' }];
+      const saved = await service.save(draft);
+
+      await service.delete(saved.eventId);
+      await service.purgeNow(saved.eventId);
+
+      const row = (await rows('event'))[0];
+      expect(row.deleted).assertEqual(1);
+      expect(row.content).assertEqual('');
+      expect(row.title).assertEqual(DELETED_NOTE_TITLE);
+      const materials = await rows('experience_material');
+      expect(materials.length).assertEqual(1);
+      expect(materials[0].text).assertEqual('');
+      expect(materials[0].deleted).assertEqual(1);
+    });
+
+    it('启动清理扫掉遗留的已删正文', 0, async () => {
+      const draft = createFreeformNoteDraft();
+      draft.content = 'MARKER_LEFTOVER';
+      const saved = await service.save(draft);
+      await updateRow('event', { deleted: 1 }, saved.eventId);
+
+      expect(await service.purgeLeftovers()).assertEqual(1);
+
+      const row = (await rows('event'))[0];
+      expect(row.deleted).assertEqual(1);
+      expect(row.content).assertEqual('');
+      expect(row.title).assertEqual(DELETED_NOTE_TITLE);
+      expect(await service.purgeLeftovers()).assertEqual(0);
+      expect(row.id).assertEqual(saved.eventId);
+    });
   });
 }
