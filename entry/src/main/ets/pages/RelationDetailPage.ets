@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -227,7 +228,7 @@ export struct RelationDetailPage {
                   .width('100%')
                 Text('对方自述、我的记录与对方回应现在分三张表存放，新的内容记在他者页。')
                   .fontSize(AppTheme.font.caption)
-                  .lineHeight(15)
+                  .lineHeight(roleLineHeight('note'))
                   .fontColor(AppTheme.color.textMuted)
                   .width('100%')
               }
@@ -286,12 +287,12 @@ export struct RelationDetailPage {
                 Text(this.boundaryShare)
                   .fontSize(AppTheme.font.bodyStrong)
                   .fontWeight(FontWeight.Medium)
-                  .lineHeight(20)
+                  .lineHeight(roleLineHeight('body'))
                   .fontColor(AppTheme.color.text)
                   .width('100%')
                 Text(this.boundaryRule)
                   .fontSize(AppTheme.font.body)
-                  .lineHeight(18)
+                  .lineHeight(roleLineHeight('body'))
                   .fontColor(AppTheme.color.textMuted)
                   .width('100%')
               }
@@ -308,12 +309,12 @@ export struct RelationDetailPage {
                     .width('100%')
                   Text(this.detail.correction)
                     .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(20)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.text)
                     .width('100%')
                   Text('这条纠正已作为对方自述投影到他者页，回应写在那里。')
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(15)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }
@@ -338,7 +339,7 @@ export struct RelationDetailPage {
                     Row({ space: AppTheme.spacing.s8 }) {
                       Text(`${record.label} · ${record.title}`)
                         .fontSize(AppTheme.font.bodyStrong)
-                        .lineHeight(19)
+                        .lineHeight(roleLineHeight('body'))
                         .fontColor(record.id.length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
                         .layoutWeight(1)
                         .maxLines(1)
@@ -369,7 +370,7 @@ export struct RelationDetailPage {
                     .width('100%')
                   Text(this.detail.notes)
                     .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(21)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.text)
                     .width('100%')
                 }
@@ -386,7 +387,7 @@ export struct RelationDetailPage {
                   .width('100%')
                 Text('每条都标着它属于谁：自己的观察、对方明确说过的话、共同做的事，还是自己的推测。')
                   .fontSize(AppTheme.font.caption)
-                  .lineHeight(15)
+                  .lineHeight(roleLineHeight('note'))
                   .fontColor(AppTheme.color.textMuted)
                   .width('100%')
                 if (this.detail.interactionLog.length === 0) {
@@ -412,7 +413,7 @@ export struct RelationDetailPage {
                       .width('100%')
                       Text(log.content)
                         .fontSize(AppTheme.font.bodyStrong)
-                        .lineHeight(20)
+                        .lineHeight(roleLineHeight('body'))
                         .fontColor(AppTheme.color.text)
                         .width('100%')
                       if (isOtherStatement(log)) {

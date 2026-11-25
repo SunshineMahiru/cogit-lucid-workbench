@@ -1,4 +1,5 @@
 import { AppTheme, isDarkMode, resolveColorHex } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -445,7 +446,7 @@ export struct BackgroundApplyPage {
                     .width('100%')
                   Text('设为默认后，没有单独设置的模块都跟这张图；以后新增的模块也自动继承。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(17)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                   Row({ space: 8 }) {
@@ -493,7 +494,7 @@ export struct BackgroundApplyPage {
                     .width('100%')
                   Text('点右侧按钮把这张图设为该模块所有页面的背景；同一模块内共享一张图。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(17)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                   ForEach(this.states, (state: BackgroundGroupState) => {
@@ -603,7 +604,7 @@ export struct BackgroundApplyPage {
                     `作用于已选的 ${this.selectedKeys.length} 个页面；取消勾选后改的是全局值。` :
                     '作用于全部页面；勾选上面的页面可以对单个模块单独设置。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(17)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                   Row({ space: 8 }) {
@@ -685,7 +686,7 @@ export struct BackgroundApplyPage {
                   Text(this.contrastLine())
                     .id('background_contrast_hint')
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(15)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }

@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -225,7 +226,7 @@ export struct PlanEditPage {
               .width('100%')
             Text('目标名称要能一眼看出这段时期要推进什么；起始日期会自动归到所在周的周一。')
               .fontSize(AppTheme.font.body)
-              .lineHeight(17)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
           }

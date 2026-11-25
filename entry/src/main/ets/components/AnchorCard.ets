@@ -1,5 +1,6 @@
 import { Anchor } from '../model/Anchor';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 
 /** One anchor row: version tag, plan shortcut and revision actions. */
 @ComponentV2
@@ -21,14 +22,14 @@ export struct AnchorCard {
           .width(28)
           .height(28)
           .textAlign(TextAlign.Center)
-          .lineHeight(28)
+          .lineHeight(LINE_HEIGHT.subtitle)
           .backgroundColor(AppTheme.color.tint)
           .borderRadius(AppTheme.radius.lg)
 
         Column({ space: 4 }) {
           Text(this.anchor.text)
             .fontSize(AppTheme.font.subtitle)
-            .lineHeight(22)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(AppTheme.color.text)
             .width('100%')
           Text(this.anchor.source)

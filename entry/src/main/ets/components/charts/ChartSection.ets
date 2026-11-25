@@ -1,4 +1,5 @@
 import { AppTheme } from '../../theme/AppTheme';
+import { roleLineHeight } from '../../theme/SurfaceSpec';
 import { SectionCard } from '../SectionCard';
 
 /**
@@ -47,7 +48,7 @@ export struct ChartSection {
       if (this.footer.length > 0) {
         Text(this.footer)
           .fontSize(AppTheme.font.caption)
-          .lineHeight(16)
+          .lineHeight(roleLineHeight('note'))
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
       }
@@ -104,7 +105,7 @@ export struct ChartSection {
           if (this.footer.length > 0) {
             Text(this.footer)
               .fontSize(AppTheme.font.caption)
-              .lineHeight(16)
+              .lineHeight(roleLineHeight('note'))
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
           }

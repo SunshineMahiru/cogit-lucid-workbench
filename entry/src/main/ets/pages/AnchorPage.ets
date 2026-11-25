@@ -2,6 +2,7 @@ import { Anchor } from '../model/Anchor';
 import { showFeedback } from '../components/Feedback';
 import { window } from '@kit.ArkUI';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { AnchorService } from '../anchor';
 import { AnchorCard } from '../components/AnchorCard';
@@ -278,7 +279,7 @@ export struct AnchorPage {
 
       Text('复盘第三步用来对照的稳定句子；新建后只读。')
         .fontSize(AppTheme.font.bodyStrong)
-        .lineHeight(18)
+        .lineHeight(roleLineHeight('body'))
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
 
@@ -407,7 +408,7 @@ export struct AnchorPage {
         .fontColor(AppTheme.color.text)
       Text('停用后不再出现在新复盘里，历史复盘仍保留这句话。')
         .fontSize(AppTheme.font.body)
-        .lineHeight(18)
+        .lineHeight(roleLineHeight('body'))
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
       Row({ space: AppTheme.spacing.s8 }) {
@@ -469,13 +470,13 @@ export struct AnchorPage {
           .width('100%')
           Text(item.text)
             .fontSize(AppTheme.font.body)
-            .lineHeight(18)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(AppTheme.color.text)
             .width('100%')
           if (item.revisionReason !== undefined && item.revisionReason.length > 0) {
             Text(`原因：${item.revisionReason}`)
               .fontSize(AppTheme.font.caption)
-              .lineHeight(17)
+              .lineHeight(roleLineHeight('note'))
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
           }

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -132,7 +133,7 @@ export struct RelationListPage {
         Row({ space: AppTheme.spacing.s8 }) {
           Text('旧关系记录只读。对方自述、我的记录与对方回应现在分三张表，新的内容记在他者页。')
             .fontSize(AppTheme.font.body)
-            .lineHeight(18)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(AppTheme.color.textSecondary)
             .layoutWeight(1)
           Text(this.showHelp ? '收起' : '怎么用')
@@ -148,17 +149,17 @@ export struct RelationListPage {
           Column({ space: AppTheme.spacing.s4 }) {
             Text('1. 查阅：点开任一条看披露层级、引用边界与当时的互动记录。')
               .fontSize(AppTheme.font.caption)
-              .lineHeight(16)
+              .lineHeight(roleLineHeight('note'))
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
             Text('2. 投影：对方说过的话进对方自述，其余进我的记录，分区一律未标注。')
               .fontSize(AppTheme.font.caption)
-              .lineHeight(16)
+              .lineHeight(roleLineHeight('note'))
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
             Text('3. 新记录：去他者页，先选分区再写，禁推断的分区写不进去。')
               .fontSize(AppTheme.font.caption)
-              .lineHeight(16)
+              .lineHeight(roleLineHeight('note'))
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
           }

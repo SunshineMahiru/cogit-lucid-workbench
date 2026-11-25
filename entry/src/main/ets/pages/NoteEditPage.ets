@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -1556,7 +1557,7 @@ if (this.isQuick()) {
 
                 Text(this.levelImpact())
                   .fontSize(AppTheme.font.caption)
-                  .lineHeight(15)
+                  .lineHeight(roleLineHeight('note'))
                   .fontColor(AppTheme.color.textMuted)
                   .width('100%')
               }

@@ -1,4 +1,5 @@
 import { AppTheme } from '../../theme/AppTheme';
+import { roleLineHeight } from '../../theme/SurfaceSpec';
 import { SectionCard } from '../SectionCard';
 
 /** Backup, restore, wipe and refresh actions; the page owns the busy and confirmation state. */
@@ -23,7 +24,7 @@ export struct DataManagementCard {
           .width('100%')
         Text('备份包含记录、身份、设置与本地图片；封存内容只留本机，不进备份，恢复时也不会被覆盖。恢复需选择 .cogitbackup 文件。')
           .fontSize(AppTheme.font.body)
-          .lineHeight(17)
+          .lineHeight(roleLineHeight('body'))
           .fontColor(AppTheme.color.textSecondary)
           .width('100%')
         Row({ space: 8 }) {

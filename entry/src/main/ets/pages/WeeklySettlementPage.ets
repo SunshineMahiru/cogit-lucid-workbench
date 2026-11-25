@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -188,7 +189,7 @@ export struct WeeklySettlementPage {
                   .width('100%')
                   Text('周结算只汇总本机记录，不写入新的结算表；复盘结果仍由四步表单保存。')
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(16)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }

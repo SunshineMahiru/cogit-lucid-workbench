@@ -7,6 +7,7 @@ import {
 } from '../model/ExperienceMaterial';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 
 /** One kind bucket shown in the picker; empty kinds are dropped before rendering. */
 interface MaterialGroup {
@@ -148,7 +149,7 @@ export struct MaterialPicker {
         Column({ space: 4 }) {
           Text(summaryOf(material.text))
             .fontSize(AppTheme.font.bodyStrong)
-            .lineHeight(18)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(this.isSelected(material.id) ? AppTheme.color.primaryDeep : AppTheme.color.text)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })

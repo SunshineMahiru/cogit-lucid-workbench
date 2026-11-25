@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -698,7 +699,7 @@ export struct PlanDetailPage {
               if (this.plan.goal.length > 0) {
                 Text(this.plan.goal)
                   .fontSize(AppTheme.font.bodyStrong)
-                  .lineHeight(18)
+                  .lineHeight(roleLineHeight('body'))
                   .fontColor(AppTheme.color.textSecondary)
                   .width('100%')
               }
@@ -737,7 +738,7 @@ export struct PlanDetailPage {
                 if (this.plan.pauseReason !== undefined && this.plan.pauseReason.length > 0) {
                   Text(`原因：${this.plan.pauseReason}`)
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(18)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                 }

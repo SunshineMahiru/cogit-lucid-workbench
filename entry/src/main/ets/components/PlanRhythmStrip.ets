@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { PlanNodeStatus } from '../model/PlanStatus';
 import { NodeProgress } from '../plan/PlanInsights';
 
@@ -27,7 +27,7 @@ export struct PlanRhythmStrip {
                 .width(36)
                 .height(36)
                 .textAlign(TextAlign.Center)
-                .lineHeight(36)
+                .lineHeight(LINE_HEIGHT.headline)
                 .backgroundColor(row.status === PlanNodeStatus.CLOSED ? AppTheme.color.primary : AppTheme.color.tint)
                 .borderRadius(AppTheme.radius.sm)
                 .border({

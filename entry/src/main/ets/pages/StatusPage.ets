@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -199,7 +200,7 @@ export struct StatusPage {
         .fontColor(AppTheme.color.text)
       Text(OBSERVATION_RULE_NOTE)
         .fontSize(AppTheme.font.caption)
-        .lineHeight(15)
+        .lineHeight(roleLineHeight('note'))
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
       Row({ space: AppTheme.spacing.s8 }) {
@@ -493,12 +494,12 @@ export struct StatusPage {
                   .width('100%')
                   Text(`睡眠低于 ${this.rule.sleepMinHours} 小时、报警达到 ${this.rule.alertWarnCount} 次时给提示；${this.rule.hintsEnabled ? '提示已开启' : '提示已关闭'}`)
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(15)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                   Text(OBSERVATION_RULE_NOTE)
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(15)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }

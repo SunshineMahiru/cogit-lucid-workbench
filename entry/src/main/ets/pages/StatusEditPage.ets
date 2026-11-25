@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -356,7 +357,7 @@ export struct StatusEditPage {
       if (hint.length > 0) {
         Text(hint)
           .fontSize(AppTheme.font.caption)
-          .lineHeight(15)
+          .lineHeight(roleLineHeight('note'))
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
       }
@@ -528,7 +529,7 @@ export struct StatusEditPage {
               '这一天已有记录。再次保存会记为更正，原读数保留在历史里。' :
               '先记下能确认的事实；不确定的读数可以标为不清楚，身体与感受可以只写一句。')
               .fontSize(AppTheme.font.body)
-              .lineHeight(18)
+              .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.textSecondary)
               .width('100%')
 
@@ -592,7 +593,7 @@ export struct StatusEditPage {
                 })
                 Text(OBSERVATION_RULE_NOTE)
                   .fontSize(AppTheme.font.caption)
-                  .lineHeight(15)
+                  .lineHeight(roleLineHeight('note'))
                   .fontColor(AppTheme.color.textMuted)
                   .width('100%')
               }

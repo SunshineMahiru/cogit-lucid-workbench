@@ -1,4 +1,5 @@
 import { AppTheme } from '../../theme/AppTheme';
+import { roleLineHeight } from '../../theme/SurfaceSpec';
 import { SectionCard } from '../SectionCard';
 
 /** Debug-only fault switches; the settings page decides when to show it. */
@@ -18,7 +19,7 @@ export struct DebugPanel {
           .width('100%')
         Text('故障开关用来验证失败分支，正式构建不读取这些标记。')
           .fontSize(AppTheme.font.body)
-          .lineHeight(17)
+          .lineHeight(roleLineHeight('body'))
           .fontColor(AppTheme.color.textSecondary)
           .width('100%')
         Row({ space: 8 }) {

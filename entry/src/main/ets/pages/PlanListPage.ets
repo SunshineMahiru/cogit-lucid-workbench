@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -252,7 +253,7 @@ export struct PlanListPage {
         if (plan.goal.length > 0) {
           Text(plan.goal)
             .fontSize(AppTheme.font.bodyStrong)
-            .lineHeight(18)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(AppTheme.color.textSecondary)
             .width('100%')
             .maxLines(3)
@@ -403,7 +404,7 @@ export struct PlanListPage {
                 .width('100%')
               Text('首页只展示主目标；其他目标可以随时切换为主目标。进入目标即可管理周节点、清单与关联记录。')
                 .fontSize(AppTheme.font.body)
-                .lineHeight(17)
+                .lineHeight(roleLineHeight('body'))
                 .fontColor(AppTheme.color.textSecondary)
                 .width('100%')
             }

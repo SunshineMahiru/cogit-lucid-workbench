@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
@@ -862,7 +863,7 @@ export struct SettingsPage {
                       })
                     Text('真机请填写宿主机局域网地址；Mock 提示与模型请求共用此主机。')
                       .fontSize(AppTheme.font.caption)
-                      .lineHeight(16)
+                      .lineHeight(roleLineHeight('note'))
                       .fontColor(AppTheme.color.textMuted)
                       .width('100%')
 
@@ -879,14 +880,14 @@ export struct SettingsPage {
 
                     Text('开启模型模式后，事实、解释与锚点会发往该地址；Key 只保存在本机，不进导出。')
                       .fontSize(AppTheme.font.caption)
-                      .lineHeight(16)
+                      .lineHeight(roleLineHeight('note'))
                       .fontColor(AppTheme.color.textMuted)
                       .width('100%')
                   }
 
                   Text('小艺接入需要 HarmonyOS 7 与已发布智能体，当前 SDK 不提供，暂不开放。')
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(16)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }
@@ -925,14 +926,14 @@ export struct SettingsPage {
                     .width('100%')
                   Text('先选要写进文件的内容，再另存到你选择的位置。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(17)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
 
                   ForEach(describeExportOptions(), (line: string) => {
                     Text(line)
                       .fontSize(AppTheme.font.caption)
-                      .lineHeight(16)
+                      .lineHeight(roleLineHeight('note'))
                       .fontColor(AppTheme.color.textMuted)
                       .width('100%')
                   }, (line: string) => line)
@@ -1054,7 +1055,7 @@ export struct SettingsPage {
                     Text(`数据结构未就绪：${this.schemaIssueCount} 项，请先备份再升级`)
                       .id('settings_schema_issue')
                       .fontSize(AppTheme.font.body)
-                      .lineHeight(17)
+                      .lineHeight(roleLineHeight('body'))
                       .fontColor(AppTheme.color.danger)
                       .width('100%')
                   }
@@ -1072,7 +1073,7 @@ export struct SettingsPage {
                     .width('100%')
                   Text('记录、身份与设置始终写入备份；封存内容只留本机，不进备份，也不支持随备份迁移。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(17)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                   Row() {
@@ -1095,7 +1096,7 @@ export struct SettingsPage {
                   })
                   Text('背景图片默认只留在本机；开启后才会写进备份文件。')
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(15)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                   Row() {
@@ -1145,7 +1146,7 @@ export struct SettingsPage {
                   }
                   Text('每次恢复前都会先保留一份当前数据库副本；清理后无法再从这些副本回退。')
                     .fontSize(AppTheme.font.caption)
-                    .lineHeight(15)
+                    .lineHeight(roleLineHeight('note'))
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                 }
@@ -1197,7 +1198,7 @@ export struct SettingsPage {
                     .width('100%')
                   Text('设置各页面的背景图与应用范围；进入后可选择图片、应用到指定模块或恢复默认。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(17)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                   Row({ space: 8 }) {
@@ -1587,12 +1588,12 @@ export struct SettingsPage {
                     .width('100%')
                   Text('业务数据只保存在本机；LLM 默认关闭，开启后仅发送复盘所需文本。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(18)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                   Text('密级为「已封存」的记录不会进入导出、备份与模型上下文。')
                     .fontSize(AppTheme.font.body)
-                    .lineHeight(18)
+                    .lineHeight(roleLineHeight('body'))
                     .fontColor(AppTheme.color.textSecondary)
                     .width('100%')
                 }

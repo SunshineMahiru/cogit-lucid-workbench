@@ -1,4 +1,5 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { DayActivity } from '../plan/PlanInsights';
 
 /** Seven day cells of one week; tapping a cell shows that day's counts below. */
@@ -33,7 +34,7 @@ export struct PlanWeekView {
         .width(32)
         .height(24)
         .textAlign(TextAlign.Center)
-        .lineHeight(24)
+        .lineHeight(LINE_HEIGHT.bodyStrong)
         .backgroundColor(this.selected === day.date ? AppTheme.color.primary : Color.Transparent)
         .borderRadius(AppTheme.radius.sm)
       Row({ space: 3 }) {
@@ -63,13 +64,13 @@ export struct PlanWeekView {
       if (this.selectedDay() !== null) {
         Text(this.detailText(this.selectedDay()!))
           .fontSize(AppTheme.font.caption)
-          .lineHeight(16)
+          .lineHeight(roleLineHeight('note'))
           .fontColor(AppTheme.color.textSecondary)
           .width('100%')
       } else if (this.previewMode) {
         Text('预览器不读取本地数据库，这里只显示日期；速记与读数请在模拟器里查看')
           .fontSize(AppTheme.font.caption)
-          .lineHeight(15)
+          .lineHeight(roleLineHeight('note'))
           .fontColor(AppTheme.color.warning)
           .width('100%')
       } else {

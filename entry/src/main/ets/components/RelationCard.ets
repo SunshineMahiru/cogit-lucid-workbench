@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { SectionCard } from './SectionCard';
 import { RelationTrustBadge } from './RelationTrustBadge';
 import { TagChip } from './TagChip';
@@ -78,7 +79,7 @@ export struct RelationCard {
           EvidenceChip({ source: 'other_person' })
           Text(this.excerpt())
             .fontSize(AppTheme.font.body)
-            .lineHeight(20)
+            .lineHeight(roleLineHeight('body'))
             .fontColor(AppTheme.color.textSecondary)
             .layoutWeight(1)
             .maxLines(2)
