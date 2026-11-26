@@ -1,5 +1,4 @@
 import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
-import { Skeleton } from '../components/Skeleton';
 import { showFeedback } from '../components/Feedback';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -1182,12 +1181,18 @@ export struct WorkbenchView {
 
   @Builder
   loadingView() {
-    Column() {
-      Skeleton({ surface: 'list', nodeId: 'workbench_loading' })
+    Column({ space: AppTheme.spacing.s12 }) {
+      LoadingProgress()
+        .width(36)
+        .height(36)
+        .color(AppTheme.color.primary)
+      Text('加载中...')
+        .fontSize(AppTheme.font.subtitle)
+        .fontColor(AppTheme.color.textSecondary)
     }
     .width('100%')
     .layoutWeight(1)
-    .padding(AppTheme.spacing.page)
+    .justifyContent(FlexAlign.Center)
   }
 
   @Builder
