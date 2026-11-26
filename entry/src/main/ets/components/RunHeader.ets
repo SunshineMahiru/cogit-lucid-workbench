@@ -1,7 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
 import { RunBreadth, RunDepth, Situation, stepRemainingSeconds } from '../analysis/run/Scheduler';
 import { reduceMotionOn } from '../theme/MotionState';
 import { timerBarSpec, timerBreath } from '../theme/Motion';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 
 const SITUATIONS: Situation[] = ['task', 'relation', 'mixed'];
 
@@ -76,11 +77,11 @@ export struct RunHeader {
   }
 
   private chipColor(value: Situation): ResourceColor {
-    return value === this.situation ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+    return value === this.situation ? AppTheme.color.ink : AppTheme.color.inkQuiet;
   }
 
   private chipBackground(value: Situation): ResourceColor {
-    return value === this.situation ? AppTheme.color.tint : AppTheme.color.chip;
+    return value === this.situation ? AppTheme.color.surface : Color.Transparent;
   }
 
   private timerLineColor(): ResourceColor {
@@ -96,100 +97,125 @@ export struct RunHeader {
   }
 
   build() {
-    Column({ space: AppTheme.spacing.s6 }) {
-      Row({ space: AppTheme.spacing.s6 }) {
-        ForEach(SITUATIONS, (value: Situation) => {
-          Text(this.situationText(value))
-            .id(`${this.idPrefix}_situation_${value}`)
+    Column() {
+      RelativeContainer() {
+        Column({ space: AppTheme.spacing.s2 }) {
+          Row({ space: AppTheme.spacing.s4 }) {
+            ForEach(SITUATIONS, (value: Situation) => {
+              Text(this.situationText(value))
+                .id(`${this.idPrefix}_situation_${value}`)
+                .fontSize(AppTheme.font.caption)
+                .fontWeight(FONT_WEIGHT.caption)
+                .lineHeight(roleLineHeight('label'))
+                .fontColor(this.chipColor(value))
+                .backgroundColor(this.chipBackground(value))
+                .padding({
+                  left: AppTheme.spacing.s8,
+                  right: AppTheme.spacing.s8,
+                  top: AppTheme.spacing.s6,
+                  bottom: AppTheme.spacing.s6
+                })
+                .borderRadius(AppTheme.radius.sm)
+                .onClick(() => {
+                  this.onSituation(value);
+                })
+            }, (value: Situation) => value)
+          }
+          Text(this.depthText())
             .fontSize(AppTheme.font.caption)
-            .fontColor(this.chipColor(value))
-            .backgroundColor(this.chipBackground(value))
-            .padding({
-              left: AppTheme.spacing.s10,
-              right: AppTheme.spacing.s10,
-              top: AppTheme.spacing.s8,
-              bottom: AppTheme.spacing.s8
-            })
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
-              this.onSituation(value);
-            })
-        }, (value: Situation) => value)
-        Blank().layoutWeight(1)
-        Text(this.depthText())
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-      }
-      .width('100%')
+            .fontWeight(FONT_WEIGHT.caption)
+            .lineHeight(roleLineHeight('label'))
+            .fontColor(AppTheme.color.inkQuiet)
+        }
+        .id(`${this.idPrefix}_left`)
+        .constraintSize({ maxWidth: '40%' })
+        .alignItems(HorizontalAlign.Start)
+        .alignRules({
+          left: { anchor: '__container__', align: HorizontalAlign.Start },
+          center: { anchor: '__container__', align: VerticalAlign.Center }
+        })
 
-      Row({ space: AppTheme.spacing.s8 }) {
         if (this.showTimer) {
           Text(this.clock())
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
-          Stack({ alignContent: Alignment.Start }) {
-            Row()
-              .width('100%')
-              .height(6)
-              .backgroundColor(this.timerTrackColor())
-              .borderRadius(AppTheme.radius.xs)
-              .id(`${this.idPrefix}_timer_track`)
-            Row()
-              .width(this.barWidth())
-              .height(6)
-              .backgroundColor(this.timerLineColor())
-              .borderRadius(AppTheme.radius.xs)
-              .opacity(this.timerBreathing() ? 0.55 : 1)
-              .animation({
-                duration: this.timerBreathing() ? 900 : 0,
-                curve: Curve.EaseInOut,
-                iterations: this.timerBreathing() ? -1 : 1,
-                playMode: PlayMode.Alternate
-              })
-              .id(`${this.idPrefix}_timer_bar`)
-          }
-          .layoutWeight(1)
+            .id(`${this.idPrefix}_clock`)
+            .fontSize(AppTheme.font.reading)
+            .fontWeight(FONT_WEIGHT.reading)
+            .lineHeight(roleLineHeight('reading'))
+            .fontColor(AppTheme.color.ink)
+            .textAlign(TextAlign.Center)
+            .constraintSize({ minWidth: 56 })
+            .alignRules({
+              middle: { anchor: '__container__', align: HorizontalAlign.Center },
+              center: { anchor: '__container__', align: VerticalAlign.Center }
+            })
         } else {
           Text('这次不看时间')
             .id(`${this.idPrefix}_no_timer`)
             .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-          Blank().layoutWeight(1)
+            .fontColor(AppTheme.color.inkQuiet)
+            .alignRules({
+              middle: { anchor: '__container__', align: HorizontalAlign.Center },
+              center: { anchor: '__container__', align: VerticalAlign.Center }
+            })
         }
-        if (this.paused) {
-          Text('继续')
+
+        Row({ space: AppTheme.spacing.s4 }) {
+          if (this.paused) {
+            Row() {
+              SymbolGlyph($r('sys.symbol.play_fill'))
+                .fontSize(20)
+                .fontColor([AppTheme.color.inkQuiet])
+            }
             .id(`${this.idPrefix}_resume`)
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .textAlign(TextAlign.Center)
+            .width(AppTheme.spacing.touch)
             .height(AppTheme.spacing.touch)
-            .constraintSize({ minWidth: AppTheme.spacing.touch })
+            .justifyContent(FlexAlign.Center)
+            .accessibilityText('继续')
             .onClick(() => {
               this.onResume();
             })
-        } else {
-          Text('休息')
+          } else {
+            Row() {
+              SymbolGlyph($r('sys.symbol.pause_fill'))
+                .fontSize(20)
+                .fontColor([AppTheme.color.inkQuiet])
+            }
             .id(`${this.idPrefix}_rest`)
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textSecondary)
-            .textAlign(TextAlign.Center)
+            .width(AppTheme.spacing.touch)
             .height(AppTheme.spacing.touch)
-            .constraintSize({ minWidth: AppTheme.spacing.touch })
+            .justifyContent(FlexAlign.Center)
+            .accessibilityText('休息')
             .onClick(() => {
               this.onRest();
             })
-        }
-        Text('够了')
+          }
+          Row() {
+            SymbolGlyph($r('sys.symbol.xmark'))
+              .fontSize(20)
+              .fontColor([AppTheme.color.ink])
+          }
           .id(`${this.idPrefix}_terminate`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .padding(AppTheme.spacing.s10)
+          .width(AppTheme.spacing.touch)
+          .height(AppTheme.spacing.touch)
+          .justifyContent(FlexAlign.Center)
+          .accessibilityText('够了')
           .onClick(() => {
             this.onTerminate();
           })
+        }
+        .alignRules({
+          right: { anchor: '__container__', align: HorizontalAlign.End },
+          center: { anchor: '__container__', align: VerticalAlign.Center }
+        })
       }
       .width('100%')
-      .alignItems(VerticalAlign.Center)
+      .height(60)
+      .padding({
+        left: AppTheme.spacing.s16,
+        right: AppTheme.spacing.s16,
+        top: AppTheme.spacing.s6,
+        bottom: AppTheme.spacing.s6
+      })
 
       if (this.showTimer && this.budgetSeconds > 0 && this.stepShareSeconds > 0) {
         Row({ space: AppTheme.spacing.s8 }) {
@@ -201,39 +227,62 @@ export struct RunHeader {
             Row()
               .width('100%')
               .height(4)
-              .backgroundColor(AppTheme.color.track)
-              .borderRadius(AppTheme.radius.xs)
+              .backgroundColor(AppTheme.color.heatEmpty)
             Row()
               .width(this.stepBarWidth())
               .height(4)
-              .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.xs)
+              .backgroundColor(this.timerLineColor())
           }
           .id(`${this.idPrefix}_step_bar`)
           .layoutWeight(1)
         }
         .width('100%')
+        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s8 })
         .alignItems(VerticalAlign.Center)
         if (this.stepLeft() <= 0) {
           Text('这一步的预算用完了。')
             .id(`${this.idPrefix}_step_done`)
             .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
+            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
         }
       }
 
       if (this.loweredByBody) {
         Text('身体读数紧张，已默认降一档并减半预算；可以改回去。')
           .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
+          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s8 })
+      }
+
+      if (this.showTimer && this.budgetSeconds > 0) {
+        Stack({ alignContent: Alignment.Start }) {
+          Row()
+            .width('100%')
+            .height(6)
+            .backgroundColor(this.timerTrackColor())
+            .id(`${this.idPrefix}_timer_track`)
+          Row()
+            .width(this.barWidth())
+            .height(6)
+            .backgroundColor(this.timerLineColor())
+            .opacity(this.timerBreathing() ? 0.55 : 1)
+            .animation({
+              duration: this.timerBreathing() ? 900 : 0,
+              curve: Curve.EaseInOut,
+              iterations: this.timerBreathing() ? -1 : 1,
+              playMode: PlayMode.Alternate
+            })
+            .id(`${this.idPrefix}_timer_bar`)
+        }
+        .width('100%')
+        .height(6)
       }
     }
     .width('100%')
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
+    .backgroundColor(AppTheme.color.page)
     .alignItems(HorizontalAlign.Start)
   }
 }
