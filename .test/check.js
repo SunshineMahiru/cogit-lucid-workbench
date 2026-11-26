@@ -4596,20 +4596,24 @@ test('门页与重读面板接入时间闸', () => {
   assert.ok(index.includes('GatePage()'));
   assert.ok(placement.includes("id: 'drawer_gate'"));
   assert.ok(page.includes('checkConclusion(this.selected, this.conclusionText, now)'));
-  assert.ok(page.includes('结论（未开放）'));
   assert.ok(page.includes('等待只能延长，不能缩短'));
   assert.ok(page.includes('正文封着，到期才可读'));
   assert.ok(page.includes('封口后正文不可改'));
   assert.ok(page.includes('到期不发通知'));
   assert.ok(page.includes('service.extendWait('));
   assert.ok(page.includes('DriftPanel()'));
-  // 未到期时不渲染结论输入框，只渲染拒绝说明。
-  const locked = page.indexOf("label: '结论（未开放）'");
+  // 未到期不渲染结论输入与结论按钮；到期分支有「开始结论」与结论输入。
+  assert.strictEqual(page.includes('结论（未开放）'), false);
   const openAt = page.indexOf('} else if (this.gateView.open) {');
-  assert.ok(openAt > 0 && locked > openAt);
-  const openBranch = page.substring(openAt, locked);
+  const waitingAt = page.indexOf("Text('等待只能延长，不能缩短。')");
+  const refusalAt = page.indexOf("id('gate_refusal')");
+  assert.ok(openAt > 0 && waitingAt > openAt && refusalAt > waitingAt);
+  const openBranch = page.substring(openAt, waitingAt);
   assert.ok(openBranch.includes('TextInput({ text: this.conclusionText'));
-  assert.strictEqual(page.substring(locked).includes('TextInput({ text: this.conclusionText'), false);
+  assert.ok(openBranch.includes('开始结论'));
+  const waitingBranch = page.substring(waitingAt, refusalAt);
+  assert.strictEqual(waitingBranch.includes('TextInput({ text: this.conclusionText'), false);
+  assert.strictEqual(waitingBranch.includes("buttonId: 'gate_conclude'"), false);
   assert.ok(panel.includes('当时'));
   assert.ok(panel.includes('现在'));
   assert.ok(panel.includes('上一次重读时你这样理解'));

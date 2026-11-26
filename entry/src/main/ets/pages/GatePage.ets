@@ -1,10 +1,10 @@
 import { curves } from '@kit.ArkUI';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
-import { SurfaceFace } from '../theme/Surface';
+import { SurfaceFace, ROLE_LINE_HEIGHT } from '../theme/Surface';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { TextButton } from '../components/TextButton';
 import { ModelPicker } from '../components/ModelPicker';
@@ -17,6 +17,7 @@ import { SettingsStore } from '../settings/SettingsStore';
 import { GateState, InscriptionState, checkConclusion, inscriptionState, replyLinkLabel } from '../analysis/time/TimeGate';
 import { visibleGateRows } from '../analysis/time/GateDue';
 import { distanceText } from '../analysis/time/Distance';
+import { formatDate } from '../analysis/time/DateTime';
 import { DriftPanel } from '../components/DriftPanel';
 import { GateEntryParams } from '../navigation/RouteParams';
 import { term } from '../settings/Terms';
@@ -77,9 +78,15 @@ export struct GatePage {
       const requested = this.requestedGateId;
       if (requested.length > 0) {
         this.requestedGateId = '';
+        const wantsLetter = this.requestedInscriptionId.length > 0;
         const target = this.gates.find((item: Gate): boolean => item.id === requested);
         if (target !== undefined) {
           await this.openGate(target);
+          if (!wantsLetter) {
+            setTimeout(() => {
+              this.scrollDetailIntoView();
+            }, 50);
+          }
         } else {
           this.requestedInscriptionId = '';
         }
@@ -180,10 +187,18 @@ export struct GatePage {
   }
 
   private scrollLetterIntoView(id: string): void {
+    this.scrollNodeIntoView(`gate_letter_${id}`);
+  }
+
+  private scrollDetailIntoView(): void {
+    this.scrollNodeIntoView('gate.detail.question');
+  }
+
+  private scrollNodeIntoView(id: string): void {
     try {
       const utils = this.getUIContext().getComponentUtils();
       const viewport = utils.getRectangleById('gate.scroll');
-      const target = utils.getRectangleById(`gate_letter_${id}`);
+      const target = utils.getRectangleById(id);
       const offset = this.scroller.currentOffset();
       const delta = target.windowOffset.y - viewport.windowOffset.y;
       const yOffset = Math.max(0, offset.yOffset + delta - AppTheme.spacing.s16);
@@ -421,10 +436,12 @@ export struct GatePage {
         .fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.textMuted)
         .width('100%')
-      if (this.letterState(item).readable) {
+      if (!this.detailSealed() && this.letterState(item).readable) {
         Text(item.text)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(LINE_HEIGHT.body)
+          .fontColor(AppTheme.color.ink)
           .width('100%')
       } else {
         Text('正文封着，到期才可读。')
@@ -442,7 +459,7 @@ export struct GatePage {
             }
           })
         }
-        if (this.letterState(item).unlocked) {
+        if (!this.detailSealed() && this.letterState(item).unlocked) {
           TextButton({
             label: '回应',
             buttonId: `gate_reply_${item.id}`,
@@ -506,14 +523,29 @@ export struct GatePage {
     return 10;
   }
 
+  /** A gate kept by time shows its lock and due day; the letters below stay sealed. */
+  private detailSealed(): boolean {
+    return this.selected !== null && this.selected.status !== 'answered'
+      && this.gateView !== null && !this.gateView.open && this.letters.length > 0;
+  }
+
   @Builder
-  sharedGateTitle() {
+  sealedMeta() {
     if (this.selected !== null) {
-      Text(this.selected.question)
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
-        .geometryTransition(`gate_shared_${this.selected.id}`)
+      Row({ space: AppTheme.spacing.s8 }) {
+        SymbolGlyph($r('sys.symbol.lock'))
+          .id('gate.detail.lock')
+          .fontSize(20)
+          .fontColor([AppTheme.color.inkFaint])
+        Text(`最早可结论 ${formatDate(this.selected.earliestConclusionAt)}`)
+          .id('gate.detail.date')
+          .fontSize(AppTheme.font.caption)
+          .fontWeight(FONT_WEIGHT.caption)
+          .lineHeight(ROLE_LINE_HEIGHT.label)
+          .fontColor(AppTheme.color.ink)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
   }
 
@@ -570,24 +602,19 @@ export struct GatePage {
                 this.conclusionText = value;
               })
             TextButton({
-              label: '写下结论',
+              label: '开始结论',
               buttonId: 'gate_conclude',
               onTap: () => {
                 this.tryConclude();
               }
             })
           } else {
-            TextButton({
-              label: '结论（未开放）',
-              buttonId: 'gate_conclude_locked',
-              muted: true,
-              onTap: () => {
-                this.tryConclude();
-              }
-            })
-            Text('点一下看它为什么拒绝。此刻能做的只有继续刻字。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+            Text('等待只能延长，不能缩短。')
+              .id('gate_conclude_waiting')
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FONT_WEIGHT.note)
+              .lineHeight(LINE_HEIGHT.note)
+              .fontColor(AppTheme.color.inkFaint)
               .width('100%')
           }
           if (this.refusal.length > 0) {
@@ -637,6 +664,15 @@ export struct GatePage {
             .fontSize(AppTheme.font.bodyStrong)
             .fontColor(AppTheme.color.text)
             .width('100%')
+          if (this.letters.length === 0) {
+            Text('没有刻字。可以写下第一句。')
+              .id('gate_letters_empty')
+              .fontSize(AppTheme.font.body)
+              .fontWeight(FONT_WEIGHT.body)
+              .lineHeight(LINE_HEIGHT.body)
+              .fontColor(AppTheme.color.inkQuiet)
+              .width('100%')
+          }
           ForEach(this.letters, (item: Inscription) => {
             this.letterRow(item)
           }, (item: Inscription) => `${item.id}_${item.sealedAt}`)
@@ -777,17 +813,33 @@ export struct GatePage {
           }
         }
 
-        // The question and its inscriptions form one open face; the conclusion entry opens with the day.
+        // The question stands as the detail's title outside the face; the face stays sealed
+        // while time keeps the gate and opens to its letters on the due day.
         if (this.selected !== null) {
-          SurfaceFace({ form: 'open', nodeId: 'gate.detail' }) {
-            Column({ space: AppTheme.spacing.s12 }) {
-              this.sharedGateTitle()
-              this.conclusionCard()
-              this.letterCard()
+          Column({ space: AppTheme.spacing.s16 }) {
+            Text(this.selected.question)
+              .id('gate.detail.question')
+              .fontSize(AppTheme.font.title)
+              .fontWeight(FONT_WEIGHT.title)
+              .lineHeight(LINE_HEIGHT.title)
+              .fontColor(AppTheme.color.ink)
+              .width('100%')
+              .geometryTransition(`gate_shared_${this.selected.id}`)
+
+            SurfaceFace({ form: this.detailSealed() ? 'sealed' : 'open', nodeId: 'gate.detail' }) {
+              Column({ space: AppTheme.spacing.s12 }) {
+                if (this.detailSealed()) {
+                  this.sealedMeta()
+                }
+                this.conclusionCard()
+                this.letterCard()
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
             }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
           }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
         }
         DriftPanel()
       }

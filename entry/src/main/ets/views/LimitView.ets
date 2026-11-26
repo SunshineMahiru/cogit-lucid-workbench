@@ -1,6 +1,6 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { mediaquery } from '@kit.ArkUI';
-import { SurfaceFace } from '../theme/Surface';
+import { SurfaceFace, ROLE_LINE_HEIGHT } from '../theme/Surface';
 import { TabHeader } from '../components/TabHeader';
 import { TodayReading } from '../components/TodayReading';
 import { ScissorChart } from '../components/charts/ScissorChart';
@@ -764,30 +764,44 @@ export struct LimitView {
     .alignItems(HorizontalAlign.Start)
   }
 
-  /** A gate still kept by time shows a lock and its day; the question stays out of the tree. */
+  /** A gate still kept by time shows its question, a lock and its day; the letter bodies stay out. */
   @Builder
   gateRow(gate: Gate) {
     if (gate.status !== 'answered' && gate.earliestConclusionAt > Date.now()) {
       Column() {
         SurfaceFace({ form: 'sealed', nodeId: 'limit.gate.sealed' }) {
-          Row({ space: AppTheme.spacing.s8 }) {
-            SymbolGlyph($r('sys.symbol.lock'))
-              .id('limit.gate.sealed.lock')
-              .fontSize(16)
-              .fontColor([AppTheme.color.inkQuiet])
-            Text(this.gateStateText(gate))
-              .id('limit.gate.sealed.date')
+          Column({ space: AppTheme.spacing.s2 }) {
+            Text(gate.question)
+              .id('limit.gate.sealed.question')
               .fontSize(AppTheme.font.body)
               .fontWeight(FONT_WEIGHT.body)
+              .lineHeight(LINE_HEIGHT.body)
               .fontColor(AppTheme.color.ink)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+            Row({ space: AppTheme.spacing.s6 }) {
+              SymbolGlyph($r('sys.symbol.lock'))
+                .id('limit.gate.sealed.lock')
+                .fontSize(16)
+                .fontColor([AppTheme.color.inkQuiet])
+              Text(this.gateStateText(gate))
+                .id('limit.gate.sealed.date')
+                .fontSize(AppTheme.font.caption)
+                .fontWeight(FONT_WEIGHT.caption)
+                .lineHeight(ROLE_LINE_HEIGHT.label)
+                .fontColor(AppTheme.color.inkFaint)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .alignItems(VerticalAlign.Center)
+          .alignItems(HorizontalAlign.Start)
         }
       }
       .width('100%')
       .constraintSize({ minHeight: AppTheme.spacing.touch })
-      .accessibilityText(`封存中的门，${this.gateStateText(gate)}`)
+      .accessibilityText(`封存中的门，${gate.question}，${this.gateStateText(gate)}`)
       .onClick(() => {
         this.openGate(gate);
       })
@@ -806,7 +820,8 @@ export struct LimitView {
             Text(this.gateStateText(gate))
               .fontSize(AppTheme.font.caption)
               .fontWeight(FONT_WEIGHT.caption)
-              .fontColor(AppTheme.color.inkQuiet)
+              .lineHeight(ROLE_LINE_HEIGHT.label)
+              .fontColor(AppTheme.color.inkFaint)
               .width('100%')
           }
           .width('100%')
