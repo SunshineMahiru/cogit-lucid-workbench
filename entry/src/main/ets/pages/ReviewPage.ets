@@ -25,6 +25,8 @@ export struct ReviewPage {
   @Local walkScene: string = '';
   @Local walkMaterialId: string = '';
   @Local walkSample: boolean = false;
+  /** Step the form opens on; -1 keeps the form's own first open step. */
+  @Local startZone: number = -1;
   private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
@@ -105,6 +107,7 @@ export struct ReviewPage {
         this.walkScene = '';
         this.walkMaterialId = '';
         this.walkSample = false;
+        this.startZone = -1;
         if (context.pathInfo.param !== undefined) {
           const params = context.pathInfo.param as ReviewRouteParams;
           this.planId = params.planId ?? '';
@@ -112,6 +115,7 @@ export struct ReviewPage {
           this.walkScene = params.walkScene ?? '';
           this.walkMaterialId = params.walkMaterialId ?? '';
           this.walkSample = params.walkSample === true;
+          this.startZone = params.startZone ?? -1;
         }
       }
     })
@@ -133,6 +137,7 @@ export struct ReviewPage {
             walkScene: this.walkScene,
             walkMaterialId: this.walkMaterialId,
             walkSample: this.walkSample,
+            startZone: this.startZone,
             onBackToPlan: () => {
               this.openPlanNode();
             },
@@ -155,6 +160,7 @@ export struct ReviewPage {
             monitorLevel: this.monitorLevel,
             noReasonMode: this.noReasonMode,
             template: this.chosen,
+            startZone: this.startZone,
             onOpenRoute: (route: string) => {
               this.openRoute(route);
             },

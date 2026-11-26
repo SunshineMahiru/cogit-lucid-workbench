@@ -5,6 +5,14 @@ import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
 import { OtherService } from '../other/OtherService';
 import { notifyOtherRecords } from '../other/OtherRecordSignal';
+import {
+  OtherRequestKind,
+  OtherSectionKind,
+  OtherSectionRequestListener,
+  listenOtherSectionRequests,
+  publishOtherSection,
+  stopListeningOtherSectionRequests
+} from '../other/OtherSectionFeed';
 import { JointPractice, MODE_SOURCES, ModeSource, modeSourceLabel } from '../model/JointPractice';
 import { JOINT_CANNOT_SAY, otherInputUnknown } from '../analysis/other/JointPractice';
 
@@ -16,9 +24,31 @@ export struct JointPracticeSection {
   @Local selected: JointPractice | null = null;
   @Local task: string = '';
   @Local notice: string = '';
+  private requestListener: OtherSectionRequestListener =
+    (kind: OtherRequestKind, section: OtherSectionKind, otherId: string, targetId: string): void => {
+      if (otherId !== this.otherId) {
+        return;
+      }
+      if (kind === 'load') {
+        if (section === 'joint') {
+          this.load();
+        }
+      } else if (section === 'joint' && targetId.length > 0) {
+        const item = this.practices.find((row: JointPractice): boolean => row.id === targetId);
+        if (item !== undefined) {
+          this.selected = item;
+          this.notice = '';
+        }
+      }
+    };
 
   aboutToAppear(): void {
+    listenOtherSectionRequests(this.requestListener);
     this.load();
+  }
+
+  aboutToDisappear(): void {
+    stopListeningOtherSectionRequests(this.requestListener);
   }
 
   @Monitor('otherId')
@@ -33,13 +63,15 @@ export struct JointPracticeSection {
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined || this.otherId.length === 0) {
       this.practices = [];
+      publishOtherSection('joint', this.otherId, [], [], this.practices, false);
       return;
     }
     try {
       const service = await OtherService.open(hostContext);
       this.practices = await service.joints(this.otherId);
+      publishOtherSection('joint', this.otherId, [], [], this.practices, false);
     } catch (error) {
-      this.practices = [];
+      publishOtherSection('joint', this.otherId, [], [], [], true);
     }
   }
 
@@ -77,11 +109,6 @@ export struct JointPracticeSection {
     } catch (error) {
       showFeedback(this.getUIContext(), '保存失败');
     }
-  }
-
-  private summary(item: JointPractice): string {
-    const outcome = item.outcome.length === 0 ? '还没有实际结果' : '已有实际结果';
-    return `${modeSourceLabel(item.modeSource)} · ${outcome}`;
   }
 
   @Builder
@@ -205,28 +232,6 @@ export struct JointPracticeSection {
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
-        ForEach(this.practices, (item: JointPractice) => {
-          Column({ space: AppTheme.spacing.s2 }) {
-            Text(item.task)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-            Text(this.summary(item))
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }
-          .id(`joint_row_${item.id}`)
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-          .onClick(() => {
-            this.selected = item;
-            this.notice = '';
-          })
-        }, (item: JointPractice) => `${item.id}_${item.modeSource}_${item.outcome.length}`)
         TextInput({ text: this.task, placeholder: '一起做什么' })
           .id('joint_task')
           .fontSize(AppTheme.font.caption)

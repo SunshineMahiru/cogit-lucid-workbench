@@ -150,6 +150,11 @@ export class OtherService {
     return prediction === null ? '' : (prediction.modelId ?? '');
   }
 
+  /** The answer a timeline row carries; null until the other side answered. */
+  async reply(inferenceId: string): Promise<OtherReply | null> {
+    return this.others.replyFor(inferenceId);
+  }
+
   async comparison(inference: MyInference): Promise<ReplyComparison> {
     return compareReply(inference, await this.others.replyFor(inference.id));
   }

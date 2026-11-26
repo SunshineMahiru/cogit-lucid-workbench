@@ -85,6 +85,8 @@ export interface ReviewRouteParams {
   walkMaterialId?: string;
   /** True when the review was opened from the guide, so the form marks the sample. */
   walkSample?: boolean;
+  /** Zero-based step the form opens on; absent keeps the first open step. */
+  startZone?: number;
 }
 
 /** Parameters accepted by the seven-day node route. */

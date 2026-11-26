@@ -121,6 +121,15 @@ export function createInference(otherId: string, text: string, zone: InferenceZo
   };
 }
 
+/** One-line state shown beside my account in the person timeline. */
+export function inferenceStateText(item: MyInference): string {
+  const zone = item.zone === '' ? '分区未标注' : inferenceZoneLabel(item.zone);
+  if (item.replyId.length > 0) {
+    return `${zone} · 已有回应`;
+  }
+  return item.awaitingReply ? `${zone} · 待对方回应` : `${zone} · 我这一侧`;
+}
+
 export function createReply(inferenceId: string, text: string, now: number): OtherReply {
   return {
     id: `reply_${now}`,

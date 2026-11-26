@@ -139,6 +139,8 @@ export struct ReviewForm {
   @Param walkScene: string = '';
   @Param walkMaterialId: string = '';
   @Param walkSample: boolean = false;
+  /** Step the form opens on; -1 keeps the arrangement's first open step. */
+  @Param startZone: number = -1;
   @Event onBackToPlan: () => void = () => {};
   /** Opens one of the pages this step needs; the host owns the stack. */
   @Event onOpenRoute: (route: string) => void = () => {};
@@ -409,9 +411,19 @@ export struct ReviewForm {
 
   aboutToAppear(): void {
     this.applyTemplate();
+    this.applyStartZone();
     this.applyPathEvent({ kind: 'start', step: this.activeZone, atSecond: this.runElapsed, openSteps: this.openSteps });
     this.load();
     this.startRunClock();
+  }
+
+  /** A page that names a step opens there; the step is made open first. */
+  private applyStartZone(): void {
+    if (this.startZone < 0 || this.startZone > LAST_ZONE) {
+      return;
+    }
+    this.openSteps = openZone(this.openSteps, this.startZone);
+    this.activeZone = this.startZone;
   }
 
   /** Switching arrangement reopens its steps; what was already written stays. */
@@ -829,6 +841,7 @@ export struct ReviewForm {
         }
       }
       await this.applyInternalizationDefaults(hostContext);
+      this.applyStartZone();
       this.isLoading = false;
       this.applyWalkSample();
     } catch (error) {

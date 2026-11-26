@@ -4,6 +4,14 @@ import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { OtherService } from '../other/OtherService';
 import { notifyOtherRecords } from '../other/OtherRecordSignal';
+import {
+  OtherRequestKind,
+  OtherSectionKind,
+  OtherSectionRequestListener,
+  listenOtherSectionRequests,
+  publishOtherSection,
+  stopListeningOtherSectionRequests
+} from '../other/OtherSectionFeed';
 import { INFERENCE_ZONES, InferenceZone, MyInference, Other, inferenceZoneLabel } from '../model/Other';
 import { RecognitionEffect, ReplyComparison } from '../analysis/other/Recognition';
 
@@ -39,9 +47,30 @@ export struct MyInferenceSection {
   @Local costBeforeText: string = '';
   @Local costAfterText: string = '';
   @Local effect: RecognitionEffect | null = null;
+  private requestListener: OtherSectionRequestListener =
+    (kind: OtherRequestKind, section: OtherSectionKind, otherId: string, targetId: string): void => {
+      if (this.other === null || otherId !== this.other.id) {
+        return;
+      }
+      if (kind === 'load') {
+        if (section === 'inference') {
+          this.load();
+        }
+      } else if (section === 'inference' && targetId.length > 0) {
+        const item = this.inferences.find((row: MyInference): boolean => row.id === targetId);
+        if (item !== undefined) {
+          this.open(item);
+        }
+      }
+    };
 
   aboutToAppear(): void {
+    listenOtherSectionRequests(this.requestListener);
     this.load();
+  }
+
+  aboutToDisappear(): void {
+    stopListeningOtherSectionRequests(this.requestListener);
   }
 
   @Monitor('other')
@@ -59,15 +88,16 @@ export struct MyInferenceSection {
     if (hostContext === undefined || this.other === null) {
       this.inferences = [];
       this.effect = null;
+      publishOtherSection('inference', this.other === null ? '' : this.other.id, [], this.inferences, [], false);
       return;
     }
     try {
       const service = await OtherService.open(hostContext);
       this.inferences = await service.inferences(this.other.id);
       this.effect = await service.recognitionEffect(this.other.id);
+      publishOtherSection('inference', this.other.id, [], this.inferences, [], false);
     } catch (error) {
-      this.inferences = [];
-      this.effect = null;
+      publishOtherSection('inference', this.other.id, [], [], [], true);
     }
   }
 
@@ -196,14 +226,6 @@ export struct MyInferenceSection {
 
   private consistentBackground(value: boolean): ResourceColor {
     return this.consistent === value ? AppTheme.color.tint : AppTheme.color.chip;
-  }
-
-  private stateText(item: MyInference): string {
-    const zone = item.zone === '' ? '分区未标注' : inferenceZoneLabel(item.zone);
-    if (item.replyId.length > 0) {
-      return `${zone} · 已有回应`;
-    }
-    return item.awaitingReply ? `${zone} · 待对方回应` : `${zone} · 我这一侧`;
   }
 
   @Builder
@@ -389,28 +411,6 @@ export struct MyInferenceSection {
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
-
-        ForEach(this.inferences, (item: MyInference) => {
-          Column({ space: AppTheme.spacing.s2 }) {
-            Text(item.text)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-            Text(this.stateText(item))
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }
-          .id(`inference_row_${item.id}`)
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-          .onClick(() => {
-            this.open(item);
-          })
-        }, (item: MyInference) => `${item.id}_${item.replyId}_${item.awaitingReply ? 1 : 0}`)
 
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(INFERENCE_ZONES, (value: InferenceZone) => {

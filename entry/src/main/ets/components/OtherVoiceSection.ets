@@ -3,10 +3,16 @@ import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { OtherService } from '../other/OtherService';
 import { notifyOtherRecords } from '../other/OtherRecordSignal';
+import {
+  OtherRequestKind,
+  OtherSectionKind,
+  OtherSectionRequestListener,
+  listenOtherSectionRequests,
+  publishOtherSection,
+  stopListeningOtherSectionRequests
+} from '../other/OtherSectionFeed';
 import { OtherVoice } from '../model/Other';
 import { CitationScope } from '../model/Relation';
-import { formatDate } from '../analysis/time/DateTime';
-import { securityLevelText } from '../note';
 
 /** Citation reach of one statement, in the order the author widens it. */
 const SCOPES: CitationScope[] = ['hidden', 'paraphrase', 'quote'];
@@ -26,9 +32,20 @@ export struct OtherVoiceSection {
   @Local scope: CitationScope = 'hidden';
   @Local allowContext: boolean = false;
   @Local notice: string = '';
+  private requestListener: OtherSectionRequestListener =
+    (kind: OtherRequestKind, section: OtherSectionKind, otherId: string, targetId: string): void => {
+      if (kind === 'load' && section === 'voice' && otherId === this.otherId) {
+        this.load();
+      }
+    };
 
   aboutToAppear(): void {
+    listenOtherSectionRequests(this.requestListener);
     this.load();
+  }
+
+  aboutToDisappear(): void {
+    stopListeningOtherSectionRequests(this.requestListener);
   }
 
   @Monitor('otherId')
@@ -42,13 +59,15 @@ export struct OtherVoiceSection {
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined || this.otherId.length === 0) {
       this.voices = [];
+      publishOtherSection('voice', this.otherId, this.voices, [], [], false);
       return;
     }
     try {
       const service = await OtherService.open(hostContext);
       this.voices = await service.voices(this.otherId);
+      publishOtherSection('voice', this.otherId, this.voices, [], [], false);
     } catch (error) {
-      this.voices = [];
+      publishOtherSection('voice', this.otherId, [], [], [], true);
     }
   }
 
@@ -90,33 +109,6 @@ export struct OtherVoiceSection {
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
-
-        ForEach(this.voices, (item: OtherVoice) => {
-          Column({ space: AppTheme.spacing.s2 }) {
-            Row({ space: AppTheme.spacing.s8 }) {
-              Text('对方自述')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.inkQuiet)
-              Text(formatDate(item.saidAt))
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-              Text(securityLevelText(item.level))
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-            }
-            .width('100%')
-            Text('正文已隐藏')
-              .fontSize(AppTheme.font.note)
-              .fontColor(AppTheme.color.inkFaint)
-              .width('100%')
-          }
-          .id(`voice_row_${item.id}`)
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-        }, (item: OtherVoice) => item.id)
 
         TextArea({ text: this.text, placeholder: '对方自己说过的话' })
           .id('voice_text')
