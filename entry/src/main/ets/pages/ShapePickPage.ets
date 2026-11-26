@@ -14,6 +14,11 @@ import { ROUTES } from '../navigation/Routes';
 
 const CANDIDATE_LIMIT = 40;
 
+interface ShapePickParams {
+  /** Which block the figure's entry opened: 'sentences' (top) or 'words' (the lower one). */
+  section?: string;
+}
+
 /** Where the author picks the three lines and three words their figure carries. */
 @ComponentV2
 export struct ShapePickPage {
@@ -22,11 +27,23 @@ export struct ShapePickPage {
   @Local sentenceIds: string[] = [];
   @Local wordKeys: string[] = [];
   @Local ready: boolean = false;
+  @Local focusSection: string = '';
   private store: ShapeStore | null = null;
   private navStack: NavPathStack | null = null;
+  private scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.load();
+  }
+
+  /** Opens on the block the entry asked for; the words block sits at the lower end. */
+  private focusOnSection(): void {
+    if (this.focusSection !== 'words') {
+      return;
+    }
+    setTimeout(() => {
+      this.scroller.scrollEdge(Edge.Bottom);
+    }, 0);
   }
 
   private async load(): Promise<void> {
@@ -51,6 +68,7 @@ export struct ShapePickPage {
       this.candidates = [];
     } finally {
       this.ready = true;
+      this.focusOnSection();
     }
   }
 
@@ -129,7 +147,7 @@ export struct ShapePickPage {
 
   @Builder
   body() {
-    Scroll() {
+    Scroll(this.scroller) {
       Column({ space: AppTheme.spacing.s12 }) {
         SectionCard() {
           Column({ space: AppTheme.spacing.s8 }) {
@@ -251,6 +269,16 @@ export struct ShapePickPage {
       },
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
+        if (context.pathInfo.param !== undefined) {
+          const params = context.pathInfo.param as ShapePickParams;
+          if (params.section !== undefined) {
+            this.focusSection = params.section;
+          }
+        }
+        this.focusOnSection();
+      },
+      onDestinationShown: () => {
+        this.focusOnSection();
       }
     })
   }

@@ -54,12 +54,12 @@ export struct MineView {
     Row({ space: AppTheme.spacing.s12 }) {
       Column({ space: AppTheme.spacing.s2 }) {
         Text(label)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.ink)
           .width('100%')
         Text(hint)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkFaint)
           .width('100%')
       }
       .layoutWeight(1)
@@ -71,7 +71,7 @@ export struct MineView {
     }
     .id(rowId)
     .width('100%')
-    .constraintSize({ minHeight: 56 })
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
     .alignItems(VerticalAlign.Center)
     .border({ width: divider ? { bottom: 0.5 } : { bottom: 0 }, color: AppTheme.color.border })
@@ -96,8 +96,8 @@ export struct MineView {
               if (this.settings.shapeEnabled) {
                 MyShapeCard({
                   refreshToken: this.shapeVersion,
-                  onPick: () => {
-                    this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, null, () => {
+                  onPick: (section: string) => {
+                    this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, { section: section }, () => {
                       this.shapeVersion += 1;
                     });
                   }
@@ -119,20 +119,18 @@ export struct MineView {
                 })
               }
 
-              SectionCard({ contentPadding: 0 }) {
-                Column() {
-                  this.entryRow('mine_entry_identity', '身份编辑', '头像、昵称与签名', ROUTES.IDENTITY_EDIT, true, true)
-                  this.entryRow('mine_entry_settings', '设置', '模型、密级与数据导出', ROUTES.SETTINGS, false, true)
-                  this.entryRow('mine_entry_background', '页面背景', '按页面分组设置本机图片', ROUTES.BACKGROUND_APPLY, false, true)
-                  this.entryRow('mine_entry_lexicon', '我的词典', '改应用里的称呼', ROUTES.LEXICON, false, true)
-                  this.entryRow('mine_entry_relation', '旧关系', '只读历史', ROUTES.RELATION, false, true)
-                  this.entryRow('mine_entry_rule', '规则', '五档位置与试用', ROUTES.RULE, false, true)
-                  if (this.settings.encounterEnabled) {
-                    this.entryRow('mine_entry_encounter', '偶然相遇', '两条旧痕迹并置', ROUTES.ENCOUNTER, false, false)
-                  }
+              Column() {
+                this.entryRow('mine_entry_identity', '身份编辑', '头像、昵称与签名', ROUTES.IDENTITY_EDIT, true, true)
+                this.entryRow('mine_entry_settings', '设置', '模型、密级与数据导出', ROUTES.SETTINGS, false, true)
+                this.entryRow('mine_entry_background', '页面背景', '按页面分组设置本机图片', ROUTES.BACKGROUND_APPLY, false, true)
+                this.entryRow('mine_entry_lexicon', '我的词典', '改应用里的称呼', ROUTES.LEXICON, false, true)
+                this.entryRow('mine_entry_relation', '旧关系', '只读历史', ROUTES.RELATION, false, true)
+                this.entryRow('mine_entry_rule', '规则', '五档位置与试用', ROUTES.RULE, false, true)
+                if (this.settings.encounterEnabled) {
+                  this.entryRow('mine_entry_encounter', '偶然相遇', '两条旧痕迹并置', ROUTES.ENCOUNTER, false, false)
                 }
-                .width('100%')
               }
+              .width('100%')
             }
             .width('100%')
           }

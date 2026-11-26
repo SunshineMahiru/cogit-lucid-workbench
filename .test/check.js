@@ -6658,7 +6658,7 @@ test('我的形状按本人挑选取三句话与三个词，全部可以空着',
   assert.strictEqual(emptyShape.empty, true);
   assert.strictEqual(emptyShape.sentences.length, 0);
   assert.strictEqual(emptyShape.words.length, 0);
-  assert.strictEqual(SHAPE_EMPTY_NOTICE, '还没有痕迹。');
+  assert.strictEqual(SHAPE_EMPTY_NOTICE, '空圈。没有痕迹。');
   const filled = buildShape(buildRings(materials, 2026), materials, ['a'], entries, ['vow']);
   assert.strictEqual(filled.empty, false);
   assert.strictEqual(filled.sentences.length, 1);
