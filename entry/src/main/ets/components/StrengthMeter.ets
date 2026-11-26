@@ -1,5 +1,6 @@
-import { AppTheme } from '../theme/AppTheme';
-import { meterFillKey } from '../theme/ClaimInk';
+import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
+import { STRENGTH_FULL, STRENGTH_LIMITED } from '../analysis/evidence/StrengthMatrix';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 
 const LEVEL_LABELS: string[] = ['不支持', '线索', '有限结论', '可结论'];
 
@@ -20,6 +21,10 @@ export struct StrengthMeter {
   @Param meterId: string = 'strength_meter';
   /** A claim at full strength has no reason node; the caller decides this from the cap. */
   @Param showReason: boolean = true;
+  /** The claim screen shows evidence in two equal groups of its own, so it hides these lines. */
+  @Param showEvidence: boolean = true;
+  /** A read-only claim screen shows the saved reason under the scale, never an input. */
+  @Param reasonReadOnly: boolean = false;
   @Event onReasonChange: (value: string) => void = () => {};
   @Local notesOpen: boolean = false;
 
@@ -28,8 +33,18 @@ export struct StrengthMeter {
     return LEVEL_LABELS[index];
   }
 
+  /** Reached cells carry the claim's own ink; unreached cells stay the empty heat. */
   private segmentFill(step: number): ResourceColor {
-    return meterFillKey(step, this.cap) === 'ink' ? AppTheme.color.ink : AppTheme.color.border;
+    if (step > this.cap) {
+      return AppTheme.color.heatEmpty;
+    }
+    if (this.cap >= STRENGTH_FULL) {
+      return AppTheme.color.ink;
+    }
+    if (this.cap >= STRENGTH_LIMITED) {
+      return AppTheme.color.inkQuiet;
+    }
+    return AppTheme.color.inkFaint;
   }
 
   private reasonHint(): string {
@@ -46,38 +61,50 @@ export struct StrengthMeter {
 
   build() {
     Column({ space: AppTheme.spacing.s6 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text(this.scopeLabel)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
-          .layoutWeight(1)
-        Text(this.levelLabel())
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.inkQuiet)
-      }
-      .width('100%')
+      Text(this.scopeLabel)
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textSecondary)
+        .width('100%')
 
       Row({ space: AppTheme.spacing.s4 }) {
-        Row().layoutWeight(1).height(6).borderRadius(AppTheme.radius.xs)
+        Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
           .backgroundColor(this.segmentFill(1))
-        Row().layoutWeight(1).height(6).borderRadius(AppTheme.radius.xs)
+        Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
           .backgroundColor(this.segmentFill(2))
-        Row().layoutWeight(1).height(6).borderRadius(AppTheme.radius.xs)
+        Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
           .backgroundColor(this.segmentFill(3))
       }
       .width('100%')
       .accessibilityText(`证据强度 ${this.levelLabel()}`)
 
-      Text(`支持：${this.supportText()}`)
+      Text(this.levelLabel())
         .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .width('100%')
-      Text(`挑战：${this.challengeText()}`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(roleLineHeight('label'))
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
 
-      if (this.showReason) {
+      if (this.reasonReadOnly && this.cap < STRENGTH_FULL && this.reason.length > 0) {
+        Text(this.reason)
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+      }
+
+      if (this.showEvidence) {
+        Text(`支持：${this.supportText()}`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+        Text(`挑战：${this.challengeText()}`)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+
+      if (this.showReason && !this.reasonReadOnly) {
         TextInput({ text: this.reason, placeholder: this.reasonHint() })
           .id(this.reasonId)
           .fontSize(AppTheme.font.caption)

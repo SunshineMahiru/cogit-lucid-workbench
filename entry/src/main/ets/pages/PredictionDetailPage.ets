@@ -1,7 +1,6 @@
 import {
   PredictionDetail,
   PredictionService,
-  predictionHitText,
   predictionStatusText,
   todayDateString
 } from '../prediction';
@@ -11,9 +10,8 @@ import { outcomeFromLegacy, PredictionOutcome } from '../model/PredictionOutcome
 import { PredictionDetailParams, PredictionSettleParams, PredictionCreateParams, PlanAttachParams } from '../navigation/RouteParams';
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
-import { NoteEmptyState } from '../components/NoteEmptyState';
-import { AppTheme } from '../theme/AppTheme';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { AppTheme, FONT_WEIGHT, sheetHex } from '../theme/AppTheme';
+import { roleLineHeight, SurfaceForm } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { previewStore } from '../preview/PreviewStore';
@@ -21,35 +19,14 @@ import { StrengthMeter } from '../components/StrengthMeter';
 import { ConversionSection } from '../components/ConversionSection';
 import { CLAIM_SCOPES, ClaimScope, claimScopeText } from '../model/ClaimScope';
 import { AnalysisResult } from '../analysis/types';
-import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
-import { EvidenceClass, evidenceClassText } from '../model/EvidenceClass';
+import { STRENGTH_FULL, STRENGTH_LIMITED, StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
 import { EvidenceEditor } from '../components/EvidenceEditor';
 import { EvidenceDraft, EvidenceItem } from '../model/EvidenceItem';
 import { SecurityLevel } from '../model/SecurityLevel';
-
-/** One label/value row; kept as a child component so async detail reloads re-render it. */
-@ComponentV2
-struct PredictionInfoRow {
-  @Param label: string = '';
-  @Param value: string = '';
-
-  build() {
-    Row({ space: 12 }) {
-      Text(this.label)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.textSecondary)
-      Text(this.value)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
-        .layoutWeight(1)
-        .textAlign(TextAlign.End)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-    }
-    .width('100%')
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-  }
-}
+import { claimInk, ClaimInkStyle } from '../theme/ClaimInk';
+import { SurfaceFace } from '../theme/Surface';
+import { GRID_BREAKPOINTS } from '../theme/Breakpoints';
+import { evidenceStyle } from '../theme/EvidenceLanguage';
 
 /** Read-only view of one prediction, including its settlement result. */
 @ComponentV2
@@ -70,6 +47,8 @@ export struct PredictionDetailPage {
   @Local isLoading: boolean = true;
   @Local missing: boolean = false;
   @Local isPreview: boolean = false;
+  @Local loadError: string = '';
+  @Local editorOpen: boolean = false;
   @Local versions: PredictionDetail[] = [];
   @Local claimScope: ClaimScope = 'my_model';
   @Local downgradeReason: string = '';
@@ -77,6 +56,7 @@ export struct PredictionDetailPage {
   @Local evidenceDrafts: EvidenceDraft[] = [];
   @Local evidenceSaving: boolean = false;
   private navStack: NavPathStack | null = null;
+  private lastId: string = '';
   private hasShownOnce: boolean = false;
 
   private openSettle(): void {
@@ -117,6 +97,7 @@ export struct PredictionDetailPage {
   }
 
   private async load(id: string): Promise<void> {
+    this.lastId = id;
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
       this.loadPreview(id);
@@ -128,6 +109,7 @@ export struct PredictionDetailPage {
       if (detail === null) {
         this.missing = true;
       } else {
+        this.loadError = '';
         this.detail = detail;
         this.claimScope = detail.claimScope ?? 'my_model';
         this.downgradeReason = detail.downgradeReason ?? '';
@@ -152,9 +134,16 @@ export struct PredictionDetailPage {
         }
       }
     } catch (error) {
-      this.loadPreview(id);
+      this.loadError = '没有读到这条判断，原因可能是存储暂时不可用。';
     } finally {
       this.isLoading = false;
+    }
+  }
+
+  private retryLoad(): void {
+    this.loadError = '';
+    if (this.lastId.length > 0) {
+      this.load(this.lastId);
     }
   }
 
@@ -167,13 +156,6 @@ export struct PredictionDetailPage {
       this.detail = detail;
     }
     this.isLoading = false;
-  }
-
-  private tagColor(): string {
-    if (this.detail.status === PredictionStatus.PENDING) {
-      return AppTheme.color.warning;
-    }
-    return this.detail.hit === true ? AppTheme.color.success : AppTheme.color.danger;
   }
 
   /** Stored outcome, or the hit flag for records settled before outcomes existed. */
@@ -191,22 +173,24 @@ export struct PredictionDetailPage {
     return item.confidence === null ? '无法量化' : `${item.confidence}%`;
   }
 
-  /** True when at least one model-card field carries text. */
-  private hasModelCard(): boolean {
-    return this.isFilled(this.detail.scope) || this.isFilled(this.detail.falsification) ||
-      this.isFilled(this.detail.unknowns) || this.isFilled(this.detail.evidenceLevel) ||
-      this.detail.version > 1 || this.detail.termOnly === true;
-  }
-
   private isFilled(value: string | undefined): boolean {
     return value !== undefined && value.length > 0;
   }
 
-  private tagBackground(): string {
-    if (this.detail.status === PredictionStatus.PENDING) {
-      return AppTheme.color.warningSurface;
-    }
-    return this.detail.hit === true ? AppTheme.color.successSurface : AppTheme.color.dangerSurface;
+  private claimStyle(): ClaimInkStyle {
+    return claimInk(this.strengthCap());
+  }
+
+  private claimForm(): SurfaceForm {
+    return this.strengthCap() >= STRENGTH_FULL ? 'open' : 'held';
+  }
+
+  private supportingDrafts(): EvidenceDraft[] {
+    return this.evidenceDrafts.filter((item: EvidenceDraft): boolean => item.effect === 'supports');
+  }
+
+  private challengingDrafts(): EvidenceDraft[] {
+    return this.evidenceDrafts.filter((item: EvidenceDraft): boolean => item.effect === 'challenges');
   }
 
   build() {
@@ -279,30 +263,8 @@ export struct PredictionDetailPage {
     return this.strength === null ? 0 : this.strength.value.cap;
   }
 
-  private strengthSupporting(): string[] {
-    if (this.strength === null) {
-      return [];
-    }
-    return this.strength.value.supporting.map((item: EvidenceClass): string => evidenceClassText(item));
-  }
-
-  private strengthChallenging(): string[] {
-    if (this.strength === null) {
-      return [];
-    }
-    return this.strength.value.challenging.map((item: EvidenceClass): string => evidenceClassText(item));
-  }
-
   private strengthCannotSay(): string[] {
     return this.strength === null ? ['还没有读取到证据记录'] : this.strength.cannotSay;
-  }
-
-  private scopeChipColor(scope: ClaimScope): ResourceColor {
-    return scope === this.claimScope ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
-  }
-
-  private scopeChipBackground(scope: ClaimScope): ResourceColor {
-    return scope === this.claimScope ? AppTheme.color.tint : AppTheme.color.chip;
   }
 
   private async saveEvidence(): Promise<void> {
@@ -366,80 +328,390 @@ export struct PredictionDetailPage {
   }
 
   @Builder
-  strengthCard() {
-    if (!this.isPreview && this.detail.id.length > 0) {
-      Column({ space: AppTheme.spacing.s10 }) {
-        Text('这条判断主张到哪里')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.textSecondary)
-          .width('100%')
-        Flex({ wrap: FlexWrap.Wrap }) {
-          ForEach(CLAIM_SCOPES, (scope: ClaimScope) => {
-            Text(claimScopeText(scope))
-              .id(`claim_scope_${scope}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.scopeChipColor(scope))
-              .backgroundColor(this.scopeChipBackground(scope))
-              .padding({
-                left: AppTheme.spacing.s10,
-                right: AppTheme.spacing.s10,
-                top: AppTheme.spacing.s8,
-                bottom: AppTheme.spacing.s8
-              })
-              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-              .borderRadius(AppTheme.radius.sm)
-              .onClick(() => {
-                this.chooseScope(scope);
-              })
-          }, (scope: ClaimScope) => scope)
-        }
-        .width('100%')
-
-        StrengthMeter({
-          cap: this.strengthCap(),
-          scopeLabel: claimScopeText(this.claimScope),
-          supporting: this.strengthSupporting(),
-          challenging: this.strengthChallenging(),
-          cannotSay: this.strengthCannotSay(),
-          reason: this.downgradeReason,
-          reasonId: `claim_reason_${this.detail.id}`,
-          meterId: `claim_scale_${this.detail.id}`,
-          onReasonChange: (value: string) => {
-            this.downgradeReason = value;
-          }
-        })
-
-        Text('强度不阻断书写：可以写下任何判断，应用只是不会把它标成已结论。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-      }
-      .width('100%')
-      .padding(AppTheme.spacing.s16)
-      .backgroundColor(AppTheme.color.surface)
-      .borderRadius(AppTheme.radius.lg)
-      .border({ width: 0.5, color: AppTheme.color.border })
-      .alignItems(HorizontalAlign.Start)
+  metaRow(label: string, value: string) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(label)
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(roleLineHeight('label'))
+        .fontColor(AppTheme.color.inkQuiet)
+      Text(value)
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .lineHeight(roleLineHeight('reading'))
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+        .textAlign(TextAlign.End)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
+    .width('100%')
   }
 
   @Builder
-  modelCardRow(label: string, value: string | undefined) {
-    if (value !== undefined && value.length > 0) {
-      Column({ space: 2 }) {
-        Text(label)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        Text(value)
-          .fontSize(AppTheme.font.bodyStrong)
-          .lineHeight(roleLineHeight('body'))
-          .fontColor(AppTheme.color.text)
-          .width('100%')
+  metaBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      this.metaRow('对象', this.detail.target)
+      this.metaRow('状态', this.resultText(this.detail))
+      this.metaRow('置信度', this.confidenceText(this.detail))
+      if (this.isFilled(this.detail.evidenceLevel)) {
+        this.metaRow('证据来源', this.detail.evidenceLevel ?? '')
+      }
+      this.metaRow('结算日', this.detail.settlementDate)
+      if (this.detail.status !== PredictionStatus.PENDING && this.detail.actualResult.length > 0) {
+        this.metaRow('实际结果', this.detail.actualResult)
+      }
+      this.metaRow('版本', `v${this.detail.version}`)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The judgment is the visual centre: size, weight and ink all follow the evidence cap. */
+  @Builder
+  claimBlock() {
+    Column() {
+      SurfaceFace({ form: this.claimForm(), nodeId: 'claim_face' }) {
+        Column({ space: AppTheme.spacing.s2 }) {
+          if (this.strengthCap() < STRENGTH_LIMITED) {
+            Text('线索')
+              .fontSize(AppTheme.font.caption)
+              .fontWeight(FONT_WEIGHT.caption)
+              .lineHeight(roleLineHeight('label'))
+              .fontColor(AppTheme.color.inkQuiet)
+              .width('100%')
+          }
+          Text(this.detail.judgment)
+            .id('claim_body')
+            .fontSize(this.claimStyle().fontSize)
+            .fontWeight(this.claimStyle().fontWeight)
+            .lineHeight(this.claimStyle().lineHeight)
+            .fontColor(this.claimStyle().color)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+    .width('100%')
+    .margin({ top: AppTheme.spacing.s8 })
+  }
+
+  @Builder
+  reachRow() {
+    Column({ space: AppTheme.spacing.s6 }) {
+      Text('这条判断主张到哪里')
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(roleLineHeight('label'))
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+      Flex({ wrap: FlexWrap.Wrap }) {
+        ForEach(CLAIM_SCOPES, (scope: ClaimScope) => {
+          Text(claimScopeText(scope))
+            .id(`claim_scope_${scope}`)
+            .fontSize(AppTheme.font.caption)
+            .fontWeight(FONT_WEIGHT.caption)
+            .fontColor(scope === this.claimScope ? AppTheme.color.ink : AppTheme.color.inkQuiet)
+            .padding({
+              left: AppTheme.spacing.s10,
+              right: AppTheme.spacing.s10,
+              top: AppTheme.spacing.s8,
+              bottom: AppTheme.spacing.s8
+            })
+            .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+            .borderRadius(AppTheme.radius.sm)
+            .border({
+              width: scope === this.claimScope ? 0.5 : 0,
+              color: AppTheme.color.inkQuiet
+            })
+            .onClick(() => {
+              this.chooseScope(scope);
+            })
+        }, (scope: ClaimScope) => scope)
       }
       .width('100%')
-      .alignItems(HorizontalAlign.Start)
     }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  strengthCard() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      StrengthMeter({
+        cap: this.strengthCap(),
+        scopeLabel: claimScopeText(this.claimScope),
+        cannotSay: this.strengthCannotSay(),
+        reason: this.downgradeReason,
+        reasonId: `claim_reason_${this.detail.id}`,
+        meterId: `claim_scale_${this.detail.id}`,
+        showReason: false,
+        showEvidence: false,
+        reasonReadOnly: true
+      })
+      this.reachRow()
+    }
+    .width('100%')
+    .margin({ top: AppTheme.spacing.s16 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  evidenceItem(draft: EvidenceDraft) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(evidenceStyle(draft.sourceType).label)
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(roleLineHeight('label'))
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+      if (draft.note.length > 0) {
+        Text(draft.note)
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(roleLineHeight('body'))
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Supporting and challenging evidence carry equal weight; no net difference is shown. */
+  @Builder
+  evidenceGroup(title: string, items: EvidenceDraft[]) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(title)
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .lineHeight(roleLineHeight('reading'))
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      if (items.length === 0) {
+        Text('这一侧还没有证据。')
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+      } else {
+        ForEach(items, (item: EvidenceDraft, index: number) => {
+          this.evidenceItem(item)
+        }, (item: EvidenceDraft, index: number) => `${item.sourceType}_${index}`)
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  supplementButton() {
+    Text('补充证据')
+      .id('claim_evidence_supplement')
+      .fontSize(AppTheme.font.body)
+      .fontWeight(FONT_WEIGHT.bodyStrong)
+      .fontColor(AppTheme.color.ink)
+      .width('100%')
+      .height(AppTheme.spacing.touch)
+      .textAlign(TextAlign.Center)
+      .border({ width: 0.5, color: AppTheme.color.inkQuiet })
+      .borderRadius(AppTheme.radius.lg)
+      .onClick(() => {
+        this.editorOpen = !this.editorOpen;
+      })
+  }
+
+  @Builder
+  evidenceBlock() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      if (this.evidenceDrafts.length === 0) {
+        Text('没有证据。可以先保留为线索。')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(roleLineHeight('body'))
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+        this.supplementButton()
+      } else {
+        GridRow({
+          columns: 12,
+          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+          breakpoints: { value: GRID_BREAKPOINTS }
+        }) {
+          GridCol({ span: { xs: 12, sm: 12, md: 6, lg: 6 } }) {
+            this.evidenceGroup('支持', this.supportingDrafts())
+          }
+          GridCol({ span: { xs: 12, sm: 12, md: 6, lg: 6 } }) {
+            this.evidenceGroup('挑战', this.challengingDrafts())
+          }
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .margin({ top: AppTheme.spacing.s16 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  plainGroup(title: string, value: string, emptyText: string) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      Text(title)
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .lineHeight(roleLineHeight('reading'))
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      if (value.length > 0) {
+        Text(value)
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(roleLineHeight('body'))
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+      } else {
+        Text(emptyText)
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  scopeBlock() {
+    Column({ space: AppTheme.spacing.s16 }) {
+      this.plainGroup('范围', this.detail.scope ?? '', '还没有写明适用范围。')
+      this.plainGroup('关键假设', this.detail.reason, '还没有写下关键假设。')
+      this.plainGroup('失效条件', this.detail.falsification ?? '', '还没有写下失效条件。')
+      this.plainGroup('未知项', this.detail.unknowns ?? '', '还没有写下未知项。')
+      ConversionSection({ claimId: this.detail.id, scope: this.claimScope })
+    }
+    .width('100%')
+    .margin({ top: AppTheme.spacing.s16 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  versionBlock() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('版本')
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .lineHeight(roleLineHeight('reading'))
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      if (this.versions.length > 1) {
+        ForEach(this.versions, (item: PredictionDetail, index: number) => {
+          Column({ space: AppTheme.spacing.s2 }) {
+            Row({ space: AppTheme.spacing.s8 }) {
+              Text(`v${item.version}`)
+                .fontSize(AppTheme.font.caption)
+                .fontWeight(FONT_WEIGHT.caption)
+                .lineHeight(roleLineHeight('label'))
+                .fontColor(AppTheme.color.inkQuiet)
+              Text(item.createdAtLabel)
+                .fontSize(AppTheme.font.note)
+                .fontWeight(FONT_WEIGHT.note)
+                .lineHeight(roleLineHeight('note'))
+                .fontColor(AppTheme.color.inkFaint)
+              Blank()
+              Text(this.resultText(item))
+                .fontSize(AppTheme.font.note)
+                .fontWeight(FONT_WEIGHT.note)
+                .lineHeight(roleLineHeight('note'))
+                .fontColor(AppTheme.color.inkFaint)
+            }
+            .width('100%')
+            Text(item.judgment)
+              .fontSize(AppTheme.font.body)
+              .fontWeight(FONT_WEIGHT.body)
+              .lineHeight(roleLineHeight('body'))
+              .fontColor(AppTheme.color.ink)
+              .width('100%')
+            if (this.isFilled(item.revisionReason)) {
+              Text(`修订原因：${item.revisionReason}`)
+                .fontSize(AppTheme.font.note)
+                .fontWeight(FONT_WEIGHT.note)
+                .lineHeight(roleLineHeight('note'))
+                .fontColor(AppTheme.color.inkFaint)
+                .width('100%')
+            }
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          if (index < this.versions.length - 1) {
+            Divider()
+              .color(AppTheme.color.border)
+              .width('100%')
+          }
+        }, (item: PredictionDetail) => item.id)
+      } else {
+        Text('这一条没有修订记录。')
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .margin({ top: AppTheme.spacing.s16 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  actionsBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      if (this.detail.status === PredictionStatus.PENDING) {
+        if (todayDateString() >= this.detail.settlementDate) {
+          Text('结算这条预测')
+            .id('claim_settle')
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.bodyStrong)
+            .fontColor(sheetHex())
+            .width('100%')
+            .height(AppTheme.spacing.touch)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(AppTheme.color.ink)
+            .borderRadius(AppTheme.radius.lg)
+            .onClick(() => {
+              this.openSettle();
+            })
+        } else {
+          Text(`到期后可结算 · ${this.detail.settlementDate}`)
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(roleLineHeight('note'))
+            .fontColor(AppTheme.color.inkFaint)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+        }
+      } else {
+        Text('已结算，结果不可修改。')
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+          .textAlign(TextAlign.Center)
+      }
+      if (this.evidenceDrafts.length > 0) {
+        this.supplementButton()
+      }
+      if (this.editorOpen) {
+        this.evidenceCard()
+      }
+    }
+    .width('100%')
+    .margin({ top: AppTheme.spacing.s16 })
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -456,251 +728,65 @@ export struct PredictionDetailPage {
         .justifyContent(FlexAlign.Center)
         .backgroundColor(Color.Transparent)
       } else if (this.missing) {
-        Column() {
-          NoteEmptyState({
-            title: '预测不存在',
-            hint: '可能已经被删除',
-            actionLabel: '返回',
-            onAction: () => {
+        Column({ space: AppTheme.spacing.s8 }) {
+          Text('这条判断不存在。可能已经被删除。')
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.body)
+            .lineHeight(roleLineHeight('body'))
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+          Text('返回')
+            .id('prediction_missing_back')
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.bodyStrong)
+            .fontColor(AppTheme.color.ink)
+            .height(AppTheme.spacing.touch)
+            .textAlign(TextAlign.Center)
+            .onClick(() => {
               if (this.navStack !== null) {
                 this.navStack.pop();
               }
-            }
-          })
+            })
         }
         .width('100%')
         .height('100%')
+        .padding(AppTheme.spacing.s16)
         .justifyContent(FlexAlign.Center)
         .backgroundColor(Color.Transparent)
       } else {
         Scroll() {
-          Column({ space: 12 }) {
-            Row({ space: 8 }) {
-              Text(predictionStatusText(this.detail.status, this.settledOutcome(this.detail)))
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.tagColor())
-                .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                .backgroundColor(this.tagBackground())
-                .borderRadius(AppTheme.radius.sm)
-              Text(this.confidenceText(this.detail))
-                .fontSize(AppTheme.font.subtitle)
-                .fontColor(AppTheme.color.primary)
-              Blank()
-              Text(`v${this.detail.version}`)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textMuted)
-            }
-            .width('100%')
-
-            Text(this.detail.target)
-              .fontSize(AppTheme.font.headline)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-
-            Text(this.detail.judgment)
-              .fontSize(AppTheme.font.subtitle)
-              .lineHeight(roleLineHeight('claimHeld'))
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-
-            if (this.hasModelCard()) {
-              Column({ space: 8 }) {
-                Text('假设卡')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                if (this.detail.termOnly === true) {
-                  Text('仅术语增加，不计入重建：未说明新框架的额外解释力')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.warning)
-                    .width('100%')
-                }
-                if (this.detail.version > 1 && (this.detail.preserved ?? '').trim().length === 0) {
-                  Text('未填「旧框架在什么条件下仍然成立」')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.warning)
-                    .width('100%')
-                }
-                this.modelCardRow('适用范围', this.detail.scope)
-                this.modelCardRow('失效条件', this.detail.falsification)
-                this.modelCardRow('未知项', this.detail.unknowns)
-                this.modelCardRow('证据来源', this.detail.evidenceLevel)
-                if (this.detail.version > 1) {
-                  this.modelCardRow('修订原因', this.detail.revisionReason)
-                  this.modelCardRow('取消', this.detail.invalidated)
-                  this.modelCardRow('保存', this.detail.preserved)
-                  this.modelCardRow('重新定位', this.detail.repositioned)
-                  this.modelCardRow('失效来源', this.detail.missing)
-                  this.modelCardRow('新增解释力', this.detail.explanatoryGain)
-                }
-              }
-              .width('100%')
-              .padding(AppTheme.spacing.s16)
-              .backgroundColor(AppTheme.color.surface)
-              .borderRadius(16)
-              .border({ width: 0.5, color: AppTheme.color.border })
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            this.evidenceCard()
-            this.strengthCard()
-            ConversionSection({ claimId: this.detail.id, scope: this.claimScope })
-
-            Column() {
-              PredictionInfoRow({ label: '结算日', value: this.detail.settlementDate })
-              PredictionInfoRow({
-                label: '状态',
-                value: this.resultText(this.detail)
-              })
-              if (this.detail.outcome !== undefined && this.detail.outcome.length > 0) {
-                if (this.detail.evidenceLevel !== undefined && this.detail.evidenceLevel.length > 0) {
-                  PredictionInfoRow({ label: '证据来源', value: this.detail.evidenceLevel })
-                }
-              } else {
-                PredictionInfoRow({ label: '结算结果', value: predictionHitText(this.settledOutcome(this.detail)) })
-              }
-              PredictionInfoRow({
-                label: '实际结果',
-                value: this.detail.actualResult.length > 0 ? this.detail.actualResult : '—'
-              })
-              PredictionInfoRow({ label: '创建时间', value: this.detail.createdAtLabel })
-            }
-            .width('100%')
-            .padding(AppTheme.spacing.s16)
-            .backgroundColor(AppTheme.color.surface)
-            .borderRadius(AppTheme.radius.md)
-
-            if (this.detail.reason.length > 0) {
-              Column({ space: 6 }) {
-                Text('理由')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                Text(this.detail.reason)
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .lineHeight(roleLineHeight('body'))
-                  .fontColor(AppTheme.color.text)
-                  .width('100%')
-              }
-              .width('100%')
-              .padding(AppTheme.spacing.s16)
-              .backgroundColor(AppTheme.color.surface)
-              .borderRadius(AppTheme.radius.md)
-              .alignItems(HorizontalAlign.Start)
-            }
-
-if (this.versions.length > 0) {
-              Column({ space: 8 }) {
-                Text('版本时间线')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                ForEach(this.versions, (item: PredictionDetail) => {
-                  Column({ space: 4 }) {
-                    Row({ space: 8 }) {
-                      Text(`v${item.version}`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.primaryDeep)
-                        .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                        .backgroundColor(AppTheme.color.tint)
-                        .borderRadius(AppTheme.radius.sm)
-                      Text(item.createdAtLabel)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.textMuted)
-                      Blank()
-                      Text(this.resultText(item))
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.textSecondary)
-                    }
-                    .width('100%')
-
-                    Text(item.judgment)
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .lineHeight(roleLineHeight('body'))
-                      .fontColor(AppTheme.color.text)
-                      .width('100%')
-                    Text(`置信度 ${this.confidenceText(item)}`)
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-
-                    if (item.revisionReason !== undefined && item.revisionReason.length > 0) {
-                      Column({ space: 3 }) {
-                        Text(`修订原因：${item.revisionReason}`)
-                          .fontSize(AppTheme.font.caption)
-                          .lineHeight(roleLineHeight('note'))
-                          .fontColor(AppTheme.color.textSecondary)
-                          .width('100%')
-                        if (item.invalidated !== undefined && item.invalidated.length > 0) {
-                          Text(`取消什么：${item.invalidated}`)
-                            .fontSize(AppTheme.font.caption)
-                            .lineHeight(roleLineHeight('note'))
-                            .fontColor(AppTheme.color.textMuted)
-                            .width('100%')
-                        }
-                        if (item.preserved !== undefined && item.preserved.length > 0) {
-                          Text(`保存什么：${item.preserved}`)
-                            .fontSize(AppTheme.font.caption)
-                            .lineHeight(roleLineHeight('note'))
-                            .fontColor(AppTheme.color.textMuted)
-                            .width('100%')
-                        }
-                        if (item.repositioned !== undefined && item.repositioned.length > 0) {
-                          Text(`重新定位：${item.repositioned}`)
-                            .fontSize(AppTheme.font.caption)
-                            .lineHeight(roleLineHeight('note'))
-                            .fontColor(AppTheme.color.textMuted)
-                            .width('100%')
-                        }
-                      }
-                      .width('100%')
-                      .padding({ top: AppTheme.spacing.s4 })
-                      .alignItems(HorizontalAlign.Start)
-                    }
-                  }
-                  .width('100%')
-                  .padding(AppTheme.spacing.s12)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .borderRadius(AppTheme.radius.sm)
-                  .alignItems(HorizontalAlign.Start)
-                }, (item: PredictionDetail) => item.id)
-              }
-              .id('prediction_timeline')
-              .width('100%')
-              .padding(AppTheme.spacing.s16)
-              .backgroundColor(AppTheme.color.surface)
-              .borderRadius(AppTheme.radius.md)
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            if (this.detail.status === PredictionStatus.PENDING) {
-              if (todayDateString() >= this.detail.settlementDate) {
-                Text('结算这条预测')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.primary)
-                  .width('100%')
-                  .textAlign(TextAlign.Center)
-                  .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-                  .backgroundColor(AppTheme.color.tint)
-                  .borderRadius(AppTheme.radius.md)
+          Column() {
+            if (this.loadError.length > 0) {
+              Row({ space: AppTheme.spacing.s8 }) {
+                Text(this.loadError)
+                  .fontSize(AppTheme.font.note)
+                  .fontWeight(FONT_WEIGHT.note)
+                  .lineHeight(roleLineHeight('note'))
+                  .fontColor(AppTheme.color.inkFaint)
+                  .layoutWeight(1)
+                Text('重试')
+                  .id('prediction_retry')
+                  .fontSize(AppTheme.font.body)
+                  .fontWeight(FONT_WEIGHT.bodyStrong)
+                  .fontColor(AppTheme.color.ink)
+                  .padding(AppTheme.spacing.s8)
                   .onClick(() => {
-                    this.openSettle();
+                    this.retryLoad();
                   })
-              } else {
-                Text(`到期后可结算 · ${this.detail.settlementDate}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-                  .textAlign(TextAlign.Center)
               }
-            } else {
-              Text('已结算，结果不可修改')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-                .textAlign(TextAlign.Center)
+              .width('100%')
+              .margin({ bottom: AppTheme.spacing.s12 })
             }
+
+            this.metaBlock()
+            this.claimBlock()
+            this.strengthCard()
+            this.evidenceBlock()
+            this.scopeBlock()
+            // 校准区块位于此处，随校准批一并实现。
+            this.versionBlock()
+            this.actionsBlock()
           }
           .width('100%')
           .padding(AppTheme.spacing.s16)
