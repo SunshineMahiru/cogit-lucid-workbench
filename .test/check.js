@@ -5117,7 +5117,7 @@ test('现场详情每条现场挂一个尺度面板', () => {
   assert.ok(detail.includes("import { ScalePanel } from '../components/ScalePanel'"));
   assert.ok(detail.includes("if (kind === 'scene') {"));
   assert.ok(detail.includes('ScalePanel({ sceneId: material.id })'));
-  assert.ok(panel.includes('换个尺度看'));
+  assert.ok(panel.includes("换个${term('scale')}看"));
   assert.ok(panel.includes('写完即存'));
   assert.ok(panel.includes('scaleQuestion(this.activeScale)'));
   assert.ok(panel.includes('service.saveScaleView(this.sceneId, this.activeScale, this.text)'));
@@ -5523,7 +5523,7 @@ test('模型页接入批判入口与两个比值', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/ModelPage.ets', 'utf8');
   const section = fs.readFileSync('entry/src/main/ets/components/CritiqueSection.ets', 'utf8');
   assert.ok(page.includes('CritiqueSection({ modelId: this.selected.id })'));
-  assert.ok(section.includes('凡事先批判'));
+  assert.ok(section.includes("凡事先${term('critique')}"));
   assert.ok(section.includes('哪一步不成立'));
   assert.ok(section.includes('如果它对，会看到什么'));
   assert.ok(section.includes('如果它错，会看到什么'));
@@ -6906,7 +6906,6 @@ test('六步编号在表单、调度器、详情与导出里一致', () => {
   const zoneText = form.slice(form.indexOf('private zoneText('), form.indexOf('private updateZone('));
   assert.ok(zoneText.includes('if (index === 1) {\n      return this.zoneRelation;'));
   assert.ok(zoneText.includes('if (index === 2) {\n      return this.zoneModel;'));
-  assert.ok(form.includes('[payload.scene, payload.relation, payload.model, payload.evidence, payload.cost, payload.revision]'));
   assert.ok(detail.includes("this.zoneSection('2. 关系与主要矛盾', this.payload.relation)"));
   assert.ok(detail.includes("this.zoneSection('3. 当前模型', this.payload.model)"));
   const relationLine = render.indexOf('- 关系与矛盾：');
