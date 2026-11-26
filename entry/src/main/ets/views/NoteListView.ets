@@ -25,6 +25,8 @@ export struct NoteListView {
   @Param initialFilter: string = '';
   /** The logs tab keeps the create entry in its header, so the floating button is optional. */
   @Param showFab: boolean = true;
+  /** One sentence shown when nothing has been written yet; empty keeps the shared empty card. */
+  @Param bareEmptyLine: string = '';
   /** Wide trace windows report the row to the side face instead of pushing the detail page. */
   @Param inlineSelect: boolean = false;
   @Event onInlineSelect: (noteId: string) => void = (_noteId: string) => {
@@ -248,23 +250,27 @@ export struct NoteListView {
           .padding(AppTheme.spacing.s12)
         } else if (this.visibleItems().length === 0) {
           Column() {
-            NoteEmptyState({
-              title: this.search.trim().length > 0 ? '没有匹配的速记' :
-                (this.filter.length === 0 ? '还没有速记' : '没有匹配的速记'),
-              hint: this.search.trim().length > 0 ? '换个关键词试试' :
-                (this.filter.length === 0 ? '直接在上方记第一条' : '换个类型看看，或者记一条新的'),
-              actionLabel: '记一条',
-              dashed: true,
-              onAction: () => {
-                this.openEditor();
-              }
-            })
+            if (this.bareEmptyLine.length > 0 && this.search.trim().length === 0 && this.filter.length === 0) {
+              NoteEmptyState({ hint: this.bareEmptyLine, plain: true })
+            } else {
+              NoteEmptyState({
+                title: this.search.trim().length > 0 ? '没有匹配的速记' :
+                  (this.filter.length === 0 ? '还没有速记' : '没有匹配的速记'),
+                hint: this.search.trim().length > 0 ? '换个关键词试试' :
+                  (this.filter.length === 0 ? '直接在上方记第一条' : '换个类型看看，或者记一条新的'),
+                actionLabel: '记一条',
+                dashed: true,
+                onAction: () => {
+                  this.openEditor();
+                }
+              })
+            }
           }
           .width('100%')
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          List({ space: 8 }) {
+          List({ space: AppTheme.spacing.s12 }) {
             ForEach(this.visibleItems(), (item: NoteListItem) => {
               ListItem() {
                 NoteCard({

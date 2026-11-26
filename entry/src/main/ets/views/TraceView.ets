@@ -1,6 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { mediaquery } from '@kit.ArkUI';
+import { HdsTabs, DividerMode } from '@kit.UIDesignKit';
 import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
+import { tabBarStyle } from '../theme/HdsStyle';
 import { showFeedback } from '../components/Feedback';
 import { TabHeader } from '../components/TabHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
@@ -440,85 +442,132 @@ this.loadMonitorAndCount();
   }
 
   @Builder
-  pageTabs() {
-    Row() {
-      ForEach(this.tabs(), (label: string, index: number) => {
-        Column() {
-          Text(label)
-            .fontSize(AppTheme.font.body)
-            .fontWeight(this.pageTab === index ? FontWeight.Medium : FontWeight.Regular)
-            .fontColor(this.pageTab === index ? AppTheme.color.text : AppTheme.color.textMuted)
-          Divider()
-            .strokeWidth(2)
-            .color(this.pageTab === index ? AppTheme.color.primary : Color.Transparent)
-            .width('60%')
-        }
-        .id(index === 0 ? 'trace.tab.timeline' : (index === 1 ? 'trace.tab.calendar' : 'trace.tab.rings'))
-        .layoutWeight(1)
-        .height(AppTheme.spacing.touch)
-        .justifyContent(FlexAlign.Center)
-        .accessibilityText(label)
-        .onClick(() => {
-          this.pageTab = index;
-        })
-      }, (label: string, index: number) => `${label}_${index}`)
+  pageTabCell(label: string, index: number) {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(label)
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(ROLE_LINE_HEIGHT.label)
+        .fontColor(this.pageTab === index ? AppTheme.color.ink : AppTheme.color.inkQuiet)
+      Row()
+        .width(20)
+        .height(2)
+        .borderRadius(1)
+        .backgroundColor(this.pageTab === index ? AppTheme.color.primary : Color.Transparent)
     }
+    .id(index === 0 ? 'trace.tab.timeline' : (index === 1 ? 'trace.tab.calendar' : 'trace.tab.rings'))
     .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .height(AppTheme.spacing.touch)
+    .borderRadius(AppTheme.radius.control)
+    .justifyContent(FlexAlign.Center)
+    .accessibilityText(label)
+  }
+
+  @Builder
+  pageTabs() {
+    HdsTabs({ index: this.pageTab }) {
+      TabContent() {
+        Column()
+      }
+      .tabBar(this.pageTabCell(this.tabs()[0], 0))
+
+      TabContent() {
+        Column()
+      }
+      .tabBar(this.pageTabCell(this.tabs()[1], 1))
+
+      if (this.tabs().length > 2) {
+        TabContent() {
+          Column()
+        }
+        .tabBar(this.pageTabCell(this.tabs()[2], 2))
+      }
+    }
+    .barPosition(BarPosition.Start)
+    .barMode(BarMode.Fixed)
+    .barHeight(AppTheme.spacing.touch)
+    .barBackgroundColor(AppTheme.color.surface)
+    .barOverlap(false)
+    .scrollable(tabBarStyle().scrollable)
+    .animationDuration(tabBarStyle().animationDuration)
+    .divider({ mode: DividerMode.NONE })
+    .onChange((index: number) => {
+      this.pageTab = index;
+    })
+    .width('100%')
+    .height(AppTheme.spacing.touch)
   }
 
   @Builder
   scoreCell(kind: 'function' | 'pleasure', step: number) {
-    Text(`${step}`)
-      .id(`trace.rate.${kind}.${step}`)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.isSelected(kind, step) ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .backgroundColor(this.isSelected(kind, step) ? AppTheme.color.tint : AppTheme.color.chip)
-      .textAlign(TextAlign.Center)
-      .width('100%')
-      .height(AppTheme.spacing.touchMin)
-      .borderRadius(AppTheme.radius.badge)
-      .accessibilityText(`${kind === 'function' ? '功能' : '愉悦'} ${step}`)
-      .onClick(() => {
-        this.rate(kind, step);
-      })
+    Row({ space: AppTheme.spacing.s2 }) {
+      Text(`${step}`)
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .lineHeight(LINE_HEIGHT.reading)
+        .fontColor(this.isSelected(kind, step) ? AppTheme.color.primary : AppTheme.color.ink)
+      if (this.isSelected(kind, step)) {
+        SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+          .fontSize(14)
+          .fontColor([AppTheme.color.primary])
+      }
+    }
+    .id(`trace.rate.${kind}.${step}`)
+    .width('100%')
+    .height(AppTheme.spacing.touch)
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor(this.isSelected(kind, step) ? AppTheme.color.tint : Color.Transparent)
+    .borderRadius(AppTheme.radius.control)
+    .accessibilityText(`${kind === 'function' ? '功能' : '愉悦'} ${step}`)
+    .onClick(() => {
+      this.rate(kind, step);
+    })
+  }
+
+  /** Two rows of five cells on the page itself: a reading has no container. */
+  @Builder
+  todayReading() {
+    Grid() {
+      GridItem() {
+        Text('功能')
+          .fontSize(AppTheme.font.caption)
+          .fontWeight(FONT_WEIGHT.caption)
+          .lineHeight(ROLE_LINE_HEIGHT.label)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+      ForEach(SCORE_STEPS, (step: number) => {
+        GridItem() {
+          this.scoreCell('function', step)
+        }
+      }, (step: number) => `function_${step}`)
+
+      GridItem() {
+        Text('愉悦')
+          .fontSize(AppTheme.font.caption)
+          .fontWeight(FONT_WEIGHT.caption)
+          .lineHeight(ROLE_LINE_HEIGHT.label)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+      ForEach(SCORE_STEPS, (step: number) => {
+        GridItem() {
+          this.scoreCell('pleasure', step)
+        }
+      }, (step: number) => `pleasure_${step}`)
+    }
+    .columnsTemplate('1.2fr 1fr 1fr 1fr 1fr 1fr')
+    .rowsTemplate('1fr 1fr')
+    .columnsGap(AppTheme.spacing.s4)
+    .rowsGap(AppTheme.spacing.s6)
+    .width('100%')
+    .height(102)
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16 })
   }
 
   @Builder
   captureBlock() {
-    Column({ space: AppTheme.spacing.s6 }) {
-      Grid() {
-        GridItem() {
-          Text('功能')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-        }
-        ForEach(SCORE_STEPS, (step: number) => {
-          GridItem() {
-            this.scoreCell('function', step)
-          }
-        }, (step: number) => `function_${step}`)
-
-        GridItem() {
-          Text('愉悦')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-        }
-        ForEach(SCORE_STEPS, (step: number) => {
-          GridItem() {
-            this.scoreCell('pleasure', step)
-          }
-        }, (step: number) => `pleasure_${step}`)
-      }
-      .columnsTemplate('1.4fr 1fr 1fr 1fr 1fr 1fr')
-      .rowsTemplate('1fr 1fr')
-      .columnsGap(AppTheme.spacing.s4)
-      .rowsGap(AppTheme.spacing.s6)
-      .width('100%')
-      .height(92)
-
+    Column() {
       QuickCaptureBar({
         inputId: 'trace_capture_input',
         saveId: 'trace_capture_save',
@@ -673,6 +722,7 @@ this.loadMonitorAndCount();
         }) {
           GridCol({ span: splitSpansFor('trace').left }) {
             Column() {
+              this.todayReading()
               this.timelineLinks()
               if (this.density().traceCount && this.traceCount >= 0) {
                 Text(traceCountText(this.traceCount))
@@ -694,6 +744,7 @@ this.loadMonitorAndCount();
                 refreshToken: this.refreshToken,
                 initialFilter: '',
                 showFab: false,
+                bareEmptyLine: '这里空着。写一句就算。',
                 inlineSelect: this.splitWide,
                 onInlineSelect: (noteId: string) => {
                   this.selectedNoteId = noteId;

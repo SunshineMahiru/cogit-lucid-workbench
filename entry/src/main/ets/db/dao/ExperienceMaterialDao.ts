@@ -55,6 +55,28 @@ export class ExperienceMaterialDao {
     }
   }
 
+  /** Returns the live materials of several events, oldest first; one query for a whole page. */
+  async queryByEvents(eventIds: string[]): Promise<ExperienceMaterial[]> {
+    if (eventIds.length === 0) {
+      return [];
+    }
+    const predicates = new relationalStore.RdbPredicates(DB_TABLES.EXPERIENCE_MATERIAL);
+    predicates.in(MATERIAL_COLS.EVENT_ID, eventIds)
+      .and()
+      .equalTo(MATERIAL_COLS.DELETED, 0)
+      .orderByAsc(MATERIAL_COLS.OBSERVED_AT);
+    const resultSet = await this.store.query(predicates);
+    try {
+      const results: ExperienceMaterial[] = [];
+      while (resultSet.goToNextRow()) {
+        results.push(this.mapRow(resultSet));
+      }
+      return results;
+    } finally {
+      resultSet.close();
+    }
+  }
+
   /** Returns the live, unsealed materials newest first, capped at limit. */
   async queryRecentVisible(limit: number): Promise<ExperienceMaterial[]> {
     const predicates = new relationalStore.RdbPredicates(DB_TABLES.EXPERIENCE_MATERIAL);

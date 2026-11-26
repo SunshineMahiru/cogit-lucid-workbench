@@ -1,3 +1,4 @@
+import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { SecurityLevel } from '../model/SecurityLevel';
 
 /** Row model rendered by the note list. */
@@ -6,6 +7,8 @@ export interface NoteListItem {
   title: string;
   /** Single-line preview of the stored content */
   summary: string;
+  /** Typed materials kept with this note, grouped by kind where the row shows its four tracks */
+  materials?: ExperienceMaterial[];
   /** Event type, matching the template label or the free-form type */
   type: string;
   tags: string[];

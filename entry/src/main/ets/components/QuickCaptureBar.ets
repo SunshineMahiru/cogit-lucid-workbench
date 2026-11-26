@@ -1,6 +1,6 @@
 import { AppTheme } from '../theme/AppTheme';
-import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
+import { TextButton } from './TextButton';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { NoteDepth, NoteDraft } from '../note/NoteDraft';
 import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
@@ -25,6 +25,8 @@ export struct QuickCaptureBar {
   };
   @Local captureText: string = '';
   @Local saving: boolean = false;
+  /** A failed save keeps the sentence on screen instead of a timed toast. */
+  @Local saveFailed: boolean = false;
 
   private draft(text: string): NoteDraft {
     if (this.unproductive) {
@@ -53,6 +55,7 @@ export struct QuickCaptureBar {
       return;
     }
     this.saving = true;
+    this.saveFailed = false;
     try {
       const context = this.getUIContext().getHostContext();
       if (context === undefined) {
@@ -64,14 +67,48 @@ export struct QuickCaptureBar {
       this.captureText = '';
       this.onSaved();
     } catch (error) {
-      showFeedback(this.getUIContext(), '保存失败，请重试');
+      this.saveFailed = true;
     } finally {
       this.saving = false;
     }
   }
 
   build() {
-    SectionCard({ contentPadding: AppTheme.spacing.s12 }) {
+    Column({ space: AppTheme.spacing.s8 }) {
+      if (this.saveFailed) {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Column({ space: AppTheme.spacing.s2 }) {
+            Text('没有存上，文字还在。')
+              .id('quick_capture_error')
+              .fontSize(AppTheme.font.body)
+              .fontWeight(FontWeight.Regular)
+              .lineHeight(22)
+              .fontColor(AppTheme.color.ink)
+              .width('100%')
+            Text('再点一次保存。')
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FontWeight.Regular)
+              .lineHeight(18)
+              .fontColor(AppTheme.color.inkFaint)
+              .width('100%')
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          TextButton({
+            label: '重试',
+            buttonId: `${this.saveId}_retry`,
+            muted: true,
+            onTap: () => {
+              this.save();
+            }
+          })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+
+      SectionCard({ contentPadding: AppTheme.spacing.s12 }) {
       Column({ space: AppTheme.spacing.s6 }) {
         TextInput({ text: this.captureText, placeholder: this.placeholder })
           .id(this.inputId)
@@ -117,5 +154,8 @@ export struct QuickCaptureBar {
       .width('100%')
       .alignItems(HorizontalAlign.Start)
     }
+  }
+  .width('100%')
+  .alignItems(HorizontalAlign.Start)
   }
 }

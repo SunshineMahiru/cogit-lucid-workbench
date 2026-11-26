@@ -1,5 +1,6 @@
 import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
 import { NoteDetail, QuickNoteService, securityLevelText } from '../note';
+import { materialsOfKind, trackLabel } from '../note/TrackMaterials';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { SurfaceFace } from '../theme/Surface';
@@ -57,30 +58,16 @@ export struct NoteDetailFace {
 
   private trackMaterials(kind: string): ExperienceMaterial[] {
     const detail = this.detail;
-    if (detail === null || detail.materials === undefined) {
+    if (detail === null) {
       return [];
     }
-    return detail.materials.filter((item: ExperienceMaterial): boolean =>
-      (item.kind as string) === kind);
-  }
-
-  private trackLabel(kind: string): string {
-    if (kind === 'scene') {
-      return '事实';
-    }
-    if (kind === 'feeling') {
-      return '感受';
-    }
-    if (kind === 'body') {
-      return '身体';
-    }
-    return '既有行动';
+    return materialsOfKind(detail.materials, kind);
   }
 
   @Builder
   trackBlock(kind: string) {
     Column({ space: AppTheme.spacing.s6 }) {
-      Text(this.trackLabel(kind)).fontSize(AppTheme.font.caption)
+      Text(trackLabel(kind)).fontSize(AppTheme.font.caption)
         .fontColor(AppTheme.color.inkQuiet).width('100%')
       if (this.trackMaterials(kind).length === 0) {
         Text('这一轨还没有材料。').fontSize(AppTheme.font.caption)

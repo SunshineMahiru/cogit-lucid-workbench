@@ -213,7 +213,32 @@ export class QuickNoteService {
   /** Returns one page of the newest notes; only the latest revision of each note shows up. */
   async listRecentPage(limit: number, offset: number): Promise<NoteListItem[]> {
     const roots = latestPerRoot(await this.eventDao.queryAllLive());
-    return toNoteListItems(pageOf(roots, limit, offset));
+    return this.attachMaterials(toNoteListItems(pageOf(roots, limit, offset)));
+  }
+
+  /**
+   * Attaches the typed materials each open row shows as its four tracks. Sealed notes and their
+   * materials stay out of the view model, so no text of a sealed record reaches a render tree.
+   */
+  private async attachMaterials(items: NoteListItem[]): Promise<NoteListItem[]> {
+    const openIds: string[] = [];
+    for (const item of items) {
+      if (item.level !== SecurityLevel.SEALED) {
+        openIds.push(item.id);
+      }
+    }
+    if (openIds.length === 0) {
+      return items;
+    }
+    const materials = await this.materialDao.queryByEvents(openIds);
+    for (const item of items) {
+      if (item.level === SecurityLevel.SEALED) {
+        continue;
+      }
+      item.materials = materials.filter((material: ExperienceMaterial): boolean =>
+        material.eventId === item.id && material.level !== SecurityLevel.SEALED);
+    }
+    return items;
   }
 
   /** Counts live note roots without loading a page; sealed notes and older revisions stay out. */
@@ -252,7 +277,7 @@ export class QuickNoteService {
       return this.listRecentPage(limit, offset);
     }
     const roots = latestPerRoot(await this.eventDao.queryLiveByType(value));
-    return toNoteListItems(pageOf(roots, limit, offset));
+    return this.attachMaterials(toNoteListItems(pageOf(roots, limit, offset)));
   }
 
   /** Returns one note for the detail page, or null when it no longer exists. */

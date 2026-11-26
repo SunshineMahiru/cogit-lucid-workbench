@@ -8,6 +8,8 @@ export struct NoteEmptyState {
   @Param hint: string = '';
   @Param actionLabel: string = '';
   @Param dashed: boolean = false;
+  /** One sentence set as body on the page, used by the timeline when nothing has been written. */
+  @Param plain: boolean = false;
   /** False when the page still shows real content next to this state, e.g. an embedded dashboard. */
   @Param markPageEmpty: boolean = true;
   @Event onAction: () => void = () => {};
@@ -29,29 +31,39 @@ export struct NoteEmptyState {
 
   build() {
     Column({ space: 8 }) {
-      Text(this.title)
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor(AppTheme.color.textSecondary)
-      Text(this.hint)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.textMuted)
-      if (this.actionLabel.length > 0) {
-        Text(this.actionLabel)
+      if (this.plain) {
+        Text(this.hint)
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FontWeight.Regular)
+          .lineHeight(22)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+          .textAlign(TextAlign.Center)
+      } else {
+        Text(this.title)
+          .fontSize(AppTheme.font.subtitle)
+          .fontColor(AppTheme.color.textSecondary)
+        Text(this.hint)
           .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-          .backgroundColor(AppTheme.color.tint)
-          .borderRadius(AppTheme.radius.lg)
-          .margin({ top: AppTheme.spacing.s4 })
-          .onClick(() => {
-            this.onAction();
-          })
+          .fontColor(AppTheme.color.textMuted)
+        if (this.actionLabel.length > 0) {
+          Text(this.actionLabel)
+            .fontSize(AppTheme.font.bodyStrong)
+            .fontColor(AppTheme.color.primary)
+            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+            .backgroundColor(AppTheme.color.tint)
+            .borderRadius(AppTheme.radius.lg)
+            .margin({ top: AppTheme.spacing.s4 })
+            .onClick(() => {
+              this.onAction();
+            })
+        }
       }
     }
     .width('100%')
-    .padding(AppTheme.spacing.s24)
+    .padding(this.plain ? 0 : AppTheme.spacing.s24)
     .justifyContent(FlexAlign.Center)
-    .border(this.dashed ? { width: 1, color: AppTheme.color.borderStrong, style: BorderStyle.Dashed } : { width: 0 })
-    .borderRadius(this.dashed ? AppTheme.radius.md : 0)
+    .border(this.dashed && !this.plain ? { width: 1, color: AppTheme.color.borderStrong, style: BorderStyle.Dashed } : { width: 0 })
+    .borderRadius(this.dashed && !this.plain ? AppTheme.radius.md : 0)
   }
 }
