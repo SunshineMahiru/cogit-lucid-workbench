@@ -1,6 +1,8 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { mediaquery } from '@kit.ArkUI';
 import { SurfaceFace } from '../theme/Surface';
 import { TabHeader } from '../components/TabHeader';
+import { TodayReading } from '../components/TodayReading';
 import { ScissorChart } from '../components/charts/ScissorChart';
 import { StatusOverview, StatusService, bodyAlertMessages } from '../status';
 import { CostReport, CostService } from '../cost/CostService';
@@ -18,11 +20,12 @@ import { FatigueCondition, REDUCTION_ACTIONS } from '../analysis/meta/Fatigue';
 import { SELF_REVIEW_NOTICE, SELF_REVIEW_WINDOW_MS } from '../analysis/meta/SelfReview';
 import { FatigueReduction, FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
-import { NoteDetailParams } from '../navigation/RouteParams';
+import { NoteDetailParams, GateEntryParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
-import { GRID_BREAKPOINTS, splitSpansFor } from '../theme/Breakpoints';
+import { GRID_BREAKPOINTS, MD_MIN_VP, splitSpansFor } from '../theme/Breakpoints';
+import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 
 const DAY_MS = 86400000;
 const GATE_ROWS = 3;
@@ -50,10 +53,16 @@ export struct LimitView {
   @Local fatigue: FatigueReduction | null = null;
   @Local lastSelfReviewNoteId: string = '';
   @Local selfReviewFresh: boolean = false;
+  /** Bumped on every load, so the shared reading cells reread today's ratings. */
+  @Local readingToken: number = 0;
+  /** The document keeps one column on phones and the 5:7 split from 600 vp upward. */
+  @Local splitWide: boolean = false;
   private tabListener: (() => void) | null = null;
+  private splitListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
 
   aboutToAppear(): void {
+    this.watchSplit();
     if (this.tabListener === null) {
       this.tabListener = () => {
         if (activeTab() !== TabKey.LIMIT) {
@@ -71,10 +80,24 @@ export struct LimitView {
       unsubscribeTabRefresh(TabKey.LIMIT, this.tabListener);
       this.tabListener = null;
     }
+    if (this.splitListener !== null) {
+      this.splitListener.off('change');
+      this.splitListener = null;
+    }
+  }
+
+  private watchSplit(): void {
+    const listener = this.getUIContext().getMediaQuery().matchMediaSync(`(min-width: ${MD_MIN_VP}vp)`);
+    this.splitWide = listener.matches;
+    listener.on('change', (result: mediaquery.MediaQueryResult) => {
+      this.splitWide = result.matches;
+    });
+    this.splitListener = listener;
   }
 
   /** Each source fails on its own; one unreadable source never blanks the rest of the screen. */
   private async load(): Promise<void> {
+    this.readingToken += 1;
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
       return;
@@ -141,6 +164,7 @@ export struct LimitView {
     return `${segments[0]}fr ${segments[1]}fr ${segments[2]}fr ${segments[3]}fr`;
   }
 
+  /** Four recorded counts keep three inks; the labels and counts below tell the segments apart. */
   private bearingColor(index: number): string {
     if (index === 0) {
       return AppTheme.color.ink;
@@ -148,10 +172,7 @@ export struct LimitView {
     if (index === 1) {
       return AppTheme.color.inkQuiet;
     }
-    if (index === 2) {
-      return AppTheme.color.inkFaint;
-    }
-    return AppTheme.color.hatch;
+    return AppTheme.color.inkFaint;
   }
 
   private bearingCount(index: number): number {
@@ -196,13 +217,48 @@ export struct LimitView {
     this.pathStack.pushPathByName(route, null);
   }
 
+  /** Every gate row opens its own page, sealed and open alike. */
+  private openGate(gate: Gate): void {
+    const now = Date.now();
+    if (now - this.lastPushAt < 600) {
+      return;
+    }
+    this.lastPushAt = now;
+    const params: GateEntryParams = { gateId: gate.id, inscriptionId: '' };
+    this.pathStack.pushPathByName(ROUTES.GATE, params);
+  }
+
   private alertMessages(): string[] {
     return bodyAlertMessages(this.overview);
   }
 
-  private sleepText(): string {
-    const summary = this.overview.summary;
-    return summary.sleepDays === 0 ? '--' : summary.averageSleep.toFixed(1);
+  /** A field counts as known when at least one of the recent days did not mark it unknown. */
+  private readingKnown(kind: 'sleep' | 'exercise' | 'alert'): boolean {
+    for (const row of this.overview.recent) {
+      if (!isReadingUnknown(row.unknownReadings, kind)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Read inside each cell's text node, so a late overview still updates the numbers. */
+  private readingValue(kind: 'sleep' | 'exercise' | 'alert'): string {
+    if (!this.readingKnown(kind)) {
+      return '不清楚';
+    }
+    if (kind === 'sleep') {
+      return this.overview.summary.averageSleep.toFixed(1);
+    }
+    if (kind === 'exercise') {
+      return `${this.overview.summary.totalExercise}`;
+    }
+    return `${this.overview.summary.totalAlerts}`;
+  }
+
+  /** A line needs at least two days that rated both sides; fewer points draw nothing. */
+  private hasScissorLine(): boolean {
+    return this.report !== null && this.report.scissor.length >= 2;
   }
 
   private gateStateText(gate: Gate): string {
@@ -262,9 +318,9 @@ export struct LimitView {
   }
 
   @Builder
-  readingCell(label: string, value: string) {
+  readingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
     Column({ space: AppTheme.spacing.s2 }) {
-      Text(value)
+      Text(this.readingValue(kind))
         .fontSize(AppTheme.font.reading)
         .fontWeight(FONT_WEIGHT.reading)
         .lineHeight(LINE_HEIGHT.reading)
@@ -293,25 +349,29 @@ export struct LimitView {
       SurfaceFace({ form: 'reading', nodeId: 'limit.body.reading' }) {
         Grid() {
           GridItem() {
-            this.readingCell('平均睡眠', this.sleepText())
+            this.readingCell('平均睡眠', 'sleep')
           }
           GridItem() {
-            this.readingCell('运动次数', `${this.overview.summary.totalExercise}`)
+            this.readingCell('运动次数', 'exercise')
           }
           GridItem() {
-            this.readingCell('报警', `${this.overview.summary.totalAlerts}`)
-          }
-          GridItem() {
-            this.readingCell('已记天数', `${this.overview.summary.days}`)
+            this.readingCell('报警', 'alert')
           }
         }
-        .columnsTemplate('1fr 1fr 1fr 1fr')
+        .columnsTemplate('1fr 1fr 1fr')
         .rowsTemplate('1fr')
         .width('100%')
         .height(AppTheme.spacing.touch)
 
         if (this.overview.summary.days === 0) {
-          Text('还没有身体读数。记下睡眠、运动与报警，限度才看得到。')
+          Text('今天没有读数。')
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.body)
+            .lineHeight(LINE_HEIGHT.body)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+        } else {
+          Text(`已记 ${this.overview.summary.days} 天读数，未知的读数不按零计入。`)
             .fontSize(AppTheme.font.note)
             .fontWeight(FONT_WEIGHT.note)
             .lineHeight(LINE_HEIGHT.note)
@@ -329,13 +389,20 @@ export struct LimitView {
             .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
           ForEach(this.alertMessages(), (message: string, index: number) => {
-            Text(message)
-              .id(`limit.body.alert.line.${index}`)
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.body)
-              .lineHeight(LINE_HEIGHT.body)
-              .fontColor(AppTheme.color.strain)
-              .width('100%')
+            Row({ space: AppTheme.spacing.s8 }) {
+              SymbolGlyph($r('sys.symbol.exclamationmark_triangle'))
+                .fontSize(20)
+                .fontColor([AppTheme.color.strain])
+              Text(message)
+                .id(`limit.body.alert.line.${index}`)
+                .fontSize(AppTheme.font.body)
+                .fontWeight(FONT_WEIGHT.body)
+                .lineHeight(LINE_HEIGHT.body)
+                .fontColor(AppTheme.color.strain)
+                .layoutWeight(1)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
           }, (message: string, index: number) => `${index}_${message}`)
         }
         .id('limit.body.alert')
@@ -352,29 +419,53 @@ export struct LimitView {
   scissorBlock() {
     Column({ space: AppTheme.spacing.s8 }) {
       if (this.density().scissors) {
-        SurfaceFace({ form: 'open', nodeId: 'limit.scissors' }) {
-          Row() {
+        if (this.hasScissorLine()) {
+          SurfaceFace({ form: 'open', nodeId: 'limit.scissors' }) {
+            Row() {
+              Text('剪刀差')
+                .fontSize(AppTheme.font.bodyStrong)
+                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .fontColor(AppTheme.color.ink)
+                .layoutWeight(1)
+              Text(this.report === null ? '--' : this.report.gap.toFixed(2))
+                .fontSize(AppTheme.font.reading)
+                .fontWeight(FONT_WEIGHT.reading)
+                .fontColor(AppTheme.color.ink)
+            }
+            .width('100%')
+
+            ScissorChart({
+              points: this.report === null ? [] : this.report.scissor,
+              plotHeight: 140,
+              showNote: false
+            })
+
+            Text(this.report === null ? '还不清楚：代价记录没读出来。' :
+              `功能与愉悦的平均差值（${this.report.daySamples} 天同时评过两项）。`)
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FONT_WEIGHT.note)
+              .lineHeight(LINE_HEIGHT.note)
+              .fontColor(AppTheme.color.inkFaint)
+              .width('100%')
+          }
+        } else {
+          // No line yet: the title and the explanation stay, and the two ratings above are the entry.
+          Column({ space: AppTheme.spacing.s8 }) {
             Text('剪刀差')
               .fontSize(AppTheme.font.bodyStrong)
               .fontWeight(FONT_WEIGHT.bodyStrong)
               .fontColor(AppTheme.color.ink)
-              .layoutWeight(1)
-            Text(this.report === null ? '--' : this.report.gap.toFixed(2))
-              .fontSize(AppTheme.font.reading)
-              .fontWeight(FONT_WEIGHT.reading)
-              .fontColor(AppTheme.color.ink)
+              .width('100%')
+            Text(this.report === null ? '还不清楚：代价记录没读出来。' :
+              '还没有两天以上同时评过功能与愉悦的日子。')
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FONT_WEIGHT.note)
+              .lineHeight(LINE_HEIGHT.note)
+              .fontColor(AppTheme.color.inkFaint)
+              .width('100%')
           }
           .width('100%')
-
-          ScissorChart({ points: this.report === null ? [] : this.report.scissor, plotHeight: 140, showNote: false })
-
-          Text(this.report === null ? '还不清楚：代价记录没读出来。' :
-            `功能与愉悦的平均差值（${this.report.daySamples} 天同时评过两项）。`)
-            .fontSize(AppTheme.font.note)
-            .fontWeight(FONT_WEIGHT.note)
-            .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkFaint)
-            .width('100%')
+          .alignItems(HorizontalAlign.Start)
         }
       } else if (this.density().scissorsEntry) {
         this.collapsedEntry('limit.scissors.entry', '剪刀差已收起，打开看详情', ROUTES.COST)
@@ -630,7 +721,7 @@ export struct LimitView {
             .width('100%')
         } else {
           SurfaceFace({ form: 'open', nodeId: 'limit.bearing' }) {
-            Column({ space: AppTheme.spacing.s6 }) {
+            Column({ space: AppTheme.spacing.s8 }) {
               Text('承担流向')
                 .fontSize(AppTheme.font.bodyStrong)
                 .fontWeight(FONT_WEIGHT.bodyStrong)
@@ -677,41 +768,57 @@ export struct LimitView {
   @Builder
   gateRow(gate: Gate) {
     if (gate.status !== 'answered' && gate.earliestConclusionAt > Date.now()) {
-      SurfaceFace({ form: 'sealed', nodeId: 'limit.gate.sealed' }) {
-        Row({ space: AppTheme.spacing.s8 }) {
-          SymbolGlyph($r('sys.symbol.lock'))
-            .id('limit.gate.sealed.lock')
-            .fontSize(16)
-            .fontColor([AppTheme.color.inkQuiet])
-          Text(this.gateStateText(gate))
-            .id('limit.gate.sealed.date')
-            .fontSize(AppTheme.font.body)
-            .fontWeight(FONT_WEIGHT.body)
-            .fontColor(AppTheme.color.ink)
+      Column() {
+        SurfaceFace({ form: 'sealed', nodeId: 'limit.gate.sealed' }) {
+          Row({ space: AppTheme.spacing.s8 }) {
+            SymbolGlyph($r('sys.symbol.lock'))
+              .id('limit.gate.sealed.lock')
+              .fontSize(16)
+              .fontColor([AppTheme.color.inkQuiet])
+            Text(this.gateStateText(gate))
+              .id('limit.gate.sealed.date')
+              .fontSize(AppTheme.font.body)
+              .fontWeight(FONT_WEIGHT.body)
+              .fontColor(AppTheme.color.ink)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
       }
+      .width('100%')
+      .constraintSize({ minHeight: AppTheme.spacing.touch })
+      .accessibilityText(`封存中的门，${this.gateStateText(gate)}`)
+      .onClick(() => {
+        this.openGate(gate);
+      })
     } else {
-      SurfaceFace({ form: 'open', nodeId: 'limit.gate.open' }) {
-        Column({ space: AppTheme.spacing.s2 }) {
-          Text(gate.question)
-            .fontSize(AppTheme.font.body)
-            .fontWeight(FONT_WEIGHT.body)
-            .lineHeight(LINE_HEIGHT.body)
-            .fontColor(AppTheme.color.ink)
-            .maxLines(2)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
-          Text(this.gateStateText(gate))
-            .fontSize(AppTheme.font.caption)
-            .fontWeight(FONT_WEIGHT.caption)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width('100%')
+      Column() {
+        SurfaceFace({ form: 'open', nodeId: 'limit.gate.open' }) {
+          Column({ space: AppTheme.spacing.s2 }) {
+            Text(gate.question)
+              .fontSize(AppTheme.font.body)
+              .fontWeight(FONT_WEIGHT.body)
+              .lineHeight(LINE_HEIGHT.body)
+              .fontColor(AppTheme.color.ink)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+            Text(this.gateStateText(gate))
+              .fontSize(AppTheme.font.caption)
+              .fontWeight(FONT_WEIGHT.caption)
+              .fontColor(AppTheme.color.inkQuiet)
+              .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
+      .constraintSize({ minHeight: AppTheme.spacing.touch })
+      .accessibilityText(`门，${gate.question}`)
+      .onClick(() => {
+        this.openGate(gate);
+      })
     }
   }
 
@@ -721,11 +828,11 @@ export struct LimitView {
       this.sectionHeader('门与刻字', 'limit.entry.gate', ROUTES.GATE)
 
       if (this.gates.length === 0) {
-        Text('还没有想不通的问题。也可能只是还没写下来。')
-          .fontSize(AppTheme.font.note)
-          .fontWeight(FONT_WEIGHT.note)
-          .lineHeight(LINE_HEIGHT.note)
-          .fontColor(AppTheme.color.inkFaint)
+        Text('没有想不通的问题。也可能只是没有写下来。')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(LINE_HEIGHT.body)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       } else {
         ForEach(this.visibleGates(), (gate: Gate) => {
@@ -824,8 +931,8 @@ export struct LimitView {
       .alignItems(HorizontalAlign.Start)
 
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(16)
-        .fontColor([AppTheme.color.textMuted])
+        .fontSize(20)
+        .fontColor([AppTheme.color.inkQuiet])
     }
     .id(entryId)
     .width('100%')
@@ -844,44 +951,62 @@ export struct LimitView {
       TabHeader({ title: '限度' })
 
       Scroll() {
-        GridRow({
-          columns: 12,
-          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
-          breakpoints: { value: GRID_BREAKPOINTS }
-        }) {
-          GridCol({ span: splitSpansFor('limit').left }) {
-            Column({ space: AppTheme.spacing.s12 }) {
-              this.bodyBlock()
-              this.monitorBlock()
-              this.fatigueBlock()
-            }
-            .width('100%')
-          }
+        Column({ space: AppTheme.spacing.s12 }) {
+          TodayReading({ nodePrefix: 'limit.rate', refreshToken: this.readingToken })
 
-          GridCol({ span: splitSpansFor('limit').right }) {
-            Column({ space: AppTheme.spacing.s12 }) {
-              this.scissorBlock()
-              this.costBlock()
-              this.bearingBlock()
-              this.gateBlock()
-              this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
-              this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
+          if (this.splitWide) {
+            GridRow({
+              columns: 12,
+              gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+              breakpoints: { value: GRID_BREAKPOINTS }
+            }) {
+              GridCol({ span: splitSpansFor('limit').left }) {
+                Column({ space: AppTheme.spacing.s12 }) {
+                  this.bodyBlock()
+                  this.monitorBlock()
+                  this.fatigueBlock()
+                }
+                .width('100%')
+              }
+
+              GridCol({ span: splitSpansFor('limit').right }) {
+                Column({ space: AppTheme.spacing.s12 }) {
+                  this.scissorBlock()
+                  this.costBlock()
+                  this.bearingBlock()
+                  this.gateBlock()
+                  this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
+                  this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
+                }
+                .width('100%')
+              }
             }
             .width('100%')
+          } else {
+            // Phones read top to bottom: readings, the two charts, the gates, then strength and exits.
+            this.bodyBlock()
+            this.scissorBlock()
+            this.costBlock()
+            this.bearingBlock()
+            this.gateBlock()
+            this.monitorBlock()
+            this.fatigueBlock()
+            this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
+            this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
           }
         }
         .width('100%')
-        .padding({
-          left: AppTheme.spacing.s16,
-          right: AppTheme.spacing.s16,
-          top: AppTheme.spacing.s4,
-          bottom: AppTheme.spacing.s24
-        })
       }
       .width('100%')
       .layoutWeight(1)
       .scrollBar(BarState.Auto)
       .align(Alignment.Top)
+      .padding({
+        left: AppTheme.spacing.s16,
+        right: AppTheme.spacing.s16,
+        top: AppTheme.spacing.s4,
+        bottom: AppTheme.spacing.s24
+      })
     }
     .width('100%')
     .height('100%')

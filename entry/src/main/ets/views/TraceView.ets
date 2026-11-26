@@ -1,20 +1,17 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
 import { mediaquery } from '@kit.ArkUI';
 import { HdsTabs, DividerMode } from '@kit.UIDesignKit';
 import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
 import { tabBarStyle } from '../theme/HdsStyle';
-import { showFeedback } from '../components/Feedback';
 import { TabHeader } from '../components/TabHeader';
+import { TodayReading } from '../components/TodayReading';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { NoteListView } from './NoteListView';
 import { NoteDetailFace } from '../components/NoteDetailFace';
 import { QuickNoteService } from '../note';
-import { StatusService } from '../status';
-import { formatDate } from '../analysis/time/DateTime';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, requestTabRefresh, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
-import { PREVIEW_WRITE_BLOCKED } from '../preview/PreviewMode';
 import { AppSettings, SettingsStore, defaultAppSettings, tracePageTabs } from '../settings';
 import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
 import { RenderDensity, renderDensity } from '../analysis/meta/Density';
@@ -26,7 +23,6 @@ import { Gate, Inscription } from '../model/Gate';
 import { GateEntryParams, NoteDetailParams, inscriptionDueParams } from '../navigation/RouteParams';
 import { GRID_BREAKPOINTS, LG_MIN_VP, splitSpansFor, traceRowAction } from '../theme/Breakpoints';
 
-const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 const YEAR_COLUMNS = '1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr';
 const CELL_HEIGHT = 18;
@@ -43,11 +39,10 @@ export struct TraceView {
   /** Free mode: the input keeps what is written and produces nothing. */
   @Local freeMode: boolean = false;
   @Local refreshToken: number = 0;
-  @Local todayFunction: number | null = null;
-  @Local todayPleasure: number | null = null;
+  /** Bumped whenever another tab writes today's ratings, so the shared reading cells reread them. */
+  @Local readingToken: number = 0;
   @Local traceYear: number = new Date().getFullYear();
   @Local yearDensity: number[] = [];
-  @Local saving: boolean = false;
   @Local settings: AppSettings = defaultAppSettings();
   @Local monitorLevel: MonitorLevel = 'full';
   @Local noReasonMode: boolean = false;
@@ -73,15 +68,14 @@ export struct TraceView {
           return;
         }
         this.refreshToken += 1;
-        this.loadToday();
+        this.readingToken += 1;
         this.loadYear();
         this.loadSettings();
-this.loadMonitorAndCount();
+        this.loadMonitorAndCount();
         this.loadDueGates();
       };
       subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
-    this.loadToday();
     this.loadYear();
     this.loadSettings();
     this.loadMonitorAndCount();
@@ -183,22 +177,6 @@ this.loadMonitorAndCount();
     }
   }
 
-  private async loadToday(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) {
-      return;
-    }
-    try {
-      const service = await StatusService.open(context);
-      const record = await service.findRecord(formatDate(Date.now()));
-      this.todayFunction = record === null ? null : record.functionScore ?? null;
-      this.todayPleasure = record === null ? null : record.pleasureScore ?? null;
-    } catch (error) {
-      this.todayFunction = null;
-      this.todayPleasure = null;
-    }
-  }
-
   /** One count per day of the current year, laid out month by month. */
   private async loadYear(): Promise<void> {
     const context = this.getUIContext().getHostContext();
@@ -257,11 +235,6 @@ this.loadMonitorAndCount();
     return new Date(this.traceYear, month + 1, 0).getDate();
   }
 
-  private isSelected(kind: string, step: number): boolean {
-    const current = kind === 'function' ? this.todayFunction : this.todayPleasure;
-    return current === step;
-  }
-
   private open(route: string): void {
     const now = Date.now();
     if (now - this.lastPushAt < 600) {
@@ -310,40 +283,6 @@ this.loadMonitorAndCount();
     this.refreshToken += 1;
     this.loadYear();
     requestTabRefresh(TabKey.LIMIT);
-  }
-
-  /** One tap on one cell; tapping the same cell again clears the rating, which is not zero. */
-  private async rate(kind: 'function' | 'pleasure', step: number): Promise<void> {
-    if (this.saving) {
-      return;
-    }
-    const current = kind === 'function' ? this.todayFunction : this.todayPleasure;
-    const next = current === step ? null : step;
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) {
-      showFeedback(this.getUIContext(), PREVIEW_WRITE_BLOCKED);
-      return;
-    }
-    this.saving = true;
-    if (kind === 'function') {
-      this.todayFunction = next;
-    } else {
-      this.todayPleasure = next;
-    }
-    try {
-      const service = await StatusService.open(context);
-      await service.rateToday(kind, next);
-      requestTabRefresh(TabKey.LIMIT);
-    } catch (error) {
-      if (kind === 'function') {
-        this.todayFunction = current;
-      } else {
-        this.todayPleasure = current;
-      }
-      showFeedback(this.getUIContext(), '读数没有存上，请重试');
-    } finally {
-      this.saving = false;
-    }
   }
 
   @Builder
@@ -498,70 +437,13 @@ this.loadMonitorAndCount();
     .height(AppTheme.spacing.touch)
   }
 
-  @Builder
-  scoreCell(kind: 'function' | 'pleasure', step: number) {
-    Row({ space: AppTheme.spacing.s2 }) {
-      Text(`${step}`)
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .lineHeight(LINE_HEIGHT.reading)
-        .fontColor(this.isSelected(kind, step) ? AppTheme.color.primary : AppTheme.color.ink)
-      if (this.isSelected(kind, step)) {
-        SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(14)
-          .fontColor([AppTheme.color.primary])
-      }
-    }
-    .id(`trace.rate.${kind}.${step}`)
-    .width('100%')
-    .height(AppTheme.spacing.touch)
-    .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.isSelected(kind, step) ? AppTheme.color.tint : Color.Transparent)
-    .borderRadius(AppTheme.radius.control)
-    .accessibilityText(`${kind === 'function' ? '功能' : '愉悦'} ${step}`)
-    .onClick(() => {
-      this.rate(kind, step);
-    })
-  }
-
   /** Two rows of five cells on the page itself: a reading has no container. */
   @Builder
   todayReading() {
-    Grid() {
-      GridItem() {
-        Text('功能')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-      }
-      ForEach(SCORE_STEPS, (step: number) => {
-        GridItem() {
-          this.scoreCell('function', step)
-        }
-      }, (step: number) => `function_${step}`)
-
-      GridItem() {
-        Text('愉悦')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-      }
-      ForEach(SCORE_STEPS, (step: number) => {
-        GridItem() {
-          this.scoreCell('pleasure', step)
-        }
-      }, (step: number) => `pleasure_${step}`)
+    Column() {
+      TodayReading({ nodePrefix: 'trace.rate', refreshToken: this.readingToken })
     }
-    .columnsTemplate('1.2fr 1fr 1fr 1fr 1fr 1fr')
-    .rowsTemplate('1fr 1fr')
-    .columnsGap(AppTheme.spacing.s4)
-    .rowsGap(AppTheme.spacing.s6)
     .width('100%')
-    .height(102)
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16 })
   }
 
