@@ -6660,7 +6660,7 @@ test('我的形状按本人挑选取三句话与三个词，全部可以空着',
   assert.strictEqual(filled.sentences.length, 1);
   assert.strictEqual(filled.words.length, 1);
   assert.ok(SHAPE_CANNOT_SAY.some((line) => line.includes('不反映任何级别')));
-  assert.ok(SHAPE_CANNOT_SAY.some((line) => line.includes('空着形状仍然成立')));
+  assert.ok(SHAPE_CANNOT_SAY.some((line) => line.includes('空着图仍然成立')));
 });
 
 test('形状的选择存本机，空列表与从未挑选分开', () => {
