@@ -1,5 +1,6 @@
 import { curves } from '@kit.ArkUI';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { ROLE_LINE_HEIGHT } from '../theme/Surface';
 import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
@@ -8,10 +9,14 @@ import { NoteEmptyState } from '../components/NoteEmptyState';
 import { OtherVoiceSection } from '../components/OtherVoiceSection';
 import { MyInferenceSection } from '../components/MyInferenceSection';
 import { JointPracticeSection } from '../components/JointPracticeSection';
-import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
 import { OtherService } from '../other/OtherService';
-import { INFERENCE_ZONES, InferenceZone, Other, inferenceZoneLabel, visibleOtherRows } from '../model/Other';
+import {
+  listenOtherRecords,
+  notifyOtherRecords,
+  stopListeningOtherRecords
+} from '../other/OtherRecordSignal';
+import { INFERENCE_ZONES, InferenceZone, Other, inferenceZoneLabel } from '../model/Other';
 import { TrustLevel } from '../model/TrustLevel';
 import { SettingsStore } from '../settings/SettingsStore';
 import { ReviewEntryParams } from '../review/StepEntry';
@@ -36,11 +41,46 @@ export struct OtherPage {
   @Local lookBackDaysText: string = '';
   @Local notice: string = '';
   @Local reduceMotion: boolean = false;
+  /** Whether the selected person has any record at all; unknown until the count returns. */
+  @Local hasRecords: boolean = false;
+  @Local recordsKnown: boolean = false;
   /** Person a step entry asked for; they are selected once the list is loaded. */
   private requestedOtherId: string = '';
+  private scroller: Scroller = new Scroller();
+  private recordListener: (otherId: string) => void = (otherId: string): void => {
+    if (this.selected !== null && this.selected.id === otherId) {
+      this.refreshRecords(otherId);
+    }
+  };
 
   aboutToAppear(): void {
+    listenOtherRecords(this.recordListener);
     this.load();
+  }
+
+  aboutToDisappear(): void {
+    stopListeningOtherRecords(this.recordListener);
+  }
+
+  /** The person's three record kinds decide the empty state; sections announce their saves. */
+  private async refreshRecords(otherId: string): Promise<void> {
+    const hostContext = this.getUIContext().getHostContext();
+    if (hostContext === undefined || otherId.length === 0) {
+      this.hasRecords = false;
+      this.recordsKnown = false;
+      return;
+    }
+    try {
+      const service = await OtherService.open(hostContext);
+      const voices = await service.voices(otherId);
+      const inferences = await service.inferences(otherId);
+      const joints = await service.joints(otherId);
+      this.hasRecords = voices.length + inferences.length + joints.length > 0;
+      this.recordsKnown = true;
+    } catch (error) {
+      this.hasRecords = false;
+      this.recordsKnown = false;
+    }
   }
 
   private async load(): Promise<void> {
@@ -62,6 +102,12 @@ export struct OtherPage {
         const current = this.others.find((item: Other): boolean => item.id === this.selected?.id);
         this.selected = current ?? null;
       }
+      if (this.selected !== null) {
+        await this.refreshRecords(this.selected.id);
+      } else {
+        this.hasRecords = false;
+        this.recordsKnown = false;
+      }
     } catch (error) {
       this.others = [];
     } finally {
@@ -71,6 +117,7 @@ export struct OtherPage {
 
   private selectOther(item: Other): void {
     const motion = sharedElementMotion(this.reduceMotion);
+    this.recordsKnown = false;
     this.getUIContext().animateTo({
       duration: motion.durationMs,
       curve: curves.cubicBezierCurve(motion.curve[0], motion.curve[1], motion.curve[2], motion.curve[3])
@@ -78,6 +125,28 @@ export struct OtherPage {
       this.selected = item;
       this.notice = '';
     });
+    this.refreshRecords(item.id);
+  }
+
+  /** Switching subjects starts from the list, so this returns to it and drops the selection. */
+  private backToList(): void {
+    const motion = sharedElementMotion(this.reduceMotion);
+    this.getUIContext().animateTo({
+      duration: motion.durationMs,
+      curve: curves.cubicBezierCurve(motion.curve[0], motion.curve[1], motion.curve[2], motion.curve[3])
+    }, () => {
+      this.selected = null;
+      this.notice = '';
+      this.evidenceLink = '';
+      this.hasRecords = false;
+      this.recordsKnown = false;
+    });
+  }
+
+  /** The empty state leads to the record editor: move there and give it the keyboard. */
+  private writeOne(): void {
+    this.scroller.scrollEdge(Edge.Bottom);
+    this.getUIContext().getFocusController().requestFocus('inference_text');
   }
 
   private async create(): Promise<void> {
@@ -96,6 +165,7 @@ export struct OtherPage {
       await this.load();
       this.selected = other;
       this.notice = '';
+      notifyOtherRecords(other.id);
     } catch (error) {
       showFeedback(this.getUIContext(), '建立失败，请重试');
     }
@@ -157,14 +227,16 @@ export struct OtherPage {
     }
   }
 
-  private zoneColor(zone: InferenceZone): ResourceColor {
-    return this.selected !== null && this.selected.noInferenceZones.includes(zone) ?
-      AppTheme.color.warning : AppTheme.color.textSecondary;
+  private banned(zone: InferenceZone): boolean {
+    return this.selected !== null && this.selected.noInferenceZones.includes(zone);
   }
 
-  private zoneBackground(zone: InferenceZone): ResourceColor {
-    return this.selected !== null && this.selected.noInferenceZones.includes(zone) ?
-      AppTheme.color.tint : AppTheme.color.chip;
+  private zoneColor(zone: InferenceZone): ResourceColor {
+    return this.banned(zone) ? AppTheme.color.ink : AppTheme.color.inkQuiet;
+  }
+
+  private zoneBorder(zone: InferenceZone): ResourceColor {
+    return this.banned(zone) ? AppTheme.color.inkQuiet : AppTheme.color.border;
   }
 
   private otherSummary(item: Other): string {
@@ -173,30 +245,94 @@ export struct OtherPage {
     return `${tierLabel(item.disclosure)} · ${zones}`;
   }
 
+  /** One disclosure step as a text tag; selection shows in the text and the outline. */
+  @Builder
+  tierChoice(tier: TrustLevel) {
+    Text(tierLabel(tier))
+      .id(`other_tier_${tier}`)
+      .fontSize(AppTheme.font.caption)
+      .fontWeight(FONT_WEIGHT.caption)
+      .lineHeight(ROLE_LINE_HEIGHT.label)
+      .fontColor(this.selected !== null && this.selected.disclosure === tier ?
+        AppTheme.color.ink : AppTheme.color.inkQuiet)
+      .padding({
+        left: AppTheme.spacing.s12,
+        right: AppTheme.spacing.s12,
+        top: AppTheme.spacing.s8,
+        bottom: AppTheme.spacing.s8
+      })
+      .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+      .textAlign(TextAlign.Center)
+      .borderRadius(AppTheme.radius.badge)
+      .border({
+        width: 1,
+        color: this.selected !== null && this.selected.disclosure === tier ?
+          AppTheme.color.inkQuiet : AppTheme.color.border
+      })
+      .onClick(() => {
+        this.changeTier(tier);
+      })
+  }
+
+  /** The subject's name and the reach of disclosure, then the boundary on their own words. */
+  @Builder
+  detailHeader() {
+    if (this.selected !== null) {
+      TextButton({
+        label: '返回列表',
+        buttonId: 'other.back_to_list',
+        onTap: () => {
+          this.backToList();
+        }
+      })
+      Column({ space: AppTheme.spacing.s8 }) {
+        Column({ space: AppTheme.spacing.s2 }) {
+          Text(this.selected.alias)
+            .id('other.detail.alias')
+            .fontSize(AppTheme.font.title)
+            .fontWeight(FontWeight.Bold)
+            .lineHeight(LINE_HEIGHT.title)
+            .fontColor(AppTheme.color.ink)
+            .width('100%')
+            .geometryTransition(`other_shared_${this.selected.id}`)
+          Text('披露层级只描述范围，不产生任何推断许可。')
+            .fontSize(AppTheme.font.caption)
+            .fontWeight(FONT_WEIGHT.caption)
+            .lineHeight(ROLE_LINE_HEIGHT.label)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+        Row({ space: AppTheme.spacing.s8 }) {
+          SymbolGlyph($r('sys.symbol.lock'))
+            .id('other.privacy.lock')
+            .fontSize(16)
+            .fontColor([AppTheme.color.inkQuiet])
+          Text('对方自述正文隐藏，不出本机')
+            .id('other.privacy.note')
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(LINE_HEIGHT.note)
+            .fontColor(AppTheme.color.inkFaint)
+            .layoutWeight(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
   @Builder
   profileCard() {
     if (this.selected !== null) {
       SectionCard() {
         Column({ space: AppTheme.spacing.s8 }) {
-          Text(this.selected.alias)
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-            .geometryTransition(`other_shared_${this.selected.id}`)
-          Text('披露层级只描述范围，不产生任何推断许可。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
           Row({ space: AppTheme.spacing.s6 }) {
             ForEach(TIERS, (tier: TrustLevel) => {
-              ChoiceChip({
-                label: tierLabel(tier),
-                chipId: `other_tier_${tier}`,
-                selected: this.selected !== null && this.selected.disclosure === tier,
-                onTap: () => {
-                  this.changeTier(tier);
-                }
-              })
+              this.tierChoice(tier)
             }, (tier: TrustLevel) => `${tier}_${this.selected?.disclosure ?? ''}`)
           }
           .width('100%')
@@ -212,36 +348,46 @@ export struct OtherPage {
 
           Text('分区禁推断')
             .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontWeight(FONT_WEIGHT.caption)
+            .lineHeight(ROLE_LINE_HEIGHT.label)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(INFERENCE_ZONES, (zone: InferenceZone) => {
-              Text(inferenceZoneLabel(zone))
-                .id(`other_zone_${zone}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.zoneColor(zone))
-                .backgroundColor(this.zoneBackground(zone))
-                .padding({
-                  left: AppTheme.spacing.s12,
-                  right: AppTheme.spacing.s12,
-                  top: AppTheme.spacing.s4,
-                  bottom: AppTheme.spacing.s4
-                })
-                .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-                .textAlign(TextAlign.Center)
-                .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                .borderRadius(AppTheme.radius.badge)
-                .onClick(() => {
-                  this.toggleZone(zone);
-                })
-            }, (zone: InferenceZone) =>
-              `${zone}_${this.selected?.noInferenceZones.includes(zone) ? 1 : 0}`)
+          Column({ space: AppTheme.spacing.s2 }) {
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(INFERENCE_ZONES, (zone: InferenceZone) => {
+                Text(inferenceZoneLabel(zone))
+                  .id(`other_zone_${zone}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontWeight(FONT_WEIGHT.caption)
+                  .lineHeight(ROLE_LINE_HEIGHT.label)
+                  .fontColor(this.zoneColor(zone))
+                  .padding({
+                    left: AppTheme.spacing.s12,
+                    right: AppTheme.spacing.s12,
+                    top: AppTheme.spacing.s4,
+                    bottom: AppTheme.spacing.s4
+                  })
+                  .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+                  .textAlign(TextAlign.Center)
+                  .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+                  .borderRadius(AppTheme.radius.badge)
+                  .border({ width: 1, color: this.zoneBorder(zone) })
+                  .onClick(() => {
+                    this.toggleZone(zone);
+                  })
+              }, (zone: InferenceZone) =>
+                `${zone}_${this.selected?.noInferenceZones.includes(zone) ? 1 : 0}`)
+            }
+            .width('100%')
+            Text('选中的分区禁止推断，任何路径不得放宽；降级披露随时允许。')
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FONT_WEIGHT.note)
+              .lineHeight(LINE_HEIGHT.note)
+              .fontColor(AppTheme.color.inkFaint)
+              .width('100%')
           }
           .width('100%')
-          Text('选中的分区禁止推断，任何路径不得放宽；降级披露随时允许。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
+          .alignItems(HorizontalAlign.Start)
 
           Row({ space: AppTheme.spacing.s8 }) {
             TextInput({ text: this.lookBackDaysText, placeholder: '多少天之后回看（可空）' })
@@ -282,86 +428,116 @@ export struct OtherPage {
     }
   }
 
+  /** A subject with no records yet: one sentence and the way to write the first one. */
+  @Builder
+  emptyPersonState() {
+    if (this.selected !== null && this.recordsKnown && !this.hasRecords) {
+      Column({ space: AppTheme.spacing.s8 }) {
+        Text('这里没有关于这个人的记录。')
+          .id('other.empty.note')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(LINE_HEIGHT.body)
+          .fontColor(AppTheme.color.inkQuiet)
+          .textAlign(TextAlign.Center)
+          .width('100%')
+        TextButton({
+          label: '写一条',
+          buttonId: 'other.empty.write',
+          muted: true,
+          onTap: () => {
+            this.writeOne();
+          }
+        })
+      }
+      .width('100%')
+      .padding({ top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s16 })
+      .alignItems(HorizontalAlign.Center)
+    }
+  }
+
   @Builder
   body() {
-    Scroll() {
+    Scroll(this.scroller) {
       Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('记一个人')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-            TextInput({ text: this.newAlias, placeholder: '代称，不写真实姓名' })
-              .id('other_alias')
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
-              .onChange((value: string) => {
-                this.newAlias = value;
-              })
-            TextButton({
-              label: '建立',
-              buttonId: 'other_create',
-              onTap: () => {
-                this.create();
-              }
-            })
-            Text('对方是能回应、修正、共同参与的主体，不是我立法的对象。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-        }
-
-        if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
-        } else if (this.others.length === 0) {
-          NoteEmptyState({
-            title: '还没有记录任何人',
-            hint: '先写一个代称。对方说过的话与我这一侧的说法从第一笔起就分开存放。',
-            dashed: true
-          })
+        if (this.selected !== null) {
+          this.detailHeader()
+          this.profileCard()
+          this.emptyPersonState()
+          OtherVoiceSection({ otherId: this.selected.id })
+          MyInferenceSection({ other: this.selected })
+          JointPracticeSection({ otherId: this.selected.id })
         } else {
           SectionCard() {
             Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(visibleOtherRows(this.others, this.selected?.id ?? ''), (item: Other) => {
-                Column({ space: AppTheme.spacing.s2 }) {
-                  Text(item.alias)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                    .geometryTransition(`other_shared_${item.id}`)
-                  Text(this.otherSummary(item))
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                }
-                .id(`other_row_${item.id}`)
+              Text('记一个人')
+                .fontSize(AppTheme.font.bodyStrong)
+                .fontColor(AppTheme.color.text)
                 .width('100%')
-                .alignItems(HorizontalAlign.Start)
-                .padding(AppTheme.spacing.s10)
+              TextInput({ text: this.newAlias, placeholder: '代称，不写真实姓名' })
+                .id('other_alias')
+                .fontSize(AppTheme.font.caption)
+                .padding(AppTheme.spacing.s8)
                 .backgroundColor(AppTheme.color.surfaceAlt)
                 .borderRadius(AppTheme.radius.sm)
-                .onClick(() => {
-                  this.selectOther(item);
+                .onChange((value: string) => {
+                  this.newAlias = value;
                 })
-              }, (item: Other) =>
-                `${item.id}_${item.disclosure}_${item.noInferenceZones.length}_${item.lookBackAt}`)
+              TextButton({
+                label: '建立',
+                buttonId: 'other_create',
+                onTap: () => {
+                  this.create();
+                }
+              })
+              Text('对方是能回应、修正、共同参与的主体，不是我立法的对象。')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textMuted)
+                .width('100%')
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
-        }
 
-        this.profileCard()
-        if (this.selected !== null) {
-          OtherVoiceSection({ otherId: this.selected.id })
-          MyInferenceSection({ other: this.selected })
-          JointPracticeSection({ otherId: this.selected.id })
+          if (this.isLoading) {
+            LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          } else if (this.others.length === 0) {
+            NoteEmptyState({
+              title: '还没有记录任何人',
+              hint: '先写一个代称。对方说过的话与我这一侧的说法从第一笔起就分开存放。',
+              dashed: true
+            })
+          } else {
+            SectionCard() {
+              Column({ space: AppTheme.spacing.s8 }) {
+                ForEach(this.others, (item: Other) => {
+                  Column({ space: AppTheme.spacing.s2 }) {
+                    Text(item.alias)
+                      .fontSize(AppTheme.font.bodyStrong)
+                      .fontColor(AppTheme.color.text)
+                      .width('100%')
+                      .geometryTransition(`other_shared_${item.id}`)
+                    Text(this.otherSummary(item))
+                      .fontSize(AppTheme.font.caption)
+                      .fontColor(AppTheme.color.textMuted)
+                      .width('100%')
+                  }
+                  .id(`other_row_${item.id}`)
+                  .width('100%')
+                  .alignItems(HorizontalAlign.Start)
+                  .padding(AppTheme.spacing.s10)
+                  .backgroundColor(AppTheme.color.surfaceAlt)
+                  .borderRadius(AppTheme.radius.sm)
+                  .onClick(() => {
+                    this.selectOther(item);
+                  })
+                }, (item: Other) =>
+                  `${item.id}_${item.disclosure}_${item.noInferenceZones.length}_${item.lookBackAt}`)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+          }
         }
       }
       .width('100%')

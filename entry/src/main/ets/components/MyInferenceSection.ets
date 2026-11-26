@@ -1,7 +1,9 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
+import { ROLE_LINE_HEIGHT } from '../theme/Surface';
 import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { OtherService } from '../other/OtherService';
+import { notifyOtherRecords } from '../other/OtherRecordSignal';
 import { INFERENCE_ZONES, InferenceZone, MyInference, Other, inferenceZoneLabel } from '../model/Other';
 import { RecognitionEffect, ReplyComparison } from '../analysis/other/Recognition';
 
@@ -94,6 +96,7 @@ export struct MyInferenceSection {
       if (verdict.accepted) {
         this.text = '';
         await this.load();
+        notifyOtherRecords(this.other.id);
       }
     } catch (error) {
       showFeedback(this.getUIContext(), '保存失败');
@@ -175,16 +178,16 @@ export struct MyInferenceSection {
 
   private zoneColor(zone: InferenceZone): ResourceColor {
     if (this.banned(zone)) {
-      return AppTheme.color.textMuted;
+      return AppTheme.color.inkQuiet;
     }
-    return this.zone === zone ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+    return this.zone === zone ? AppTheme.color.ink : AppTheme.color.inkQuiet;
   }
 
-  private zoneBackground(zone: InferenceZone): ResourceColor {
+  private zoneBorder(zone: InferenceZone): ResourceColor {
     if (this.banned(zone)) {
-      return AppTheme.color.surfaceAlt;
+      return AppTheme.color.border;
     }
-    return this.zone === zone ? AppTheme.color.tint : AppTheme.color.chip;
+    return this.zone === zone ? AppTheme.color.inkQuiet : AppTheme.color.border;
   }
 
   private consistentColor(value: boolean): ResourceColor {
@@ -414,11 +417,14 @@ export struct MyInferenceSection {
             Text(this.banned(value) ? `${inferenceZoneLabel(value)}（禁）` : inferenceZoneLabel(value))
               .id(`inference_zone_${value}`)
               .fontSize(AppTheme.font.caption)
+              .fontWeight(FONT_WEIGHT.caption)
+              .lineHeight(ROLE_LINE_HEIGHT.label)
               .fontColor(this.zoneColor(value))
-              .backgroundColor(this.zoneBackground(value))
               .padding(AppTheme.spacing.s8)
+              .constraintSize({ minHeight: AppTheme.spacing.touchMin })
               .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-              .borderRadius(AppTheme.radius.sm)
+              .borderRadius(AppTheme.radius.badge)
+              .border({ width: 1, color: this.zoneBorder(value) })
               .onClick(() => {
                 this.pickZone(value);
               })

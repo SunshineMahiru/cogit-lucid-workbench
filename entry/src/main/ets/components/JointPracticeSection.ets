@@ -4,6 +4,7 @@ import { SectionCard } from './SectionCard';
 import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
 import { OtherService } from '../other/OtherService';
+import { notifyOtherRecords } from '../other/OtherRecordSignal';
 import { JointPractice, MODE_SOURCES, ModeSource, modeSourceLabel } from '../model/JointPractice';
 import { JOINT_CANNOT_SAY, otherInputUnknown } from '../analysis/other/JointPractice';
 
@@ -55,6 +56,7 @@ export struct JointPracticeSection {
       this.notice = '';
       await this.load();
       this.selected = practice;
+      notifyOtherRecords(this.otherId);
     } catch (error) {
       showFeedback(this.getUIContext(), '建立共同实践失败');
     }

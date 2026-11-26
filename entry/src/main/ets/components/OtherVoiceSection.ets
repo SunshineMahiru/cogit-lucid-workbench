@@ -2,6 +2,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { OtherService } from '../other/OtherService';
+import { notifyOtherRecords } from '../other/OtherRecordSignal';
 import { OtherVoice } from '../model/Other';
 import { CitationScope } from '../model/Relation';
 import { formatDate } from '../analysis/time/DateTime';
@@ -63,6 +64,7 @@ export struct OtherVoiceSection {
       if (verdict.accepted) {
         this.text = '';
         this.voices = await service.voices(this.otherId);
+        notifyOtherRecords(this.otherId);
       }
     } catch (error) {
       showFeedback(this.getUIContext(), '保存失败');
