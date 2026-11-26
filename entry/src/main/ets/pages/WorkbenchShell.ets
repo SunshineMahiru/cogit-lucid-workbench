@@ -1,10 +1,12 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { curves, mediaquery, window } from '@kit.ArkUI';
 import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
 import { rootSwitchMotion, runKeyShadow } from '../theme/Motion';
+import { roleLineHeight } from '../theme/SurfaceSpec';
 import { PageBackground } from '../components/PageBackground';
+import { TextButton } from '../components/TextButton';
 import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndexFor, keyAtContentIndex } from '../navigation/TabItems';
 import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
@@ -14,6 +16,21 @@ import { LimitView } from '../views/LimitView';
 import { ROUTES } from '../navigation/Routes';
 import { RUN_ENTRIES, RunEntry, runEntryLabel } from '../model/RunTemplate';
 import { LG_MIN_VP, navPlacementFor } from '../theme/Breakpoints';
+import { ReviewService } from '../review';
+import { ExperienceMaterial } from '../model/ExperienceMaterial';
+import { PlanService } from '../plan';
+import { PlanItem } from '../model/PlanItem';
+import { PredictionService, PredictionListItem, todayDateString } from '../prediction';
+import { PredictionStatus } from '../model/PredictionStatus';
+import {
+  StartCandidate,
+  StartCandidates,
+  actCandidates,
+  candidateAt,
+  claimCandidates,
+  emptyStartCandidates,
+  sceneCandidates
+} from '../model/StartCandidates';
 
 const BAR_HEIGHT = 56;
 const RUN_KEY_SIZE = 56;
@@ -22,6 +39,14 @@ const RUN_KEY_LIFT = 12;
 const SIDE_BAR_WIDTH = 64;
 const TAB_MIN_WIDTH = 48;
 const TAB_BAR = tabBarStyle();
+/** Height of the candidate block inside a start row; two note lines plus their source. */
+const START_CANDIDATE_HEIGHT = 56;
+const START_ROW_HEIGHT = 108;
+const START_ROWS_HEIGHT = START_ROW_HEIGHT * RUN_ENTRIES.length + AppTheme.spacing.s8 * 2;
+/** Compact detent built from the sheet's own content: header, three rows, actions and template. */
+const START_SHEET_COMPACT = 600;
+const START_SCENE_LIMIT = 8;
+const START_CHECK_SIZE = 20;
 
 /**
  * Shell of the three root positions: trace on the left, limit on the right, and a raised run key
@@ -42,6 +67,13 @@ export struct WorkbenchShell {
   @Local tabLabels: string[] = TAB_ITEMS.map((item: TabItem): string => item.label);
   /** Whether the start sheet (R1) is open. */
   @Local startVisible: boolean = false;
+  /** True while the three candidates are read, so the rows keep their names and show skeletons. */
+  @Local startLoading: boolean = false;
+  /** True when the candidate read failed; the three rows stay usable. */
+  @Local startFailed: boolean = false;
+  /** One preselected candidate per start; the change action advances each row through its own list. */
+  @Local startCandidates: StartCandidates = emptyStartCandidates();
+  @Local startTurn: number = 0;
   /** Content index of the two-content tab container, mirrored from the position index. */
   @Local contentIndex: number = 0;
   /** Fade-in of the content layer when the selected root position changes. */
@@ -184,8 +216,104 @@ export struct WorkbenchShell {
     this.pathStack.pushPathByName(route, null);
   }
 
+  /** Opens the sheet at once, then reads the three candidates behind the rows. */
   private openStart(): void {
     this.startVisible = true;
+    this.startTurn = 0;
+    this.startFailed = false;
+    this.startCandidates = emptyStartCandidates();
+    this.loadStartCandidates();
+  }
+
+  /**
+   * Reads one candidate source per start with the existing services. A failing read marks the
+   * error line; the rows themselves never depend on it and stay tappable.
+   */
+  private async loadStartCandidates(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.startLoading = false;
+      this.startFailed = true;
+      return;
+    }
+    this.startLoading = true;
+    this.startFailed = false;
+    try {
+      const materials: ExperienceMaterial[] = await (await ReviewService.open(context))
+        .recentMaterials(50);
+      const planService = await PlanService.open(context);
+      let planTitle: string = '';
+      let planItems: PlanItem[] = [];
+      const plan = await planService.primaryPlan();
+      if (plan !== null) {
+        planTitle = plan.title;
+        const node = await planService.currentNode(plan.id);
+        if (node !== null) {
+          planItems = await planService.listItems(node.id);
+        }
+      }
+      const pending: PredictionListItem[] = await (await PredictionService.open(context))
+        .list(PredictionStatus.PENDING);
+      this.startCandidates = {
+        scene: sceneCandidates(materials, START_SCENE_LIMIT),
+        act: actCandidates(planItems, planTitle),
+        claim: claimCandidates(pending, todayDateString())
+      };
+      this.startTurn = 0;
+    } catch (error) {
+      this.startCandidates = emptyStartCandidates();
+      this.startFailed = true;
+    } finally {
+      this.startLoading = false;
+    }
+  }
+
+  private candidatesFor(entry: RunEntry): StartCandidate[] {
+    if (entry === 'act') {
+      return this.startCandidates.act;
+    }
+    if (entry === 'claim') {
+      return this.startCandidates.claim;
+    }
+    return this.startCandidates.scene;
+  }
+
+  private currentCandidate(entry: RunEntry): StartCandidate | null {
+    return candidateAt(this.candidatesFor(entry), this.startTurn);
+  }
+
+  private hasCandidate(entry: RunEntry): boolean {
+    return this.currentCandidate(entry) !== null;
+  }
+
+  /** Every row missing at once shows the sheet-level empty copy instead of three repeats. */
+  private allCandidatesMissing(): boolean {
+    return this.startCandidates.scene.length === 0 &&
+      this.startCandidates.act.length === 0 &&
+      this.startCandidates.claim.length === 0;
+  }
+
+  /** The change action only rewrites the rows' candidates; the detent and the row heights stay put. */
+  private swapCandidates(): void {
+    if (this.startLoading || this.startFailed) {
+      return;
+    }
+    this.startTurn += 1;
+  }
+
+  private candidateSource(entry: RunEntry): string {
+    const candidate = this.currentCandidate(entry);
+    return candidate === null ? '' : candidate.source;
+  }
+
+  private candidateDate(entry: RunEntry): string {
+    const candidate = this.currentCandidate(entry);
+    return candidate === null ? '' : candidate.dateNote;
+  }
+
+  private candidateText(entry: RunEntry): string {
+    const candidate = this.currentCandidate(entry);
+    return candidate === null ? '' : candidate.text;
   }
 
   /** Where each start entry begins, from blueprint §5.1. */
@@ -273,40 +401,167 @@ export struct WorkbenchShell {
     )
   }
 
-  /** Three start lines and the visible equivalent of the long press. */
+  /** Candidate area: source, date and one sentence; two hairlines while the read runs. */
+  @Builder
+  startCandidateBlock(entry: RunEntry) {
+    Column({ space: AppTheme.spacing.s2 }) {
+      if (this.startLoading) {
+        Row()
+          .width(96)
+          .height(2)
+          .backgroundColor(AppTheme.color.border)
+          .borderRadius(1)
+        Row()
+          .width(152)
+          .height(2)
+          .backgroundColor(AppTheme.color.border)
+          .borderRadius(1)
+      } else if (this.hasCandidate(entry)) {
+        Row({ space: AppTheme.spacing.s6 }) {
+          Text(this.candidateSource(entry))
+            .id(`run.start.${entry}.source`)
+            .fontSize(AppTheme.font.caption)
+            .fontWeight(FONT_WEIGHT.caption)
+            .lineHeight(roleLineHeight('label'))
+            .fontColor(AppTheme.color.inkQuiet)
+          if (this.candidateDate(entry).length > 0) {
+            Text(this.candidateDate(entry))
+              .fontSize(AppTheme.font.note)
+              .lineHeight(roleLineHeight('note'))
+              .fontColor(AppTheme.color.inkFaint)
+          }
+        }
+        Text(this.candidateText(entry))
+          .id(`run.start.${entry}.candidate`)
+          .fontSize(AppTheme.font.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      } else if (!this.startFailed && !this.allCandidatesMissing()) {
+        Text('没有可预选的材料。')
+          .fontSize(AppTheme.font.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+      }
+    }
+    .width('100%')
+    .height(START_CANDIDATE_HEIGHT)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** One equal start row: name, explanation and the preselected candidate; the row is the target. */
+  @Builder
+  startRow(entry: RunEntry) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Column({ space: AppTheme.spacing.s2 }) {
+        Text(runEntryLabel(entry))
+          .fontSize(AppTheme.font.subtitle)
+          .fontWeight(FONT_WEIGHT.subtitle)
+          .lineHeight(roleLineHeight('claimHeld'))
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+        Text(this.startHint(entry))
+          .fontSize(AppTheme.font.body)
+          .lineHeight(roleLineHeight('body'))
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+        this.startCandidateBlock(entry)
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      if (!this.startLoading && this.hasCandidate(entry)) {
+        SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+          .id(`run.start.${entry}.check`)
+          .fontSize(START_CHECK_SIZE)
+          .fontColor([AppTheme.color.primary])
+      } else {
+        Row()
+          .width(START_CHECK_SIZE)
+          .height(START_CHECK_SIZE)
+      }
+    }
+    .id(`run.start.${entry}`)
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(runEntryLabel(entry))
+    .onClick(() => {
+      this.startVisible = false;
+      this.push(ROUTES.REVIEW);
+    })
+  }
+
+  /** Title, the three equal starts, 换材料 and the visible equivalent of the long press. */
   @Builder
   startSheet() {
-    Column({ space: AppTheme.spacing.s12 }) {
-      Text('从哪一处起手')
+    Column() {
+      Text('从什么地方开始')
         .fontSize(AppTheme.font.title)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(AppTheme.color.text)
+        .fontWeight(FONT_WEIGHT.title)
+        .lineHeight(LINE_HEIGHT.title)
+        .fontColor(AppTheme.color.ink)
         .width('100%')
 
-      ForEach(RUN_ENTRIES, (entry: RunEntry) => {
-        Column({ space: AppTheme.spacing.s2 }) {
-          Text(runEntryLabel(entry))
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text(this.startHint(entry))
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-        }
-        .id(`run.start.${entry}`)
+      Text('三个起手都一样；点哪一行就从哪里开始。')
+        .fontSize(AppTheme.font.note)
+        .lineHeight(roleLineHeight('note'))
+        .fontColor(AppTheme.color.inkFaint)
         .width('100%')
-        .constraintSize({ minHeight: AppTheme.spacing.touch })
-        .padding(AppTheme.spacing.s12)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.md)
-        .accessibilityText(runEntryLabel(entry))
-        .onClick(() => {
-          this.startVisible = false;
-          this.push(ROUTES.REVIEW);
+        .margin({ top: AppTheme.spacing.s2 })
+
+      if (this.startFailed) {
+        Text('材料没有载入，可以直接写一句现场。')
+          .id('run.start.error')
+          .fontSize(AppTheme.font.body)
+          .lineHeight(roleLineHeight('body'))
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+          .margin({ top: AppTheme.spacing.s8 })
+      } else if (!this.startLoading && this.allCandidatesMissing()) {
+        Text('没有可预选的材料。可以从一句现场开始。')
+          .id('run.start.empty')
+          .fontSize(AppTheme.font.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
+          .width('100%')
+          .margin({ top: AppTheme.spacing.s8 })
+      }
+
+      List({ space: AppTheme.spacing.s8 }) {
+        ForEach(RUN_ENTRIES, (entry: RunEntry) => {
+          ListItem() {
+            this.startRow(entry)
+          }
+        }, (entry: RunEntry) => entry)
+      }
+      .width('100%')
+      .height(START_ROWS_HEIGHT)
+      .margin({ top: AppTheme.spacing.s16 })
+      .scrollBar(BarState.Off)
+
+      Row({ space: AppTheme.spacing.s8 }) {
+        TextButton({
+          label: '换材料',
+          buttonId: 'run.start.change',
+          onTap: () => {
+            this.swapCandidates();
+          }
         })
-      }, (entry: RunEntry) => entry)
+        if (this.startFailed) {
+          TextButton({
+            label: '重试',
+            buttonId: 'run.start.retry',
+            onTap: () => {
+              this.loadStartCandidates();
+            }
+          })
+        }
+      }
+      .width('100%')
+      .margin({ top: AppTheme.spacing.s16 })
 
       Blank()
 
@@ -317,6 +572,7 @@ export struct WorkbenchShell {
         .width('100%')
         .height(AppTheme.spacing.touch)
         .textAlign(TextAlign.Center)
+        .margin({ top: AppTheme.spacing.s16 })
         .onClick(() => {
           this.startVisible = false;
           this.push(ROUTES.RUN_TEMPLATE);
@@ -330,6 +586,8 @@ export struct WorkbenchShell {
       top: AppTheme.spacing.s16,
       bottom: AppTheme.spacing.s24
     })
+    .backgroundColor(sheetHex())
+    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -402,7 +660,9 @@ export struct WorkbenchShell {
     .height('100%')
     .backgroundColor(AppTheme.color.page)
     .bindSheet($$this.startVisible, this.startSheet(), {
-      height: 380,
+      height: START_SHEET_COMPACT,
+      detents: [START_SHEET_COMPACT, SheetSize.LARGE],
+      detentSelection: START_SHEET_COMPACT,
       dragBar: false,
       backgroundColor: AppTheme.color.surface
     })
