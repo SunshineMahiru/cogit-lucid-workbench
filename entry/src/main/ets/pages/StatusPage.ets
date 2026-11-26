@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
@@ -387,13 +387,15 @@ export struct StatusPage {
                         .fontColor(AppTheme.color.textMuted)
                     } else {
                       Text(`${this.overview.latest.sleepHours}`)
-                        .fontSize(AppTheme.font.display)
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor(this.overview.latest.flags.length > 0 ? AppTheme.color.danger : AppTheme.color.text)
+                        .fontSize(AppTheme.font.reading)
+                        .fontWeight(FONT_WEIGHT.reading)
+                        .lineHeight(roleLineHeight('reading'))
+                        .fontColor(this.overview.latest.flags.length > 0 ? AppTheme.color.strain : AppTheme.color.ink)
                       Text('小时睡眠')
-                        .fontSize(AppTheme.font.bodyStrong)
-                        .fontColor(AppTheme.color.textSecondary)
-                        .margin({ top: AppTheme.spacing.s12 })
+                        .fontSize(AppTheme.font.caption)
+                        .fontWeight(FONT_WEIGHT.caption)
+                        .lineHeight(roleLineHeight('label'))
+                        .fontColor(AppTheme.color.inkQuiet)
                     }
                     Blank()
                     Text(`运动 ${this.overview.latest.unknownReadings.indexOf('exercise') >= 0 ? '未记录' : `${this.overview.latest.exerciseCount} 次`} · 报警 ${this.overview.latest.unknownReadings.indexOf('alert') >= 0 ? '未记录' : `${this.overview.latest.alertCount} 次`}`)
@@ -405,7 +407,7 @@ export struct StatusPage {
                   if (this.overview.latest.unknownReadings.indexOf('sleep') < 0) {
                     Progress({ value: this.overview.latest.sleepHours, total: 10, type: ProgressType.Linear })
                       .height(8)
-                      .color(this.overview.latest.flags.length > 0 ? AppTheme.color.danger : AppTheme.color.primary)
+                      .color(this.overview.latest.flags.length > 0 ? AppTheme.color.strain : AppTheme.color.ink)
                       .backgroundColor(AppTheme.color.track)
                   }
 

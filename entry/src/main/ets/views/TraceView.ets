@@ -603,8 +603,10 @@ this.loadMonitorAndCount();
           ForEach(MONTH_LABELS, (label: string) => {
             GridItem() {
               Text(label)
-                .fontSize(10)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(AppTheme.font.caption)
+                .fontWeight(FONT_WEIGHT.caption)
+                .lineHeight(ROLE_LINE_HEIGHT.label)
+                .fontColor(AppTheme.color.inkQuiet)
                 .width('100%')
                 .textAlign(TextAlign.Center)
             }

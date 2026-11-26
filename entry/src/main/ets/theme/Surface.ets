@@ -29,7 +29,7 @@ export struct SurfaceFace {
     if (this.contentPadding >= 0) {
       return this.contentPadding;
     }
-    return this.form === 'reading' ? 0 : AppTheme.spacing.s12;
+    return this.form === 'reading' ? 0 : AppTheme.spacing.s16;
   }
 
   /** Diagonal hatch of a sealed face: a decoration that never carries meaning by itself. */
