@@ -15,6 +15,8 @@ export struct YearRingsChart {
   @Param idPrefix: string = 'rings';
   /** Drawn size in vp; strokes scale with it so a thumbnail keeps the same grain. */
   @Param diameter: number = BASE_SIZE;
+  /** Week index drawn again in brand as the current choice; -1 draws none. */
+  @Param selectedWeek: number = -1;
   @Event onPick: (ring: Ring) => void = () => {
   };
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
@@ -22,6 +24,11 @@ export struct YearRingsChart {
 
   @Monitor('data', 'diameter')
   onDataChange(): void {
+    this.draw();
+  }
+
+  @Monitor('selectedWeek')
+  onSelectionChange(): void {
     this.draw();
   }
 
@@ -67,6 +74,21 @@ export struct YearRingsChart {
     }
     this.context.setLineDash([]);
     this.context.globalAlpha = 1;
+    this.drawSelection(rings, scale);
+  }
+
+  /** The chosen week sits solid on top of its own ring; nothing moves or pulses. */
+  private drawSelection(rings: Ring[], scale: number): void {
+    if (this.selectedWeek < 0 || this.selectedWeek >= rings.length) {
+      return;
+    }
+    const chosen = rings[this.selectedWeek];
+    this.context.beginPath();
+    this.context.strokeStyle = AppTheme.color.primary;
+    this.context.globalAlpha = 1;
+    this.context.lineWidth = Math.max(chosen.width * scale, 2 * scale);
+    this.context.arc(this.centre(), this.centre(), this.radiusOf(chosen.week, rings.length), 0, Math.PI * 2);
+    this.context.stroke();
   }
 
   /** Tapping picks the ring whose radius is closest to the touch. */

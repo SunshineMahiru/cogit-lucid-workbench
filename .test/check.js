@@ -6298,7 +6298,7 @@ test('年轮五十二圈不断裂，空白周仍在圈上', () => {
   assert.strictEqual(empty.rings.length, RING_WEEKS);
   assert.strictEqual(empty.total, 0);
   assert.strictEqual(empty.maxCount, 0);
-  assert.strictEqual(ringsNotice(empty), '今年还是一圈空白。');
+  assert.strictEqual(ringsNotice(empty), '今年只有空圈。');
   for (const ring of empty.rings) {
     assert.ok(ring.width > 0, '空白周也要有宽度');
     assert.strictEqual(ring.count, 0);

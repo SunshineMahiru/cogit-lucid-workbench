@@ -115,7 +115,7 @@ export function materialsInWeek(materials: ExperienceMaterial[], year: number,
 
 /** The line shown when the year has nothing in it yet; it never urges anything. */
 export function ringsNotice(rings: YearRings): string {
-  return rings.total === 0 ? '今年还是一圈空白。' : '';
+  return rings.total === 0 ? '今年只有空圈。' : '';
 }
 
 export const RINGS_CANNOT_SAY: string[] = [
