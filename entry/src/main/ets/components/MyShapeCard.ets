@@ -13,7 +13,7 @@ import { ShapeStore } from '../settings/ShapeStore';
 import { LexiconStore } from '../settings/LexiconStore';
 import { shapeLayout, shapeSentenceSpec, shapeWordSpec, shapeYearSpec } from '../theme/ShapeSpec';
 import { ShapeExportItem, shapeExportFilter, shapeExportState, shapeExportFileName } from '../export/ShapeExport';
-import { writeExportBytes } from '../export/ExportFileWriter';
+import { saveExportBytesToUser } from '../export/ExportFileWriter';
 import { isDatabaseUnsupported } from '../app/AppHealth';
 import { BrandStore } from '../settings/BrandStore';
 import { brandHint, nearestCompliant } from '../theme/BrandPalette';
@@ -321,8 +321,11 @@ export struct MyShapeCard {
       if (context === undefined) {
         throw new Error('没有可用的应用上下文');
       }
-      const filePath = await writeExportBytes(context, shapeExportFileName(Date.now()), data);
-      this.exportResult = `已导出：${filePath}`;
+      const saved = await saveExportBytesToUser(context, shapeExportFileName(Date.now()), data);
+      if (saved.length === 0) {
+        return;
+      }
+      this.exportResult = `已保存到 ${saved}`;
     } catch (error) {
       const failure = error as BusinessError;
       const state = shapeExportState(failure.message ?? '导出没有完成');

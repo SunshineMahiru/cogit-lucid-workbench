@@ -1,5 +1,6 @@
-import { fileIo } from '@kit.CoreFileKit';
+import { fileIo, picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
+import { copyBetween } from '../app/DocumentTransfer';
 import { formatFileStamp } from './MarkdownText';
 import { EXPORT_FILE_PREFIX, expiredExports } from './ExportRetention';
 
@@ -59,5 +60,49 @@ function pruneOldExports(directory: string, keepName: string): void {
     }
   } catch (error) {
     // Directory listing is best-effort; the export itself already succeeded.
+  }
+}
+
+/**
+ * Hands PNG bytes to the system save dialog and copies them to the place the author picks.
+ * Returns a readable location label, or an empty string when the author closes the dialog.
+ */
+export async function saveExportBytesToUser(context: common.Context, fileName: string,
+  data: ArrayBuffer): Promise<string> {
+  const staged = await writeExportBytes(context, fileName, data);
+  try {
+    const options = new picker.DocumentSaveOptions();
+    options.newFileNames = [fileName];
+    options.fileSuffixChoices = ['PNG|.png'];
+    const uris = await new picker.DocumentViewPicker(context).save(options);
+    if (uris.length === 0) {
+      return '';
+    }
+    await copyBetween(staged, uris[0]);
+    return savedLocationLabel(uris[0]);
+  } finally {
+    removeQuietly(staged);
+  }
+}
+
+/** Turns the saved document URI into the place the author picked, e.g. Download/xxx.png. */
+export function savedLocationLabel(uri: string): string {
+  let text = uri;
+  const scheme = 'file://';
+  if (text.startsWith(scheme)) {
+    text = text.substring(scheme.length);
+  }
+  const userRoot = 'docs/storage/Users/currentUser/';
+  if (text.startsWith(userRoot)) {
+    text = text.substring(userRoot.length);
+  }
+  return decodeURI(text);
+}
+
+function removeQuietly(path: string): void {
+  try {
+    fileIo.unlinkSync(path);
+  } catch (error) {
+    // The saved copy is already in place; a staged file left behind is harmless.
   }
 }

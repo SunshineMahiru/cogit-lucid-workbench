@@ -11,7 +11,7 @@ import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { NoteDetailParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { ringsExportFileName, ringsExportState } from '../export/RingsExport';
-import { writeExportBytes } from '../export/ExportFileWriter';
+import { saveExportBytesToUser } from '../export/ExportFileWriter';
 import { componentSnapshot } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -155,8 +155,11 @@ export struct YearRingsPage {
       if (context === undefined) {
         throw new Error('没有可用的应用上下文');
       }
-      const filePath = await writeExportBytes(context, ringsExportFileName(Date.now()), data);
-      showFeedback(this.getUIContext(), `已导出：${filePath}`);
+      const saved = await saveExportBytesToUser(context, ringsExportFileName(Date.now()), data);
+      if (saved.length === 0) {
+        return;
+      }
+      showFeedback(this.getUIContext(), `已保存到 ${saved}`);
     } catch (error) {
       const failure = error as BusinessError;
       this.exportError = ringsExportState(failure.message ?? '导出没有完成').reason;
