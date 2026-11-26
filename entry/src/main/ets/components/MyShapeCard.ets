@@ -112,7 +112,7 @@ export struct MyShapeCard {
     if (this.shape.empty) {
       return SHAPE_EMPTY_NOTICE;
     }
-    return `${this.shape.rings.year} 年 ${this.shape.rings.total} 条痕迹长成的形状。`;
+    return `${this.shape.rings.year} 年 ${this.shape.rings.total} 条痕迹长成的图。`;
   }
 
   private pickedAt(index: number): string {
@@ -380,7 +380,7 @@ export struct MyShapeCard {
         .width('100%')
         .borderRadius(AppTheme.radius.control)
         .textAlign(TextAlign.Center)
-        .accessibilityText('导出我的形状为图片')
+        .accessibilityText('导出我的图为图片')
         .onClick(() => {
           this.runExport();
         })

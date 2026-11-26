@@ -630,7 +630,7 @@ this.loadMonitorAndCount();
         .onClick(() => {
           this.open(ROUTES.YEAR_RINGS);
         })
-      Text(this.settings.shapeEnabled ? '我的形状' : '我的')
+      Text('我的')
         .id('trace.entry.mine')
         .fontSize(AppTheme.font.body)
         .fontColor(AppTheme.color.primary)

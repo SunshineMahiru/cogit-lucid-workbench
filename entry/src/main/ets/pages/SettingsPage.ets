@@ -1559,7 +1559,7 @@ export struct SettingsPage {
                     .fontColor(AppTheme.color.textMuted)
                     .width('100%')
                   Row() {
-                    Text('我的形状')
+                    Text('我的图')
                       .fontSize(AppTheme.font.body)
                       .fontColor(AppTheme.color.text)
                       .layoutWeight(1)

@@ -6,13 +6,18 @@ import { MineView } from '../views/MineView';
 export struct MinePage {
   @Local navStack: NavPathStack = new NavPathStack();
 
+  @Builder
+  body() {
+    MineView({ pathStack: this.navStack })
+  }
+
   build() {
     AppDestination({
       route: 'mine',
       title: '我的',
       hideTitleBar: true,
       content: () => {
-        MineView({ pathStack: this.navStack })
+        this.body();
       },
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;

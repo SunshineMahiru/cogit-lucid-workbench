@@ -245,7 +245,7 @@ export struct ShapePickPage {
   build() {
     AppDestination({
       route: ROUTES.SHAPE_PICK,
-      title: '我的形状',
+      title: '我的图',
       content: () => {
         this.body();
       },

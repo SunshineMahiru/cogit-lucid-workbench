@@ -30,8 +30,8 @@ export interface MyShape {
 export const SHAPE_EMPTY_NOTICE = '还没有痕迹。';
 
 export const SHAPE_CANNOT_SAY: string[] = [
-  '形状只由痕迹的量与分布长成，不反映任何级别',
-  '三句话与三个词全部可以空着，空着形状仍然成立'
+  '图只由痕迹的量与分布长成，不反映任何级别',
+  '三句话与三个词全部可以空着，空着图仍然成立'
 ];
 
 function readable(item: ExperienceMaterial): boolean {
