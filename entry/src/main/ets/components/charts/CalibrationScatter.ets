@@ -41,7 +41,7 @@ export struct CalibrationScatter {
     this.context.lineTo(left + width, top);
     this.context.stroke();
 
-    this.context.fillStyle = AppTheme.color.primary;
+    this.context.fillStyle = AppTheme.color.ink;
     for (const bucket of this.visible()) {
       const x = left + Math.min(1, Math.max(0, bucket.predicted)) * width;
       const y = top + (1 - Math.min(1, Math.max(0, bucket.actual))) * height;

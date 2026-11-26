@@ -3,7 +3,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { DbHelper } from '../db/DbHelper';
 import { appHealth } from '../app/AppHealth';
-import { applyInk, applyTheme } from '../theme/AppTheme';
+import { applyInk, applyTheme, AppTheme, resolveColorHex } from '../theme/AppTheme';
 import { notifyPageBackgroundChanged } from '../settings/PageBackgroundBus';
 import { DebugFaults } from '../app/DebugFaults';
 import BuildProfile from 'BuildProfile';
@@ -38,13 +38,15 @@ export default class EntryAbility extends UIAbility {
     hilog.info(DOMAIN, TAG, '%{public}s', 'Ability onConfigurationUpdate');
   }
 
-  /** Keeps the status bar clear so the page colour owns the top edge; icons follow the palette. */
+  /** The status bar carries the page base colour, so no system band sits above the page. */
   private applySystemBar(dark: boolean): void {
     if (this.mainWindow === null) {
       return;
     }
+    const pageHex = resolveColorHex(AppTheme.color.page, this.context);
+    const statusColor = pageHex.length > 0 ? pageHex : (dark ? '#111417' : '#F1F3F5');
     this.mainWindow.setWindowSystemBarProperties({
-      statusBarColor: '#00000000',
+      statusBarColor: statusColor,
       statusBarContentColor: dark ? '#FFFFFF' : '#000000'
     }).catch((error: Error) => {
       hilog.error(DOMAIN, TAG, 'setWindowSystemBarProperties failed: %{private}s', error.message);

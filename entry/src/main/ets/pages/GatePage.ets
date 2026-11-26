@@ -524,7 +524,7 @@ export struct GatePage {
         Column({ space: AppTheme.spacing.s8 }) {
           Text(this.gateView.waitText)
             .fontSize(AppTheme.font.body)
-            .fontColor(this.gateView.open ? AppTheme.color.primaryDeep : AppTheme.color.warning)
+            .fontColor(this.gateView.open ? AppTheme.color.ink : AppTheme.color.inkQuiet)
             .width('100%')
           if (this.gateView.refusal.length > 0) {
             Text(this.gateView.refusal)

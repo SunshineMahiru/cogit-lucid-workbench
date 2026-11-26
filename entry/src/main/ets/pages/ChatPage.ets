@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsActionBar, ActionBarButton, ActionBarStyle } from '@kit.UIDesignKit';
 import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
@@ -545,7 +545,7 @@ export struct ChatPage {
         Text(this.pickedMaterialIds.length > 0 ? '已挑材料' : '挑材料')
           .id('chat.pick.material')
           .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primary)
+          .fontColor(AppTheme.color.inkQuiet)
           .height(AppTheme.spacing.touchMin)
           .onClick(() => {
             this.openMaterialPicker();
@@ -630,7 +630,7 @@ export struct ChatPage {
             Text('全部恢复')
               .id('chat_ignored_restore')
               .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
+              .fontColor(AppTheme.color.inkQuiet)
               .height(AppTheme.spacing.touchMin)
               .onClick(() => {
                 this.restoreCandidates();
@@ -640,7 +640,7 @@ export struct ChatPage {
             Text('收起')
               .id('chat_candidates_close')
               .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
+              .fontColor(AppTheme.color.inkQuiet)
               .height(AppTheme.spacing.touchMin)
               .onClick(() => {
                 this.candidatesClosed = true;
@@ -682,7 +682,7 @@ export struct ChatPage {
                 Text('接受')
                   .id(`chat_candidate_${item.index}_accept`)
                   .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primary)
+                  .fontColor(AppTheme.color.inkQuiet)
                   .height(AppTheme.spacing.touchMin)
                   .onClick(() => {
                     this.acceptCandidate(item.index);
@@ -690,7 +690,7 @@ export struct ChatPage {
                 Text('改写')
                   .id(`chat_candidate_${item.index}_rewrite`)
                   .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primary)
+                  .fontColor(AppTheme.color.inkQuiet)
                   .height(AppTheme.spacing.touchMin)
                   .onClick(() => {
                     this.startRewrite(item.index);
@@ -719,7 +719,7 @@ export struct ChatPage {
                 Text('填入改写')
                   .id(`chat_candidate_${item.index}_fill`)
                   .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primary)
+                  .fontColor(AppTheme.color.inkQuiet)
                   .height(AppTheme.spacing.touchMin)
                   .onClick(() => {
                     this.fillRewrite(item.index);
@@ -774,9 +774,14 @@ export struct ChatPage {
           }
           Text('存为速记')
             .id('chat_save_note')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primary)
-            .height(AppTheme.spacing.touchMin)
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(sheetHex())
+            .height(AppTheme.spacing.touch)
+            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+            .backgroundColor(AppTheme.color.ink)
+            .borderRadius(AppTheme.radius.control)
+            .textAlign(TextAlign.Center)
             .onClick(() => {
               this.saveNotes();
             })
@@ -791,11 +796,14 @@ export struct ChatPage {
   @Builder
   chatSendKey() {
     Stack() {
-      Circle({ width: AppTheme.spacing.touch, height: AppTheme.spacing.touch })
-        .fill(this.sending ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
+      Row()
+        .width(AppTheme.spacing.touch)
+        .height(AppTheme.spacing.touch)
+        .backgroundColor(this.sending ? AppTheme.color.inkFaint : AppTheme.color.ink)
+        .borderRadius(AppTheme.radius.control)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
         .fontSize(20)
-        .fontColor([AppTheme.color.onPrimary])
+        .fontColor([sheetHex()])
     }
     .width(AppTheme.spacing.touch)
     .height(AppTheme.spacing.touch)
@@ -830,7 +838,7 @@ export struct ChatPage {
               Text('重试')
                 .id('chat_retry')
                 .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.primary)
+                .fontColor(AppTheme.color.inkQuiet)
                 .height(AppTheme.spacing.touchMin)
                 .onClick(() => {
                   this.retryLast();
@@ -840,7 +848,7 @@ export struct ChatPage {
               Text('去设置')
                 .id('chat_settings_link')
                 .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.primary)
+                .fontColor(AppTheme.color.inkQuiet)
                 .height(AppTheme.spacing.touchMin)
                 .onClick(() => {
                   this.openSettings();

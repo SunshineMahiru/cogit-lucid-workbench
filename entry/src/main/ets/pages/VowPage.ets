@@ -2,6 +2,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
+import { Skeleton } from '../components/Skeleton';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { VowService } from '../vow/VowService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
@@ -459,7 +460,7 @@ export struct VowPage {
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          Skeleton({ surface: 'list', nodeId: 'vow_loading' })
         } else if (this.vows.length === 0) {
           NoteEmptyState({
             title: '还没有承诺',

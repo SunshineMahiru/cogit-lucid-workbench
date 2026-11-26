@@ -4,6 +4,7 @@ import { AppTheme } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
+import { Skeleton } from '../components/Skeleton';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { notifyProfileRefresh } from '../app/ProfileRefreshBus';
 import { profileCache } from '../profile/ProfileCache';
@@ -768,14 +769,11 @@ export struct SettingsPage {
   settingsBody() {
       if (this.isLoading) {
         Column() {
-          LoadingProgress()
-            .width(32)
-            .height(32)
-            .color(AppTheme.color.primary)
+          Skeleton({ surface: 'list', nodeId: 'settings_loading' })
         }
         .width('100%')
         .height('100%')
-        .justifyContent(FlexAlign.Center)
+        .padding(AppTheme.spacing.page)
         .backgroundColor(Color.Transparent)
       } else {
         Column() {

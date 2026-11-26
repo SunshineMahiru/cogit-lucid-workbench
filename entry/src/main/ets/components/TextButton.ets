@@ -13,7 +13,7 @@ export struct TextButton {
     Text(this.label)
       .id(this.buttonId)
       .fontSize(AppTheme.font.body)
-      .fontColor(this.muted ? AppTheme.color.textSecondary : AppTheme.color.primary)
+      .fontColor(this.muted ? AppTheme.color.textSecondary : AppTheme.color.inkQuiet)
       .padding({
         left: AppTheme.spacing.s16,
         right: AppTheme.spacing.s16,

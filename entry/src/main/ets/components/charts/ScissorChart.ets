@@ -105,8 +105,8 @@ export struct ScissorChart {
       pleasureValues.push(point.pleasureScore);
     }
     this.gapFill(functionValues, pleasureValues, width, height);
-    this.line(functionValues, AppTheme.color.primary, width, height);
-    this.line(pleasureValues, AppTheme.color.accentGold, width, height);
+    this.line(functionValues, AppTheme.color.ink, width, height);
+    this.line(pleasureValues, AppTheme.color.inkQuiet, width, height);
   }
 
   build() {

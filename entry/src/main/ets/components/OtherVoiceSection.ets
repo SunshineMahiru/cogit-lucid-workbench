@@ -4,6 +4,8 @@ import { SectionCard } from './SectionCard';
 import { OtherService } from '../other/OtherService';
 import { OtherVoice } from '../model/Other';
 import { CitationScope } from '../model/Relation';
+import { formatDate } from '../analysis/time/DateTime';
+import { securityLevelText } from '../note';
 
 /** Citation reach of one statement, in the order the author widens it. */
 const SCOPES: CitationScope[] = ['hidden', 'paraphrase', 'quote'];
@@ -89,15 +91,24 @@ export struct OtherVoiceSection {
 
         ForEach(this.voices, (item: OtherVoice) => {
           Column({ space: AppTheme.spacing.s2 }) {
-            Text(item.text)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-            Text(`${scopeLabel(item.quoteScope)} · ${item.allowContext ? '可进模型上下文' : '不进模型上下文'}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+            Row({ space: AppTheme.spacing.s8 }) {
+              Text('对方自述')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.inkQuiet)
+              Text(formatDate(item.saidAt))
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textMuted)
+              Text(securityLevelText(item.level))
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textMuted)
+            }
+            .width('100%')
+            Text('正文已隐藏')
+              .fontSize(AppTheme.font.note)
+              .fontColor(AppTheme.color.inkFaint)
               .width('100%')
           }
+          .id(`voice_row_${item.id}`)
           .width('100%')
           .alignItems(HorizontalAlign.Start)
           .padding(AppTheme.spacing.s8)

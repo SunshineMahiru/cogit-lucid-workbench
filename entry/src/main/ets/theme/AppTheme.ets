@@ -393,6 +393,11 @@ const DARK_PAGE_HEX = '#111417';
 const LIGHT_SURFACE_HEX = '#FFFFFF';
 const DARK_SURFACE_HEX = '#1A1A1A';
 
+/** The sheet base as a literal hex, for labels drawn on the ink main-action fill. */
+export function sheetHex(): string {
+  return isDarkMode() ? DARK_SURFACE_HEX : LIGHT_SURFACE_HEX;
+}
+
 /** Builds the palette once; system-backed fields stay fixed, retained fields follow applyTheme. */
 function createColor(): ThemePalette {
   return {

@@ -534,9 +534,13 @@ export struct NoteEditPage {
   levelChip(level: SecurityLevel) {
     Text(securityLevelText(level))
       .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.draft.level === level ? AppTheme.color.primaryDeep : AppTheme.color.text)
+      .fontColor(AppTheme.color.ink)
       .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.draft.level === level ? AppTheme.color.tint : AppTheme.color.chip)
+      .backgroundColor(AppTheme.color.chip)
+      .border({
+        width: this.draft.level === level ? 1 : 0.5,
+        color: this.draft.level === level ? AppTheme.color.borderSelected : AppTheme.color.border
+      })
       .borderRadius(AppTheme.radius.lg)
       .id(recordLevelChipId(level))
       .onClick(() => {
@@ -1279,7 +1283,7 @@ export struct NoteEditPage {
                 .padding(AppTheme.spacing.s10)
                 .backgroundColor(AppTheme.color.surfaceTint)
                 .borderRadius(AppTheme.radius.md)
-                .border({ width: 0.5, color: this.errorFor(null).length > 0 ? AppTheme.color.danger : AppTheme.color.border })
+                .border({ width: 0.5, color: AppTheme.color.border })
                 .onChange((value: string) => {
                   this.updateContent(value);
                 })
@@ -1287,7 +1291,7 @@ export struct NoteEditPage {
               if (this.errorFor(null).length > 0) {
                 Text(this.errorFor(null))
                   .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.danger)
+                  .fontColor(AppTheme.color.ink)
                   .width('100%')
               }
             }

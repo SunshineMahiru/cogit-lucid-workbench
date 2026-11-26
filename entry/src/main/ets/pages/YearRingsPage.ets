@@ -1,6 +1,7 @@
 import { AppTheme } from '../theme/AppTheme';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
+import { Skeleton } from '../components/Skeleton';
 import { TextButton } from '../components/TextButton';
 import { YearRingsChart } from '../components/charts/YearRingsChart';
 import { DbHelper } from '../db/DbHelper';
@@ -74,10 +75,6 @@ export struct YearRingsPage {
       Column({ space: AppTheme.spacing.s12 }) {
         SectionCard() {
           Column({ space: AppTheme.spacing.s8 }) {
-            Text('年轮')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
             Text('中心是年初，最外是当下。圈宽由那一周写了多少长成，纹理由现场与感受的比例决定。')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
@@ -106,7 +103,7 @@ export struct YearRingsPage {
             .width('100%')
             .alignItems(VerticalAlign.Center)
             if (this.isLoading) {
-              LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+              Skeleton({ surface: 'remote', nodeId: 'rings_loading' })
             } else {
               YearRingsChart({
                 data: this.data,

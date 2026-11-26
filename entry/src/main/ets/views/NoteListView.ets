@@ -1,4 +1,4 @@
-import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { showFeedback } from '../components/Feedback';
 import { NoteListItem, QuickNoteService } from '../note';
 import { NoteDetailParams, NoteEditParams } from '../navigation/RouteParams';
@@ -310,12 +310,12 @@ export struct NoteListView {
       if (this.showFab) {
         Text('＋')
           .fontSize(AppTheme.font.headline)
-          .fontColor(AppTheme.color.onPrimary)
+          .fontColor(sheetHex())
           .width(48)
           .height(48)
           .lineHeight(LINE_HEIGHT.display)
           .textAlign(TextAlign.Center)
-          .backgroundColor(AppTheme.color.primary)
+          .backgroundColor(AppTheme.color.ink)
           .borderRadius(AppTheme.radius.xl)
           .margin({ right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s24 })
           .accessibilityText('新建速记')

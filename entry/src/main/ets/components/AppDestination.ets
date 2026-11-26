@@ -1,15 +1,13 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { PageBackground } from './PageBackground';
 import { backgroundKeyForRoute } from '../settings/PageBackgroundService';
-import { HdsNavDestination, HdsNavigationMenuItemOptions, ScrollEffectType } from '@kit.UIDesignKit';
-import { titleBarStyle } from '../theme/HdsStyle';
-
-const TITLE_BAR = titleBarStyle();
+import { HdsNavDestination, HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 
 /**
  * Shared destination shell. Every route builds its page through this component so the
- * opaque surface, the HDS title bar and the background layer exist once. Menus arrive as
- * structured items rendered by the title bar; the brand colour never enters the title bar.
+ * opaque surface, the page header and the background layer exist once. The page name is
+ * drawn here at the typography the design fixes, and menus arrive as structured items that
+ * this header renders as text actions; the brand colour never enters the header.
  */
 @ComponentV2
 export struct AppDestination {
@@ -30,11 +28,95 @@ export struct AppDestination {
   emptyContent() {
   }
 
+  /** Back repeats what the system back does: a page may consume it first, otherwise the stack pops. */
+  private goBack(): void {
+    if (this.onDestinationBackPressed()) {
+      return;
+    }
+    if (this.navStack !== null) {
+      this.navStack.pop();
+    }
+  }
+
+  @Builder
+  backControl() {
+    Row() {
+      SymbolGlyph($r('sys.symbol.chevron_backward'))
+        .fontSize(24)
+        .fontColor([AppTheme.color.inkQuiet])
+    }
+    .id('nav.destination.back')
+    .width(AppTheme.spacing.touch)
+    .height(AppTheme.spacing.touch)
+    .justifyContent(FlexAlign.Center)
+    .accessibilityText('返回')
+    .onClick(() => {
+      this.goBack();
+    })
+  }
+
+  /** The item's own text when it is a literal; this header renders text actions only. */
+  private menuLabel(item: HdsNavigationMenuItemOptions): string {
+    const label = item.content?.label;
+    return typeof label === 'string' ? label : '';
+  }
+
+  /** One page menu entry as a text action; the label is the item's own text. */
+  @Builder
+  menuAction(item: HdsNavigationMenuItemOptions) {
+    Text(this.menuLabel(item))
+      .id(item.content?.componentId ?? '')
+      .fontSize(AppTheme.font.body)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(AppTheme.color.inkQuiet)
+      .height(AppTheme.spacing.touch)
+      .constraintSize({ minWidth: AppTheme.spacing.touch })
+      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
+      .textAlign(TextAlign.Center)
+      .accessibilityText(this.menuLabel(item))
+      .onClick(() => {
+        const action = item.content?.action;
+        if (action !== undefined) {
+          action();
+        }
+      })
+  }
+
+  /** Page name, back control and page actions on one line; name and control never overlap. */
+  @Builder
+  pageHeader() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      this.backControl()
+      Text(this.title)
+        .id('nav.destination.title')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(LINE_HEIGHT.title)
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      ForEach(this.menuItems, (item: HdsNavigationMenuItemOptions) => {
+        this.menuAction(item)
+      }, (item: HdsNavigationMenuItemOptions, index: number) => `${item.content?.componentId ?? ''}_${index}`)
+    }
+    .width('100%')
+    .padding({
+      left: AppTheme.spacing.s16,
+      right: AppTheme.spacing.s16,
+      top: AppTheme.spacing.pageTop
+    })
+    .alignItems(VerticalAlign.Center)
+  }
+
   build() {
     HdsNavDestination() {
       Stack() {
         PageBackground({ route: backgroundKeyForRoute(this.route) })
         Column() {
+          if (!this.hideTitleBar) {
+            this.pageHeader()
+          }
           Column() {
             this.content()
           }
@@ -48,28 +130,7 @@ export struct AppDestination {
       .height('100%')
       .backgroundColor(AppTheme.color.page)
     }
-    .titleBar({
-      style: {
-        scrollEffectOpts: {
-          enableScrollEffect: TITLE_BAR.enableScrollEffect,
-          scrollEffectType: ScrollEffectType.COMMON_BLUR
-        },
-        originalStyle: {
-          backgroundStyle: { backgroundColor: AppTheme.color.surface },
-          contentStyle: {
-            titleStyle: { mainTitleColor: AppTheme.color.text },
-            menuStyle: { textColor: AppTheme.color.text },
-            backIconStyle: { iconColor: AppTheme.color.text },
-            dividerStyle: { dividerColor: AppTheme.color.border }
-          }
-        }
-      },
-      content: {
-        title: { mainTitle: this.title, mainTitleId: 'nav.destination.title' },
-        menu: { value: this.menuItems, maxCount: 4 }
-      }
-    })
-    .hideTitleBar(this.hideTitleBar)
+    .hideTitleBar(true)
     .systemTransition(NavigationSystemTransitionType.DEFAULT)
     .backgroundColor(AppTheme.color.page)
     .onReady((context: NavDestinationContext) => {

@@ -1,4 +1,4 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { componentSnapshot } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -374,7 +374,7 @@ export struct MyShapeCard {
         .id('mine.shape.export')
         .fontSize(AppTheme.font.reading)
         .fontWeight(FONT_WEIGHT.reading)
-        .fontColor(this.exportEnabled() ? AppTheme.color.surface : AppTheme.color.inkFaint)
+        .fontColor(this.exportEnabled() ? sheetHex() : AppTheme.color.inkFaint)
         .backgroundColor(this.exportEnabled() ? AppTheme.color.ink : AppTheme.color.page)
         .height(AppTheme.spacing.touch)
         .width('100%')

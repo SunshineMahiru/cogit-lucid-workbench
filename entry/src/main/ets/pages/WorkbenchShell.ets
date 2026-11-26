@@ -203,7 +203,7 @@ export struct WorkbenchShell {
   tabCell(index: number, cellId: string) {
     Column({ space: AppTheme.spacing.s2 }) {
       SymbolGlyph(this.tabIcon(index))
-        .fontSize(22)
+        .fontSize(24)
         .fontColor([index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.textMuted])
       Text(this.tabLabel(index))
         .fontSize(AppTheme.font.caption)
