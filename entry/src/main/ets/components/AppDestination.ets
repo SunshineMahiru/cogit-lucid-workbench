@@ -15,6 +15,8 @@ export struct AppDestination {
   @Require @Param route: string;
   @Param title: string = '';
   @Param hideTitleBar: boolean = false;
+  /** Node id of the header back control; the default is the id every destination has used. */
+  @Param backId: string = 'nav.destination.back';
   @BuilderParam content: () => void = this.emptyContent;
   @Param menuItems: Array<HdsNavigationMenuItemOptions> = [];
   @Event onDestinationReady: (context: NavDestinationContext) => void = () => {
@@ -46,6 +48,7 @@ export struct AppDestination {
       title: this.title,
       secondary: true,
       showBack: true,
+      backId: this.backId,
       onBack: () => {
         this.goBack();
       },

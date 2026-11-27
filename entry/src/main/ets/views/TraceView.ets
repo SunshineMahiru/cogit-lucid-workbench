@@ -4,7 +4,8 @@ import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { TextButton } from '../components/TextButton';
 import { MoreSheet } from '../components/MoreSheet';
 import { WhySheet } from '../components/WhySheet';
-import { NoteListItem, QuickNoteService } from '../note';
+import { NoteListItem, QuickNoteService, securityLevelText } from '../note';
+import { SecurityLevel } from '../model/SecurityLevel';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
@@ -253,23 +254,46 @@ export struct TraceView {
   @Builder
   timelineRow(item: NoteListItem) {
     Column() {
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text(item.timeLabel)
-          .fontSize(AppTheme.font.note)
-          .lineHeight(18)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width(64)
-        Text(item.summary.length > 0 ? item.summary : item.title)
-          .fontSize(AppTheme.font.body)
-          .lineHeight(22)
-          .fontColor(AppTheme.color.ink)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
+      if (item.level === SecurityLevel.SEALED) {
+        // A sealed row states only that it exists, how it is held and when.
+        Row({ space: AppTheme.spacing.s8 }) {
+          SymbolGlyph($r('sys.symbol.lock'))
+            .fontSize(14)
+            .fontColor([AppTheme.color.inkQuiet])
+          Text(securityLevelText(item.level))
+            .fontSize(AppTheme.font.caption)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(18)
+            .fontColor(AppTheme.color.inkQuiet)
+          Blank()
+          Text(item.timeLabel)
+            .fontSize(AppTheme.font.note)
+            .lineHeight(18)
+            .fontColor(AppTheme.color.inkQuiet)
+        }
+        .width('100%')
+        .height(AppTheme.spacing.touch)
+        .alignItems(VerticalAlign.Center)
+      } else {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text(item.timeLabel)
+            .fontSize(AppTheme.font.note)
+            .lineHeight(18)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width(80)
+            .maxLines(1)
+          Text(item.summary.length > 0 ? item.summary : item.title)
+            .fontSize(AppTheme.font.body)
+            .lineHeight(22)
+            .fontColor(AppTheme.color.ink)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+        }
+        .width('100%')
+        .height(AppTheme.spacing.touch)
+        .alignItems(VerticalAlign.Center)
       }
-      .width('100%')
-      .height(AppTheme.spacing.touch)
-      .alignItems(VerticalAlign.Center)
 
       Divider()
         .strokeWidth(0.5)

@@ -1841,7 +1841,7 @@ test('现场详情按四轨并列且不合并', () => {
   assert.ok(page.includes("this.trackBlock('scene', '事实')"));
   assert.ok(page.includes("this.trackBlock('feeling', '感受')"));
   assert.ok(page.includes("this.trackBlock('body', '身体')"));
-  assert.ok(page.includes("this.trackBlock('existing_action', '我当时已经做了什么')"));
+  assert.ok(page.includes("this.trackBlock('existing_action', '既有行动')"));
   assert.ok(page.includes('写下时距现场'));
   // Line heights come from the role constants the frozen plan adds; the old 28/22 pair is retired.
   assert.ok(page.includes('return ROLE_LINE_HEIGHT.feeling;'));
@@ -5353,7 +5353,7 @@ test('文体参与强度计算，诗性概括不能证明现场', () => {
 });
 
 test('材料条与导出都带文体和它能支持什么', () => {
-  const detail = fs.readFileSync('entry/src/main/ets/pages/NoteDetailPage.ets', 'utf8');
+  const detail = fs.readFileSync('entry/src/main/ets/pages/TraceInfoPage.ets', 'utf8');
   const edit = fs.readFileSync('entry/src/main/ets/pages/NoteEditPage.ets', 'utf8');
   const section = fs.readFileSync('entry/src/main/ets/export/render/EventSection.ts', 'utf8');
   assert.ok(detail.includes('formSupportsText(material.form)'));

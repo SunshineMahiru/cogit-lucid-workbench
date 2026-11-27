@@ -3,6 +3,9 @@ import { AppTheme } from '../theme/AppTheme';
 /** The trace page's own copy for why one sentence is enough. */
 export const WHY_TRACE_ONE_LINE = '写一句就够。多写的部分留给详情页。你写下的每个字只属于你，默认不出本机。';
 
+/** Why the four tracks never merge into one. */
+export const WHY_TRACKS_SEPARATE = '事实、感受、身体、既有行动各记各的。把感受写成事实，或把事实写成感受，都会让后面的判断看不见边界。';
+
 /** One sheet, one short reason; the body stays under 120 characters. */
 @ComponentV2
 export struct WhySheet {

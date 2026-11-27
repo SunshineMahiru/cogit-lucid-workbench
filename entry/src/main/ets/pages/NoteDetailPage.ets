@@ -1,26 +1,24 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
-import { ROLE_LINE_HEIGHT, roleLineHeight, surfaceStyle } from '../theme/SurfaceSpec';
+import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
+import { SurfaceFace } from '../theme/Surface';
 import { formatMonthDayTime } from '../analysis/time/DateTime';
 import { AppDestination } from '../components/AppDestination';
 import {
   NoteDetail,
-  NoteListItem,
   QuickNoteService,
-  materialFormText,
   materialSourceText,
   securityLevelText
 } from '../note';
 import { ExperienceMaterial, MaterialKind } from '../model/ExperienceMaterial';
+import { SecurityLevel } from '../model/SecurityLevel';
 import { DELETED_NOTE_TITLE } from '../note/NoteListMapper';
-import { ChatEntryParams, NoteDetailParams, NoteEditParams, PlanAttachParams } from '../navigation/RouteParams';
-import { PlanLinkModule } from '../model/PlanLinkModule';
+import { NoteDetailParams, NoteEditParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
-import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ScalePanel } from '../components/ScalePanel';
-import { formSupportsText } from '../analysis/evidence/FormEvidence';
 import { TrackService } from '../note/TrackService';
+import { WHY_TRACKS_SEPARATE, WhySheet } from '../components/WhySheet';
 import { ActionReasonService } from '../note/ActionReasonService';
 import { ACTION_REASON_NOTICE, actionReasonGap } from '../analysis/note/ActionReason';
 import { TextButton } from '../components/TextButton';
@@ -41,8 +39,7 @@ export struct NoteDetailPage {
   @Local isDeleted: boolean = false;
   @Local isPreview: boolean = false;
   @Local ratio: TrackRatio | null = null;
-  @Local revisions: NoteListItem[] = [];
-  @Local showRevisions: boolean = false;
+  @Local whyVisible: boolean = false;
   @Local pendingUndoId: string = '';
   @Local reasonFor: string = '';
   @Local reasonDraft: string = '';
@@ -93,6 +90,12 @@ export struct NoteDetailPage {
     return `感受→解释 ${forward} 次，解释→感受 ${backward} 次；${share}。`;
   }
 
+  /** Nothing to observe yet stays off the first screen. */
+  private hasMoves(): boolean {
+    return this.ratio !== null &&
+      (this.ratio.feltToInterpretation + this.ratio.interpretationToFelt) > 0;
+  }
+
   private loadPreview(noteId: string): void {
     this.isPreview = true;
     this.detail = previewStore.findNote(noteId);
@@ -137,7 +140,6 @@ export struct NoteDetailPage {
       await service.delete(this.detail.id);
       notifyHomeRefresh();
       this.isDeleted = true;
-      this.showRevisions = false;
       this.pendingUndoId = this.detail.id;
       this.startUndoTimer(this.detail.id);
     } catch (error) {
@@ -195,18 +197,6 @@ export struct NoteDetailPage {
     }
   }
 
-  private openAttach(): void {
-    if (this.detail === null || this.navStack === null) {
-      return;
-    }
-    const params: PlanAttachParams = {
-      module: PlanLinkModule.NOTE,
-      targetId: this.detail.id,
-      label: this.detail.title
-    };
-    this.navStack.pushPathByName(ROUTES.PLAN_ATTACH, params);
-  }
-
   private openEdit(): void {
     if (this.detail === null || this.navStack === null || this.isDeleted) {
       return;
@@ -217,15 +207,6 @@ export struct NoteDetailPage {
         this.load(this.detail.id);
       }
     });
-  }
-
-  /** Carries this note into a conversation; the note body is the only context item. */
-  private openChat(): void {
-    if (this.detail === null || this.navStack === null) {
-      return;
-    }
-    const params: ChatEntryParams = { kind: 'note', id: this.detail.id };
-    this.navStack.pushPathByName(ROUTES.CHAT, params);
   }
 
   /** Revision number of the open row; an original note is v1. */
@@ -244,38 +225,16 @@ export struct NoteDetailPage {
     return version > 1 ? version - 1 : 1;
   }
 
-  /** Loads the chain once, then toggles the read-only history list. */
-  private async toggleRevisions(): Promise<void> {
-    if (this.showRevisions) {
-      this.showRevisions = false;
+  /** The evidence page reads the same note by id and owns the revision chain. */
+  private openInfo(): void {
+    if (this.detail === null || this.navStack === null) {
       return;
     }
-    const detail = this.detail;
-    if (detail === null || this.isPreview) {
-      return;
-    }
-    const hostContext = this.getUIContext().getHostContext();
-    if (hostContext === undefined) {
-      return;
-    }
-    try {
-      const service = await QuickNoteService.open(hostContext);
-      this.revisions = await service.listRevisions(detail.id);
-      this.showRevisions = true;
-    } catch (error) {
-      showFeedback(this.getUIContext(), '历史版本加载失败');
-    }
+    const params: NoteDetailParams = { noteId: this.detail.id };
+    this.navStack.pushPathByName(ROUTES.TRACE_INFO, params);
   }
 
-  private openRevision(noteId: string): void {
-    if (this.navStack === null || this.detail === null || noteId === this.detail.id) {
-      return;
-    }
-    const params: NoteDetailParams = { noteId: noteId };
-    this.navStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
-  }
-
-  /** Materials kept with the note; a copy of the body is shown as its kind only. */
+  /** Materials kept with the note; the four tracks are the whole first screen. */
   private noteMaterials(): ExperienceMaterial[] {
     const detail = this.detail;
     if (detail === null || detail.materials === undefined) {
@@ -286,13 +245,24 @@ export struct NoteDetailPage {
 
   /** Materials of one track, in the order they were written. */
   private trackMaterials(kind: MaterialKind): ExperienceMaterial[] {
-    return this.noteMaterials().filter((item: ExperienceMaterial): boolean =>
-      item.kind === kind && !this.isBodyEcho(item));
+    return this.noteMaterials().filter((item: ExperienceMaterial): boolean => item.kind === kind);
   }
 
-  private trackMeta(material: ExperienceMaterial): string {
-    return `${materialSourceText(material.source)} · ${materialFormText(material.form)} · ` +
-      `${securityLevelText(material.level)}`;
+  private hasAnyTrack(): boolean {
+    return this.trackMaterials('scene').length + this.trackMaterials('feeling').length +
+      this.trackMaterials('body').length + this.trackMaterials('existing_action').length > 0;
+  }
+
+  /** Where the record's materials came from, as one line. */
+  private sourceText(): string {
+    const seen: string[] = [];
+    this.noteMaterials().forEach((item: ExperienceMaterial) => {
+      const label = materialSourceText(item.source);
+      if (seen.indexOf(label) < 0) {
+        seen.push(label);
+      }
+    });
+    return seen.length > 0 ? seen.join(' · ') : '直接经历';
   }
 
   /** How long after the observation the text was written; empty when it was immediate. */
@@ -324,20 +294,13 @@ export struct NoteDetailPage {
   }
 
   private trackPadding(kind: MaterialKind): Padding {
-    const wide = kind === 'feeling' ? AppTheme.spacing.s16 : AppTheme.spacing.s10;
-    return { left: wide, right: wide, top: wide, bottom: wide };
-  }
-
-  private trackBackground(kind: MaterialKind): ResourceColor {
-    if (kind === 'feeling' || kind === 'scene') {
-      return Color.Transparent;
-    }
-    return AppTheme.color.surfaceTint;
+    const side = kind === 'feeling' ? AppTheme.spacing.s8 : AppTheme.spacing.s10;
+    return { left: side, right: side, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 };
   }
 
   private trackBorder(kind: MaterialKind): BorderOptions {
     if (kind === 'scene') {
-      return { width: 0.5, color: AppTheme.color.border };
+      return { width: { bottom: 0.5 }, color: AppTheme.color.border };
     }
     return { width: 0 };
   }
@@ -424,26 +387,22 @@ export struct NoteDetailPage {
         ForEach(this.trackMaterials(kind), (material: ExperienceMaterial) => {
           Column({ space: AppTheme.spacing.s4 }) {
             if (kind === 'scene') {
-              // A fact leads with its time and says that it is a fact; the hairline alone carries no meaning.
+              // A fact leads with its time; the hairline closes the block without a second colour.
               Row({ space: AppTheme.spacing.s8 }) {
                 Text(formatMonthDayTime(material.observedAt))
                   .id('trace.detail.fact.stamp')
                   .fontSize(AppTheme.font.caption)
                   .fontWeight(FONT_WEIGHT.caption)
                   .fontColor(AppTheme.color.inkQuiet)
-                Text('事实')
-                  .id('trace.detail.fact.label')
-                  .fontSize(AppTheme.font.caption)
-                  .fontWeight(FONT_WEIGHT.caption)
-                  .fontColor(AppTheme.color.inkQuiet)
+                if (this.trackGap(material).length > 0) {
+                  Text(this.trackGap(material))
+                    .fontSize(AppTheme.font.caption)
+                    .fontWeight(FONT_WEIGHT.caption)
+                    .fontColor(AppTheme.color.inkQuiet)
+                }
               }
               .width('100%')
             }
-            Text(this.trackMeta(material))
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .fontColor(AppTheme.color.inkQuiet)
-              .width('100%')
             if (kind === 'scene') {
               Text(material.text)
                 .id('trace.detail.fact.body')
@@ -460,24 +419,25 @@ export struct NoteDetailPage {
                 .lineHeight(this.trackLineHeight(kind))
                 .fontColor(AppTheme.color.ink)
                 .width('100%')
+            } else if (kind === 'body') {
+              Row() {
+                Text(material.text)
+                  .id('trace.detail.body.reading')
+                  .fontSize(AppTheme.font.reading)
+                  .fontWeight(FONT_WEIGHT.reading)
+                  .lineHeight(LINE_HEIGHT.reading)
+                  .fontColor(AppTheme.color.ink)
+                  .width(200)
+                  .textAlign(TextAlign.End)
+              }
+              .width('100%')
+              .justifyContent(FlexAlign.End)
             } else {
               Text(material.text)
                 .fontSize(AppTheme.font.bodyStrong)
                 .fontWeight(FONT_WEIGHT.bodyStrong)
                 .lineHeight(this.trackLineHeight(kind))
                 .fontColor(AppTheme.color.ink)
-                .width('100%')
-            }
-            Text(`它能支持什么：${formSupportsText(material.form)}`)
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .fontColor(AppTheme.color.inkQuiet)
-              .width('100%')
-            if (this.trackGap(material).length > 0) {
-              Text(this.trackGap(material))
-                .fontSize(AppTheme.font.caption)
-                .fontWeight(FONT_WEIGHT.caption)
-                .fontColor(AppTheme.color.inkQuiet)
                 .width('100%')
             }
             if (kind === 'existing_action') {
@@ -487,7 +447,6 @@ export struct NoteDetailPage {
           .id(`note_track_${material.id}`)
           .width('100%')
           .padding(this.trackPadding(kind))
-          .backgroundColor(this.trackBackground(kind))
           .borderRadius(AppTheme.radius.md)
           .border(this.trackBorder(kind))
           .alignItems(HorizontalAlign.Start)
@@ -501,37 +460,14 @@ export struct NoteDetailPage {
     }
   }
 
-  /** True when this material only repeats the body, so the card text would be duplication. */
-  private isBodyEcho(material: ExperienceMaterial): boolean {
-    const detail = this.detail;
-    if (detail === null) {
-      return false;
-    }
-    const body = detail.content.trim();
-    return body.length > 0 && material.text.trim() === body;
-  }
-
   private editMenuItems(): Array<HdsNavigationMenuItemOptions> {
     if (this.isLoading || this.missing || this.isDeleted || this.detail === null) {
       return [];
     }
     return [
       { content: { label: '编辑', type: TextStyleMode.NORMAL, componentId: 'note_detail_menu_edit', action: () => { this.openEdit(); } } },
-      { content: { label: '计划', type: TextStyleMode.NORMAL, componentId: 'note_detail_menu_plan', action: () => { this.openAttach(); } } },
-      { content: { label: '对话', type: TextStyleMode.NORMAL, componentId: 'note.detail.chat', action: () => { this.openChat(); } } },
       { content: { label: '删除', type: TextStyleMode.NORMAL, componentId: 'note_detail_menu_delete', action: () => { this.confirmDelete(); } } }
     ];
-  }
-
-  @Builder
-  deleteMenu() {
-    Text('删除')
-      .fontSize(AppTheme.font.subtitle)
-      .fontColor(AppTheme.color.danger)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s16 })
-      .onClick(() => {
-        this.confirmDelete();
-      })
   }
 
   @Builder
@@ -544,6 +480,13 @@ export struct NoteDetailPage {
     }
     .width('100%')
     .height('100%')
+    .bindSheet($$this.whyVisible, this.whySheet(), {
+      height: 220,
+      detents: [220],
+      detentSelection: 220,
+      dragBar: true,
+      backgroundColor: sheetHex()
+    })
   }
 
   @Builder
@@ -600,10 +543,179 @@ export struct NoteDetailPage {
       .animation({ duration: motion.durationMs, curve: Curve.EaseOut });
   }
 
+  private goBack(): void {
+    if (this.navStack !== null) {
+      this.navStack.pop();
+    }
+  }
+
+  @Builder
+  skeletonLine(width: string) {
+    Row()
+      .width(width)
+      .height(2)
+      .backgroundColor(AppTheme.color.border)
+      .borderRadius(1)
+  }
+
+  @Builder
+  loadingBody() {
+    Column({ space: AppTheme.spacing.s16 }) {
+      this.skeletonLine('60%')
+      this.skeletonLine('40%')
+      this.skeletonLine('72%')
+    }
+    .width('100%')
+    .padding(AppTheme.spacing.s16)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** One open face holds the four tracks; the line under them is the only evidence remark. */
+  @Builder
+  trackSummary() {
+    SurfaceFace({ form: 'open', nodeId: 'trace.tracks', contentPadding: AppTheme.spacing.s12 }) {
+      Column({ space: AppTheme.spacing.s10 }) {
+        GridRow({
+          columns: 12,
+          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+          breakpoints: { value: GRID_BREAKPOINTS }
+        }) {
+          if (this.trackMaterials('scene').length > 0) {
+            GridCol({ span: splitSpansFor('tracks') }) {
+              this.trackBlock('scene', '事实')
+            }
+          }
+          if (this.trackMaterials('feeling').length > 0) {
+            GridCol({ span: splitSpansFor('tracks') }) {
+              this.trackBlock('feeling', '感受')
+            }
+          }
+          if (this.trackMaterials('body').length > 0) {
+            GridCol({ span: splitSpansFor('tracks') }) {
+              this.trackBlock('body', '身体')
+            }
+          }
+          if (this.trackMaterials('existing_action').length > 0) {
+            GridCol({ span: splitSpansFor('tracks') }) {
+              this.trackBlock('existing_action', '既有行动')
+            }
+          }
+        }
+        .width('100%')
+
+        if (!this.hasAnyTrack()) {
+          Text(this.detail !== null ? this.detail.content : '')
+            .fontSize(AppTheme.font.body)
+            .lineHeight(LINE_HEIGHT.body)
+            .fontColor(AppTheme.color.ink)
+            .width('100%')
+        }
+
+        if (this.hasMoves()) {
+          Text(this.ratioText())
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+        }
+        if (this.ratio !== null && this.ratio.notice.length > 0) {
+          Text(this.ratio.notice)
+            .id('note_track_notice')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.warning)
+            .width('100%')
+        }
+
+        Row() {
+          Blank()
+          TextButton({
+            label: '为什么',
+            buttonId: 'trace.detail.why',
+            muted: true,
+            onTap: () => {
+              this.whyVisible = true;
+            }
+          })
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .accessibilityText('四轨并列保存，不互相转写')
+    }
+  }
+
+  /** Source and level in one line; the evidence page carries what each of them means. */
+  @Builder
+  sourceRow(level: SecurityLevel) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(this.sourceText())
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .fontColor(AppTheme.color.inkQuiet)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
+      Text(securityLevelText(level))
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .fontColor(AppTheme.color.inkQuiet)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(16)
+        .fontColor([AppTheme.color.inkQuiet])
+    }
+    .id('trace.info.entry')
+    .width('100%')
+    .height(AppTheme.spacing.touch)
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s12 })
+    .alignItems(VerticalAlign.Center)
+    .onClick(() => {
+      this.openInfo();
+    })
+  }
+
+  @Builder
+  versionRow() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(`v${this.currentVersion()}`)
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .fontColor(AppTheme.color.inkQuiet)
+      if (this.isRevision()) {
+        Text(`基于 v${this.baseVersion()}`)
+          .fontSize(AppTheme.font.caption)
+          .fontWeight(FONT_WEIGHT.caption)
+          .fontColor(AppTheme.color.inkQuiet)
+      }
+      Blank()
+      TextButton({
+        label: '编辑',
+        buttonId: 'note_detail_version_edit',
+        muted: true,
+        onTap: () => {
+          this.openEdit();
+        }
+      })
+    }
+    .width('100%')
+    .height(AppTheme.spacing.touch)
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s8 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  whySheet() {
+    Column() {
+      WhySheet({ body: WHY_TRACKS_SEPARATE })
+    }
+    .width('100%')
+    .backgroundColor(sheetHex())
+    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+  }
+
   build() {
     AppDestination({
-      route: 'note_detail',
-      title: '速记详情',
+      route: ROUTES.NOTE_DETAIL,
+      title: '痕迹',
       content: () => {
         this.noteDetailPageBody();
       },
@@ -623,224 +735,77 @@ export struct NoteDetailPage {
 
   @Builder
   noteDetailBody() {
-      if (this.isLoading) {
-        Column() {
-          LoadingProgress()
-            .width(32)
-            .height(32)
-            .color(AppTheme.color.primary)
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(Color.Transparent)
-      } else if (this.missing || this.detail === null) {
-        Column() {
-          NoteEmptyState({
-            title: '记录不存在',
-            hint: '可能已经被删除',
-            actionLabel: '返回',
-            onAction: () => {
-              if (this.navStack !== null) {
-                this.navStack.pop();
-              }
+    if (this.isLoading) {
+      this.loadingBody()
+    } else if (this.missing || this.detail === null) {
+      Column() {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text('这条记录不存在。')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.ink)
+            .layoutWeight(1)
+          TextButton({
+            label: '返回',
+            buttonId: 'note_detail_back',
+            muted: true,
+            onTap: () => {
+              this.goBack();
             }
           })
         }
         .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(Color.Transparent)
-      } else if (this.isDeleted) {
-        Column({ space: 12 }) {
-          Text(DELETED_NOTE_TITLE)
-            .fontSize(AppTheme.font.headline)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text(this.detail.timeLabel)
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-        }
-        .width('100%')
-        .height('100%')
-        .padding(AppTheme.spacing.s20)
-        .alignItems(HorizontalAlign.Start)
-        .backgroundColor(Color.Transparent)
-        .transition(this.deletedTransition())
-      } else {
-        Scroll() {
-          Column({ space: 12 }) {
-            Row({ space: 8 }) {
-              Text(this.detail.type)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.primary)
-                .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                .backgroundColor(AppTheme.color.tint)
-                .borderRadius(AppTheme.radius.sm)
-              Text(this.detail.timeLabel)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textMuted)
-              Blank()
-              Text(securityLevelText(this.detail.level))
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-            }
-            .width('100%')
-
-            Row({ space: 8 }) {
-              Text(this.detail.title)
-                .fontSize(AppTheme.font.headline)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(AppTheme.color.text)
-                .layoutWeight(1)
-              if (this.currentVersion() > 1) {
-                Text(`v${this.currentVersion()}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primaryDeep)
-                  .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                  .backgroundColor(AppTheme.color.tint)
-                  .borderRadius(AppTheme.radius.sm)
-              }
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            if (this.isRevision()) {
-              Text(`本版基于 v${this.baseVersion()} 修订`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-            }
-
-            if (this.detail.tags.length > 0) {
-              Flex({ wrap: FlexWrap.Wrap }) {
-                ForEach(this.detail.tags, (tag: string) => {
-                  Text(tag)
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.primaryDeep)
-                    .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                    .backgroundColor(AppTheme.color.tint)
-                    .borderRadius(AppTheme.radius.md)
-                    .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                }, (tag: string) => tag)
-              }
-              .width('100%')
-            }
-
-            Text(this.detail.content)
-              .fontSize(AppTheme.font.subtitle)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-
-            if (!this.isPreview && (this.isRevision() || this.currentVersion() > 1)) {
-              Column({ space: 6 }) {
-                Text(this.showRevisions ? '收起历史版本' : '历史版本')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.primaryDeep)
-                  .padding({ top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                  .id('note_revision_toggle')
-                  .onClick(() => {
-                    this.toggleRevisions();
-                  })
-                if (this.showRevisions) {
-                  ForEach(this.revisions, (item: NoteListItem) => {
-                    Column({ space: 2 }) {
-                      Text(`v${item.version ?? 1} · ${item.timeLabel}`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.textMuted)
-                        .width('100%')
-                      Text(item.summary)
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(AppTheme.color.text)
-                        .maxLines(2)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .width('100%')
-                    }
-                    .width('100%')
-                    .padding(AppTheme.spacing.s10)
-                    .backgroundColor(AppTheme.color.surfaceTint)
-                    .borderRadius(AppTheme.radius.md)
-                    .alignItems(HorizontalAlign.Start)
-                    .id(`note_revision_${item.id}`)
-                    .onClick(() => {
-                      this.openRevision(item.id);
-                    })
-                  }, (item: NoteListItem) => `${item.id}_${item.version ?? 1}`)
-                }
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            if (this.noteMaterials().length > 0) {
-              Column({ space: AppTheme.spacing.s10 }) {
-                Text('四轨并列保存，不互相转写')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                if (this.ratio !== null) {
-                  Text(this.ratioText())
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                  if (this.ratio.notice.length > 0) {
-                    Text(this.ratio.notice)
-                      .id('note_track_notice')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.warning)
-                      .width('100%')
-                  }
-                  ForEach(this.ratio.cannotSay, (line: string) => {
-                    Text(`· ${line}`)
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-                  }, (line: string) => line)
-                }
-                GridRow({
-                  columns: 12,
-                  gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
-                  breakpoints: { value: GRID_BREAKPOINTS }
-                }) {
-                  GridCol({ span: splitSpansFor('tracks') }) {
-                    this.trackBlock('scene', '事实')
-                  }
-                  GridCol({ span: splitSpansFor('tracks') }) {
-                    this.trackBlock('feeling', '感受')
-                  }
-                  GridCol({ span: splitSpansFor('tracks') }) {
-                    this.trackBlock('body', '身体')
-                  }
-                  GridCol({ span: splitSpansFor('tracks') }) {
-                    this.trackBlock('existing_action', '我当时已经做了什么')
-                  }
-                }
-                .width('100%')
-                this.trackBlock('interpretation', '解释')
-                this.trackBlock('unclassified', '未分类')
-              }
-              .width('100%')
-              .margin({ top: AppTheme.spacing.s12 })
-              .alignItems(HorizontalAlign.Start)
-            }
-          }
-          // The whole record is one open face: meta, title, body, revisions and the four tracks.
-          .id('trace.detail')
-          .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth() })
-          .padding(AppTheme.spacing.s12)
-          .backgroundColor(AppTheme.color.surface)
-          .borderRadius(surfaceStyle('open').radius)
-          .alignItems(HorizontalAlign.Start)
-        }
-        .width('100%')
-        .height('100%')
-        .scrollBar(BarState.Off)
-        .align(Alignment.Top)
-        .backgroundColor(Color.Transparent)
+        .padding(AppTheme.spacing.s16)
+        .alignItems(VerticalAlign.Center)
       }
+      .width('100%')
+      .height('100%')
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(Color.Transparent)
+    } else if (this.isDeleted) {
+      Column({ space: AppTheme.spacing.s12 }) {
+        Text(DELETED_NOTE_TITLE)
+          .fontSize(AppTheme.font.headline)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        Text(this.detail.timeLabel)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .width('100%')
+      .height('100%')
+      .padding(AppTheme.spacing.s20)
+      .alignItems(HorizontalAlign.Start)
+      .backgroundColor(Color.Transparent)
+      .transition(this.deletedTransition())
+    } else {
+      Scroll() {
+        Column({ space: AppTheme.spacing.s12 }) {
+          this.trackSummary()
+          SurfaceFace({ form: 'open', contentPadding: 0 }) {
+            this.sourceRow(this.detail.level)
+          }
+          SurfaceFace({ form: 'open', contentPadding: 0 }) {
+            this.versionRow()
+          }
+        }
+        .id('trace.detail')
+        .width('100%')
+        .constraintSize({ maxWidth: contentMaxWidth() })
+        .padding({
+          left: AppTheme.spacing.s16,
+          right: AppTheme.spacing.s16,
+          top: AppTheme.spacing.s12,
+          bottom: AppTheme.spacing.s24
+        })
+        .alignItems(HorizontalAlign.Start)
+      }
+      .width('100%')
+      .height('100%')
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+      .backgroundColor(Color.Transparent)
+    }
   }
 }
