@@ -15,6 +15,9 @@ export const WHY_WEAK_SOURCES = '两个弱来源不构成一个强来源。组�
 /** Why the other person's words and my own account never share one record. */
 export const WHY_OTHER_SEPARATE = '对方说过的话，与我这一侧的推断，从第一笔起就分开存放。对方自述默认不出本机，也不进入任何分析。';
 
+/** Why a gate keeps its letters closed until its own day. */
+export const WHY_TIME_KEEPS = '有些理解只能由未来的生命完成。把问题先立在这里，等到那天再回答。时间到之前，正文不显示；时间到之后，同一扇门换成敞开面。';
+
 /** One sheet, one short reason; the body stays under 120 characters. */
 @ComponentV2
 export struct WhySheet {

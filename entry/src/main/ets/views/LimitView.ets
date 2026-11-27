@@ -27,6 +27,11 @@ const EMPTY_OVERVIEW: StatusOverview = {
   recent: []
 };
 
+/** The gate card names one door on its way into the gate screen. */
+interface GateCardParams {
+  gateId: string;
+}
+
 /**
  * Limit root position: what may constrain how strong a conclusion becomes. Body readings, the
  * cost card folding six dimension totals and four bearer counts, and the gates still sealed by
@@ -200,6 +205,49 @@ export struct LimitView {
     }
     this.lastPushAt = now;
     this.pathStack.pushPathByName(route, null);
+  }
+
+  /** The gate the card names: the nearest waiting door, else the earliest due one. */
+  private gateCardTarget(): Gate | null {
+    let waiting: Gate | null = null;
+    for (const gate of this.pendingGates()) {
+      if (waiting === null || gate.earliestConclusionAt < waiting.earliestConclusionAt) {
+        waiting = gate;
+      }
+    }
+    if (waiting !== null) {
+      return waiting;
+    }
+    const now = Date.now();
+    let due: Gate | null = null;
+    for (const gate of this.gates) {
+      if (gate.status === 'answered' || gate.earliestConclusionAt > now) {
+        continue;
+      }
+      if (due === null || gate.earliestConclusionAt < due.earliestConclusionAt) {
+        due = gate;
+      }
+    }
+    return due;
+  }
+
+  /** The card opens on the one door it names instead of the first of the list. */
+  private openGateCard(): void {
+    if (this.sheetOpen()) {
+      return;
+    }
+    const now = Date.now();
+    if (now - this.lastPushAt < 600) {
+      return;
+    }
+    this.lastPushAt = now;
+    const target = this.gateCardTarget();
+    if (target === null) {
+      this.pathStack.pushPathByName(ROUTES.GATE, null);
+      return;
+    }
+    const params: GateCardParams = { gateId: target.id };
+    this.pathStack.pushPathByName(ROUTES.GATE, params);
   }
 
   private alertMessages(): string[] {
@@ -641,7 +689,7 @@ export struct LimitView {
       if (this.sheetOpen()) {
         return;
       }
-      this.open(ROUTES.GATE);
+      this.openGateCard();
     })
   }
 

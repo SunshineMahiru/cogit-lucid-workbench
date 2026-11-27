@@ -1,13 +1,15 @@
 import { curves } from '@kit.ArkUI';
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { SurfaceForm } from '../theme/SurfaceSpec';
 import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { SurfaceFace, ROLE_LINE_HEIGHT } from '../theme/Surface';
-import { NoteEmptyState } from '../components/NoteEmptyState';
 import { TextButton } from '../components/TextButton';
 import { ModelPicker } from '../components/ModelPicker';
+import { WhySheet, WHY_TIME_KEEPS } from '../components/WhySheet';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
 import { SEAL_SHAPES, sealShapeLabel } from '../model/Gate';
@@ -15,8 +17,7 @@ import { ChoiceChip } from '../components/ChoiceChip';
 import { sealFeedback } from '../app/Haptics';
 import { SettingsStore } from '../settings/SettingsStore';
 import { GateState, InscriptionState, checkConclusion, inscriptionState, replyLinkLabel } from '../analysis/time/TimeGate';
-import { visibleGateRows } from '../analysis/time/GateDue';
-import { distanceText } from '../analysis/time/Distance';
+import { daysRemaining, distanceText } from '../analysis/time/Distance';
 import { formatDate } from '../analysis/time/DateTime';
 import { DriftPanel } from '../components/DriftPanel';
 import { GateEntryParams } from '../navigation/RouteParams';
@@ -50,6 +51,13 @@ export struct GatePage {
   @Local highlightedLetterId: string = '';
   /** Reply row whose original body is unfolded; empty when none is open. */
   @Local originOpenId: string = '';
+  /** One half-modal is open at a time; its kind picks both the body and the height. */
+  @Local sheetVisible: boolean = false;
+  @Local sheetKind: string = '';
+  /** The create form inside the all-gates sheet stays folded until its entry is tapped. */
+  @Local createOpen: boolean = false;
+  /** The gate list itself failed to load; an empty list keeps its own empty state. */
+  @Local loadFailed: boolean = false;
   private scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
@@ -68,6 +76,7 @@ export struct GatePage {
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
       this.isLoading = false;
+      this.loadFailed = true;
       return;
     }
     try {
@@ -75,32 +84,195 @@ export struct GatePage {
       this.gates = await service.list();
       const settings = await SettingsStore.open(hostContext);
       this.reduceMotion = (await settings.load()).reduceMotion;
+      this.loadFailed = false;
       const requested = this.requestedGateId;
+      const wantsLetter = this.requestedInscriptionId.length > 0;
       if (requested.length > 0) {
         this.requestedGateId = '';
-        const wantsLetter = this.requestedInscriptionId.length > 0;
-        const target = this.gates.find((item: Gate): boolean => item.id === requested);
-        if (target !== undefined) {
-          await this.openGate(target);
-          if (!wantsLetter) {
-            setTimeout(() => {
-              this.scrollDetailIntoView();
-            }, 50);
-          }
-        } else {
-          this.requestedInscriptionId = '';
-        }
+      }
+      let target: Gate | undefined = undefined;
+      if (requested.length > 0) {
+        target = this.gates.find((item: Gate): boolean => item.id === requested);
       } else if (this.selected !== null) {
-        const current = this.gates.find((item: Gate): boolean => item.id === this.selected?.id);
-        if (current !== undefined) {
-          await this.openGate(current);
+        target = this.gates.find((item: Gate): boolean => item.id === this.selected?.id);
+      }
+      if (target === undefined) {
+        const fallback = this.preferredGate();
+        if (fallback !== null) {
+          target = fallback;
         }
+      }
+      if (target === undefined) {
+        this.selected = null;
+        this.gateView = null;
+        this.letters = [];
+        this.requestedInscriptionId = '';
+        return;
+      }
+      await this.openGate(target, requested.length > 0);
+      if (requested.length > 0 && !wantsLetter) {
+        setTimeout(() => {
+          this.scrollDetailIntoView();
+        }, 50);
       }
     } catch (error) {
       this.gates = [];
+      this.selected = null;
+      this.gateView = null;
+      this.letters = [];
+      this.loadFailed = true;
     } finally {
       this.isLoading = false;
     }
+  }
+
+  /** The gate the screen rests on: a due door first, then the nearest waiting one. */
+  private preferredGate(): Gate | null {
+    const now = Date.now();
+    let due: Gate | null = null;
+    let waiting: Gate | null = null;
+    let answered: Gate | null = null;
+    for (const gate of this.gates) {
+      if (gate.status === 'answered') {
+        if (answered === null || gate.concludedAt > answered.concludedAt) {
+          answered = gate;
+        }
+        continue;
+      }
+      if (gate.earliestConclusionAt <= now) {
+        if (due === null || gate.earliestConclusionAt < due.earliestConclusionAt) {
+          due = gate;
+        }
+        continue;
+      }
+      if (waiting === null || gate.earliestConclusionAt < waiting.earliestConclusionAt) {
+        waiting = gate;
+      }
+    }
+    if (due !== null) {
+      return due;
+    }
+    return waiting === null ? answered : waiting;
+  }
+
+  /** The all-gates sheet lists by the day each door may be answered, one line per door. */
+  private sortedGates(): Gate[] {
+    const rows = this.gates.slice();
+    rows.sort((left: Gate, right: Gate): number => left.earliestConclusionAt - right.earliestConclusionAt);
+    return rows;
+  }
+
+  /** One sheet at a time: the kind picks the body and the height. */
+  private sheetOpen(): boolean {
+    return this.sheetVisible;
+  }
+
+  private openSheet(kind: string): void {
+    if (this.sheetOpen()) {
+      return;
+    }
+    this.sheetKind = kind;
+    this.sheetVisible = true;
+  }
+
+  private closeSheet(): void {
+    this.sheetVisible = false;
+    this.sheetKind = '';
+  }
+
+  private sheetHeight(): number {
+    return this.sheetKind === 'why' ? 220 : 640;
+  }
+
+  private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [
+      {
+        content: {
+          label: '为什么',
+          type: TextStyleMode.NORMAL,
+          componentId: 'gate.why',
+          action: () => {
+            this.openSheet('why');
+          }
+        }
+      }
+    ];
+  }
+
+  /** The one line of state under the question. */
+  private gateStatusLine(): string {
+    if (this.selected === null) {
+      return '';
+    }
+    return this.rowStatus(this.selected);
+  }
+
+  private rowStatus(item: Gate): string {
+    if (item.status === 'answered') {
+      return '已结论';
+    }
+    const remaining = daysRemaining(Date.now(), item.earliestConclusionAt);
+    return remaining > 0 ? `还有 ${remaining} 天到期` : '已到可结论时间';
+  }
+
+  private letterCountLine(): string {
+    return this.letters.length === 0 ?
+      `还没有${term('inscription')}` : `${term('inscription')} ${this.letters.length} 封`;
+  }
+
+  /** The newest letter the day has released, so the reply entry has a target. */
+  private latestReplyableLetter(): Inscription | null {
+    if (this.detailSealed()) {
+      return null;
+    }
+    let latest: Inscription | null = null;
+    for (const item of this.letters) {
+      if (!this.letterState(item).unlocked) {
+        continue;
+      }
+      if (latest === null || item.writtenAt > latest.writtenAt) {
+        latest = item;
+      }
+    }
+    return latest;
+  }
+
+  private openReply(): void {
+    const target = this.latestReplyableLetter();
+    if (target === null || this.sheetOpen()) {
+      return;
+    }
+    this.replyTarget = target;
+    this.letterTitle = `回应：${target.title}`;
+    this.openSheet('conclusion');
+  }
+
+  private openConclusion(): void {
+    if (this.sheetOpen()) {
+      return;
+    }
+    this.replyTarget = null;
+    this.letterTitle = '';
+    this.openSheet('conclusion');
+  }
+
+  private chooseGate(item: Gate): void {
+    this.openGate(item, true);
+    this.closeSheet();
+  }
+
+  private retryLoad(): void {
+    this.isLoading = true;
+    this.loadFailed = false;
+    this.load();
+  }
+
+  /** A waiting door stays sealed; its own day turns the same face open. */
+  private faceForm(): SurfaceForm {
+    if (this.selected !== null && this.selected.status === 'answered') {
+      return 'open';
+    }
+    return this.gateView !== null && this.gateView.open ? 'open' : 'sealed';
   }
 
   private async ask(): Promise<void> {
@@ -116,8 +288,10 @@ export struct GatePage {
       const service = await GateService.open(hostContext);
       const gate = await service.ask(this.newQuestion, this.daysFrom(this.waitDaysText, 90));
       this.newQuestion = '';
+      this.createOpen = false;
       await this.load();
       await this.openGate(gate);
+      this.closeSheet();
     } catch (error) {
       showFeedback(this.getUIContext(), '立门失败，请重试');
     }
@@ -347,10 +521,6 @@ export struct GatePage {
   askCard() {
     SectionCard() {
       Column({ space: AppTheme.spacing.s8 }) {
-        Text('立一扇门')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
         TextInput({ text: this.newQuestion, placeholder: '一个能看见、还不能结论的问题' })
           .id('gate_question')
           .fontSize(AppTheme.font.caption)
@@ -376,38 +546,36 @@ export struct GatePage {
             this.ask();
           }
         })
-        Text('思考深度不能替代身体经历、关系积累与时间形成的经验饱和度。等待只能延长，不能缩短。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
     }
   }
 
+  /** One door in the all-gates sheet: the question and the one line of its state. */
   @Builder
-  gateRow(item: Gate) {
+  allGateRow(item: Gate) {
     Column({ space: AppTheme.spacing.s2 }) {
       Text(item.question)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.ink)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
-        .geometryTransition(`gate_shared_${item.id}`)
-      Text(item.status === 'answered' ? '已结论' :
-        (Date.now() >= item.earliestConclusionAt ? '已到可结论时间' : '门外'))
+      Text(this.rowStatus(item))
         .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
     }
-    .id(`gate_row_${item.id}`)
+    .id(`gate_all_row_${item.id}`)
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding(AppTheme.spacing.s10)
-    .backgroundColor(AppTheme.color.surfaceAlt)
+    .backgroundColor(this.selected !== null && this.selected.id === item.id ?
+      AppTheme.color.tint : AppTheme.color.surfaceAlt)
     .borderRadius(AppTheme.radius.sm)
     .onClick(() => {
-      this.openGate(item, true);
+      this.chooseGate(item);
     })
   }
 
@@ -603,7 +771,7 @@ export struct GatePage {
               })
             TextButton({
               label: '开始结论',
-              buttonId: 'gate_conclude',
+              buttonId: 'gate.conclusion.submit',
               onTap: () => {
                 this.tryConclude();
               }
@@ -783,65 +951,210 @@ export struct GatePage {
     }
   }
 
+  /** Two quiet entries at the top right: every door, and the drift panel. */
   @Builder
-  body() {
-    Scroll(this.scroller) {
-      Column({ space: AppTheme.spacing.s12 }) {
-        this.askCard()
-
-        if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
-        } else if (this.gates.length === 0) {
-          NoteEmptyState({
-            title: '还没有门',
-            hint: '有些理解只能由未来的生命完成。把它立成一扇门，然后继续生活。',
-            dashed: true
-          })
-        } else {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              Text('按最早可结论时间排序')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-              ForEach(visibleGateRows(this.gates, this.selected?.id ?? ''), (item: Gate) => {
-                this.gateRow(item)
-              }, (item: Gate) => `${item.id}_${item.status}_${item.earliestConclusionAt}`)
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
+  iconAction(kind: string) {
+    Stack() {
+      if (kind === 'all') {
+        Column({ space: 4 }) {
+          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(1)
+          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(1)
+          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(1)
         }
+      } else {
+        Row({ space: 5 }) {
+          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(2)
+          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(2)
+          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(2)
+        }
+      }
+    }
+    .id(kind === 'all' ? 'gate.all.entry' : 'gate.more.entry')
+    .width(AppTheme.spacing.touch)
+    .height(AppTheme.spacing.touch)
+    .accessibilityText(kind === 'all' ? '全部门' : '更多')
+    .onClick(() => {
+      if (this.sheetOpen()) {
+        return;
+      }
+      this.openSheet(kind);
+    })
+  }
 
-        // The question stands as the detail's title outside the face; the face stays sealed
-        // while time keeps the gate and opens to its letters on the due day.
-        if (this.selected !== null) {
-          Column({ space: AppTheme.spacing.s16 }) {
-            Text(this.selected.question)
-              .id('gate.detail.question')
-              .fontSize(AppTheme.font.title)
-              .fontWeight(FONT_WEIGHT.title)
-              .lineHeight(LINE_HEIGHT.title)
+  @Builder
+  toolRow() {
+    Row() {
+      Blank()
+      this.iconAction('all')
+      this.iconAction('more')
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  loadSkeleton() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Row()
+        .width('58%')
+        .height(14)
+        .backgroundColor(AppTheme.color.track)
+        .borderRadius(AppTheme.radius.xs)
+      Row()
+        .width('34%')
+        .height(12)
+        .backgroundColor(AppTheme.color.track)
+        .borderRadius(AppTheme.radius.xs)
+    }
+    .id('gate.skeleton')
+    .width('100%')
+    .padding({ top: AppTheme.spacing.s8 })
+  }
+
+  @Builder
+  loadError() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text('没有读出来。')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.body)
+        .lineHeight(LINE_HEIGHT.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .layoutWeight(1)
+      Text('重试')
+        .id('gate.retry')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontColor(AppTheme.color.primary)
+        .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+        .onClick(() => {
+          this.retryLoad();
+        })
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  emptyState() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Column({ space: AppTheme.spacing.s2 }) {
+        Text('还没有门。')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(LINE_HEIGHT.body)
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+        Text('有些理解只能由未来的生命完成。')
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(LINE_HEIGHT.note)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      TextButton({
+        label: '立一扇门',
+        buttonId: 'gate.create.entry',
+        onTap: () => {
+          if (this.sheetOpen()) {
+            return;
+          }
+          this.createOpen = true;
+          this.openSheet('all');
+        }
+      })
+    }
+    .id('gate.empty')
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Three blocks: the question, its state, and the letters' count with a reply entry. */
+  @Builder
+  gateBrief() {
+    if (this.selected !== null) {
+      Column({ space: AppTheme.spacing.s12 }) {
+        Text(this.selected.question)
+          .id('gate.detail.question')
+          .fontSize(AppTheme.font.title)
+          .fontWeight(FONT_WEIGHT.title)
+          .lineHeight(LINE_HEIGHT.title)
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+          .geometryTransition(`gate_shared_${this.selected.id}`)
+        SurfaceFace({ form: this.faceForm(), nodeId: 'gate.detail' }) {
+          Column({ space: AppTheme.spacing.s12 }) {
+            Text(this.gateStatusLine())
+              .id('gate.status.line')
+              .fontSize(AppTheme.font.body)
+              .fontWeight(FONT_WEIGHT.body)
+              .lineHeight(LINE_HEIGHT.body)
               .fontColor(AppTheme.color.ink)
               .width('100%')
-              .geometryTransition(`gate_shared_${this.selected.id}`)
-
-            SurfaceFace({ form: this.detailSealed() ? 'sealed' : 'open', nodeId: 'gate.detail' }) {
-              Column({ space: AppTheme.spacing.s12 }) {
-                if (this.detailSealed()) {
-                  this.sealedMeta()
-                }
-                this.conclusionCard()
-                this.letterCard()
+            Row({ space: AppTheme.spacing.s8 }) {
+              Text(this.letterCountLine())
+                .id('gate.letters.count')
+                .fontSize(AppTheme.font.body)
+                .fontWeight(FONT_WEIGHT.body)
+                .lineHeight(LINE_HEIGHT.body)
+                .fontColor(this.letters.length === 0 ? AppTheme.color.inkQuiet : AppTheme.color.ink)
+                .constraintSize({ minHeight: AppTheme.spacing.touch })
+                .onClick(() => {
+                  if (this.sheetOpen()) {
+                    return;
+                  }
+                  this.openConclusion();
+                })
+              Blank()
+              if (this.latestReplyableLetter() !== null) {
+                TextButton({
+                  label: '回应',
+                  buttonId: 'gate.reply.entry',
+                  muted: true,
+                  onTap: () => {
+                    this.openReply();
+                  }
+                })
               }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
             }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
-        DriftPanel()
+        Row() {
+          TextButton({
+            label: '结论',
+            buttonId: 'gate.conclusion.entry',
+            emphasized: true,
+            onTap: () => {
+              this.openConclusion();
+            }
+          })
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  body() {
+    Scroll(this.scroller) {
+      Column({ space: AppTheme.spacing.s12 }) {
+        this.toolRow()
+        if (this.isLoading) {
+          this.loadSkeleton()
+        } else if (this.loadFailed) {
+          this.loadError()
+        } else if (this.selected === null) {
+          this.emptyState()
+        } else {
+          this.gateBrief()
+        }
       }
       .width('100%')
       .padding(AppTheme.spacing.page)
@@ -852,17 +1165,161 @@ export struct GatePage {
     .scrollBar(BarState.Off)
     .align(Alignment.Top)
     .backgroundColor(Color.Transparent)
-
     .id('gate.scroll')
+  }
+
+  /** Every door in one sheet: the create entry first, then one row per door. */
+  @Builder
+  allGatesSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('全部门')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FONT_WEIGHT.title)
+        .lineHeight(LINE_HEIGHT.title)
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      Row() {
+        TextButton({
+          label: '立一扇门',
+          buttonId: 'gate.create',
+          onTap: () => {
+            this.createOpen = !this.createOpen;
+          }
+        })
+        Blank()
+      }
+      .width('100%')
+      if (this.createOpen) {
+        this.askCard()
+      }
+      if (this.sortedGates().length === 0) {
+        Text('还没有门。')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      } else {
+        ForEach(this.sortedGates(), (item: Gate) => {
+          this.allGateRow(item)
+        }, (item: Gate) => `${item.id}_${item.status}_${item.earliestConclusionAt}`)
+      }
+    }
+    .id('gate.all.sheet')
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .backgroundColor(sheetHex())
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  conclusionSheet() {
+    Scroll() {
+      Column({ space: AppTheme.spacing.s12 }) {
+        Text('结论')
+          .fontSize(AppTheme.font.title)
+          .fontWeight(FONT_WEIGHT.title)
+          .lineHeight(LINE_HEIGHT.title)
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+        if (this.selected !== null) {
+          Text(this.selected.question)
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.body)
+            .lineHeight(LINE_HEIGHT.body)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+          if (this.detailSealed()) {
+            this.sealedMeta()
+          }
+        }
+        if (this.gateView !== null) {
+          this.conclusionCard()
+        } else if (this.selected !== null) {
+          this.loadError()
+        }
+        this.letterCard()
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+    .scrollBar(BarState.Off)
+    .align(Alignment.Top)
+    .id('gate.conclusion.sheet')
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .backgroundColor(sheetHex())
+  }
+
+  @Builder
+  moreSheet() {
+    Scroll() {
+      Column() {
+        DriftPanel()
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+    .scrollBar(BarState.Off)
+    .align(Alignment.Top)
+    .id('gate.more.sheet')
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .backgroundColor(sheetHex())
+  }
+
+  @Builder
+  whySheet() {
+    Column() {
+      WhySheet({ body: WHY_TIME_KEEPS })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(sheetHex())
+  }
+
+  @Builder
+  sheetBody() {
+    if (this.sheetKind === 'all') {
+      this.allGatesSheet()
+    } else if (this.sheetKind === 'conclusion') {
+      this.conclusionSheet()
+    } else if (this.sheetKind === 'more') {
+      this.moreSheet()
+    } else {
+      this.whySheet()
+    }
+  }
+
+  @Builder
+  pageBody() {
+    Stack() {
+      this.body()
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet($$this.sheetVisible, this.sheetBody(), {
+      height: this.sheetHeight(),
+      dragBar: true,
+      backgroundColor: sheetHex(),
+      radius: {
+        topLeft: AppTheme.radius.sheet,
+        topRight: AppTheme.radius.sheet,
+        bottomLeft: 0,
+        bottomRight: 0
+      }
+    })
   }
 
   build() {
     AppDestination({
       route: 'gate',
-      title: `${term('gate')}与${term('inscription')}`,
+      title: term('gate'),
       content: () => {
-        this.body();
+        this.pageBody();
       },
+      menuItems: this.pageMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         if (context.pathInfo.param === undefined) {
           return;

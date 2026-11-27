@@ -7335,7 +7335,7 @@ test('限度门卡两行与为什么半模态', () => {
   assert.ok(limit.includes("SurfaceFace({ form: 'open', nodeId: 'limit.card.gate' })"));
   assert.ok(limit.includes("id('limit.card.gate.skeleton')"));
   assert.ok(limit.includes("id('limit.card.gate.retry')"));
-  assert.ok(limit.includes("this.open(ROUTES.GATE);"));
+  assert.ok(limit.includes("this.pathStack.pushPathByName(ROUTES.GATE, params);"));
   assert.ok(limit.includes("return '没有想不通的问题';"));
   assert.ok(limit.includes('扇未到期 · 最近'));
   assert.ok(limit.includes('扇已到期'));
@@ -7549,6 +7549,59 @@ test('他者首屏三块、模型摘要折叠与回应为什么半模态', () =>
   // 新建代称入口保留。
   assert.ok(page.includes("id('other_alias')"));
   assert.ok(page.includes("buttonId: 'other_create'"));
+});
+
+test('门与刻字首屏三块与四层半模态', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
+  const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
+  const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
+  // 首屏三块按顺序：门的问题、状态一行、刻字一行带回应。
+  assert.ok(page.includes('this.gateBrief()'));
+  assert.ok(page.indexOf("id('gate.detail.question')") < page.indexOf("id('gate.status.line')"));
+  assert.ok(page.indexOf("id('gate.status.line')") < page.indexOf("id('gate.letters.count')"));
+  assert.ok(page.indexOf("id('gate.letters.count')") < page.indexOf("buttonId: 'gate.reply.entry'"));
+  assert.ok(page.includes('private gateStatusLine(): string'));
+  assert.ok(page.includes('已到可结论时间'));
+  assert.ok(page.includes('private letterCountLine(): string'));
+  assert.ok(page.includes('private latestReplyableLetter(): Inscription | null'));
+  // 一屏只放一扇门：默认落在最近到期的一扇，列表退出首屏。
+  assert.ok(page.includes('private preferredGate(): Gate | null'));
+  assert.strictEqual(page.includes('visibleGateRows'), false);
+  assert.strictEqual(page.split('this.askCard()').length - 1, 1);
+  assert.ok(page.indexOf('this.gateBrief()') < page.indexOf('this.allGatesSheet'));
+  // 首屏不再放长说明。
+  const headStart = page.indexOf('  body() {');
+  const headEnd = page.indexOf('  /** Every door in one sheet');
+  const head = page.substring(headStart, headEnd);
+  assert.strictEqual(head.includes('思考深度不能替代'), false);
+  // 四层半模态节点与一层互斥。
+  assert.ok(page.includes("id('gate.all.sheet')"));
+  assert.ok(page.includes("buttonId: 'gate.create'"));
+  assert.ok(page.includes("id('gate.conclusion.sheet')"));
+  assert.ok(page.includes("buttonId: 'gate.conclusion.submit'"));
+  assert.ok(page.includes("id('gate.more.sheet')"));
+  assert.ok(page.includes('WhySheet({ body: WHY_TIME_KEEPS })'));
+  assert.ok(page.includes('private sheetOpen(): boolean'));
+  assert.strictEqual(page.split('bindSheet(').length - 1, 1);
+  assert.ok(page.includes("this.sheetKind === 'all'"));
+  assert.ok(page.includes("this.sheetKind === 'conclusion'"));
+  assert.ok(page.includes("this.sheetKind === 'more'"));
+  // 全部门按最早可结论时间排序，新建入口在段首。
+  assert.ok(page.includes('left.earliestConclusionAt - right.earliestConclusionAt'));
+  assert.ok(page.indexOf("id('gate.create')") < page.indexOf('this.sortedGates()'));
+  // 为什么正文固定。
+  assert.ok(why.includes('WHY_TIME_KEEPS'));
+  assert.ok(why.includes('有些理解只能由未来的生命完成。把问题先立在这里，等到那天再回答。时间到之前，正文不显示；时间到之后，同一扇门换成敞开面。'));
+  assert.ok(why.includes("id('why.sheet')"));
+  // 空态、两行骨架、错误一行。
+  assert.ok(page.includes("Text('还没有门。')"));
+  assert.ok(page.includes("Text('有些理解只能由未来的生命完成。')"));
+  assert.ok(page.includes("id('gate.skeleton')"));
+  assert.ok(page.includes("Text('没有读出来。')"));
+  assert.ok(page.includes("id('gate.retry')"));
+  // 限度门卡进入时定位到卡上那一扇。
+  assert.ok(limit.includes('private gateCardTarget(): Gate | null'));
+  assert.ok(limit.includes('this.pathStack.pushPathByName(ROUTES.GATE, params);'));
 });
 
 if (failures.length > 0 || asyncPending > 0) {
