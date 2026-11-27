@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { showFeedback } from '../components/Feedback';
 import {
   PredictionListItem,
@@ -13,7 +13,6 @@ import { formatHitRate, hitRateCaption } from '../model/HomeModel';
 import { PredictionDetailParams, PredictionCreateParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { PredictionListCard } from '../components/PredictionListCard';
-import { NoteEmptyState } from '../components/NoteEmptyState';
 import { TagChip } from '../components/TagChip';
 import { AnalyticsView } from './AnalyticsView';
 import { previewStore } from '../preview/PreviewStore';
@@ -62,6 +61,9 @@ export struct PredictionLogView {
   private scroller: Scroller = new Scroller();
   private loadToken: number = 0;
   private lastPushAt: number = 0;
+  /** Scroll offset and row count captured on the way into a detail; both are restored on return. */
+  private savedOffset: number = 0;
+  private savedCount: number = 0;
 
   aboutToAppear(): void {
     this.filter = this.initialFilter;
@@ -84,7 +86,31 @@ export struct PredictionLogView {
 
   @Monitor('scrollToStatsToken')
   onScrollToStats(): void {
-    this.scroller.scrollEdge(Edge.Bottom);
+    if (!this.showDashboard) {
+      return;
+    }
+    this.scroller.scrollToIndex(this.dashboardIndex(), false, ScrollAlign.START);
+  }
+
+  /** Position of the dashboard heading in the list stream, mirroring the item order in build(). */
+  private dashboardIndex(): number {
+    let index = 2;
+    if (this.refreshFailed) {
+      index += 1;
+    }
+    if (this.isLoading && !this.hasLoaded) {
+      index += 1;
+    } else if (this.items.length === 0) {
+      if (!this.refreshFailed) {
+        index += 1;
+      }
+    } else {
+      index += this.items.length;
+    }
+    if (this.hasMore) {
+      index += 1;
+    }
+    return index;
   }
 
   /** A failed read keeps the fullest level, so a storage error never hides the chart. */
@@ -115,8 +141,18 @@ export struct PredictionLogView {
       await this.refresh();
     } catch (error) {
       this.loadPreview();
+      this.refreshFailed = true;
       showFeedback(this.getUIContext(), '加载失败，已切换到演示数据');
     }
+  }
+
+  private retryRead(): void {
+    if (this.service === null) {
+      this.isPreview = false;
+      this.openService();
+      return;
+    }
+    this.refresh();
   }
 
   private loadPreview(): void {
@@ -135,7 +171,8 @@ export struct PredictionLogView {
     this.refresh();
   }
 
-  async refresh(): Promise<void> {
+  /** `minRows` keeps a deeper page loaded when the list reloads after a detail visit. */
+  async refresh(minRows: number = 0): Promise<void> {
     if (this.isPreview) {
       this.items = this.applyQuick(previewStore.listPredictions(this.filter));
       this.listVersion += 1;
@@ -151,14 +188,14 @@ export struct PredictionLogView {
     const token = ++this.loadToken;
     this.isLoading = true;
     try {
-      const limit = this.quick === 'all' ? PAGE_SIZE : QUICK_PAGE_SIZE;
+      const limit = this.quick === 'all' ? Math.max(PAGE_SIZE, minRows) : QUICK_PAGE_SIZE;
       const rows = await this.service.listPage(this.filter, limit, 0);
       if (token !== this.loadToken) {
         return;
       }
       this.items = this.applyQuick(rows);
       this.listVersion += 1;
-      this.hasMore = this.quick === 'all' && rows.length >= PAGE_SIZE;
+      this.hasMore = this.quick === 'all' && rows.length >= limit;
       // The rows are usable before the summary returns; a slow or failed summary must not blank them.
       this.hasLoaded = true;
       this.refreshFailed = false;
@@ -226,10 +263,22 @@ export struct PredictionLogView {
       return;
     }
     this.lastPushAt = now;
+    this.savedOffset = this.scroller.currentOffset().yOffset;
+    this.savedCount = this.items.length;
     const params: PredictionDetailParams = { predictionId: predictionId };
     this.pathStack.pushPathByName(ROUTES.PREDICTION_DETAIL, params, () => {
-      this.refresh();
+      this.refresh(this.savedCount).then(() => {
+        this.restoreOffset();
+      });
     });
+  }
+
+  /** Returning from a detail keeps the reader where the row was; a first-page list already fits. */
+  private restoreOffset(): void {
+    if (this.savedOffset <= 0) {
+      return;
+    }
+    this.scroller.scrollTo({ xOffset: 0, yOffset: this.savedOffset, animation: false });
   }
 
   private openCreate(): void {
@@ -257,23 +306,7 @@ export struct PredictionLogView {
     if (this.filter === PredictionStatus.SETTLED) {
       return '暂无已结算预测';
     }
-    return '还没有预测记录';
-  }
-
-  private emptyHint(): string {
-    if (this.quick === 'due') {
-      return '到达结算日的判断会在这里等你';
-    }
-    if (this.quick === 'revised') {
-      return '修订过的判断会在这里列出';
-    }
-    if (this.filter === PredictionStatus.PENDING) {
-      return '到期的判断会在这里等你结算';
-    }
-    if (this.filter === PredictionStatus.SETTLED) {
-      return '结算后的判断会保留在这里';
-    }
-    return '点右上角「＋」创建一条';
+    return '还没有判断记录。';
   }
 
   @Builder
@@ -300,6 +333,32 @@ export struct PredictionLogView {
         this.selectQuick(quick);
       }
     })
+  }
+
+  /** A failed read reports itself above the rows it could not replace. */
+  @Builder
+  readErrorRow() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text('判断记录没有读出来，原因可能是存储暂时不可用。')
+        .id('prediction.list.error')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.body)
+        .lineHeight(LINE_HEIGHT.body)
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+      Text('重试')
+        .id('prediction.list.retry')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .height(AppTheme.spacing.touch)
+        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+        .textAlign(TextAlign.Center)
+        .accessibilityText('重新读取判断记录')
+        .onClick(() => {
+          this.retryRead();
+        })
+    }
+    .width('100%')
   }
 
   @Builder
@@ -361,6 +420,37 @@ export struct PredictionLogView {
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
     .width('100%')
+  }
+
+  /** One sentence and one secondary action; the filter row above still says what was filtered. */
+  @Builder
+  listEmpty() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text(this.emptyTitle())
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.body)
+        .lineHeight(LINE_HEIGHT.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+        .textAlign(TextAlign.Center)
+      Text('写一条')
+        .id('prediction.list.empty_create')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontColor(AppTheme.color.ink)
+        .height(AppTheme.spacing.touch)
+        .padding({ left: AppTheme.spacing.s24, right: AppTheme.spacing.s24 })
+        .textAlign(TextAlign.Center)
+        .border({ width: 0.5, color: AppTheme.color.inkQuiet })
+        .borderRadius(AppTheme.radius.lg)
+        .accessibilityText('新建一条判断')
+        .onClick(() => {
+          this.openCreate();
+        })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 200 })
+    .justifyContent(FlexAlign.Center)
   }
 
   @Builder
@@ -431,6 +521,12 @@ export struct PredictionLogView {
         this.filterRow()
       }
 
+      if (this.refreshFailed) {
+        ListItem() {
+          this.readErrorRow()
+        }
+      }
+
       if (this.isLoading && !this.hasLoaded) {
         ListItem() {
           Column() {
@@ -444,20 +540,10 @@ export struct PredictionLogView {
           .justifyContent(FlexAlign.Center)
         }
       } else if (this.items.length === 0) {
-        ListItem() {
-          Column() {
-            NoteEmptyState({
-              title: this.emptyTitle(),
-              hint: this.emptyHint(),
-              actionLabel: '',
-              markPageEmpty: !this.showDashboard,
-              onAction: () => {
-              }
-            })
+        if (!this.refreshFailed) {
+          ListItem() {
+            this.listEmpty()
           }
-          .width('100%')
-          .constraintSize({ minHeight: 200 })
-          .justifyContent(FlexAlign.Center)
         }
       } else {
         ForEach(this.items, (item: PredictionListItem) => {

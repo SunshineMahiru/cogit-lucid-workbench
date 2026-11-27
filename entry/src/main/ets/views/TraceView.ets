@@ -286,28 +286,29 @@ export struct TraceView {
   }
 
   @Builder
-  linkText(label: string, entryId: string, route: string) {
+  linkText(label: string, entryId: string, route: string, accessibility: string = '') {
     Row() {
       Text(label)
         .fontSize(AppTheme.font.caption)
         .lineHeight(ROLE_LINE_HEIGHT.label)
-        .fontColor(AppTheme.color.primary)
+        .fontColor(AppTheme.color.inkQuiet)
     }
     .id(entryId)
     .height(AppTheme.spacing.touch)
     .alignItems(VerticalAlign.Center)
-    .accessibilityText(label)
+    .accessibilityText(accessibility.length > 0 ? accessibility : label)
     .onClick(() => {
       this.open(route);
     })
   }
 
-  /** The timeline's own entries: past runs, what was let go, and the free mode of the input. */
+  /** The timeline's own entries: past runs, judgments, what was let go, and the free mode of the input. */
   @Builder
   timelineLinks() {
     Row({ space: AppTheme.spacing.s16 }) {
       this.linkText('对话', 'trace.entry.chat', ROUTES.CHAT)
       this.linkText('复盘历史', 'trace.entry.review_history', ROUTES.REVIEW_HISTORY)
+      this.linkText('判断', 'trace.entry.prediction', ROUTES.PREDICTION_LIST, '进入判断记录')
       this.linkText('已放下', 'trace.entry.let_go', ROUTES.LET_GO)
       if (this.settings.freeThinkEnabled) {
         Text('随便想想')
