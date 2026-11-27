@@ -19,6 +19,7 @@ import { NoteDetailPage } from './NoteDetailPage';
 import { TraceInfoPage } from './TraceInfoPage';
 import { PredictionListPage } from './PredictionListPage';
 import { PredictionDetailPage } from './PredictionDetailPage';
+import { PredictionInfoPage } from './PredictionInfoPage';
 import { AnalyticsPage } from './AnalyticsPage';
 import { PlanListPage } from './PlanListPage';
 import { PlanEditPage } from './PlanEditPage';
@@ -147,6 +148,8 @@ struct Index {
       PredictionListPage()
     } else if (name === ROUTES.PREDICTION_DETAIL) {
       PredictionDetailPage()
+    } else if (name === ROUTES.PREDICTION_INFO) {
+      PredictionInfoPage()
     } else if (name === ROUTES.ANALYTICS) {
       AnalyticsPage()
     } else if (name === ROUTES.PLAN) {

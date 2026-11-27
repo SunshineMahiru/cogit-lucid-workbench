@@ -25,6 +25,12 @@ export struct StrengthMeter {
   @Param showEvidence: boolean = true;
   /** A read-only claim screen shows the saved reason under the scale, never an input. */
   @Param reasonReadOnly: boolean = false;
+  /** The claim screen states the scope beside the title and hides the meter's own copy. */
+  @Param showScopeLabel: boolean = true;
+  /** The claim screen carries one tier word of its own, so the meter's four-step label steps back. */
+  @Param showLabel: boolean = true;
+  /** Hides the cannot-say disclosure when the page keeps its first screen to three blocks. */
+  @Param showNotes: boolean = true;
   @Event onReasonChange: (value: string) => void = () => {};
   @Local notesOpen: boolean = false;
 
@@ -61,10 +67,12 @@ export struct StrengthMeter {
 
   build() {
     Column({ space: AppTheme.spacing.s6 }) {
-      Text(this.scopeLabel)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
-        .width('100%')
+      if (this.showScopeLabel) {
+        Text(this.scopeLabel)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textSecondary)
+          .width('100%')
+      }
 
       Row({ space: AppTheme.spacing.s4 }) {
         Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
@@ -77,12 +85,14 @@ export struct StrengthMeter {
       .width('100%')
       .accessibilityText(`证据强度 ${this.levelLabel()}`)
 
-      Text(this.levelLabel())
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .lineHeight(roleLineHeight('label'))
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
+      if (this.showLabel) {
+        Text(this.levelLabel())
+          .fontSize(AppTheme.font.caption)
+          .fontWeight(FONT_WEIGHT.caption)
+          .lineHeight(roleLineHeight('label'))
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
 
       if (this.reasonReadOnly && this.cap < STRENGTH_FULL && this.reason.length > 0) {
         Text(this.reason)
@@ -116,29 +126,31 @@ export struct StrengthMeter {
           })
       }
 
-      Row() {
-        Text('这个强度不能说明什么')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
-          .layoutWeight(1)
-        Text(this.notesOpen ? '收起' : '展开')
-          .id(`${this.reasonId}_notes`)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.inkQuiet)
-          .padding(AppTheme.spacing.s8)
-          .onClick(() => {
-            this.notesOpen = !this.notesOpen;
-          })
-      }
-      .width('100%')
-
-      if (this.notesOpen) {
-        ForEach(this.cannotSay, (line: string) => {
-          Text(`· ${line}`)
+      if (this.showNotes) {
+        Row() {
+          Text('这个强度不能说明什么')
             .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-        }, (line: string) => line)
+            .fontColor(AppTheme.color.textSecondary)
+            .layoutWeight(1)
+          Text(this.notesOpen ? '收起' : '展开')
+            .id(`${this.reasonId}_notes`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.inkQuiet)
+            .padding(AppTheme.spacing.s8)
+            .onClick(() => {
+              this.notesOpen = !this.notesOpen;
+            })
+        }
+        .width('100%')
+
+        if (this.notesOpen) {
+          ForEach(this.cannotSay, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .width('100%')
+          }, (line: string) => line)
+        }
       }
     }
     .width('100%')

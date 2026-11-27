@@ -7,6 +7,7 @@ export const ROUTES = {
   TRACE_INFO: 'trace_info',
   PREDICTION_LIST: 'prediction_list',
   PREDICTION_DETAIL: 'prediction_detail',
+  PREDICTION_INFO: 'prediction_info',
   ANALYTICS: 'analytics',
   PREDICTION_CREATE: 'prediction_create',
   PREDICTION_SETTLE: 'prediction_settle',

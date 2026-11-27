@@ -9,6 +9,9 @@ export const WHY_TRACKS_SEPARATE = '事实、感受、身体、既有行动各�
 /** Why the evidence class caps how strong a conclusion can become. */
 export const WHY_LIMIT_EVIDENCE = '一条判断能有多强，取决于它背后证据的类别。自评、单次观察、他人转述都封顶。两个弱来源不叠加成一个强来源。';
 
+/** Why two weak sources never add up to one strong source. */
+export const WHY_WEAK_SOURCES = '两个弱来源不构成一个强来源。组合上限取最大值，不取和。证据类别决定结论能有多强，改不了这一点。';
+
 /** One sheet, one short reason; the body stays under 120 characters. */
 @ComponentV2
 export struct WhySheet {

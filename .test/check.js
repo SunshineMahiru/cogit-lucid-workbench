@@ -2701,7 +2701,7 @@ test('判断三档的字号与墨色彼此不同', () => {
   assert.strictEqual(settled.label, '已结论');
   assert.strictEqual(held.label, '有支持，未结论');
   assert.strictEqual(lead.label, '线索');
-  // 三档分别落在 title/subtitle/body 三档字体上，对应 20/18/14fp。
+  // 三档分别落在 title/subtitle/body 三档字体上，对应 20/16/14fp。
   assert.strictEqual(settled.fontToken, 'title');
   assert.strictEqual(held.fontToken, 'subtitle');
   assert.strictEqual(lead.fontToken, 'body');
@@ -3129,13 +3129,14 @@ test('月份轴标签不再被截断', () => {
 
 test('判断详情接入强度尺与范围选择', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
+  const info = fs.readFileSync('entry/src/main/ets/pages/PredictionInfoPage.ets', 'utf8');
   const meter = fs.readFileSync('entry/src/main/ets/components/StrengthMeter.ets', 'utf8');
   const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
   assert.ok(page.includes('this.strengthCard()'));
   assert.ok(page.includes('StrengthMeter({'));
-  assert.ok(page.includes('ForEach(CLAIM_SCOPES'));
+  assert.ok(info.includes('ForEach(CLAIM_SCOPES'));
   assert.ok(page.includes('service.strength(detail.id, this.claimScope)'));
-  assert.ok(page.includes('saveClaimReach'));
+  assert.ok(info.includes('saveClaimReach'));
   assert.ok(meter.includes('downgradeReason') || meter.includes('reasonHint'));
   assert.ok(meter.includes('这个强度不能说明什么'));
   assert.ok(service.includes("queryByTarget('prediction', id)"));
@@ -3148,7 +3149,7 @@ test('自我模型成为第七类证据来源并可录入', () => {
   const klass = fs.readFileSync('entry/src/main/ets/model/EvidenceClass.ts', 'utf8');
   const lang = fs.readFileSync('entry/src/main/ets/theme/EvidenceLanguage.ets', 'utf8');
   const editor = fs.readFileSync('entry/src/main/ets/components/EvidenceEditor.ets', 'utf8');
-  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionInfoPage.ets', 'utf8');
   assert.ok(model.includes("'self_model'"));
   assert.ok(klass.includes("if (source === 'self_model')"));
   assert.ok(lang.includes("case 'self_model':"));
@@ -5982,7 +5983,7 @@ test('命题转换五步齐备才算假设，未转换永远停在提示', () =>
 });
 
 test('判断详情给出改写入口与类型标记', () => {
-  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionInfoPage.ets', 'utf8');
   const section = fs.readFileSync('entry/src/main/ets/components/ConversionSection.ets', 'utf8');
   const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
   assert.ok(page.includes('ConversionSection({ claimId: this.detail.id, scope: this.claimScope })'));
@@ -7410,6 +7411,94 @@ test('省察运行首屏收口与提示默认收起', () => {
   assert.ok(form.includes("return 'more';"));
   assert.ok(sheet.includes("'material'"));
   assert.ok(sheet.includes("'more'"));
+});
+
+test('判断详情首屏三块与证据二级页', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
+  const info = fs.readFileSync('entry/src/main/ets/pages/PredictionInfoPage.ets', 'utf8');
+  const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
+  const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
+  const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
+  // 首屏三块按顺序：判断正文、强度、版本与结算。
+  assert.ok(page.includes('this.claimBlock()'));
+  assert.ok(page.includes('this.strengthCard()'));
+  assert.ok(page.includes('this.versionSettlementBlock()'));
+  assert.ok(page.indexOf('this.claimBlock()') < page.indexOf('this.strengthCard()'));
+  assert.ok(page.indexOf('this.strengthCard()') < page.indexOf('this.versionSettlementBlock()'));
+  assert.strictEqual(page.includes('this.metaBlock()'), false);
+  assert.strictEqual(page.includes('this.evidenceBlock()'), false);
+  assert.strictEqual(page.includes('this.scopeBlock()'), false);
+  assert.strictEqual(page.includes('this.versionBlock()'), false);
+  // 判断正文按强度三档取字号，线索档前置「线索」标签。
+  assert.ok(page.includes("nodeId: 'claim_face'"));
+  assert.ok(page.includes("id('claim_body')"));
+  assert.ok(page.includes('this.claimStyle().fontSize'));
+  assert.ok(page.includes('claimInk(this.strengthCap())'));
+  assert.ok(page.includes("if (this.strengthCap() < STRENGTH_LIMITED)"));
+  assert.ok(page.includes("Text('线索')"));
+  // 强度一档标签三值，右侧证据入口，首屏不出现长句解释。
+  assert.ok(page.includes('private strengthTierLabel(): string'));
+  assert.ok(page.includes("return '已结论';"));
+  assert.ok(page.includes("return '未定';"));
+  assert.ok(page.includes("return '线索';"));
+  assert.ok(page.includes("id('claim_strength_label')"));
+  assert.ok(page.includes("id('prediction.info.entry')"));
+  assert.ok(page.includes('showNotes: false'));
+  assert.ok(page.includes('showLabel: false'));
+  assert.strictEqual(page.includes('这个强度不能说明什么'), false);
+  // 版本与结算一行三段，三种状态各有文案。
+  assert.ok(page.includes("id('claim_version')"));
+  assert.ok(page.includes("id('claim_settlement_date')"));
+  assert.ok(page.includes("id('claim_status')"));
+  assert.ok(page.includes('Text(`v${this.detail.version}`)'));
+  assert.ok(page.includes('this.settlementText()'));
+  assert.ok(page.includes('this.settlementDue()'));
+  assert.ok(page.includes("id('claim_settle')"));
+  assert.ok(page.includes("id('claim_not_due')"));
+  assert.ok(page.includes('到期后可结算 · '));
+  assert.ok(page.includes("id('claim_settled')"));
+  assert.ok(page.includes('已结算，结果不可修改。'));
+  // 加载三行骨架，不存在时一行加返回；页面上不再有其它空态。
+  assert.ok(page.includes("this.skeletonLine('60%')"));
+  assert.ok(page.includes("this.skeletonLine('40%')"));
+  assert.ok(page.includes("this.skeletonLine('72%')"));
+  assert.ok(page.includes("Text('这条判断不存在。')"));
+  assert.ok(page.includes("id('prediction_missing_back')"));
+  assert.ok(page.includes("id('prediction_retry')"));
+  assert.strictEqual(page.includes('LoadingProgress'), false);
+  // 为什么半模态：标题栏入口、固定正文、一层、打开时入口与结算键不响应。
+  assert.ok(page.includes("label: '为什么'"));
+  assert.ok(page.includes("componentId: 'claim.why'"));
+  assert.ok(page.includes('WhySheet({ body: WHY_WEAK_SOURCES })'));
+  assert.ok(page.includes('bindSheet($$this.whyVisible'));
+  assert.ok(page.includes('if (this.whyVisible || this.navStack === null)'));
+  assert.ok(why.includes('WHY_WEAK_SOURCES'));
+  assert.ok(why.includes('两个弱来源不构成一个强来源。组合上限取最大值，不取和。证据类别决定结论能有多强，改不了这一点。'));
+  assert.ok(why.includes("id('why.sheet')"));
+  assert.strictEqual(page.split('bindSheet(').length - 1, 1);
+  // 证据入口进入二级页，返回回到详情。
+  assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.PREDICTION_INFO, params)'));
+  assert.ok(routes.includes("PREDICTION_INFO: 'prediction_info'"));
+  assert.ok(index.includes('name === ROUTES.PREDICTION_INFO'));
+  assert.ok(index.includes('PredictionInfoPage()'));
+  assert.ok(info.includes("backId: 'prediction.info.back'"));
+  // 二级页四段与编辑区，节点 id 沿用。
+  assert.ok(info.includes('证据清单'));
+  assert.ok(info.includes('支持与挑战'));
+  assert.ok(info.includes('范围 · 主张到哪里'));
+  assert.ok(info.includes('校准'));
+  assert.ok(info.includes("nodeId: 'prediction.info.evidence'"));
+  assert.ok(info.includes("nodeId: 'prediction.info.calibration'"));
+  assert.ok(info.includes('ForEach(CLAIM_SCOPES'));
+  assert.ok(info.includes('sampleText()'));
+  assert.ok(info.includes('excludedText()'));
+  assert.ok(info.includes('EvidenceEditor({'));
+  assert.ok(info.includes('this.saveEvidence()'));
+  assert.ok(info.includes('id(`claim_ev_save_${this.detail.id}`)'));
+  assert.ok(info.includes('idPrefix: `claim_ev_${this.detail.id}`'));
+  assert.ok(info.includes('id(`claim_reason_${this.detail.id}`)'));
+  assert.ok(info.includes('service.replaceEvidence'));
+  assert.ok(info.includes('ConversionSection({ claimId: this.detail.id, scope: this.claimScope })'));
 });
 
 if (failures.length > 0 || asyncPending > 0) {

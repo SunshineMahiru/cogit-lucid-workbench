@@ -21,7 +21,7 @@ function fontOf(token: ClaimFontToken): Resource {
     return AppTheme.font.title;
   }
   if (token === 'subtitle') {
-    return AppTheme.font.subtitle;
+    return $r('sys.float.Subtitle_M');
   }
   return AppTheme.font.body;
 }
@@ -41,7 +41,7 @@ function lineHeightOf(token: ClaimFontToken): number {
     return LINE_HEIGHT.title;
   }
   if (token === 'subtitle') {
-    return LINE_HEIGHT.subtitle;
+    return 24;
   }
   return LINE_HEIGHT.body;
 }
