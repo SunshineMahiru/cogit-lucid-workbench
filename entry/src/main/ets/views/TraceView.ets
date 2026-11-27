@@ -305,7 +305,7 @@ export struct TraceView {
   /** The timeline's own entries: past runs, judgments, what was let go, and the free mode of the input. */
   @Builder
   timelineLinks() {
-    Row({ space: AppTheme.spacing.s16 }) {
+    Row({ space: AppTheme.spacing.s8 }) {
       this.linkText('对话', 'trace.entry.chat', ROUTES.CHAT)
       this.linkText('复盘历史', 'trace.entry.review_history', ROUTES.REVIEW_HISTORY)
       this.linkText('判断', 'trace.entry.prediction', ROUTES.PREDICTION_LIST, '进入判断记录')
@@ -425,7 +425,7 @@ export struct TraceView {
     }
     .barPosition(BarPosition.Start)
     .barMode(BarMode.Fixed)
-    .barHeight(AppTheme.spacing.touch)
+    .barHeight(40)
     .barBackgroundColor(AppTheme.color.surface)
     .barOverlap(false)
     .scrollable(tabBarStyle().scrollable)
@@ -435,7 +435,7 @@ export struct TraceView {
       this.pageTab = index;
     })
     .width('100%')
-    .height(AppTheme.spacing.touch)
+    .height(40)
   }
 
   /** Two rows of five cells on the page itself: a reading has no container. */
@@ -445,7 +445,7 @@ export struct TraceView {
       TodayReading({ nodePrefix: 'trace.rate', refreshToken: this.readingToken })
     }
     .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16 })
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s4 })
   }
 
   @Builder
@@ -595,7 +595,7 @@ export struct TraceView {
 
   build() {
     Column() {
-      TabHeader({ title: '痕迹' })
+      TabHeader({ title: '痕迹', compact: true })
 
       this.pageTabs()
 

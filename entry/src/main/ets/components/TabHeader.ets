@@ -4,6 +4,8 @@ import { AppTheme } from '../theme/AppTheme';
 @ComponentV2
 export struct TabHeader {
   @Param title: string = '';
+  /** The trace page keeps the list area tall, so its header trims the vertical padding. */
+  @Param compact: boolean = false;
   @BuilderParam actions: () => void = this.emptyActions;
 
   @Builder
@@ -27,12 +29,12 @@ export struct TabHeader {
       .flexShrink(0)
     }
     .width('100%')
-    .constraintSize({ minHeight: 56 })
+    .constraintSize({ minHeight: this.compact ? 44 : 56 })
     .padding({
       left: AppTheme.spacing.s20,
       right: AppTheme.spacing.s16,
-      top: AppTheme.spacing.s12,
-      bottom: AppTheme.spacing.s8
+      top: this.compact ? AppTheme.spacing.s4 : AppTheme.spacing.s12,
+      bottom: this.compact ? AppTheme.spacing.s2 : AppTheme.spacing.s8
     })
     .alignItems(VerticalAlign.Center)
   }

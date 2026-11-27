@@ -25,7 +25,7 @@ export struct DriftPanel {
   @Local thenText: string = '';
   @Local nowText: string = '';
   @Local letterText: string = '';
-  @Local letterDays: string = '365';
+  @Local letterDays: string = '';
   @Local letterNotice: string = '';
   @Local timeline: DriftTimeline | null = null;
   @Local isLoading: boolean = true;
@@ -257,7 +257,7 @@ export struct DriftPanel {
         .onChange((value: string) => {
           this.letterText = value;
         })
-      TextInput({ text: this.letterDays, placeholder: '多少天之后解锁' })
+      TextInput({ text: this.letterDays, placeholder: '默认 365 天后解锁（可留空）' })
         .id('drift_letter_days')
         .fontSize(AppTheme.font.caption)
         .padding(AppTheme.spacing.s8)

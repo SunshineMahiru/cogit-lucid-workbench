@@ -351,12 +351,15 @@ export struct LimitView {
           GridItem() {
             this.readingCell('平均睡眠', 'sleep')
           }
+          .width('100%')
           GridItem() {
             this.readingCell('运动次数', 'exercise')
           }
+          .width('100%')
           GridItem() {
             this.readingCell('报警', 'alert')
           }
+          .width('100%')
         }
         .columnsTemplate('1fr 1fr 1fr')
         .rowsTemplate('1fr')

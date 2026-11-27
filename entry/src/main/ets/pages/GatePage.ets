@@ -33,10 +33,10 @@ export struct GatePage {
   @Local letters: Inscription[] = [];
   @Local isLoading: boolean = true;
   @Local newQuestion: string = '';
-  @Local waitDaysText: string = '90';
+  @Local waitDaysText: string = '';
   @Local letterTitle: string = '';
   @Local letterText: string = '';
-  @Local unlockDaysText: string = '365';
+  @Local unlockDaysText: string = '';
   @Local conclusionText: string = '';
   @Local refusal: string = '';
   @Local replyTarget: Inscription | null = null;
@@ -360,7 +360,7 @@ export struct GatePage {
           .onChange((value: string) => {
             this.newQuestion = value;
           })
-        TextInput({ text: this.waitDaysText, placeholder: '最早可结论：多少天之后' })
+        TextInput({ text: this.waitDaysText, placeholder: '最早可结论：默认 90 天（可留空）' })
           .id('gate_wait_days')
           .fontSize(AppTheme.font.caption)
           .padding(AppTheme.spacing.s8)
@@ -739,7 +739,7 @@ export struct GatePage {
                 this.letterText = value;
               })
           }
-          TextInput({ text: this.unlockDaysText, placeholder: '多少天之后解锁' })
+          TextInput({ text: this.unlockDaysText, placeholder: '默认 365 天后解锁（可留空）' })
             .id('gate_unlock_days')
             .fontSize(AppTheme.font.caption)
             .padding(AppTheme.spacing.s8)

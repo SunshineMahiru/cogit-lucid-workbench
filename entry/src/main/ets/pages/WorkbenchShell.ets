@@ -381,7 +381,7 @@ export struct WorkbenchShell {
       Circle({ width: RUN_KEY_SIZE, height: RUN_KEY_SIZE })
         .fill(AppTheme.color.primary)
         .shadow(this.runKeyShadowStyle())
-      SymbolGlyph($r('sys.symbol.scope'))
+      SymbolGlyph($r('sys.symbol.play_fill'))
         .fontSize(24)
         .fontColor([AppTheme.color.onPrimary])
     }

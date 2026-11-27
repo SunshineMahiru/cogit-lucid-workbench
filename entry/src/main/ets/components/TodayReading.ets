@@ -6,8 +6,8 @@ import { PREVIEW_WRITE_BLOCKED } from '../preview/PreviewMode';
 import { showFeedback } from './Feedback';
 
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
-const CELL_HEIGHT = 48;
-const ROW_GAP = 6;
+const CELL_HEIGHT = 40;
+const ROW_GAP = 2;
 
 /**
  * Today's function and pleasure self-ratings, shared by the trace page and the limit page.
@@ -103,7 +103,7 @@ export struct TodayReading {
     }
     .id(`${this.nodePrefix}.${kind}.${step}`)
     .width('100%')
-    .height(AppTheme.spacing.touch)
+    .height(CELL_HEIGHT)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(this.isSelected(kind, step) ? AppTheme.color.tint : Color.Transparent)
     .borderRadius(AppTheme.radius.control)
@@ -128,19 +128,23 @@ export struct TodayReading {
       GridItem() {
         this.rowLabel('功能')
       }
+      .width('100%')
       ForEach(SCORE_STEPS, (step: number) => {
         GridItem() {
           this.scoreCell('function', step)
         }
+        .width('100%')
       }, (step: number) => `function_${step}`)
 
       GridItem() {
         this.rowLabel('愉悦')
       }
+      .width('100%')
       ForEach(SCORE_STEPS, (step: number) => {
         GridItem() {
           this.scoreCell('pleasure', step)
         }
+        .width('100%')
       }, (step: number) => `pleasure_${step}`)
     }
     .columnsTemplate('1.2fr 1fr 1fr 1fr 1fr 1fr')
