@@ -23,7 +23,6 @@ import { PlanService } from '../plan/PlanService';
 import { RelationListItem } from '../relation/RelationListItem';
 import { RelationService } from '../relation/RelationService';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
-import { EvidenceChip } from './EvidenceChip';
 import { SectionCard } from './SectionCard';
 import { TextButton } from './TextButton';
 import { MaterialPicker } from './MaterialPicker';
@@ -87,15 +86,16 @@ import { Other } from '../model/Other';
 import { OtherService } from '../other/OtherService';
 import { MyInferenceSection } from './MyInferenceSection';
 
-const ZONE_LABELS: string[] = [
-  '现场与既有行动',
-  '关系与主要矛盾',
-  '当前模型',
-  '多源校正',
-  '成本与动机',
-  '调节与修订'
-];
 const ZONE_HINTS: string[] = [
+  '现场发生了什么，我已经做了什么。',
+  '牵涉哪些人，主要矛盾在哪条关系上。',
+  '我现在的解释是什么，什么能证明它错。',
+  '哪些材料支持它，哪些材料反对它。',
+  '维持现状的代价是什么，为何要改。',
+  '下一次遇到类似情况，准备怎么做。'
+];
+/** The longer guidance a step keeps behind 「提示」; it never sits on the first screen. */
+const ZONE_GUIDANCE: string[] = [
   '先写现场：发生了什么，我已经做了什么。',
   '这件事牵涉哪些人，主要矛盾在哪一条关系上。',
   '我现在的解释、预测、适用范围，以及什么能证明它错。',
@@ -166,6 +166,8 @@ export struct ReviewForm {
   @Local anchorSheetVisible: boolean = false;
   @Local otherSheetVisible: boolean = false;
   @Local actSheetVisible: boolean = false;
+  @Local materialSheetVisible: boolean = false;
+  @Local moreSheetVisible: boolean = false;
   @Local sheetOther: Other | null = null;
   @Local promptVisible: boolean = true;
   @Local monitorPaused: boolean = false;
@@ -1286,6 +1288,12 @@ export struct ReviewForm {
     if (this.actSheetVisible) {
       return 'act';
     }
+    if (this.materialSheetVisible) {
+      return 'material';
+    }
+    if (this.moreSheetVisible) {
+      return 'more';
+    }
     return null;
   }
 
@@ -1297,6 +1305,8 @@ export struct ReviewForm {
     this.anchorSheetVisible = next === 'anchor';
     this.otherSheetVisible = next === 'other';
     this.actSheetVisible = next === 'act';
+    this.materialSheetVisible = next === 'material';
+    this.moreSheetVisible = next === 'more';
     if (next === 'other') {
       this.loadSheetOther();
     }
@@ -1842,42 +1852,53 @@ export struct ReviewForm {
     this.load();
   }
 
+  /** One fixed column of the weekly counts; the column name sits above its number. */
   @Builder
-  statItem(value: string, label: string) {
+  statColumn(label: string, value: string) {
     Column({ space: 2 }) {
-      Text(value)
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
       Text(label)
         .fontSize(AppTheme.font.caption)
+        .lineHeight(roleLineHeight('label'))
         .fontColor(AppTheme.color.textSecondary)
+        .maxLines(1)
+      Text(value)
+        .fontSize(AppTheme.font.subtitle)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(roleLineHeight('body'))
+        .fontColor(AppTheme.color.text)
+        .maxLines(1)
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Center)
   }
 
+  /** Step name and its evidence-source colour, left; 「更多」 opens the sheet holding depth and counts. */
   @Builder
-  zoneHeader(index: number) {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Stack() {
-        Circle()
-          .width(20)
-          .height(20)
-          .fill(evidenceStyle(ZONE_SOURCES[index]).color)
-        Text(`${index + 1}`)
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.onPrimary)
-      }
-      .width(20)
-      .height(20)
-      Text(ZONE_LABELS[index])
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+  stepCaption(index: number) {
+    Row({ space: AppTheme.spacing.s6 }) {
+      Circle()
+        .width(6)
+        .height(6)
+        .fill(evidenceStyle(ZONE_SOURCES[index]).color)
+      Text(ZONE_SHORT_LABELS[index])
+        .id('run.step.name')
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(roleLineHeight('label'))
+        .fontColor(AppTheme.color.inkQuiet)
         .layoutWeight(1)
-      EvidenceChip({ source: ZONE_SOURCES[index] })
+      Text('更多')
+        .id('run.more.entry')
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(roleLineHeight('label'))
+        .fontColor(AppTheme.color.inkQuiet)
+        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
+        .constraintSize({ minHeight: AppTheme.spacing.touch })
+        .accessibilityText('更多')
+        .onClick(() => {
+          this.requestSheet('more');
+        })
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
@@ -1924,26 +1945,18 @@ export struct ReviewForm {
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
   }
 
-  /** The empty line under the question; the scene asks for one sentence, later steps may stay blank. */
-  @Builder
-  stepEmptyHint() {
-    if (this.zoneText(this.activeZone).trim().length === 0) {
-      Text(this.activeZone === 0 ? '先写看见或听见的那一句。' : '这一步可以空着。')
-        .id('run.step.empty')
-        .fontSize(AppTheme.font.note)
-        .fontWeight(FONT_WEIGHT.note)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
-    }
+  /** The empty state lives in the placeholder: one sentence for the scene, blank allowed elsewhere. */
+  private zonePlaceholder(index: number): string {
+    const lead = index === 0 ? '先写看见或听见的那一句。' : '这一步可以空着。';
+    return `${lead}${ZONE_PLACEHOLDERS[index]}`;
   }
 
-  /** Guidance the current step can state; the first three show, the rest stay behind 「提示」. */
+  /** Guidance the current step can state; all of it waits behind 「提示」. */
   private stepHintLines(index: number): string[] {
+    const lines: string[] = [ZONE_GUIDANCE[index]];
     if (index !== 3) {
-      return [];
+      return lines;
     }
-    const lines: string[] = [];
     let supporting = 0;
     let challenging = 0;
     this.claimEvidence.forEach((item: EvidenceItem) => {
@@ -1977,17 +1990,23 @@ export struct ReviewForm {
     return lines;
   }
 
-  private visibleHintLines(index: number): string[] {
-    const lines = this.stepHintLines(index);
-    return this.hintsOpen ? lines : lines.slice(0, 3);
-  }
-
-  /** The step's hints sit 8vp under the step content; the toggle never touches the draft. */
+  /** One 「提示」 key by default; opening it lists this step's hints and changes no draft. */
   @Builder
   stepHints() {
-    if (this.stepHintLines(this.activeZone).length > 0) {
-      Column({ space: AppTheme.spacing.s4 }) {
-        ForEach(this.visibleHintLines(this.activeZone), (line: string, position: number) => {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.hintsOpen ? '收起' : '提示')
+        .id('run.hints.toggle')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .textAlign(TextAlign.Center)
+        .height(AppTheme.spacing.touch)
+        .width('100%')
+        .accessibilityText(this.hintsOpen ? '收起提示' : '提示')
+        .onClick(() => {
+          this.hintsOpen = !this.hintsOpen;
+        })
+      if (this.hintsOpen) {
+        ForEach(this.stepHintLines(this.activeZone), (line: string, position: number) => {
           Text(line)
             .id(`run.hints.line.${this.activeZone}.${position}`)
             .fontSize(AppTheme.font.note)
@@ -1996,24 +2015,11 @@ export struct ReviewForm {
             .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
         }, (line: string) => line)
-        if (this.stepHintLines(this.activeZone).length > 3) {
-          Text(this.hintsOpen ? '收起' : '提示')
-            .id('run.hints.toggle')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.inkQuiet)
-            .textAlign(TextAlign.Center)
-            .height(AppTheme.spacing.touch)
-            .width('100%')
-            .accessibilityText(this.hintsOpen ? '收起提示' : '提示')
-            .onClick(() => {
-              this.hintsOpen = !this.hintsOpen;
-            })
-        }
       }
-      .id(`run.hints.${this.activeZone}`)
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
     }
+    .id(`run.hints.${this.activeZone}`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   /** Hairline placeholders for the input and material areas while the draft is read. */
@@ -2362,6 +2368,110 @@ export struct ReviewForm {
     .height('100%')
     .padding(AppTheme.spacing.s16)
     .id('run.sheet.cost')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The material list as a half-modal sheet; every pick updates the count line in the step. */
+  @Builder
+  materialSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Row() {
+        Text('材料')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s8)
+          .onClick(() => {
+            this.requestSheet(null);
+          })
+      }
+      .width('100%')
+      Scroll() {
+        Column() {
+          MaterialPicker({
+            materials: this.materials,
+            selectedIds: this.selectedMaterialIds,
+            onToggle: (id: string) => {
+              this.toggleMaterial(id);
+            }
+          })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .id('run.sheet.material')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Depth and this week's counts; both left the first screen and stay one tap away here. */
+  @Builder
+  moreSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Row() {
+        Text('更多')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.primary)
+          .padding(AppTheme.spacing.s8)
+          .onClick(() => {
+            this.requestSheet(null);
+          })
+      }
+      .width('100%')
+      Scroll() {
+        Column({ space: AppTheme.spacing.s16 }) {
+          this.depthEditor()
+          Column({ space: AppTheme.spacing.s8 }) {
+            Row() {
+              Text(this.period === ReviewPeriod.WEEK ? '本周' : '本月')
+                .fontSize(AppTheme.font.bodyStrong)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(AppTheme.color.text)
+              Blank()
+              Text(this.stats.rangeLabel)
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.textSecondary)
+            }
+            .width('100%')
+            Row() {
+              this.statColumn('速记', String(this.stats.noteCount))
+              this.statColumn('决策', String(this.stats.decisionCount))
+              this.statColumn('已结算', String(this.stats.settledPredictions))
+              this.statColumn('命中率', formatHitRate(this.stats.hitRate, this.stats.settledPredictions))
+            }
+            .id('run.more.stats')
+            .width('100%')
+          }
+          .width('100%')
+          .padding(AppTheme.spacing.s16)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.md)
+          .alignItems(HorizontalAlign.Start)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+    }
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .id('run.more.sheet')
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -2976,8 +3086,6 @@ export struct ReviewForm {
     // The step body is recreated from the observed step, so a switch replaces the whole section.
     ForEach([this.activeZone], (index: number) => {
     Column({ space: AppTheme.spacing.s10 }) {
-        this.zoneHeader(index)
-
           if (index === 0 && this.walkSample) {
             Text('合成示例：这段现场来自演示材料，可以直接改成你自己的。')
               .id('run.walk.sample')
@@ -2986,19 +3094,29 @@ export struct ReviewForm {
               .width('100%')
           }
 
-          if (index === 0 && this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
-            ReviewPromptPanel({
-              period: this.period,
-              onAsk: (promptKey: string) => {
-                this.recordPromptAsk(promptKey);
-              },
-              onDismiss: () => {
-                this.promptVisible = false;
-              }
+          if (index === 0) {
+            Row({ space: AppTheme.spacing.s6 }) {
+              Text(`已选材料 ${this.selectedMaterialIds.length} 条`)
+                .id('run.material.count')
+                .fontSize(AppTheme.font.caption)
+                .lineHeight(roleLineHeight('label'))
+                .fontColor(AppTheme.color.inkQuiet)
+                .layoutWeight(1)
+              SymbolGlyph($r('sys.symbol.chevron_forward'))
+                .fontSize(12)
+                .fontColor([AppTheme.color.inkQuiet])
+            }
+            .id('run.material.open')
+            .width('100%')
+            .constraintSize({ minHeight: AppTheme.spacing.touch })
+            .alignItems(VerticalAlign.Center)
+            .accessibilityText(`已选材料 ${this.selectedMaterialIds.length} 条`)
+            .onClick(() => {
+              this.requestSheet('material');
             })
           }
 
-          TextArea({ text: this.zoneText(index), placeholder: ZONE_PLACEHOLDERS[index] })
+          TextArea({ text: this.zoneText(index), placeholder: this.zonePlaceholder(index) })
             .fontSize(AppTheme.font.bodyStrong)
             .height(140)
             .padding(AppTheme.spacing.s12)
@@ -3036,16 +3154,6 @@ export struct ReviewForm {
             this.chatEntryLink()
             this.entryLink('行动与表达', 'run.entry.act', ROUTES.ACT)
             this.entryLink('计划（旧表只读）', 'run.entry.plan', ROUTES.PLAN)
-          }
-
-          if (index === 0) {
-            MaterialPicker({
-              materials: this.materials,
-              selectedIds: this.selectedMaterialIds,
-              onToggle: (id: string) => {
-                this.toggleMaterial(id);
-              }
-            })
           }
 
           if (index === 1) {
@@ -3348,7 +3456,7 @@ export struct ReviewForm {
   @Builder
   depthEditor() {
     Column({ space: 6 }) {
-      Text('本次深度')
+      Text('走法深度')
         .fontSize(AppTheme.font.bodyStrong)
         .fontWeight(FontWeight.Medium)
         .fontColor(AppTheme.color.text)
@@ -3676,6 +3784,7 @@ export struct ReviewForm {
   }
 
   build() {
+    Stack({ alignContent: Alignment.Bottom }) {
     Column() {
       if (this.saved) {
         Column({ space: 12 }) {
@@ -3725,16 +3834,14 @@ export struct ReviewForm {
           Scroll(this.scroller) {
             Column({ space: AppTheme.spacing.s16 }) {
               Column({ space: AppTheme.spacing.s8 }) {
+                this.stepCaption(this.activeZone)
                 Text(ZONE_HINTS[this.activeZone])
                   .id('run.step.question')
-                  .fontSize(AppTheme.font.headline)
-                  .fontWeight(FONT_WEIGHT.headline)
-                  .lineHeight(LINE_HEIGHT.headline)
+                  .fontSize(AppTheme.font.title)
+                  .fontWeight(FONT_WEIGHT.title)
+                  .lineHeight(LINE_HEIGHT.title)
                   .fontColor(AppTheme.color.ink)
                   .width('100%')
-                if (!this.isLoading) {
-                  this.stepEmptyHint()
-                }
                 if (this.loadFailed && !this.isLoading) {
                   this.loadErrorRow()
                 }
@@ -3746,41 +3853,24 @@ export struct ReviewForm {
                 this.loadSkeleton()
               } else {
                 Column({ space: AppTheme.spacing.s8 }) {
-                  this.zoneSection(this.activeZone)
                   ForEach([this.activeZone], (zone: number) => {
                     this.stepHints()
                   }, (zone: number) => `hints_${zone}`)
+                  this.zoneSection(this.activeZone)
+                  if (this.activeZone === 0 && this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
+                    ReviewPromptPanel({
+                      period: this.period,
+                      onAsk: (promptKey: string) => {
+                        this.recordPromptAsk(promptKey);
+                      },
+                      onDismiss: () => {
+                        this.promptVisible = false;
+                      }
+                    })
+                  }
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
-
-                this.depthEditor()
-
-                Column({ space: AppTheme.spacing.s8 }) {
-                  Row() {
-                    Text(this.period === ReviewPeriod.WEEK ? '本周' : '本月')
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor(AppTheme.color.text)
-                    Blank()
-                    Text(this.stats.rangeLabel)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                  }
-                  .width('100%')
-
-                  Row() {
-                    this.statItem(String(this.stats.noteCount), '速记')
-                    this.statItem(String(this.stats.decisionCount), '决策')
-                    this.statItem(String(this.stats.settledPredictions), '已结算')
-                    this.statItem(formatHitRate(this.stats.hitRate, this.stats.settledPredictions), '命中率')
-                  }
-                  .width('100%')
-                }
-                .width('100%')
-                .padding(AppTheme.spacing.s16)
-                .backgroundColor(AppTheme.color.surface)
-                .borderRadius(AppTheme.radius.md)
               }
             }
             .width('100%')
@@ -3817,43 +3907,60 @@ export struct ReviewForm {
     .width('100%')
     .height('100%')
     .backgroundColor(Color.Transparent)
-    .bindSheet($$this.evidenceSheetVisible, this.evidenceSheet(), {
-      height: SheetSize.LARGE,
-      dragBar: false,
-      backgroundColor: AppTheme.color.surface,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
-    })
-    .bindSheet($$this.costSheetVisible, this.costSheet(), {
-      height: SheetSize.LARGE,
-      dragBar: false,
-      backgroundColor: AppTheme.color.surface,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
-    })
-    .bindSheet($$this.anchorSheetVisible, this.anchorSheet(), {
-      height: SheetSize.LARGE,
-      dragBar: false,
-      backgroundColor: AppTheme.color.surface,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
-    })
-    .bindSheet($$this.otherSheetVisible, this.otherSheet(), {
-      height: SheetSize.LARGE,
-      dragBar: false,
-      backgroundColor: AppTheme.color.surface,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
-    })
-    .bindSheet($$this.actSheetVisible, this.actSheet(), {
-      height: SheetSize.LARGE,
-      dragBar: false,
-      backgroundColor: AppTheme.color.surface,
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
-    })
-    .bindSheet($$this.terminateOpen, this.terminatePanel(), {
-      height: SheetSize.FIT_CONTENT,
-      dragBar: true,
-      showClose: false,
-      backgroundColor: sheetHex(),
-      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
-    })
+
+      this.sheetLayers()
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  /** One half-modal layer at a time; its scrim keeps every first-screen key from responding. */
+  @Builder
+  sheetLayers() {
+    if (this.anySheetOpen()) {
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor('#4D000000')
+        .onClick(() => {
+        })
+      if (this.terminateOpen) {
+        this.terminatePanel()
+      } else {
+        Column() {
+          this.openSheetBody()
+        }
+        .width('100%')
+        .height('72%')
+        .backgroundColor(sheetHex())
+        .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+        .clip(true)
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+  }
+
+  @Builder
+  openSheetBody() {
+    if (this.evidenceSheetVisible) {
+      this.evidenceSheet()
+    } else if (this.costSheetVisible) {
+      this.costSheet()
+    } else if (this.anchorSheetVisible) {
+      this.anchorSheet()
+    } else if (this.otherSheetVisible) {
+      this.otherSheet()
+    } else if (this.actSheetVisible) {
+      this.actSheet()
+    } else if (this.materialSheetVisible) {
+      this.materialSheet()
+    } else if (this.moreSheetVisible) {
+      this.moreSheet()
+    }
+  }
+
+  private anySheetOpen(): boolean {
+    return this.terminateOpen || this.currentSheet() !== null;
   }
 }
 

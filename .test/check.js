@@ -7359,6 +7359,59 @@ test('限度门卡两行与为什么半模态', () => {
   assert.ok(service.includes('allInscriptions()'));
 });
 
+test('省察运行首屏收口与提示默认收起', () => {
+  const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
+  const sheet = fs.readFileSync('entry/src/main/ets/analysis/run/RunSheet.ts', 'utf8');
+  // 当前问题一屏一个，按 Title_S 显示；步名在左上角，右侧是更多入口。
+  const questionAt = form.indexOf("id('run.step.question')");
+  assert.ok(questionAt > 0);
+  const questionBlock = form.slice(questionAt, questionAt + 200);
+  assert.ok(questionBlock.includes('.fontSize(AppTheme.font.title)'));
+  assert.ok(questionBlock.includes('.fontWeight(FONT_WEIGHT.title)'));
+  assert.ok(form.includes("id('run.step.name')"));
+  assert.ok(form.includes('this.stepCaption(this.activeZone)'));
+  assert.ok(form.includes("id('run.more.entry')"));
+  // 首屏正文：步名 2 + 问题 + 提示 2 + 更多 2 + 已选材料 5 + 三键 9 不超过 40 字。
+  const hintStart = form.indexOf('const ZONE_HINTS');
+  const hintBlock = form.slice(hintStart, form.indexOf('];', hintStart));
+  const questionLines = hintBlock.split('\n').filter((line) => line.trim().startsWith("'"));
+  assert.strictEqual(questionLines.length, 6);
+  questionLines.forEach((line) => {
+    const text = line.trim().replace(/^'/, '').replace(/',$/, '');
+    assert.ok(text.length <= 20, `问题超过首屏预算：${text}`);
+  });
+  // 输入区带已选材料计数一行，点开是半模态；空态改用占位符。
+  assert.ok(form.includes("id('run.material.count')"));
+  assert.ok(form.includes("id('run.material.open')"));
+  assert.ok(form.includes("id('run.sheet.material')"));
+  assert.ok(form.includes('this.zonePlaceholder(index)'));
+  assert.strictEqual(form.includes("id('run.step.empty')"), false);
+  // 本期提示排在输入之后，首屏先给问题、输入与三键。
+  assert.ok(form.indexOf('this.zoneSection(this.activeZone)') < form.indexOf('ReviewPromptPanel({'));
+  // 走法深度与本周统计只剩更多半模态里的一次调用。
+  assert.strictEqual(form.split('this.depthEditor()').length - 1, 1);
+  assert.ok(form.includes("id('run.more.sheet')"));
+  assert.ok(form.includes("id('run.more.stats')"));
+  assert.ok(form.includes("this.statColumn('速记'"));
+  // 提示默认收起：只渲染开关，展开后才列出该步提示。
+  assert.ok(form.includes("id('run.hints.toggle')"));
+  assert.ok(form.includes('if (this.hintsOpen) {\n        ForEach('));
+  assert.strictEqual(form.includes('this.visibleHintLines'), false);
+  assert.ok(form.includes('this.hintsOpen = !this.hintsOpen;'));
+  // 半模态一次只有一层，遮罩挡住首屏入口与三键。
+  assert.ok(form.includes("this.requestSheet('material')"));
+  assert.ok(form.includes("this.requestSheet('more')"));
+  assert.ok(form.includes('this.sheetLayers()'));
+  assert.ok(form.includes('this.anySheetOpen()'));
+  assert.ok(form.includes("backgroundColor('#4D000000')"));
+  assert.ok(form.includes('this.openSheetBody()'));
+  assert.strictEqual(form.includes('bindSheet'), false);
+  assert.ok(form.includes("return 'material';"));
+  assert.ok(form.includes("return 'more';"));
+  assert.ok(sheet.includes("'material'"));
+  assert.ok(sheet.includes("'more'"));
+});
+
 if (failures.length > 0 || asyncPending > 0) {
   // Async cases finish their own accounting; wait for them before reporting.
   syncDone = true;
