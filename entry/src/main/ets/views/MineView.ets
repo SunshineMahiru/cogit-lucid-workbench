@@ -6,6 +6,7 @@ import { SectionCard } from '../components/SectionCard';
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { GRID_BREAKPOINTS, splitSpansFor } from '../theme/Breakpoints';
+import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
 import { term } from '../settings/Terms';
 
 /**
@@ -19,9 +20,19 @@ export struct MineView {
   @Local shapeVersion: number = 0;
   @Local settings: AppSettings = defaultAppSettings();
   private lastPushAt: number = 0;
+  /** The figure follows the records behind it, so a demo load or a wipe reloads it. */
+  private profileListener: () => void = () => {
+    this.identityVersion += 1;
+    this.shapeVersion += 1;
+  };
 
   aboutToAppear(): void {
+    subscribeProfileRefresh(this.profileListener);
     this.loadSettings();
+  }
+
+  aboutToDisappear(): void {
+    unsubscribeProfileRefresh(this.profileListener);
   }
 
   private async loadSettings(): Promise<void> {

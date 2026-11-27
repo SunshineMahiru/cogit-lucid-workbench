@@ -1,12 +1,15 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { Skeleton } from '../components/Skeleton';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { notifyProfileRefresh } from '../app/ProfileRefreshBus';
+import { requestTabRefresh } from '../app/TabRefreshBus';
+import { TabKey } from '../navigation/TabItems';
+import { DemoSeedService } from '../settings/DemoSeedService';
 import { profileCache } from '../profile/ProfileCache';
 import {
   AppSettings,
@@ -115,6 +118,12 @@ export struct SettingsPage {
   @Local thresholdAlertDays: string = '';
   @Local thresholdReduceAt: string = '';
   @Local thresholdNotice: string = '';
+  @Local demoTraceCount: number = 0;
+  @Local demoBusy: boolean = false;
+  @Local demoReadable: boolean = true;
+  @Local demoConfirmVisible: boolean = false;
+  @Local demoNotice: string = '';
+  @Local demoError: string = '';
   private store: SettingsStore | null = null;
   private metaStore: MetaStateStore | null = null;
   private hostContext: common.Context | null = null;
@@ -156,6 +165,7 @@ export struct SettingsPage {
       }
       await this.loadSafetyCopies();
       await this.loadThresholds(context);
+      await this.loadDemoState();
       this.schemaIssueCount = getSchemaIssues().length;
       this.isLoading = false;
     } catch (error) {
@@ -179,6 +189,74 @@ export struct SettingsPage {
     this.thresholdShare = `${Math.round(thresholds.internalCommandShare * 100)}`;
     this.thresholdAlertDays = `${thresholds.alertDays}`;
     this.thresholdReduceAt = `${thresholds.reduceAt}`;
+  }
+
+  /** Reads the trace total; only an empty library may load the synthetic package. */
+  private async loadDemoState(): Promise<void> {
+    if (this.hostContext === null) {
+      return;
+    }
+    try {
+      const service = await DemoSeedService.open(this.hostContext);
+      this.demoTraceCount = await service.traceCount();
+      this.demoReadable = true;
+    } catch (error) {
+      this.demoTraceCount = 0;
+      this.demoReadable = false;
+    }
+  }
+
+  private demoCanLoad(): boolean {
+    return this.demoReadable && !this.demoBusy && this.demoTraceCount === 0;
+  }
+
+  private demoBlockedReason(): string {
+    if (!this.demoReadable) {
+      return '暂时读不到痕迹总数。重新打开设置页后再试。';
+    }
+    if (this.demoTraceCount > 0) {
+      return '库里已有记录，载入会混入真实记录。清空全部数据后才能载入。';
+    }
+    return '';
+  }
+
+  private requestDemoSeed(): void {
+    if (!this.demoCanLoad()) {
+      return;
+    }
+    this.demoError = '';
+    this.demoConfirmVisible = true;
+  }
+
+  /** Writes one row at a time; a failure keeps the written part and the retry resumes there. */
+  private async seedDemoData(): Promise<void> {
+    if (this.demoBusy || this.hostContext === null) {
+      return;
+    }
+    this.demoConfirmVisible = false;
+    this.demoBusy = true;
+    this.demoNotice = '';
+    this.demoError = '';
+    try {
+      const service = await DemoSeedService.open(this.hostContext);
+      const report = await service.seedDemoPackage(this.hostContext);
+      if (report.failure.length > 0) {
+        this.demoError = report.failure;
+      } else {
+        this.demoNotice = report.inserted > 0 ?
+          `已载入 ${report.inserted} 条合成记录。` : '演示数据已经在本机。';
+      }
+      await this.loadDemoState();
+      notifyHomeRefresh();
+      notifyProfileRefresh();
+      requestTabRefresh(TabKey.TRACE);
+      requestTabRefresh(TabKey.RUN);
+      requestTabRefresh(TabKey.LIMIT);
+    } catch (error) {
+      this.demoError = '数据库没有打开，载入没有开始。可以重试。';
+    } finally {
+      this.demoBusy = false;
+    }
   }
 
   /** Writes one threshold set per valid keystroke; invalid text leaves the stored value alone. */
@@ -574,6 +652,7 @@ export struct SettingsPage {
       profileCache.reset();
       notifyHomeRefresh();
       notifyProfileRefresh();
+      await this.loadDemoState();
       this.clearArmed = false;
       this.showToast('全部记录、设置与本地文件已清空');
     } catch (error) {
@@ -747,6 +826,54 @@ export struct SettingsPage {
       })
   }
 
+  @Builder
+  demoConfirmSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('载入演示数据')
+        .fontSize(AppTheme.font.subtitle)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Text('全部是合成数据，只写在本机，不会上传。载入后可以像普通记录一样阅读、修改与删除。对方的自述与封存正文仍只显示来源、日期与密级。')
+        .fontSize(AppTheme.font.body)
+        .lineHeight(roleLineHeight('body'))
+        .fontColor(AppTheme.color.textSecondary)
+        .width('100%')
+      Row({ space: AppTheme.spacing.s12 }) {
+        Text('取消')
+          .id('settings_demo_cancel')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(AppTheme.color.inkQuiet)
+          .height(AppTheme.spacing.touch)
+          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+          .textAlign(TextAlign.Center)
+          .accessibilityText('取消载入演示数据')
+          .onClick(() => {
+            this.demoConfirmVisible = false;
+          })
+        Blank()
+        Text(this.demoBusy ? '载入中…' : '载入')
+          .id('settings_demo_confirm')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontColor(sheetHex())
+          .height(AppTheme.spacing.touch)
+          .padding({ left: AppTheme.spacing.s24, right: AppTheme.spacing.s24 })
+          .backgroundColor(AppTheme.color.ink)
+          .borderRadius(AppTheme.radius.sm)
+          .textAlign(TextAlign.Center)
+          .accessibilityText('确认载入演示数据，全部为合成记录，只写入本机')
+          .onClick(() => {
+            this.seedDemoData();
+          })
+      }
+      .width('100%')
+      .margin({ top: AppTheme.spacing.s8 })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s24 })
+  }
+
   build() {
     AppDestination({
       route: 'settings',
@@ -760,6 +887,7 @@ export struct SettingsPage {
       onDestinationShown: () => {
         if (this.hostContext !== null) {
           this.loadBackgrounds(this.hostContext);
+          this.loadDemoState();
         }
       }
     })
@@ -1172,6 +1300,79 @@ export struct SettingsPage {
                   this.refreshHome();
                 }
               })
+
+              SectionCard() {
+                Column({ space: 8 }) {
+                  Text('演示数据')
+                    .fontSize(AppTheme.font.subtitle)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(AppTheme.color.text)
+                    .width('100%')
+                  Text('载入一组合成记录：按周分布的痕迹、一扇等待中的门、一扇到期的门、一位他者、一条完整省察与十二次结算判断。全部写在编号以 demo_ 开头的行里，可以像普通记录一样阅读与删除。')
+                    .fontSize(AppTheme.font.body)
+                    .lineHeight(roleLineHeight('body'))
+                    .fontColor(AppTheme.color.textSecondary)
+                    .width('100%')
+                  Row({ space: AppTheme.spacing.s12 }) {
+                    Text(this.demoBusy ? '载入中…' : '载入演示数据')
+                      .id('settings_demo_seed')
+                      .fontSize(AppTheme.font.bodyStrong)
+                      .fontColor(this.demoCanLoad() ? AppTheme.color.onPrimary : AppTheme.color.textMuted)
+                      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
+                      .backgroundColor(this.demoCanLoad() ? AppTheme.color.primary : AppTheme.color.chip)
+                      .borderRadius(AppTheme.radius.sm)
+                      .accessibilityText(this.demoCanLoad() ?
+                        '载入演示数据，全部为合成记录，只写入本机' :
+                        `载入演示数据不可用：${this.demoBlockedReason()}`)
+                      .onClick(() => {
+                        this.requestDemoSeed();
+                      })
+                    Blank()
+                    Text(this.demoTraceCount === 0 ? '库里还没有痕迹' : `库里已有 ${this.demoTraceCount} 条痕迹`)
+                      .fontSize(AppTheme.font.caption)
+                      .fontColor(AppTheme.color.textMuted)
+                  }
+                  .width('100%')
+                  if (this.demoBlockedReason().length > 0) {
+                    Text(this.demoBlockedReason())
+                      .id('settings_demo_blocked')
+                      .fontSize(AppTheme.font.caption)
+                      .lineHeight(roleLineHeight('note'))
+                      .fontColor(AppTheme.color.textMuted)
+                      .width('100%')
+                  }
+                  if (this.demoNotice.length > 0) {
+                    Text(this.demoNotice)
+                      .id('settings_demo_notice')
+                      .fontSize(AppTheme.font.caption)
+                      .fontColor(AppTheme.color.textSecondary)
+                      .width('100%')
+                  }
+                  if (this.demoError.length > 0) {
+                    Text(this.demoError)
+                      .id('settings_demo_error')
+                      .fontSize(AppTheme.font.caption)
+                      .lineHeight(roleLineHeight('note'))
+                      .fontColor(AppTheme.color.text)
+                      .width('100%')
+                    Text('重试')
+                      .id('settings_demo_retry')
+                      .fontSize(AppTheme.font.bodyStrong)
+                      .fontColor(AppTheme.color.ink)
+                      .height(AppTheme.spacing.touch)
+                      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+                      .border({ width: 1, color: AppTheme.color.ink })
+                      .borderRadius(AppTheme.radius.sm)
+                      .textAlign(TextAlign.Center)
+                      .accessibilityText('重试载入演示数据，已写入的记录不会重复')
+                      .onClick(() => {
+                        this.seedDemoData();
+                      })
+                  }
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
 
               if (BuildProfile.DEBUG) {
                 DebugPanel({
@@ -1630,6 +1831,11 @@ export struct SettingsPage {
         .width('100%')
         .height('100%')
         .backgroundColor(Color.Transparent)
+        .bindSheet($$this.demoConfirmVisible, this.demoConfirmSheet(), {
+          height: 360,
+          dragBar: false,
+          backgroundColor: AppTheme.color.surface
+        })
       }
   }
 }
