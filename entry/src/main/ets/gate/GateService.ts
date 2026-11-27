@@ -143,6 +143,11 @@ export class GateService {
     return this.gates.inscriptionsFor(gateId);
   }
 
+  /** Every letter across gates, so the limit card can state how many were written. */
+  async allInscriptions(): Promise<Inscription[]> {
+    return this.gates.allInscriptions();
+  }
+
   /** Letters whose day arrived and that have no reply yet; nothing is pushed to the author. */
   async dueLetters(now: number = Date.now()): Promise<Inscription[]> {
     return dueInscriptions(await this.gates.allInscriptions(), now);

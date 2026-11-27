@@ -1,23 +1,21 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { mediaquery } from '@kit.ArkUI';
-import { SurfaceFace, ROLE_LINE_HEIGHT } from '../theme/Surface';
+import { SurfaceFace } from '../theme/Surface';
 import { TabHeader } from '../components/TabHeader';
 import { TodayReading } from '../components/TodayReading';
+import { WhySheet, WHY_LIMIT_EVIDENCE } from '../components/WhySheet';
 import { StatusOverview, StatusService, bodyAlertMessages } from '../status';
 import { CostReport, CostService } from '../cost/CostService';
 import { DimensionTotal, bearingSegments } from '../analysis/cost/CostLedger';
 import { CostDimension, COST_DIMENSION_COLUMNS, costDimensionText } from '../model/CostNote';
 import { GateService } from '../gate/GateService';
 import { Gate } from '../model/Gate';
-import { GateEntryParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { GRID_BREAKPOINTS, MD_MIN_VP, splitSpansFor } from '../theme/Breakpoints';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 
-const DAY_MS = 86400000;
-const GATE_ROWS = 3;
 /** Fixed reading column width, so the labels and numbers stay aligned across rows. */
 const BODY_COLUMN_WIDTH = 88;
 /** Who carried a cost, in the order the ledger counts them. */
@@ -44,6 +42,10 @@ export struct LimitView {
   @Local costLoading: boolean = true;
   @Local costError: boolean = false;
   @Local gates: Gate[] = [];
+  @Local gateLoading: boolean = true;
+  @Local gateError: boolean = false;
+  @Local inscriptionCount: number = 0;
+  @Local whyVisible: boolean = false;
   /** Bumped on every load, so the shared reading cells reread today's ratings. */
   @Local readingToken: number = 0;
   /** The document keeps one column on phones and the 5:7 split from 600 vp upward. */
@@ -97,12 +99,7 @@ export struct LimitView {
     }
     await this.loadBody();
     await this.loadCost();
-    try {
-      const gate = await GateService.open(context);
-      this.gates = await gate.list();
-    } catch (error) {
-      this.gates = [];
-    }
+    await this.loadGates();
   }
 
   /** The body card reads the status source alone; its failure leaves the other blocks untouched. */
@@ -158,6 +155,35 @@ export struct LimitView {
     this.loadCost();
   }
 
+  /** The gate card reads gates and letters together; its failure leaves the other cards alone. */
+  private async loadGates(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.gateLoading = false;
+      this.gateError = true;
+      return;
+    }
+    if (this.gates.length === 0) {
+      this.gateLoading = true;
+    }
+    this.gateError = false;
+    try {
+      const gate = await GateService.open(context);
+      this.gates = await gate.list();
+      this.inscriptionCount = (await gate.allInscriptions()).length;
+    } catch (error) {
+      this.gates = [];
+      this.inscriptionCount = 0;
+      this.gateError = true;
+    } finally {
+      this.gateLoading = false;
+    }
+  }
+
+  private retryGates(): void {
+    this.loadGates();
+  }
+
   private bearingCount(index: number): number {
     return this.report === null ? 0 : bearingSegments(this.report.flow.value)[index];
   }
@@ -174,17 +200,6 @@ export struct LimitView {
     }
     this.lastPushAt = now;
     this.pathStack.pushPathByName(route, null);
-  }
-
-  /** Every gate row opens its own page, sealed and open alike. */
-  private openGate(gate: Gate): void {
-    const now = Date.now();
-    if (now - this.lastPushAt < 600) {
-      return;
-    }
-    this.lastPushAt = now;
-    const params: GateEntryParams = { gateId: gate.id, inscriptionId: '' };
-    this.pathStack.pushPathByName(ROUTES.GATE, params);
   }
 
   private alertMessages(): string[] {
@@ -233,19 +248,61 @@ export struct LimitView {
     return '今天没有读数';
   }
 
-  private gateStateText(gate: Gate): string {
-    if (gate.status === 'answered') {
-      return '已结论';
-    }
-    if (Date.now() >= gate.earliestConclusionAt) {
-      return '已到可结论时间';
-    }
-    const days = Math.max(1, Math.ceil((gate.earliestConclusionAt - Date.now()) / DAY_MS));
-    return `还有 ${days} 天到期`;
+  /** Any open half-modal owns the screen; the cards beneath it do not take taps. */
+  private sheetOpen(): boolean {
+    return this.whyVisible;
   }
 
-  private visibleGates(): Gate[] {
-    return this.gates.slice(0, GATE_ROWS);
+  /** Gates whose day has not arrived and nobody has answered. */
+  private pendingGates(): Gate[] {
+    const now = Date.now();
+    return this.gates.filter((gate: Gate): boolean =>
+      gate.status !== 'answered' && gate.earliestConclusionAt > now);
+  }
+
+  /** Gates whose day has arrived and nobody has answered; these wait for a conclusion. */
+  private dueGateCount(): number {
+    const now = Date.now();
+    let count = 0;
+    for (const gate of this.gates) {
+      if (gate.status !== 'answered' && gate.earliestConclusionAt <= now) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  private monthDay(timestamp: number): string {
+    const date = new Date(timestamp);
+    const day = date.getDate();
+    return `${date.getMonth() + 1}月${day < 10 ? `0${day}` : `${day}`}日`;
+  }
+
+  /** First line: how many gates still wait, and the nearest day among them. */
+  private gateHeadline(): string {
+    const pending = this.pendingGates();
+    if (pending.length === 0) {
+      return '没有想不通的问题';
+    }
+    let nearest = pending[0].earliestConclusionAt;
+    for (const gate of pending) {
+      if (gate.earliestConclusionAt < nearest) {
+        nearest = gate.earliestConclusionAt;
+      }
+    }
+    return `${pending.length} 扇未到期 · 最近 ${this.monthDay(nearest)}`;
+  }
+
+  /** Second line: what is due now, or the letters already written, or the quiet case. */
+  private gateSubline(): string {
+    const due = this.dueGateCount();
+    if (due > 0) {
+      return `${due} 扇已到期`;
+    }
+    if (this.inscriptionCount > 0) {
+      return `刻字 ${this.inscriptionCount} 封`;
+    }
+    return '也可能只是没有写下来';
   }
 
   private dimensionTotal(dimension: CostDimension): DimensionTotal | null {
@@ -266,30 +323,6 @@ export struct LimitView {
     }
     const total: DimensionTotal | null = this.dimensionTotal(dimension);
     return total === null ? '--' : `${total.total}`;
-  }
-
-  @Builder
-  sectionHeader(title: string, entryId: string, route: string) {
-    Row({ space: AppTheme.spacing.s4 }) {
-      Text(title)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
-        .layoutWeight(1)
-      Text('全部')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.primary)
-      SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(14)
-        .fontColor([AppTheme.color.primary])
-    }
-    .id(entryId)
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-    .accessibilityText(`${title}全部`)
-    .onClick(() => {
-      this.open(route);
-    })
   }
 
   @Builder
@@ -389,6 +422,9 @@ export struct LimitView {
     .constraintSize({ minHeight: AppTheme.spacing.touch })
     .accessibilityText('身体，打开状态面板')
     .onClick(() => {
+      if (this.sheetOpen()) {
+        return;
+      }
       this.open(ROUTES.STATUS);
     })
   }
@@ -520,109 +556,118 @@ export struct LimitView {
     .constraintSize({ minHeight: AppTheme.spacing.touch })
     .accessibilityText('代价，打开代价页')
     .onClick(() => {
+      if (this.sheetOpen()) {
+        return;
+      }
       this.open(ROUTES.COST);
     })
   }
 
-  /** A gate still kept by time shows its question, a lock and its day; the letter bodies stay out. */
   @Builder
-  gateRow(gate: Gate) {
-    if (gate.status !== 'answered' && gate.earliestConclusionAt > Date.now()) {
-      Column() {
-        SurfaceFace({ form: 'sealed', nodeId: 'limit.gate.sealed' }) {
-          Column({ space: AppTheme.spacing.s2 }) {
-            Text(gate.question)
-              .id('limit.gate.sealed.question')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.body)
-              .lineHeight(LINE_HEIGHT.body)
-              .fontColor(AppTheme.color.ink)
-              .maxLines(2)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-            Row({ space: AppTheme.spacing.s6 }) {
-              SymbolGlyph($r('sys.symbol.lock'))
-                .id('limit.gate.sealed.lock')
-                .fontSize(16)
-                .fontColor([AppTheme.color.inkQuiet])
-              Text(this.gateStateText(gate))
-                .id('limit.gate.sealed.date')
-                .fontSize(AppTheme.font.caption)
-                .fontWeight(FONT_WEIGHT.caption)
-                .lineHeight(ROLE_LINE_HEIGHT.label)
+  gateSkeleton() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Row()
+        .width('58%')
+        .height(14)
+        .backgroundColor(AppTheme.color.track)
+        .borderRadius(AppTheme.radius.xs)
+      Row()
+        .width('34%')
+        .height(12)
+        .backgroundColor(AppTheme.color.track)
+        .borderRadius(AppTheme.radius.xs)
+    }
+    .id('limit.card.gate.skeleton')
+    .width('100%')
+  }
+
+  /** Two rows inside one card: the gates still waiting, then what is due or written. */
+  @Builder
+  gateBlock() {
+    Column() {
+      SurfaceFace({ form: 'open', nodeId: 'limit.card.gate' }) {
+        Column({ space: AppTheme.spacing.s12 }) {
+          if (this.gateLoading) {
+            this.gateSkeleton()
+          } else if (this.gateError) {
+            Row({ space: AppTheme.spacing.s8 }) {
+              Text('没有读出来。')
+                .fontSize(AppTheme.font.body)
+                .fontWeight(FONT_WEIGHT.body)
+                .lineHeight(LINE_HEIGHT.body)
                 .fontColor(AppTheme.color.inkQuiet)
+                .layoutWeight(1)
+              Text('重试')
+                .id('limit.card.gate.retry')
+                .fontSize(AppTheme.font.body)
+                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .fontColor(AppTheme.color.primary)
+                .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+                .onClick(() => {
+                  this.retryGates();
+                })
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-        }
-      }
-      .width('100%')
-      .constraintSize({ minHeight: AppTheme.spacing.touch })
-      .accessibilityText(`封存中的门，${gate.question}，${this.gateStateText(gate)}`)
-      .onClick(() => {
-        this.openGate(gate);
-      })
-    } else {
-      Column() {
-        SurfaceFace({ form: 'open', nodeId: 'limit.gate.open' }) {
-          Column({ space: AppTheme.spacing.s2 }) {
-            Text(gate.question)
+          } else {
+            Text(this.gateHeadline())
+              .id('limit.card.gate.headline')
               .fontSize(AppTheme.font.body)
               .fontWeight(FONT_WEIGHT.body)
               .lineHeight(LINE_HEIGHT.body)
               .fontColor(AppTheme.color.ink)
-              .maxLines(2)
+              .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
-            Text(this.gateStateText(gate))
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .lineHeight(ROLE_LINE_HEIGHT.label)
+            Text(this.gateSubline())
+              .id('limit.card.gate.subline')
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FONT_WEIGHT.note)
+              .lineHeight(LINE_HEIGHT.note)
               .fontColor(AppTheme.color.inkQuiet)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
         }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
       }
-      .width('100%')
-      .constraintSize({ minHeight: AppTheme.spacing.touch })
-      .accessibilityText(`门，${gate.question}`)
-      .onClick(() => {
-        this.openGate(gate);
-      })
     }
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .accessibilityText('门，打开门与刻字')
+    .onClick(() => {
+      if (this.sheetOpen()) {
+        return;
+      }
+      this.open(ROUTES.GATE);
+    })
   }
 
   @Builder
-  gateBlock() {
-    Column({ space: AppTheme.spacing.s4 }) {
-      this.sectionHeader('门与刻字', 'limit.entry.gate', ROUTES.GATE)
-
-      if (this.gates.length === 0) {
-        Text('没有想不通的问题。也可能只是没有写下来。')
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.body)
-          .lineHeight(LINE_HEIGHT.body)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-      } else {
-        ForEach(this.visibleGates(), (gate: Gate) => {
-          this.gateRow(gate)
-        }, (gate: Gate) => `${gate.id}_${gate.status}_${gate.earliestConclusionAt}`)
-      }
+  whySheet() {
+    Column() {
+      WhySheet({ body: WHY_LIMIT_EVIDENCE })
     }
-    .id('limit.gate')
     .width('100%')
-    .alignItems(HorizontalAlign.Start)
+    .backgroundColor(sheetHex())
+    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
   }
 
   build() {
     Column() {
-      TabHeader({ title: '限度' })
+      TabHeader({
+        title: '限度',
+        actionLabel: '为什么',
+        actionId: 'limit.why',
+        onAction: () => {
+          if (this.whyVisible) {
+            return;
+          }
+          this.whyVisible = true;
+        }
+      })
 
       Scroll() {
         Column({ space: AppTheme.spacing.s12 }) {
@@ -673,5 +718,12 @@ export struct LimitView {
     .width('100%')
     .height('100%')
     .backgroundColor(Color.Transparent)
+    .bindSheet($$this.whyVisible, this.whySheet(), {
+      height: 220,
+      detents: [220],
+      detentSelection: 220,
+      dragBar: true,
+      backgroundColor: sheetHex()
+    })
   }
 }

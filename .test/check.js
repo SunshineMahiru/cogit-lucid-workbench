@@ -7327,6 +7327,38 @@ test('限度代价卡两行六维与承担流向', () => {
   assert.ok(ledger > 0 && flow > ledger && scissor > flow);
 });
 
+test('限度门卡两行与为什么半模态', () => {
+  const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
+  const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/gate/GateService.ts', 'utf8');
+  assert.ok(limit.includes("SurfaceFace({ form: 'open', nodeId: 'limit.card.gate' })"));
+  assert.ok(limit.includes("id('limit.card.gate.skeleton')"));
+  assert.ok(limit.includes("id('limit.card.gate.retry')"));
+  assert.ok(limit.includes("this.open(ROUTES.GATE);"));
+  assert.ok(limit.includes("return '没有想不通的问题';"));
+  assert.ok(limit.includes('扇未到期 · 最近'));
+  assert.ok(limit.includes('扇已到期'));
+  assert.ok(limit.includes('刻字 ${this.inscriptionCount} 封'));
+  assert.ok(limit.includes('也可能只是没有写下来'));
+  // 首屏只留两行门卡，旧的封存行与列表状态不再出现。
+  assert.strictEqual(limit.includes('limit.gate.sealed'), false);
+  assert.strictEqual(limit.includes('limit.gate.open'), false);
+  assert.strictEqual(limit.includes('GATE_ROWS'), false);
+  assert.strictEqual(limit.includes('gateStateText'), false);
+  assert.strictEqual(limit.includes('visibleGates'), false);
+  assert.strictEqual(limit.includes('GateEntryParams'), false);
+  // 为什么入口在标题栏右侧，半模态固定正文，打开时卡片不响应。
+  assert.ok(limit.includes("actionLabel: '为什么'"));
+  assert.ok(limit.includes("actionId: 'limit.why'"));
+  assert.ok(limit.includes('bindSheet($$this.whyVisible'));
+  assert.ok(limit.includes('this.sheetOpen()'));
+  assert.ok(limit.includes('WhySheet({ body: WHY_LIMIT_EVIDENCE })'));
+  assert.ok(why.includes('WHY_LIMIT_EVIDENCE'));
+  assert.ok(why.includes('一条判断能有多强，取决于它背后证据的类别。自评、单次观察、他人转述都封顶。两个弱来源不叠加成一个强来源。'));
+  assert.ok(why.includes("id('why.sheet')"));
+  assert.ok(service.includes('allInscriptions()'));
+});
+
 if (failures.length > 0 || asyncPending > 0) {
   // Async cases finish their own accounting; wait for them before reporting.
   syncDone = true;
