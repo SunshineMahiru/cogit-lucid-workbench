@@ -265,7 +265,7 @@ export struct YearRingsPage {
         .id('rings_picked')
         .fontSize(AppTheme.font.reading)
         .fontWeight(FONT_WEIGHT.reading)
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .lineHeight(roleLineHeight('count'))
         .width('100%')
     }
@@ -333,7 +333,7 @@ export struct YearRingsPage {
       if (this.exportBlockedReason().length > 0) {
         Text(this.exportBlockedReason())
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
       if (this.exportError.length > 0) {
@@ -398,7 +398,7 @@ export struct YearRingsPage {
         this.yearChoice()
         Text('中心是年初，最外是当下。圈宽由那一周写了多少长成，纹理由现场与感受的比例决定。')
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
           .margin({ top: AppTheme.spacing.s8 })
         this.figureBlock()
@@ -416,7 +416,7 @@ export struct YearRingsPage {
         this.actions()
         Text(RINGS_CANNOT_SAY.map((line: string) => `· ${line}`).join('\n'))
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
           .margin({ top: AppTheme.spacing.s16 })
       }

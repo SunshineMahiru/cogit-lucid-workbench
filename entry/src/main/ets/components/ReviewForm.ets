@@ -679,7 +679,7 @@ export struct ReviewForm {
         .fontSize(AppTheme.font.note)
         .fontWeight(FONT_WEIGHT.note)
         .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
       TextInput({ text: this.endReason, placeholder: '追加一次的理由' })
         .id('review_run_reason')
@@ -696,7 +696,7 @@ export struct ReviewForm {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
       Grid() {
@@ -753,7 +753,7 @@ export struct ReviewForm {
         .fontSize(AppTheme.font.note)
         .fontWeight(FONT_WEIGHT.note)
         .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
     }
     .width('100%')
@@ -1933,7 +1933,7 @@ export struct ReviewForm {
         .fontSize(AppTheme.font.note)
         .fontWeight(FONT_WEIGHT.note)
         .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
     }
   }
@@ -1993,7 +1993,7 @@ export struct ReviewForm {
             .fontSize(AppTheme.font.note)
             .fontWeight(FONT_WEIGHT.note)
             .lineHeight(roleLineHeight('note'))
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
         }, (line: string) => line)
         if (this.stepHintLines(this.activeZone).length > 3) {
@@ -2835,7 +2835,7 @@ export struct ReviewForm {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       } else if (this.claimMeterVisible()) {
         StrengthMeter({

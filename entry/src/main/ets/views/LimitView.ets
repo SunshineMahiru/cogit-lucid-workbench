@@ -378,7 +378,7 @@ export struct LimitView {
             .fontSize(AppTheme.font.note)
             .fontWeight(FONT_WEIGHT.note)
             .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
         }
       }
@@ -448,7 +448,7 @@ export struct LimitView {
               .fontSize(AppTheme.font.note)
               .fontWeight(FONT_WEIGHT.note)
               .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
         } else {
@@ -464,7 +464,7 @@ export struct LimitView {
               .fontSize(AppTheme.font.note)
               .fontWeight(FONT_WEIGHT.note)
               .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
           .width('100%')
@@ -479,7 +479,7 @@ export struct LimitView {
         .fontSize(AppTheme.font.note)
         .fontWeight(FONT_WEIGHT.note)
         .lineHeight(LINE_HEIGHT.note)
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
     }
     .width('100%')
@@ -590,7 +590,7 @@ export struct LimitView {
           ForEach(this.fatigue.decision.cannotSay, (line: string) => {
             Text(`· ${line}`)
               .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }, (line: string) => line)
 
@@ -670,7 +670,7 @@ export struct LimitView {
             .fontSize(AppTheme.font.note)
             .fontWeight(FONT_WEIGHT.note)
             .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
         } else if (this.density().costCount) {
           Text(`共 ${this.report.costSamples} 条代价记录；未标注的不按零计入。`)
@@ -678,7 +678,7 @@ export struct LimitView {
             .fontSize(AppTheme.font.reading)
             .fontWeight(FONT_WEIGHT.reading)
             .lineHeight(LINE_HEIGHT.reading)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
         }
       }
@@ -700,7 +700,7 @@ export struct LimitView {
         .fontSize(AppTheme.font.note)
         .fontWeight(FONT_WEIGHT.note)
         .lineHeight(LINE_HEIGHT.note)
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .maxLines(2)
         .width('100%')
     }
@@ -720,7 +720,7 @@ export struct LimitView {
             .fontSize(AppTheme.font.note)
             .fontWeight(FONT_WEIGHT.note)
             .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
         } else {
           SurfaceFace({ form: 'open', nodeId: 'limit.bearing' }) {
@@ -747,14 +747,14 @@ export struct LimitView {
                 .fontSize(AppTheme.font.reading)
                 .fontWeight(FONT_WEIGHT.reading)
                 .lineHeight(LINE_HEIGHT.reading)
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
                 .width('100%')
               Text('这只表示已记录的承担次数，不表示关系质量、亲密程度或对方投入。')
                 .id('limit.bearing.note')
                 .fontSize(AppTheme.font.note)
                 .fontWeight(FONT_WEIGHT.note)
                 .lineHeight(LINE_HEIGHT.note)
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
                 .width('100%')
             }
             .width('100%')
@@ -793,7 +793,7 @@ export struct LimitView {
                 .fontSize(AppTheme.font.caption)
                 .fontWeight(FONT_WEIGHT.caption)
                 .lineHeight(ROLE_LINE_HEIGHT.label)
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
@@ -824,7 +824,7 @@ export struct LimitView {
               .fontSize(AppTheme.font.caption)
               .fontWeight(FONT_WEIGHT.caption)
               .lineHeight(ROLE_LINE_HEIGHT.label)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
           .width('100%')

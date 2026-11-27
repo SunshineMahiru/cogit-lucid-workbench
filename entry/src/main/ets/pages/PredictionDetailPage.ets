@@ -494,7 +494,7 @@ export struct PredictionDetailPage {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       } else {
         ForEach(items, (item: EvidenceDraft, index: number) => {
@@ -576,7 +576,7 @@ export struct PredictionDetailPage {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
     }
@@ -620,13 +620,13 @@ export struct PredictionDetailPage {
                 .fontSize(AppTheme.font.note)
                 .fontWeight(FONT_WEIGHT.note)
                 .lineHeight(roleLineHeight('note'))
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
               Blank()
               Text(this.resultText(item))
                 .fontSize(AppTheme.font.note)
                 .fontWeight(FONT_WEIGHT.note)
                 .lineHeight(roleLineHeight('note'))
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
             }
             .width('100%')
             Text(item.judgment)
@@ -640,7 +640,7 @@ export struct PredictionDetailPage {
                 .fontSize(AppTheme.font.note)
                 .fontWeight(FONT_WEIGHT.note)
                 .lineHeight(roleLineHeight('note'))
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
                 .width('100%')
             }
           }
@@ -657,7 +657,7 @@ export struct PredictionDetailPage {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
     }
@@ -689,7 +689,7 @@ export struct PredictionDetailPage {
             .fontSize(AppTheme.font.note)
             .fontWeight(FONT_WEIGHT.note)
             .lineHeight(roleLineHeight('note'))
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
             .textAlign(TextAlign.Center)
         }
@@ -698,7 +698,7 @@ export struct PredictionDetailPage {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
           .textAlign(TextAlign.Center)
       }
@@ -763,7 +763,7 @@ export struct PredictionDetailPage {
                   .fontSize(AppTheme.font.note)
                   .fontWeight(FONT_WEIGHT.note)
                   .lineHeight(roleLineHeight('note'))
-                  .fontColor(AppTheme.color.inkFaint)
+                  .fontColor(AppTheme.color.inkQuiet)
                   .layoutWeight(1)
                 Text('重试')
                   .id('prediction_retry')

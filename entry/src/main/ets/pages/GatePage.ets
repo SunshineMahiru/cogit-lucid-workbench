@@ -614,7 +614,7 @@ export struct GatePage {
               .fontSize(AppTheme.font.note)
               .fontWeight(FONT_WEIGHT.note)
               .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
           if (this.refusal.length > 0) {

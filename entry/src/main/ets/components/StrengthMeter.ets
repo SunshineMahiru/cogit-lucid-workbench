@@ -89,7 +89,7 @@ export struct StrengthMeter {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
 

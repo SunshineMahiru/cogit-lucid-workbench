@@ -344,10 +344,7 @@ export struct OtherPage {
   }
 
   private claimInk(spec: ClaimInkSpec): string {
-    if (spec.inkToken === 'inkQuiet') {
-      return AppTheme.color.inkQuiet;
-    }
-    return spec.inkToken === 'inkFaint' ? AppTheme.color.inkFaint : AppTheme.color.ink;
+    return spec.inkToken === 'ink' ? AppTheme.color.ink : AppTheme.color.inkQuiet;
   }
 
   /** The empty state leads to the record editor: move there and give it the keyboard. */
@@ -621,7 +618,7 @@ export struct OtherPage {
               .fontSize(AppTheme.font.note)
               .fontWeight(FONT_WEIGHT.note)
               .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .layoutWeight(1)
           }
           .width('100%')
@@ -693,7 +690,7 @@ export struct OtherPage {
               .fontSize(AppTheme.font.note)
               .fontWeight(FONT_WEIGHT.note)
               .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
           .width('100%')
@@ -794,7 +791,7 @@ export struct OtherPage {
           .fontSize(AppTheme.font.note)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
       .width('100%')
@@ -828,17 +825,17 @@ export struct OtherPage {
           Text(formatDate(item.saidAt))
             .fontSize(AppTheme.font.note)
             .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
           Text(securityLevelText(item.level))
             .fontSize(AppTheme.font.note)
             .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
         }
         .width('100%')
         Text('正文已隐藏')
           .fontSize(AppTheme.font.note)
           .lineHeight(LINE_HEIGHT.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
       .id(`voice_row_${item.id}`)
@@ -866,7 +863,7 @@ export struct OtherPage {
           '还没有实际结果' : '已有实际结果'}`)
           .fontSize(AppTheme.font.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
         if (item.outcome.length > 0) {
           Text(item.outcome)
@@ -923,7 +920,7 @@ export struct OtherPage {
             Text(this.replyMeta(item))
               .fontSize(AppTheme.font.note)
               .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
             Text(this.replyTextOf(item.id))
               .fontSize(AppTheme.font.body)
@@ -1039,7 +1036,7 @@ export struct OtherPage {
       Text('已经写下的记录仍在本机，可以再试一次。')
         .fontSize(AppTheme.font.note)
         .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .textAlign(TextAlign.Center)
         .width('100%')
       TextButton({
@@ -1067,7 +1064,7 @@ export struct OtherPage {
       Text('回应接在一条我这一侧的记录下，不引用被隐藏的自述正文。')
         .fontSize(AppTheme.font.note)
         .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
       Column({ space: AppTheme.spacing.s6 }) {
         ForEach(this.inferences, (item: MyInference) => {
@@ -1081,7 +1078,7 @@ export struct OtherPage {
               Text(item.text)
                 .fontSize(AppTheme.font.caption)
                 .lineHeight(ROLE_LINE_HEIGHT.label)
-                .fontColor(this.replyTargetId === item.id ? AppTheme.color.ink : AppTheme.color.inkFaint)
+                .fontColor(this.replyTargetId === item.id ? AppTheme.color.ink : AppTheme.color.inkQuiet)
                 .maxLines(2)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .width('100%')

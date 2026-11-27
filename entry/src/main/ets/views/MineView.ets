@@ -70,7 +70,7 @@ export struct MineView {
           .width('100%')
         Text(hint)
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
       .layoutWeight(1)

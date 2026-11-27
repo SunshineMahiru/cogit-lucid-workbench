@@ -71,7 +71,7 @@ export struct NoteDetailFace {
         .fontColor(AppTheme.color.inkQuiet).width('100%')
       if (this.trackMaterials(kind).length === 0) {
         Text('这一轨还没有材料。').fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.inkFaint).width('100%')
+          .fontColor(AppTheme.color.inkQuiet).width('100%')
       } else {
         ForEach(this.trackMaterials(kind), (material: ExperienceMaterial) => {
           if (material.level === SecurityLevel.SEALED) {

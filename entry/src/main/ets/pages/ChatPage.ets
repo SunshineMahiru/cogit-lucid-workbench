@@ -564,7 +564,7 @@ export struct ChatPage {
         .id('chat_ledger')
         .fontSize(AppTheme.font.reading)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .lineHeight(roleLineHeight('reading'))
         .width('100%')
     }
@@ -630,7 +630,7 @@ export struct ChatPage {
                 .width('100%')
               Text(formatMonthDayTime(turn.at))
                 .fontSize(AppTheme.font.note)
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
                 .lineHeight(roleLineHeight('note'))
                 .width('100%')
             }
@@ -650,7 +650,7 @@ export struct ChatPage {
                     if (turn.label.length > 0) {
                       Text(turn.label)
                         .fontSize(AppTheme.font.note)
-                        .fontColor(AppTheme.color.inkFaint)
+                        .fontColor(AppTheme.color.inkQuiet)
                         .lineHeight(roleLineHeight('note'))
                         .width('100%')
                     }
@@ -658,7 +658,7 @@ export struct ChatPage {
                       Text(this.turnNote(turn, index))
                         .id('chat_notice')
                         .fontSize(AppTheme.font.note)
-                        .fontColor(AppTheme.color.inkFaint)
+                        .fontColor(AppTheme.color.inkQuiet)
                         .lineHeight(roleLineHeight('note'))
                         .width('100%')
                     }
@@ -795,21 +795,21 @@ export struct ChatPage {
                         if ((item.candidate.basis ?? '').length > 0) {
                           Text(`依据：${item.candidate.basis}`)
                             .fontSize(AppTheme.font.note)
-                            .fontColor(AppTheme.color.inkFaint)
+                            .fontColor(AppTheme.color.inkQuiet)
                             .lineHeight(roleLineHeight('note'))
                             .width('100%')
                         }
                         if ((item.candidate.unknowns ?? '').length > 0) {
                           Text(`未知：${item.candidate.unknowns}`)
                             .fontSize(AppTheme.font.note)
-                            .fontColor(AppTheme.color.inkFaint)
+                            .fontColor(AppTheme.color.inkQuiet)
                             .lineHeight(roleLineHeight('note'))
                             .width('100%')
                         }
                         if (uncertaintyLabel(item.candidate.uncertainty ?? '').length > 0) {
                           Text(`不确定度：${uncertaintyLabel(item.candidate.uncertainty ?? '')}`)
                             .fontSize(AppTheme.font.note)
-                            .fontColor(AppTheme.color.inkFaint)
+                            .fontColor(AppTheme.color.inkQuiet)
                             .lineHeight(roleLineHeight('note'))
                             .width('100%')
                         }
@@ -874,7 +874,7 @@ export struct ChatPage {
           } else {
             Text('这一轮的候选都收起了。')
               .fontSize(AppTheme.font.note)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .lineHeight(roleLineHeight('note'))
               .width('100%')
           }
@@ -914,7 +914,7 @@ export struct ChatPage {
             if (this.noteNotice.length > 0) {
               Text(this.noteNotice)
                 .fontSize(AppTheme.font.note)
-                .fontColor(AppTheme.color.inkFaint)
+                .fontColor(AppTheme.color.inkQuiet)
                 .lineHeight(roleLineHeight('note'))
                 .layoutWeight(1)
             } else {
@@ -973,7 +973,7 @@ export struct ChatPage {
         Text('正在回应…')
           .id('chat_loading')
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .lineHeight(roleLineHeight('note'))
           .width('100%')
       }
@@ -982,7 +982,7 @@ export struct ChatPage {
           Text(this.notice)
             .id('chat_notice')
             .fontSize(AppTheme.font.note)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .lineHeight(roleLineHeight('note'))
             .width('100%')
           Row({ space: AppTheme.spacing.s8 }) {

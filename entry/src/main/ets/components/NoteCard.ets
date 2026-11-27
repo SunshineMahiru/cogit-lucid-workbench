@@ -93,7 +93,7 @@ export struct NoteCard {
           Text(actionReasonGap(material))
             .fontSize(AppTheme.font.note)
             .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .width('100%')
         }
       }
@@ -115,7 +115,7 @@ export struct NoteCard {
         .fontSize(AppTheme.font.caption)
         .fontWeight(FONT_WEIGHT.caption)
         .lineHeight(ROLE_LINE_HEIGHT.label)
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
       Text(securityLevelText(this.note.level))
         .fontSize(AppTheme.font.caption)
         .fontWeight(FONT_WEIGHT.caption)

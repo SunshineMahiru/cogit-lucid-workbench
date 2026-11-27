@@ -217,7 +217,7 @@ export struct MyShapeCard {
         .alignRules(this.sentenceRules(index))
         .visibility(this.exportHidden(index) ? Visibility.Hidden : Visibility.Visible)
         .fontSize(this.slotMissing(index) ? AppTheme.font.note : AppTheme.font.body)
-        .fontColor(this.slotMissing(index) ? AppTheme.color.inkFaint : AppTheme.color.ink)
+        .fontColor(this.slotMissing(index) ? AppTheme.color.inkQuiet : AppTheme.color.ink)
         .lineHeight(this.slotMissing(index) ? LINE_HEIGHT.note : shapeSentenceSpec().lineHeight)
         .maxLines(shapeSentenceSpec().maxLines)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -422,7 +422,7 @@ export struct MyShapeCard {
       Text(brandHint(this.brandDraft, this.brandDark))
         .id('mine_color_hint')
         .fontSize(AppTheme.font.note)
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
       Row({ space: AppTheme.spacing.s8 }) {
         TextButton({
@@ -447,7 +447,7 @@ export struct MyShapeCard {
         Text(this.brandNotice)
           .id('mine_color_notice')
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
     }
@@ -561,7 +561,7 @@ export struct MyShapeCard {
       if (this.exportBlockedReason().length > 0) {
         Text(this.exportBlockedReason())
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
           .margin({ top: AppTheme.spacing.s8 })
       }
@@ -585,7 +585,7 @@ export struct MyShapeCard {
       if (this.exportResult.length > 0) {
         Text(this.exportResult)
           .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
           .margin({ top: AppTheme.spacing.s8 })
       }

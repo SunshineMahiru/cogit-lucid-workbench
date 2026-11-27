@@ -2826,6 +2826,11 @@ test('淡墨压页面底不承载正文', () => {
   assert.strictEqual(readableOn('inkFaint', 'page'), false);
 });
 
+test('inkQuiet 压页面底承载正文合格', () => {
+  const { readableOn } = require('./out2/theme/ContrastRules');
+  assert.strictEqual(readableOn('inkQuiet', 'page'), true);
+});
+
 test('描边压一级白底远低于正文下限', () => {
   const { contrastOf } = require('./out2/theme/ContrastRules');
   assert.ok(contrastOf('hairline', 'surface') < 2.0);

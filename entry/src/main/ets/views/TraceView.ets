@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { TextButton } from '../components/TextButton';
@@ -142,15 +142,23 @@ export struct TraceView {
     this.pathStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
   }
 
-  private dueText(): string {
-    return this.dueLine !== null ? '门到期' : '刻字到期';
+  private dueLabel(): string {
+    if (this.dueLine !== null) {
+      return `门『${(this.dueLine as Gate).question}』已到可结论时间`;
+    }
+    return this.dueLetterCount > 1 ? `有 ${this.dueLetterCount} 封到期的刻字` : '有一封到期的刻字';
   }
 
   private dueAccessibility(): string {
     if (this.dueLine !== null) {
       return `门${(this.dueLine as Gate).question}已到可结论时间`;
     }
-    return this.dueLetterCount > 1 ? `有 ${this.dueLetterCount} 封到期的刻字` : '有一封到期的刻字';
+    return this.dueLabel();
+  }
+
+  /** Any open half-modal owns the screen; the entries beneath it do not take taps. */
+  private sheetOpen(): boolean {
+    return this.moreVisible || this.whyVisible;
   }
 
   /** Today and More share one line above the timeline. */
@@ -164,6 +172,9 @@ export struct TraceView {
         .height(AppTheme.spacing.touch)
         .accessibilityText('今天的读数')
         .onClick(() => {
+          if (this.sheetOpen()) {
+            return;
+          }
           this.open(ROUTES.TODAY);
         })
       Blank()
@@ -174,6 +185,9 @@ export struct TraceView {
         .height(AppTheme.spacing.touch)
         .accessibilityText('更多入口')
         .onClick(() => {
+          if (this.sheetOpen()) {
+            return;
+          }
           this.moreVisible = true;
         })
     }
@@ -185,9 +199,11 @@ export struct TraceView {
   @Builder
   dueRow() {
     Row({ space: AppTheme.spacing.s8 }) {
-      Text(this.dueText())
+      Text(this.dueLabel())
         .fontSize(AppTheme.font.body)
         .fontColor(AppTheme.color.ink)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
         .fontSize(16)
@@ -199,6 +215,9 @@ export struct TraceView {
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
     .accessibilityText(this.dueAccessibility())
     .onClick(() => {
+      if (this.sheetOpen()) {
+        return;
+      }
       if (this.dueLine !== null) {
         this.openGate(this.dueLine as Gate);
       } else if (this.dueLetter !== null) {
@@ -238,7 +257,7 @@ export struct TraceView {
         Text(item.timeLabel)
           .fontSize(AppTheme.font.note)
           .lineHeight(18)
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width(64)
         Text(item.summary.length > 0 ? item.summary : item.title)
           .fontSize(AppTheme.font.body)
@@ -290,7 +309,7 @@ export struct TraceView {
       Text('这里空着。写一句就算。')
         .fontSize(AppTheme.font.note)
         .lineHeight(18)
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
         .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8 })
     } else {
@@ -317,7 +336,7 @@ export struct TraceView {
       })
     }
     .width('100%')
-    .backgroundColor(AppTheme.color.surface)
+    .backgroundColor(sheetHex())
     .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
   }
 
@@ -327,7 +346,7 @@ export struct TraceView {
       WhySheet()
     }
     .width('100%')
-    .backgroundColor(AppTheme.color.surface)
+    .backgroundColor(sheetHex())
     .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
   }
 
@@ -340,6 +359,12 @@ export struct TraceView {
         actionLabel: '为什么',
         actionId: 'trace.why',
         onAction: () => {
+          if (this.whyVisible) {
+            return;
+          }
+          if (this.moreVisible) {
+            this.moreVisible = false;
+          }
           this.whyVisible = true;
         }
       })
@@ -380,7 +405,7 @@ export struct TraceView {
         detents: [220],
         detentSelection: 220,
         dragBar: true,
-        backgroundColor: AppTheme.color.surface
+        backgroundColor: sheetHex()
       })
     }
     .width('100%')
@@ -390,7 +415,7 @@ export struct TraceView {
       detents: [320, SheetSize.LARGE],
       detentSelection: 320,
       dragBar: true,
-      backgroundColor: AppTheme.color.surface
+      backgroundColor: sheetHex()
     })
   }
 }

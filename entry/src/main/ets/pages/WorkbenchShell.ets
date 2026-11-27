@@ -331,10 +331,10 @@ export struct WorkbenchShell {
     Column({ space: AppTheme.spacing.s2 }) {
       SymbolGlyph(this.tabIcon(index))
         .fontSize(24)
-        .fontColor([index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkFaint])
+        .fontColor([index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkQuiet])
       Text(this.tabLabel(index))
         .fontSize(10)
-        .fontColor(index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkFaint)
+        .fontColor(index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkQuiet)
         .maxLines(1)
     }
     .id(cellId)
@@ -414,6 +414,9 @@ export struct WorkbenchShell {
     .shadow(this.runKeyShadowStyle())
     .accessibilityText(this.tabLabel(tabIndex(TabKey.RUN)))
     .onClick(() => {
+      if (this.startVisible) {
+        return;
+      }
       this.openStart();
     })
     .gesture(
@@ -451,14 +454,14 @@ export struct WorkbenchShell {
             Text(this.candidateDate(entry))
               .fontSize(AppTheme.font.note)
               .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
           }
         }
         Text(this.candidateText(entry))
           .id(`run.start.${entry}.candidate`)
           .fontSize(AppTheme.font.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
@@ -466,7 +469,7 @@ export struct WorkbenchShell {
         Text('没有可预选的材料。')
           .fontSize(AppTheme.font.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
       }
     }
     .width('100%')
@@ -531,7 +534,7 @@ export struct WorkbenchShell {
       Text('三个起手都一样；点哪一行就从哪里开始。')
         .fontSize(AppTheme.font.note)
         .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkFaint)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
         .margin({ top: AppTheme.spacing.s2 })
 
@@ -548,7 +551,7 @@ export struct WorkbenchShell {
           .id('run.start.empty')
           .fontSize(AppTheme.font.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkFaint)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
           .margin({ top: AppTheme.spacing.s8 })
       }
@@ -687,7 +690,7 @@ export struct WorkbenchShell {
       detents: [START_SHEET_COMPACT, SheetSize.LARGE],
       detentSelection: START_SHEET_COMPACT,
       dragBar: false,
-      backgroundColor: AppTheme.color.surface
+      backgroundColor: sheetHex()
     })
   }
 }

@@ -92,7 +92,7 @@ export struct HdsPageHeader {
           Text(this.subtitle)
             .fontSize(AppTheme.font.caption)
             .lineHeight(16)
-            .fontColor(AppTheme.color.inkFaint)
+            .fontColor(AppTheme.color.inkQuiet)
             .maxLines(1)
             .width('100%')
         }

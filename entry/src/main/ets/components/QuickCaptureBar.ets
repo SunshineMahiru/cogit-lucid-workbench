@@ -91,7 +91,7 @@ export struct QuickCaptureBar {
               .fontSize(AppTheme.font.note)
               .fontWeight(FontWeight.Regular)
               .lineHeight(18)
-              .fontColor(AppTheme.color.inkFaint)
+              .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
           .layoutWeight(1)
