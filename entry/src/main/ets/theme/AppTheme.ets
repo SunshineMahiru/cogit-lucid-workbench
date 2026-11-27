@@ -464,6 +464,30 @@ export const AppTheme: AppTokens = {
   font: FONT
 };
 
+type ThemeListener = () => void;
+
+const themeListeners: ThemeListener[] = [];
+
+/** Canvas content does not re-render on its own, so each chart redraws from this signal. */
+export function onThemeChanged(listener: ThemeListener): void {
+  if (themeListeners.indexOf(listener) < 0) {
+    themeListeners.push(listener);
+  }
+}
+
+export function offThemeChanged(listener: ThemeListener): void {
+  const index = themeListeners.indexOf(listener);
+  if (index >= 0) {
+    themeListeners.splice(index, 1);
+  }
+}
+
+function notifyThemeChanged(): void {
+  for (const listener of themeListeners) {
+    listener();
+  }
+}
+
 applyInk(undefined, false);
 
 let darkMode: boolean = false;
@@ -496,15 +520,16 @@ export function applyInk(context: common.Context | undefined | null, dark: boole
   const ink = dark ? DARK_INK : LIGHT_INK;
   const page = resolveColorHex(AppTheme.color.page, context);
   const base = page.length > 0 ? page : (dark ? DARK_PAGE_HEX : LIGHT_PAGE_HEX);
-  const sheet = resolveColorHex(AppTheme.color.surface, context);
-  const sheetBase = sheet.length > 0 ? sheet : (dark ? DARK_SURFACE_HEX : LIGHT_SURFACE_HEX);
   const strain = dark ? DARK_STRAIN : LIGHT_STRAIN;
   AppTheme.color.ink = ink;
   AppTheme.color.inkQuiet = mixHex(ink, base, INK_QUIET_RATIO);
   AppTheme.color.inkFaint = mixHex(ink, base, INK_FAINT_RATIO);
   AppTheme.color.hatch = mixHex(ink, base, HATCH_RATIO);
   AppTheme.color.strain = strain;
-  AppTheme.color.strainWash = mixHex(strain, sheetBase, STRAIN_WASH_RATIO);
+  // The wash keeps the plan's sheet literal; a system card colour can resolve to its base
+  // value, which would mix the dark wash toward white.
+  AppTheme.color.strainWash = mixHex(strain, dark ? DARK_SURFACE_HEX : LIGHT_SURFACE_HEX, STRAIN_WASH_RATIO);
+  notifyThemeChanged();
 }
 
 /** Switches the retained colours before the page tree renders. */
@@ -546,6 +571,7 @@ export function applyTheme(dark: boolean): void {
   target.evPublic = source.evPublic;
   target.evPublicSurface = source.evPublicSurface;
   applyBrand();
+  notifyThemeChanged();
 }
 
 /** The colour the author picked; empty keeps the built-in palette. */

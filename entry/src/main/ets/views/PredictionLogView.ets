@@ -55,6 +55,10 @@ export struct PredictionLogView {
   @Local listVersion: number = 0;
   @Local monitorLevel: MonitorLevel = 'full';
   @Local noReasonMode: boolean = false;
+  /** Bumped by the dashboard's own refresh so the embedded charts reload with the rows. */
+  @Local analyticsToken: number = 0;
+  /** A failed refresh keeps the rows and the charts on screen and reports it in place. */
+  @Local refreshFailed: boolean = false;
   private scroller: Scroller = new Scroller();
   private loadToken: number = 0;
   private lastPushAt: number = 0;
@@ -67,6 +71,7 @@ export struct PredictionLogView {
 
   @Monitor('refreshToken')
   onRefreshToken(): void {
+    this.analyticsToken += 1;
     this.refresh();
   }
 
@@ -121,6 +126,13 @@ export struct PredictionLogView {
     this.summary = previewStore.predictionSummary();
     this.isLoading = false;
     this.hasLoaded = true;
+    this.refreshFailed = false;
+  }
+
+  /** The dashboard's visible refresh: the rows, the summary and the embedded charts reload. */
+  private refreshDashboard(): void {
+    this.analyticsToken += 1;
+    this.refresh();
   }
 
   async refresh(): Promise<void> {
@@ -130,6 +142,7 @@ export struct PredictionLogView {
       this.summary = previewStore.predictionSummary();
       this.isLoading = false;
       this.hasLoaded = true;
+      this.refreshFailed = false;
       return;
     }
     if (this.service === null) {
@@ -148,6 +161,7 @@ export struct PredictionLogView {
       this.hasMore = this.quick === 'all' && rows.length >= PAGE_SIZE;
       // The rows are usable before the summary returns; a slow or failed summary must not blank them.
       this.hasLoaded = true;
+      this.refreshFailed = false;
       const summary: PredictionSummary = await this.service.summary();
       if (token !== this.loadToken) {
         return;
@@ -157,7 +171,7 @@ export struct PredictionLogView {
       if (token !== this.loadToken) {
         return;
       }
-      showFeedback(this.getUIContext(), '加载失败，请重试');
+      this.refreshFailed = true;
     } finally {
       if (token === this.loadToken) {
         this.isLoading = false;
@@ -351,16 +365,57 @@ export struct PredictionLogView {
 
   @Builder
   dashboardHeading() {
-    Column({ space: AppTheme.spacing.s2 }) {
-      Text('数据看板')
-        .fontSize(AppTheme.font.subtitle)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+    Column({ space: AppTheme.spacing.s4 }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Column({ space: AppTheme.spacing.s2 }) {
+          Text('数据看板')
+            .fontSize(AppTheme.font.subtitle)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(AppTheme.color.text)
+            .width('100%')
+          Text('看板说明默认收起，点卡片里的「说明」展开')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        Text('刷新')
+          .id('prediction.dashboard.refresh')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.inkQuiet)
+          .height(AppTheme.spacing.touch)
+          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+          .textAlign(TextAlign.Center)
+          .accessibilityText('刷新数据看板')
+          .onClick(() => {
+            this.refreshDashboard();
+          })
+      }
+      .width('100%')
+
+      if (this.refreshFailed) {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text('刷新没有成功，已显示的内容还在。')
+            .id('prediction.dashboard.refresh_error')
+            .fontSize(AppTheme.font.note)
+            .fontColor(AppTheme.color.inkQuiet)
+            .layoutWeight(1)
+          Text('重试')
+            .id('prediction.dashboard.retry')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.inkQuiet)
+            .height(AppTheme.spacing.touch)
+            .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+            .textAlign(TextAlign.Center)
+            .accessibilityText('重试刷新数据看板')
+            .onClick(() => {
+              this.refreshDashboard();
+            })
+        }
         .width('100%')
-      Text('看板说明默认收起，点卡片里的「说明」展开')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .width('100%')
+      }
     }
     .width('100%')
     .padding({ top: AppTheme.spacing.s8 })
@@ -438,7 +493,7 @@ export struct PredictionLogView {
         }
         ListItem() {
           AnalyticsView({
-            refreshToken: this.refreshToken,
+            refreshToken: this.analyticsToken,
             collapsibleNotes: this.collapsibleNotes,
             idPrefix: 'prediction_analytics',
             monitorLevel: this.monitorLevel,

@@ -1,4 +1,4 @@
-import { AppTheme } from '../../theme/AppTheme';
+import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
 import { ModelVersion, modelStatusText } from '../../model/ModelVersion';
 import { CoverageSummary, coverageSummary, edgeLabel } from '../../analysis/model/Negation';
 
@@ -19,6 +19,21 @@ export struct ModelVersionTree {
   @Local canvasHeight: number = ROW_HEIGHT;
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  private themeListener: (() => void) | null = null;
+
+  aboutToAppear(): void {
+    this.themeListener = () => {
+      this.draw();
+    };
+    onThemeChanged(this.themeListener);
+  }
+
+  aboutToDisappear(): void {
+    if (this.themeListener !== null) {
+      offThemeChanged(this.themeListener);
+      this.themeListener = null;
+    }
+  }
 
   @Monitor('versions')
   onVersionsChanged(): void {

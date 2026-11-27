@@ -1,4 +1,4 @@
-import { AppTheme } from '../../theme/AppTheme';
+import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
 import { ScissorPoint } from '../../analysis/cost/CostLedger';
 
 /**
@@ -15,6 +15,21 @@ export struct ScissorChart {
   @Local canvasWidth: number = 320;
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  private themeListener: (() => void) | null = null;
+
+  aboutToAppear(): void {
+    this.themeListener = () => {
+      this.draw();
+    };
+    onThemeChanged(this.themeListener);
+  }
+
+  aboutToDisappear(): void {
+    if (this.themeListener !== null) {
+      offThemeChanged(this.themeListener);
+      this.themeListener = null;
+    }
+  }
 
   @Monitor('points')
   onPointsChanged(): void {

@@ -628,6 +628,7 @@ export struct TraceView {
                 refreshToken: this.refreshToken,
                 initialFilter: '',
                 showFab: false,
+                showRefresh: true,
                 bareEmptyLine: '这里空着。写一句就算。',
                 inlineSelect: this.splitWide,
                 onInlineSelect: (noteId: string) => {

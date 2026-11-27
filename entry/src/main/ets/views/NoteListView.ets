@@ -27,6 +27,8 @@ export struct NoteListView {
   @Param showFab: boolean = true;
   /** One sentence shown when nothing has been written yet; empty keeps the shared empty card. */
   @Param bareEmptyLine: string = '';
+  /** The trace list carries its own visible refresh; other hosts refresh through their header. */
+  @Param showRefresh: boolean = false;
   /** Wide trace windows report the row to the side face instead of pushing the detail page. */
   @Param inlineSelect: boolean = false;
   @Event onInlineSelect: (noteId: string) => void = (_noteId: string) => {
@@ -42,6 +44,8 @@ export struct NoteListView {
   @Local hasMore: boolean = false;
   @Local isPreview: boolean = false;
   @Local listVersion: number = 0;
+  /** A failed refresh keeps the rows on screen and reports the failure in place. */
+  @Local refreshFailed: boolean = false;
   private loadToken: number = 0;
   private lastPushAt: number = 0;
 
@@ -82,6 +86,7 @@ export struct NoteListView {
     this.listVersion += 1;
     this.isLoading = false;
     this.hasLoaded = true;
+    this.refreshFailed = false;
   }
 
   async refresh(): Promise<void> {
@@ -90,6 +95,7 @@ export struct NoteListView {
       this.listVersion += 1;
       this.isLoading = false;
       this.hasLoaded = true;
+      this.refreshFailed = false;
       return;
     }
     if (this.service === null) {
@@ -108,11 +114,12 @@ export struct NoteListView {
       this.listVersion += 1;
       this.hasMore = rows.length === PAGE_SIZE;
       this.hasLoaded = true;
+      this.refreshFailed = false;
     } catch (error) {
       if (token !== this.loadToken) {
         return;
       }
-      showFeedback(this.getUIContext(), '加载失败，请重试');
+      this.refreshFailed = true;
     } finally {
       if (token === this.loadToken) {
         this.isLoading = false;
@@ -218,6 +225,47 @@ export struct NoteListView {
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
       Column({ space: 10 }) {
+        if (this.showRefresh) {
+          Row() {
+            Blank()
+            Text('刷新')
+              .id('trace.list.refresh')
+              .fontSize(AppTheme.font.body)
+              .fontColor(AppTheme.color.inkQuiet)
+              .height(AppTheme.spacing.touch)
+              .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+              .textAlign(TextAlign.Center)
+              .accessibilityText('刷新痕迹列表')
+              .onClick(() => {
+                this.refresh();
+              })
+          }
+          .width('100%')
+
+          if (this.refreshFailed) {
+            Row({ space: AppTheme.spacing.s8 }) {
+              Text('刷新没有成功，已显示的内容还在。')
+                .id('trace.list.refresh_error')
+                .fontSize(AppTheme.font.note)
+                .lineHeight(LINE_HEIGHT.note)
+                .fontColor(AppTheme.color.inkQuiet)
+                .layoutWeight(1)
+              Text('重试')
+                .id('trace.list.refresh_retry')
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.inkQuiet)
+                .height(AppTheme.spacing.touch)
+                .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+                .textAlign(TextAlign.Center)
+                .accessibilityText('重试刷新痕迹列表')
+                .onClick(() => {
+                  this.refresh();
+                })
+            }
+            .width('100%')
+          }
+        }
+
         TextInput({ text: this.search, placeholder: '搜索标题、摘要或标签' })
           .backgroundColor(AppTheme.color.surface)
           .borderRadius(AppTheme.radius.md)

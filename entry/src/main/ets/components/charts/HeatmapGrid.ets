@@ -1,5 +1,5 @@
 import { HeatmapData } from './ChartModels';
-import { AppTheme } from '../../theme/AppTheme';
+import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
 
 /** Calendar-style grid drawn on Canvas; the only chart type mpchart does not cover. */
 @ComponentV2
@@ -11,6 +11,21 @@ export struct HeatmapGrid {
   @Local canvasWidth: number = 320;
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  private themeListener: (() => void) | null = null;
+
+  aboutToAppear(): void {
+    this.themeListener = () => {
+      this.draw();
+    };
+    onThemeChanged(this.themeListener);
+  }
+
+  aboutToDisappear(): void {
+    if (this.themeListener !== null) {
+      offThemeChanged(this.themeListener);
+      this.themeListener = null;
+    }
+  }
 
   @Monitor('data')
   onDataChanged(): void {

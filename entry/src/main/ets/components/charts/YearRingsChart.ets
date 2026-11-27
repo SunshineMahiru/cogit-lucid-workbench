@@ -1,4 +1,4 @@
-import { AppTheme } from '../../theme/AppTheme';
+import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
 import { Ring, YearRings } from '../../analysis/note/Rings';
 
 const BASE_SIZE = 280;
@@ -21,6 +21,21 @@ export struct YearRingsChart {
   };
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private context: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  private themeListener: (() => void) | null = null;
+
+  aboutToAppear(): void {
+    this.themeListener = () => {
+      this.draw();
+    };
+    onThemeChanged(this.themeListener);
+  }
+
+  aboutToDisappear(): void {
+    if (this.themeListener !== null) {
+      offThemeChanged(this.themeListener);
+      this.themeListener = null;
+    }
+  }
 
   @Monitor('data', 'diameter')
   onDataChange(): void {
