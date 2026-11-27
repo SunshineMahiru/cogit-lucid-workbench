@@ -1,0 +1,35 @@
+import { AppTheme } from '../theme/AppTheme';
+
+/** The trace page's own copy for why one sentence is enough. */
+export const WHY_TRACE_ONE_LINE = '写一句就够。多写的部分留给详情页。你写下的每个字只属于你，默认不出本机。';
+
+/** One sheet, one short reason; the body stays under 120 characters. */
+@ComponentV2
+export struct WhySheet {
+  @Param body: string = WHY_TRACE_ONE_LINE;
+
+  build() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text('为什么')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(30)
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      Text(this.body)
+        .fontSize(AppTheme.font.body)
+        .lineHeight(22)
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+    }
+    .id('why.sheet')
+    .width('100%')
+    .padding({
+      left: AppTheme.spacing.s16,
+      right: AppTheme.spacing.s16,
+      top: AppTheme.spacing.s16,
+      bottom: AppTheme.spacing.s24
+    })
+    .alignItems(HorizontalAlign.Start)
+  }
+}

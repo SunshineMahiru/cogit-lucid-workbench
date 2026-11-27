@@ -71,7 +71,11 @@ export const INK_FAINT_RATIO = 0.37;
 export const HATCH_RATIO = 0.60;
 /** How far the strain colour is washed toward the sheet to fill the scissor gap. */
 export const STRAIN_WASH_RATIO = 0.88;
-export const LIGHT_INK = '#10233A';
-export const DARK_INK = '#E8EAED';
-export const LIGHT_STRAIN = '#A6412B';
-export const DARK_STRAIN = '#E08A6E';
+export const LIGHT_INK = '#E5000000';
+export const DARK_INK = '#E5FFFFFF';
+export const LIGHT_INK_QUIET = '#99000000';
+export const DARK_INK_QUIET = '#99FFFFFF';
+export const LIGHT_INK_FAINT = '#66000000';
+export const DARK_INK_FAINT = '#66FFFFFF';
+export const LIGHT_STRAIN = '#E84026';
+export const DARK_STRAIN = '#D94838';

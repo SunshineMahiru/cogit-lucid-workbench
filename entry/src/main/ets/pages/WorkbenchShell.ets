@@ -83,6 +83,8 @@ export struct WorkbenchShell {
   @Local sideNav: boolean = false;
   /** Drives external switches, e.g. a page-level back press returning to the trace position. */
   private controller: HdsTabsController = new HdsTabsController();
+  /** The run key is drawn on a canvas so the play mark renders without a symbol font. */
+  private runCanvas: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private navListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
   /** Recomputed when the lexicon changes, so the bottom labels need no restart. */
@@ -167,9 +169,6 @@ export struct WorkbenchShell {
     const key = tabKeyAt(index);
     if (key === TabKey.LIMIT) {
       return $r('sys.symbol.diagnostic_analytics');
-    }
-    if (key === TabKey.RUN) {
-      return $r('sys.symbol.scope');
     }
     return $r('sys.symbol.calendar');
   }
@@ -332,10 +331,10 @@ export struct WorkbenchShell {
     Column({ space: AppTheme.spacing.s2 }) {
       SymbolGlyph(this.tabIcon(index))
         .fontSize(24)
-        .fontColor([index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.textMuted])
+        .fontColor([index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkFaint])
       Text(this.tabLabel(index))
-        .fontSize(AppTheme.font.caption)
-        .fontColor(index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.textMuted)
+        .fontSize(10)
+        .fontColor(index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkFaint)
         .maxLines(1)
     }
     .id(cellId)
@@ -374,21 +373,45 @@ export struct WorkbenchShell {
     };
   }
 
+  /** Primary disc plus a play mark; the label sits inside the 56 vp target. */
+  private drawRunKey(): void {
+    const context = this.runCanvas;
+    const size = RUN_KEY_SIZE;
+    context.clearRect(0, 0, size, size);
+    context.fillStyle = AppTheme.color.primary;
+    context.beginPath();
+    context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = AppTheme.color.onPrimary;
+    context.beginPath();
+    context.moveTo(size * 0.40, size * 0.22);
+    context.lineTo(size * 0.40, size * 0.46);
+    context.lineTo(size * 0.62, size * 0.34);
+    context.closePath();
+    context.fill();
+  }
+
   /** The raised key: a short press opens the start sheet, a long press opens the author's own walks. */
   @Builder
   runKey() {
     Stack() {
-      Circle({ width: RUN_KEY_SIZE, height: RUN_KEY_SIZE })
-        .fill(AppTheme.color.primary)
-        .shadow(this.runKeyShadowStyle())
-      SymbolGlyph($r('sys.symbol.play_fill'))
-        .fontSize(24)
-        .fontColor([AppTheme.color.onPrimary])
+      Canvas(this.runCanvas)
+        .width(RUN_KEY_SIZE)
+        .height(RUN_KEY_SIZE)
+        .onReady(() => {
+          this.drawRunKey();
+        })
+      Text(this.tabLabel(tabIndex(TabKey.RUN)))
+        .fontSize(12)
+        .fontColor(AppTheme.color.onPrimary)
+        .offset({ y: 14 })
     }
     .width(RUN_KEY_SIZE)
     .height(RUN_KEY_SIZE)
     .id('shell.runkey')
+    .borderRadius(RUN_KEY_SIZE / 2)
     .offset({ y: -RUN_KEY_LIFT })
+    .shadow(this.runKeyShadowStyle())
     .accessibilityText(this.tabLabel(tabIndex(TabKey.RUN)))
     .onClick(() => {
       this.openStart();

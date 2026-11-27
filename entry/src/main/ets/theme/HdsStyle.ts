@@ -15,7 +15,7 @@ export interface HdsTitleBarStyle {
 export function titleBarStyle(): HdsTitleBarStyle {
   return {
     scrollEffectType: 0,
-    enableScrollEffect: false,
+    enableScrollEffect: true,
     backgroundKey: 'surface',
     mainTitleKey: 'text',
     dividerKey: 'border'

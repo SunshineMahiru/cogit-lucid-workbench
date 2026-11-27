@@ -19,6 +19,8 @@ export struct QuickCaptureBar {
   /** Element ids; hosts sharing the screen pass distinct values. */
   @Param inputId: string = 'quick_capture_input';
   @Param saveId: string = 'quick_capture_save';
+  /** Visible action word; the trace screen uses 记下, the workbench keeps 保存. */
+  @Param actionLabel: string = '保存';
   /** Free mode keeps the words as a trace and counts as nothing produced. */
   @Param unproductive: boolean = false;
   @Event onSaved: () => void = () => {
@@ -128,7 +130,7 @@ export struct QuickCaptureBar {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
 
-          Text(this.saving ? '保存中' : '保存')
+          Text(this.saving ? '保存中' : this.actionLabel)
             .id(this.saveId)
             .fontSize(AppTheme.font.body)
             .fontColor(this.captureText.trim().length > 0 && !this.saving ?

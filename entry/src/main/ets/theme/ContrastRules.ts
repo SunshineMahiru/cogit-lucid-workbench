@@ -4,10 +4,10 @@
  * before anything is drawn. Values come from the same mixes the theme applies at runtime; the
  * system-backed surfaces fall back to the plan's light and dark literals when nothing resolves.
  */
-import { DARK_BODY_CONTRAST, MIN_BODY_CONTRAST, contrastRatio, mixHex } from './Contrast';
+import { DARK_BODY_CONTRAST, MIN_BODY_CONTRAST, compositeText, contrastRatio, mixHex } from './Contrast';
 import {
-  DARK_INK, DARK_STRAIN, HATCH_RATIO, INK_FAINT_RATIO, INK_QUIET_RATIO,
-  LIGHT_INK, LIGHT_STRAIN, STRAIN_WASH_RATIO
+  DARK_INK, DARK_INK_FAINT, DARK_INK_QUIET, DARK_STRAIN, HATCH_RATIO,
+  LIGHT_INK, LIGHT_INK_FAINT, LIGHT_INK_QUIET, LIGHT_STRAIN, STRAIN_WASH_RATIO
 } from './ClaimInkSpec';
 
 /** Every colour a contrast rule may name. */
@@ -20,11 +20,14 @@ export const LIGHT_SURFACE_HEX = '#FFFFFF';
 export const LIGHT_HAIRLINE_HEX = '#D8DEE6';
 
 /** Dark literals of the same three surfaces. */
-export const DARK_PAGE_HEX = '#101010';
-export const DARK_SURFACE_HEX = '#1A1A1A';
+export const DARK_PAGE_HEX = '#191A1C';
+export const DARK_SURFACE_HEX = '#202224';
 export const DARK_HAIRLINE_HEX = '#2E3238';
 
-/** The hex a token resolves to in one mode, derived exactly as the theme derives it. */
+/**
+ * The hex a token resolves to in one mode, derived exactly as the theme derives it. Quiet and
+ * faint ink carry alpha, so they are flattened onto the page before any ratio is measured.
+ */
 export function tokenHex(key: InkKey, dark: boolean = false): string {
   const ink = dark ? DARK_INK : LIGHT_INK;
   const page = dark ? DARK_PAGE_HEX : LIGHT_PAGE_HEX;
@@ -32,8 +35,8 @@ export function tokenHex(key: InkKey, dark: boolean = false): string {
   const strain = dark ? DARK_STRAIN : LIGHT_STRAIN;
   const hex: Record<InkKey, string> = {
     ink: ink,
-    inkQuiet: mixHex(ink, page, INK_QUIET_RATIO),
-    inkFaint: mixHex(ink, page, INK_FAINT_RATIO),
+    inkQuiet: compositeText(dark ? DARK_INK_QUIET : LIGHT_INK_QUIET, page),
+    inkFaint: compositeText(dark ? DARK_INK_FAINT : LIGHT_INK_FAINT, page),
     hatch: mixHex(ink, page, HATCH_RATIO),
     strain: strain,
     strainWash: mixHex(strain, surface, STRAIN_WASH_RATIO),

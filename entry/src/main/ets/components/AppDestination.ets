@@ -1,5 +1,6 @@
-import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppTheme } from '../theme/AppTheme';
 import { PageBackground } from './PageBackground';
+import { HdsPageHeader } from './HdsPageHeader';
 import { backgroundKeyForRoute } from '../settings/PageBackgroundService';
 import { HdsNavDestination, HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 
@@ -38,75 +39,18 @@ export struct AppDestination {
     }
   }
 
-  @Builder
-  backControl() {
-    Row() {
-      SymbolGlyph($r('sys.symbol.chevron_backward'))
-        .fontSize(24)
-        .fontColor([AppTheme.color.inkQuiet])
-    }
-    .id('nav.destination.back')
-    .width(AppTheme.spacing.touch)
-    .height(AppTheme.spacing.touch)
-    .justifyContent(FlexAlign.Center)
-    .accessibilityText('返回')
-    .onClick(() => {
-      this.goBack();
-    })
-  }
-
-  /** The item's own text when it is a literal; this header renders text actions only. */
-  private menuLabel(item: HdsNavigationMenuItemOptions): string {
-    const label = item.content?.label;
-    return typeof label === 'string' ? label : '';
-  }
-
-  /** One page menu entry as a text action; the label is the item's own text. */
-  @Builder
-  menuAction(item: HdsNavigationMenuItemOptions) {
-    Text(this.menuLabel(item))
-      .id(item.content?.componentId ?? '')
-      .fontSize(AppTheme.font.body)
-      .fontWeight(FontWeight.Medium)
-      .fontColor(AppTheme.color.inkQuiet)
-      .height(AppTheme.spacing.touch)
-      .constraintSize({ minWidth: AppTheme.spacing.touch })
-      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-      .textAlign(TextAlign.Center)
-      .accessibilityText(this.menuLabel(item))
-      .onClick(() => {
-        const action = item.content?.action;
-        if (action !== undefined) {
-          action();
-        }
-      })
-  }
-
-  /** Page name, back control and page actions on one line; name and control never overlap. */
+  /** Page name, back control and page actions on one line through the shared HDS header. */
   @Builder
   pageHeader() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      this.backControl()
-      Text(this.title)
-        .id('nav.destination.title')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FontWeight.Bold)
-        .lineHeight(LINE_HEIGHT.title)
-        .fontColor(AppTheme.color.ink)
-        .layoutWeight(1)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-      ForEach(this.menuItems, (item: HdsNavigationMenuItemOptions) => {
-        this.menuAction(item)
-      }, (item: HdsNavigationMenuItemOptions, index: number) => `${item.content?.componentId ?? ''}_${index}`)
-    }
-    .width('100%')
-    .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      top: AppTheme.spacing.pageTop
+    HdsPageHeader({
+      title: this.title,
+      secondary: true,
+      showBack: true,
+      onBack: () => {
+        this.goBack();
+      },
+      menuItems: this.menuItems
     })
-    .alignItems(VerticalAlign.Center)
   }
 
   build() {

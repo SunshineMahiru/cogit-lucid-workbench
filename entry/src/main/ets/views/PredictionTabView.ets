@@ -50,25 +50,14 @@ export struct PredictionTabView {
     });
   }
 
-  @Builder
-  createAction() {
-    Text('＋')
-      .id('prediction_tab_create')
-      .fontSize(AppTheme.font.headline)
-      .fontColor(AppTheme.color.primary)
-      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-      .accessibilityText('新建预测')
-      .onClick(() => {
-        this.openCreate();
-      })
-  }
-
   build() {
     Column() {
       TabHeader({
         title: '预测',
-        actions: () => {
-          this.createAction();
+        actionLabel: '＋',
+        actionId: 'prediction_tab_create',
+        onAction: () => {
+          this.openCreate();
         }
       })
 

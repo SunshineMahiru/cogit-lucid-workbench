@@ -48,5 +48,6 @@ export const ROUTES = {
   ENCOUNTER: 'encounter',
   SHAPE_PICK: 'shape_pick',
   ONBOARDING: 'onboarding',
-  LET_GO: 'let_go'
+  LET_GO: 'let_go',
+  TODAY: 'today'
 } as const;

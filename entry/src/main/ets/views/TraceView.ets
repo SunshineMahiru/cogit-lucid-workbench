@@ -1,85 +1,53 @@
-import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
-import { mediaquery } from '@kit.ArkUI';
-import { HdsTabs, DividerMode } from '@kit.UIDesignKit';
-import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
-import { tabBarStyle } from '../theme/HdsStyle';
-import { TabHeader } from '../components/TabHeader';
-import { TodayReading } from '../components/TodayReading';
+import { AppTheme } from '../theme/AppTheme';
+import { HdsPageHeader } from '../components/HdsPageHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
-import { NoteListView } from './NoteListView';
-import { NoteDetailFace } from '../components/NoteDetailFace';
-import { QuickNoteService } from '../note';
+import { TextButton } from '../components/TextButton';
+import { MoreSheet } from '../components/MoreSheet';
+import { WhySheet } from '../components/WhySheet';
+import { NoteListItem, QuickNoteService } from '../note';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
-import { activeTab, requestTabRefresh, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
-import { AppSettings, SettingsStore, defaultAppSettings, tracePageTabs } from '../settings';
-import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
-import { RenderDensity, renderDensity } from '../analysis/meta/Density';
-import { traceCountText } from '../analysis/note/TraceCount';
-import { dueGate } from '../analysis/time/GateDue';
-import { firstDueLetter } from '../analysis/time/TimeGate';
+import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
+import { dueGate } from '../analysis/time/GateDue';
+import { firstDueLetter } from '../analysis/time/TimeGate';
 import { GateEntryParams, NoteDetailParams, inscriptionDueParams } from '../navigation/RouteParams';
-import { GRID_BREAKPOINTS, LG_MIN_VP, splitSpansFor, traceRowAction } from '../theme/Breakpoints';
 
-const MONTH_LABELS: string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
-const YEAR_COLUMNS = '1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr';
-const CELL_HEIGHT = 18;
+const TIMELINE_ROWS = 5;
 
 /**
- * Trace root position: the first screen is the action. A one-line input and two self-ratings sit
- * below the timeline, so a trace is saved without leaving the screen. The page tabs switch to the
- * year calendar and to the rings.
+ * Trace root position: a large title with today's date, one sentence to write, and the last
+ * five traces. Readings live on the Today page; every other entry lives in the More sheet.
  */
 @ComponentV2
 export struct TraceView {
   @Require @Param pathStack: NavPathStack;
-  @Local pageTab: number = 0;
-  /** Free mode: the input keeps what is written and produces nothing. */
-  @Local freeMode: boolean = false;
-  @Local refreshToken: number = 0;
-  /** Bumped whenever another tab writes today's ratings, so the shared reading cells reread them. */
-  @Local readingToken: number = 0;
-  @Local traceYear: number = new Date().getFullYear();
-  @Local yearDensity: number[] = [];
-  @Local settings: AppSettings = defaultAppSettings();
-  @Local monitorLevel: MonitorLevel = 'full';
-  @Local noReasonMode: boolean = false;
-  /** Live note roots; negative means the count could not be read. */
-  @Local traceCount: number = -1;
-  /** The one gate the timeline may point at; null when nothing is due. */
+  @Local notes: NoteListItem[] = [];
+  @Local loading: boolean = true;
+  @Local failed: boolean = false;
+  /** At most one due prompt shows: a gate first, then the earliest reached letter. */
   @Local dueLine: Gate | null = null;
-  /** The one reached letter the timeline may point at; null when nothing is due. */
   @Local dueLetter: Inscription | null = null;
   @Local dueLetterCount: number = 0;
-  /** Wide windows show the row beside the timeline; narrow windows keep the full page push. */
-  @Local splitWide: boolean = false;
-  @Local selectedNoteId: string = '';
+  @Local moreVisible: boolean = false;
+  @Local whyVisible: boolean = false;
   private tabListener: (() => void) | null = null;
-  private splitListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
 
   aboutToAppear(): void {
-    this.watchTraceSplit();
     if (this.tabListener === null) {
       this.tabListener = () => {
         if (activeTab() !== TabKey.TRACE) {
           return;
         }
-        this.refreshToken += 1;
-        this.readingToken += 1;
-        this.loadYear();
-        this.loadSettings();
-        this.loadMonitorAndCount();
-        this.loadDueGates();
+        this.loadNotes();
+        this.loadDue();
       };
       subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
-    this.loadYear();
-    this.loadSettings();
-    this.loadMonitorAndCount();
-    this.loadDueGates();
+    this.loadNotes();
+    this.loadDue();
   }
 
   aboutToDisappear(): void {
@@ -87,59 +55,30 @@ export struct TraceView {
       unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
       this.tabListener = null;
     }
-    if (this.splitListener !== null) {
-      this.splitListener.off('change');
-      this.splitListener = null;
-    }
   }
 
-  /** The two-column timeline follows the same 840 vp boundary as the shell. */
-  private watchTraceSplit(): void {
-    const listener = this.getUIContext().getMediaQuery().matchMediaSync(`(min-width: ${LG_MIN_VP}vp)`);
-    this.applyTraceSplit(listener.matches);
-    listener.on('change', (result: mediaquery.MediaQueryResult) => {
-      this.applyTraceSplit(result.matches);
-    });
-    this.splitListener = listener;
-  }
-
-  private applyTraceSplit(matches: boolean): void {
-    this.splitWide = traceRowAction(matches ? LG_MIN_VP : 0) === 'inline';
-  }
-
-  private density(): RenderDensity {
-    return renderDensity(this.monitorLevel, this.noReasonMode);
-  }
-
-  /** The stored strength decides the count; a failed read leaves only the node out. */
-  private async loadMonitorAndCount(): Promise<void> {
+  private async loadNotes(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
+      this.notes = [];
+      this.loading = false;
+      this.failed = false;
       return;
     }
-    try {
-      const store = await MetaStateStore.open(context);
-      const meta = await store.load();
-      this.monitorLevel = meta.monitorLevel;
-      this.noReasonMode = meta.noReasonMode;
-    } catch (error) {
-      this.monitorLevel = 'full';
-      this.noReasonMode = false;
-    }
-    if (!this.density().traceCount) {
-      this.traceCount = -1;
-      return;
-    }
+    this.loading = true;
+    this.failed = false;
     try {
       const service = await QuickNoteService.open(context);
-      this.traceCount = await service.countVisible();
+      this.notes = await service.listRecentPage(TIMELINE_ROWS, 0);
     } catch (error) {
-      this.traceCount = -1;
+      this.notes = [];
+      this.failed = true;
+    } finally {
+      this.loading = false;
     }
   }
 
-  /** Gates feed the timeline's due line; a failed read hides only that line. */
-  private async loadDueGates(): Promise<void> {
+  private async loadDue(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
       return;
@@ -159,80 +98,9 @@ export struct TraceView {
     }
   }
 
-  private async loadSettings(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) {
-      return;
-    }
-    try {
-      const store = await SettingsStore.open(context);
-      this.settings = await store.load();
-      if (!this.settings.freeThinkEnabled) {
-        this.freeMode = false;
-      }
-      if (!this.settings.ringsEnabled && this.pageTab >= 2) {
-        this.pageTab = 0;
-      }
-    } catch (error) {
-    }
-  }
-
-  /** One count per day of the current year, laid out month by month. */
-  private async loadYear(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
-    const now = Date.now();
-    const year = new Date(now).getFullYear();
-    this.traceYear = year;
-    if (context === undefined) {
-      this.yearDensity = [];
-      return;
-    }
-    try {
-      const service = await QuickNoteService.open(context);
-      const start = new Date(year, 0, 1).getTime();
-      const end = new Date(year + 1, 0, 1).getTime();
-      const stamps = await service.timestampsBetween(start, end);
-      const density: number[] = [];
-      for (let index = 0; index < 372; index += 1) {
-        density.push(0);
-      }
-      for (const stamp of stamps) {
-        const day = new Date(stamp);
-        const slot = day.getMonth() * 31 + day.getDate() - 1;
-        if (slot >= 0 && slot < 372) {
-          density[slot] = density[slot] + 1;
-        }
-      }
-      this.yearDensity = density;
-    } catch (error) {
-      this.yearDensity = [];
-    }
-  }
-
-  private densityAt(month: number, day: number): number {
-    const slot = month * 31 + day - 1;
-    if (slot < 0 || slot >= this.yearDensity.length) {
-      return 0;
-    }
-    return this.yearDensity[slot];
-  }
-
-  private densityColor(month: number, day: number): ResourceColor {
-    const count = this.densityAt(month, day);
-    if (count === 0) {
-      return AppTheme.color.heatEmpty;
-    }
-    if (count === 1) {
-      return AppTheme.color.heatLow;
-    }
-    if (count === 2) {
-      return AppTheme.color.heatMid;
-    }
-    return AppTheme.color.heatHigh;
-  }
-
-  private daysInMonth(month: number): number {
-    return new Date(this.traceYear, month + 1, 0).getDate();
+  private dateLabel(): string {
+    const now = new Date();
+    return `${now.getMonth() + 1}.${now.getDate()}`;
   }
 
   private open(route: string): void {
@@ -254,7 +122,6 @@ export struct TraceView {
     this.pathStack.pushPathByName(ROUTES.GATE, params);
   }
 
-  /** Carries both ids so the gate page can locate the reached letter instead of stopping at the list. */
   private openDueLetter(letter: Inscription): void {
     const now = Date.now();
     if (now - this.lastPushAt < 600) {
@@ -265,413 +132,265 @@ export struct TraceView {
     this.pathStack.pushPathByName(ROUTES.GATE, params);
   }
 
-  /** The complete detail keeps every editing path; the side face only reports the row. */
-  private openFullDetail(): void {
-    if (this.selectedNoteId.length === 0) {
-      return;
-    }
+  private openNote(item: NoteListItem): void {
     const now = Date.now();
     if (now - this.lastPushAt < 600) {
       return;
     }
     this.lastPushAt = now;
-    const params: NoteDetailParams = { noteId: this.selectedNoteId };
+    const params: NoteDetailParams = { noteId: item.id };
     this.pathStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
   }
 
-  private afterCapture(): void {
-    this.refreshToken += 1;
-    this.loadYear();
-    requestTabRefresh(TabKey.LIMIT);
+  private dueText(): string {
+    return this.dueLine !== null ? '门到期' : '刻字到期';
   }
 
+  private dueAccessibility(): string {
+    if (this.dueLine !== null) {
+      return `门${(this.dueLine as Gate).question}已到可结论时间`;
+    }
+    return this.dueLetterCount > 1 ? `有 ${this.dueLetterCount} 封到期的刻字` : '有一封到期的刻字';
+  }
+
+  /** Today and More share one line above the timeline. */
   @Builder
-  linkText(label: string, entryId: string, route: string, accessibility: string = '') {
+  entryRow() {
     Row() {
-      Text(label)
-        .fontSize(AppTheme.font.caption)
-        .lineHeight(ROLE_LINE_HEIGHT.label)
+      Text('今天')
+        .id('trace.entry.today')
+        .fontSize(AppTheme.font.body)
         .fontColor(AppTheme.color.inkQuiet)
+        .height(AppTheme.spacing.touch)
+        .accessibilityText('今天的读数')
+        .onClick(() => {
+          this.open(ROUTES.TODAY);
+        })
+      Blank()
+      Text('更多')
+        .id('trace.entry.more')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .height(AppTheme.spacing.touch)
+        .accessibilityText('更多入口')
+        .onClick(() => {
+          this.moreVisible = true;
+        })
     }
-    .id(entryId)
-    .height(AppTheme.spacing.touch)
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
     .alignItems(VerticalAlign.Center)
-    .accessibilityText(accessibility.length > 0 ? accessibility : label)
-    .onClick(() => {
-      this.open(route);
-    })
   }
 
-  /** The timeline's own entries: past runs, judgments, what was let go, and the free mode of the input. */
   @Builder
-  timelineLinks() {
+  dueRow() {
     Row({ space: AppTheme.spacing.s8 }) {
-      this.linkText('对话', 'trace.entry.chat', ROUTES.CHAT)
-      this.linkText('复盘历史', 'trace.entry.review_history', ROUTES.REVIEW_HISTORY)
-      this.linkText('判断', 'trace.entry.prediction', ROUTES.PREDICTION_LIST, '进入判断记录')
-      this.linkText('已放下', 'trace.entry.let_go', ROUTES.LET_GO)
-      if (this.settings.freeThinkEnabled) {
-        Text('随便想想')
-          .id('trace.mode.free')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(this.freeMode ? AppTheme.color.primaryDeep : AppTheme.color.textMuted)
-          .height(AppTheme.spacing.touchMin)
-          .accessibilityText('随便想想')
-          .onClick(() => {
-            this.freeMode = !this.freeMode;
-          })
-      }
-    }
-    .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-  }
-
-  /** One line, no badge: the timeline points at the open gate when its day has come. */
-  @Builder
-  dueGateRow(gate: Gate) {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Text(`门『${gate.question}』已到可结论时间`)
+      Text(this.dueText())
         .fontSize(AppTheme.font.body)
-        .fontWeight(FontWeight.Regular)
         .fontColor(AppTheme.color.ink)
         .layoutWeight(1)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
       SymbolGlyph($r('sys.symbol.chevron_forward'))
         .fontSize(16)
         .fontColor([AppTheme.color.inkQuiet])
     }
-    .id('trace.gate.due')
+    .id(this.dueLine !== null ? 'trace.gate.due' : 'trace.inscription.due')
     .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-    .accessibilityText(`门${gate.question}已到可结论时间`)
+    .accessibilityText(this.dueAccessibility())
     .onClick(() => {
-      this.openGate(gate);
+      if (this.dueLine !== null) {
+        this.openGate(this.dueLine as Gate);
+      } else if (this.dueLetter !== null) {
+        this.openDueLetter(this.dueLetter as Inscription);
+      }
     })
   }
 
-  /** One line, no badge: a reached letter the author can open, read and answer. */
   @Builder
-  dueInscriptionRow(letter: Inscription) {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Text(this.dueLetterCount > 1 ? `有 ${this.dueLetterCount} 封到期的刻字` : '有一封到期的刻字')
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FontWeight.Regular)
-        .fontColor(AppTheme.color.ink)
-        .layoutWeight(1)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-      SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(16)
-        .fontColor([AppTheme.color.inkQuiet])
+  skeletonLine(width: string) {
+    Row()
+      .width(width)
+      .height(2)
+      .backgroundColor(AppTheme.color.border)
+      .borderRadius(1)
+  }
+
+  @Builder
+  loadingRows() {
+    Column({ space: AppTheme.spacing.s16 }) {
+      this.skeletonLine('60%')
+      this.skeletonLine('40%')
     }
-    .id('trace.inscription.due')
     .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-    .accessibilityText(this.dueLetterCount > 1 ?
-      `有 ${this.dueLetterCount} 封到期的刻字` : '有一封到期的刻字')
-    .onClick(() => {
-      this.openDueLetter(letter);
+    .padding({
+      left: AppTheme.spacing.s16,
+      right: AppTheme.spacing.s16,
+      top: AppTheme.spacing.s16
     })
-  }
-
-  private tabs(): string[] {
-    return tracePageTabs(this.settings.ringsEnabled);
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
-  pageTabCell(label: string, index: number) {
-    Column({ space: AppTheme.spacing.s4 }) {
-      Text(label)
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .lineHeight(ROLE_LINE_HEIGHT.label)
-        .fontColor(this.pageTab === index ? AppTheme.color.ink : AppTheme.color.inkQuiet)
-      Row()
-        .width(20)
-        .height(2)
-        .borderRadius(1)
-        .backgroundColor(this.pageTab === index ? AppTheme.color.primary : Color.Transparent)
-    }
-    .id(index === 0 ? 'trace.tab.timeline' : (index === 1 ? 'trace.tab.calendar' : 'trace.tab.rings'))
-    .width('100%')
-    .height(AppTheme.spacing.touch)
-    .borderRadius(AppTheme.radius.control)
-    .justifyContent(FlexAlign.Center)
-    .accessibilityText(label)
-  }
-
-  @Builder
-  pageTabs() {
-    HdsTabs({ index: this.pageTab }) {
-      TabContent() {
-        Column()
-      }
-      .tabBar(this.pageTabCell(this.tabs()[0], 0))
-
-      TabContent() {
-        Column()
-      }
-      .tabBar(this.pageTabCell(this.tabs()[1], 1))
-
-      if (this.tabs().length > 2) {
-        TabContent() {
-          Column()
-        }
-        .tabBar(this.pageTabCell(this.tabs()[2], 2))
-      }
-    }
-    .barPosition(BarPosition.Start)
-    .barMode(BarMode.Fixed)
-    .barHeight(40)
-    .barBackgroundColor(AppTheme.color.surface)
-    .barOverlap(false)
-    .scrollable(tabBarStyle().scrollable)
-    .animationDuration(tabBarStyle().animationDuration)
-    .divider({ mode: DividerMode.NONE })
-    .onChange((index: number) => {
-      this.pageTab = index;
-    })
-    .width('100%')
-    .height(40)
-  }
-
-  /** Two rows of five cells on the page itself: a reading has no container. */
-  @Builder
-  todayReading() {
+  timelineRow(item: NoteListItem) {
     Column() {
-      TodayReading({ nodePrefix: 'trace.rate', refreshToken: this.readingToken })
-    }
-    .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s4 })
-  }
-
-  @Builder
-  captureBlock() {
-    Column() {
-      QuickCaptureBar({
-        inputId: 'trace_capture_input',
-        saveId: 'trace_capture_save',
-        unproductive: this.freeMode,
-        placeholder: this.freeMode ? '随便想想，不产出任何东西' : '此刻发生了什么',
-        hint: this.freeMode ? '写下的字留在这里，不算完成任何事。' :
-          '一句现场、一种感受、一个身体信号都可以。不必解释。',
-        onSaved: () => {
-          this.afterCapture();
-        }
-      })
-    }
-    .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s8 })
-  }
-
-  @Builder
-  calendarTab() {
-    Scroll() {
-      Column({ space: AppTheme.spacing.s6 }) {
-        Text(`${this.traceYear} 年的痕迹`)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text('一天一格，格子的深浅是那天的记录条数。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        this.linkText('这一周的结算', 'trace.entry.weekly', ROUTES.REVIEW_WEEKLY)
-
-        Grid() {
-          ForEach(MONTH_LABELS, (label: string) => {
-            GridItem() {
-              Text(label)
-                .fontSize(AppTheme.font.caption)
-                .fontWeight(FONT_WEIGHT.caption)
-                .lineHeight(ROLE_LINE_HEIGHT.label)
-                .fontColor(AppTheme.color.inkQuiet)
-                .width('100%')
-                .textAlign(TextAlign.Center)
-            }
-          }, (label: string) => `month_${label}`)
-
-          ForEach(this.yearCells(), (cell: YearCell) => {
-            GridItem() {
-              if (cell.day <= cell.days) {
-                Text('')
-                  .width('100%')
-                  .height(CELL_HEIGHT)
-                  .backgroundColor(this.densityColor(cell.month, cell.day))
-                  .borderRadius(2)
-              }
-            }
-          }, (cell: YearCell) => `${cell.month}_${cell.day}`)
-        }
-        .columnsTemplate(YEAR_COLUMNS)
-        .rowsGap(2)
-        .columnsGap(2)
-        .width('100%')
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text(item.timeLabel)
+          .fontSize(AppTheme.font.note)
+          .lineHeight(18)
+          .fontColor(AppTheme.color.inkFaint)
+          .width(64)
+        Text(item.summary.length > 0 ? item.summary : item.title)
+          .fontSize(AppTheme.font.body)
+          .lineHeight(22)
+          .fontColor(AppTheme.color.ink)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
       }
       .width('100%')
-      .alignItems(HorizontalAlign.Start)
-      .padding({
-        left: AppTheme.spacing.s16,
-        right: AppTheme.spacing.s16,
-        top: AppTheme.spacing.s4,
-        bottom: AppTheme.spacing.s24
-      })
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .scrollBar(BarState.Auto)
-    .align(Alignment.Top)
-  }
+      .height(AppTheme.spacing.touch)
+      .alignItems(VerticalAlign.Center)
 
-  /** Twelve months of thirty-one slots; a slot past the month's last day stays blank. */
-  private yearCells(): YearCell[] {
-    const cells: YearCell[] = [];
-    for (let month = 0; month < 12; month += 1) {
-      const days = this.daysInMonth(month);
-      for (let day = 1; day <= 31; day += 1) {
-        cells.push({ month: month, day: day, days: days });
-      }
+      Divider()
+        .strokeWidth(0.5)
+        .color(AppTheme.color.border)
     }
-    return cells;
+    .id(`trace.timeline.${item.id}`)
+    .width('100%')
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .onClick(() => {
+      this.openNote(item);
+    })
   }
 
   @Builder
-  ringsTab() {
-    Column({ space: AppTheme.spacing.s12 }) {
-      Text('年轮')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
-      Text(`${this.traceYear} 年共 ${this.recordedDays()} 天有记录。年轮把一年画成同心圆，一圈一周。`)
-        .fontSize(AppTheme.font.caption)
-        .lineHeight(ROLE_LINE_HEIGHT.label)
-        .fontColor(AppTheme.color.textMuted)
-        .width('100%')
-      Text('打开年轮')
-        .id('trace.entry.rings')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.primary)
-        .width('100%')
-        .height(AppTheme.spacing.touch)
-        .textAlign(TextAlign.Center)
-        .backgroundColor(AppTheme.color.surface)
-        .borderRadius(AppTheme.radius.md)
-        .onClick(() => {
-          this.open(ROUTES.YEAR_RINGS);
+  timeline() {
+    if (this.loading) {
+      this.loadingRows()
+    } else if (this.failed) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text('没有读出来。')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.ink)
+          .layoutWeight(1)
+        TextButton({
+          label: '重试',
+          buttonId: 'trace.timeline.retry',
+          muted: true,
+          onTap: () => {
+            this.loadNotes();
+          }
         })
-      Text('我的')
-        .id('trace.entry.mine')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.primary)
+      }
+      .width('100%')
+      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+      .alignItems(VerticalAlign.Center)
+    } else if (this.notes.length === 0) {
+      Text('这里空着。写一句就算。')
+        .fontSize(AppTheme.font.note)
+        .lineHeight(18)
+        .fontColor(AppTheme.color.inkFaint)
         .width('100%')
-        .height(AppTheme.spacing.touch)
-        .textAlign(TextAlign.Center)
-        .backgroundColor(AppTheme.color.surface)
-        .borderRadius(AppTheme.radius.md)
-        .onClick(() => {
-          this.open(ROUTES.MINE);
-        })
+        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8 })
+    } else {
+      List({ space: 0 }) {
+        ForEach(this.notes, (item: NoteListItem) => {
+          ListItem() {
+            this.timelineRow(item)
+          }
+        }, (item: NoteListItem) => item.id)
+      }
+      .width('100%')
+      .scrollBar(BarState.Off)
     }
-    .width('100%')
-    .layoutWeight(1)
-    .alignItems(HorizontalAlign.Start)
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s4 })
   }
 
-  private recordedDays(): number {
-    let days = 0;
-    for (const count of this.yearDensity) {
-      if (count > 0) {
-        days += 1;
-      }
+  @Builder
+  moreSheet() {
+    Column() {
+      MoreSheet({
+        pathStack: this.pathStack,
+        onClose: () => {
+          this.moreVisible = false;
+        }
+      })
     }
-    return days;
+    .width('100%')
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+  }
+
+  @Builder
+  whySheet() {
+    Column() {
+      WhySheet()
+    }
+    .width('100%')
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
   }
 
   build() {
-    Column() {
-      TabHeader({ title: '痕迹', compact: true })
-
-      this.pageTabs()
-
-      if (this.pageTab === 0) {
-        GridRow({
-          columns: 12,
-          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
-          breakpoints: { value: GRID_BREAKPOINTS }
-        }) {
-          GridCol({ span: splitSpansFor('trace').left }) {
-            Column() {
-              this.todayReading()
-              this.timelineLinks()
-              if (this.density().traceCount && this.traceCount >= 0) {
-                Text(traceCountText(this.traceCount))
-                  .id('trace.count')
-                  .fontSize(AppTheme.font.note)
-                  .fontWeight(FontWeight.Regular)
-                  .fontColor(AppTheme.color.inkFaint)
-                  .width('100%')
-                  .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-              }
-              if (this.dueLine !== null) {
-                this.dueGateRow(this.dueLine as Gate)
-              }
-              if (this.density().inscriptionDue && this.dueLetter !== null) {
-                this.dueInscriptionRow(this.dueLetter as Inscription)
-              }
-              NoteListView({
-                pathStack: this.pathStack,
-                refreshToken: this.refreshToken,
-                initialFilter: '',
-                showFab: false,
-                showRefresh: true,
-                bareEmptyLine: '这里空着。写一句就算。',
-                inlineSelect: this.splitWide,
-                onInlineSelect: (noteId: string) => {
-                  this.selectedNoteId = noteId;
-                }
-              })
-                .layoutWeight(1)
-            }
-            .id('trace.split.left')
-            .width('100%')
-            .height('100%')
-          }
-          if (this.splitWide) {
-            GridCol({ span: splitSpansFor('trace').right }) {
-              NoteDetailFace({
-                noteId: this.selectedNoteId,
-                onOpenFull: () => {
-                  this.openFullDetail();
-                }
-              })
-            }
-          }
+    Stack() {
+      Column() {
+      HdsPageHeader({
+        title: '痕迹',
+        subtitle: this.dateLabel(),
+        actionLabel: '为什么',
+        actionId: 'trace.why',
+        onAction: () => {
+          this.whyVisible = true;
         }
-        .width('100%')
-        .layoutWeight(1)
-      } else if (this.pageTab === 1) {
-        this.calendarTab()
-      } else {
-        this.ringsTab()
+      })
+
+      QuickCaptureBar({
+        inputId: 'trace_capture_input',
+        saveId: 'trace_capture_save',
+        actionLabel: '记下',
+        placeholder: '此刻发生了什么',
+        hint: '',
+        onSaved: () => {
+          this.loadNotes();
+        }
+      })
+        .margin({
+          left: AppTheme.spacing.s16,
+          right: AppTheme.spacing.s16,
+          top: AppTheme.spacing.s4
+        })
+
+      this.entryRow()
+
+      if (this.dueLine !== null || this.dueLetter !== null) {
+        this.dueRow()
       }
 
-      this.captureBlock()
+      Column() {
+        this.timeline()
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      }
+      .width('100%')
+      .height('100%')
+      .bindSheet($$this.whyVisible, this.whySheet(), {
+        height: 220,
+        detents: [220],
+        detentSelection: 220,
+        dragBar: true,
+        backgroundColor: AppTheme.color.surface
+      })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(Color.Transparent)
+    .bindSheet($$this.moreVisible, this.moreSheet(), {
+      height: 320,
+      detents: [320, SheetSize.LARGE],
+      detentSelection: 320,
+      dragBar: true,
+      backgroundColor: AppTheme.color.surface
+    })
   }
-}
-
-/** One calendar slot: a month, a day, and how many days that month actually has. */
-interface YearCell {
-  month: number;
-  day: number;
-  days: number;
 }

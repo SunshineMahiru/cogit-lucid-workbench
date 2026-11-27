@@ -3,8 +3,8 @@ import { derivePalette } from './BrandPalette';
 import { currentBrandColor } from './BrandState';
 import { mixHex } from './Contrast';
 import {
-  DARK_INK, DARK_STRAIN, HATCH_RATIO, INK_FAINT_RATIO, INK_QUIET_RATIO,
-  LIGHT_INK, LIGHT_STRAIN, STRAIN_WASH_RATIO
+  DARK_INK, DARK_INK_FAINT, DARK_INK_QUIET, DARK_STRAIN, HATCH_RATIO,
+  LIGHT_INK, LIGHT_INK_FAINT, LIGHT_INK_QUIET, LIGHT_STRAIN, STRAIN_WASH_RATIO
 } from './ClaimInkSpec';
 
 /** Semantic colour set shared by pages and components. */
@@ -200,8 +200,8 @@ export interface AppTokens {
 }
 
 const LIGHT: RetainedPalette = {
-  primary: '#4A6FA5',
-  primaryDeep: '#185FA5',
+  primary: '#0A59F7',
+  primaryDeep: '#0A59F7',
   borderSelected: '#B7CDE8',
   surfaceWarm: '#FFFDF5',
   primaryDisabled: '#8FA6C4',
@@ -235,8 +235,8 @@ const LIGHT: RetainedPalette = {
 };
 
 const DARK: RetainedPalette = {
-  primary: '#8FB4E3',
-  primaryDeep: '#B8D3F0',
+  primary: '#317AF7',
+  primaryDeep: '#317AF7',
   borderSelected: '#4F6F91',
   surfaceWarm: '#2A2418',
   primaryDisabled: '#586574',
@@ -272,10 +272,10 @@ const DARK: RetainedPalette = {
 const RADIUS: RadiusTokens = {
   xs: 4,
   sm: 8,
-  md: 12,
+  md: 16,
   lg: 16,
-  xl: 24,
-  xxl: 28,
+  xl: 20,
+  xxl: 32,
   badge: 4,
   media: 8,
   card: 16,
@@ -304,7 +304,7 @@ const SPACING: SpacingTokens = {
   s20: S20,
   s24: S24,
   page: S16,
-  card: S16,
+  card: S12,
   section: S12,
   gap: S8,
   pageTop: 36,
@@ -389,9 +389,9 @@ export function resolveColorHex(color: ResourceColor, context: common.Context | 
 
 /** Lightness fallbacks for the two system-backed surfaces, used when no context is at hand. */
 const LIGHT_PAGE_HEX = '#F1F3F5';
-const DARK_PAGE_HEX = '#111417';
+const DARK_PAGE_HEX = '#191A1C';
 const LIGHT_SURFACE_HEX = '#FFFFFF';
-const DARK_SURFACE_HEX = '#1A1A1A';
+const DARK_SURFACE_HEX = '#202224';
 
 /** The sheet base as a literal hex, for labels drawn on the ink main-action fill. */
 export function sheetHex(): string {
@@ -522,8 +522,8 @@ export function applyInk(context: common.Context | undefined | null, dark: boole
   const base = page.length > 0 ? page : (dark ? DARK_PAGE_HEX : LIGHT_PAGE_HEX);
   const strain = dark ? DARK_STRAIN : LIGHT_STRAIN;
   AppTheme.color.ink = ink;
-  AppTheme.color.inkQuiet = mixHex(ink, base, INK_QUIET_RATIO);
-  AppTheme.color.inkFaint = mixHex(ink, base, INK_FAINT_RATIO);
+  AppTheme.color.inkQuiet = dark ? DARK_INK_QUIET : LIGHT_INK_QUIET;
+  AppTheme.color.inkFaint = dark ? DARK_INK_FAINT : LIGHT_INK_FAINT;
   AppTheme.color.hatch = mixHex(ink, base, HATCH_RATIO);
   AppTheme.color.strain = strain;
   // The wash keeps the plan's sheet literal; a system card colour can resolve to its base

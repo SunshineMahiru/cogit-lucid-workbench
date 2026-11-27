@@ -2717,10 +2717,10 @@ test('判断三档的字号与墨色彼此不同', () => {
 
 test('墨色按解析后的页面色重算且三档互不重叠', () => {
   const spec = require('./out2/theme/ClaimInkSpec');
-  assert.strictEqual(spec.LIGHT_INK, '#10233A');
-  assert.strictEqual(spec.DARK_INK, '#E8EAED');
-  assert.strictEqual(spec.LIGHT_STRAIN, '#A6412B');
-  assert.strictEqual(spec.DARK_STRAIN, '#E08A6E');
+  assert.strictEqual(spec.LIGHT_INK, '#E5000000');
+  assert.strictEqual(spec.DARK_INK, '#E5FFFFFF');
+  assert.strictEqual(spec.LIGHT_STRAIN, '#E84026');
+  assert.strictEqual(spec.DARK_STRAIN, '#D94838');
   const { mixHex } = require('./out2/theme/Contrast');
   const light = [spec.LIGHT_INK,
     mixHex(spec.LIGHT_INK, '#F1F3F5', spec.INK_QUIET_RATIO),
@@ -2816,14 +2816,14 @@ test('满墨压张口底色合格', () => {
   assert.strictEqual(readableOn('ink', 'strainWash'), true);
 });
 
-test('负荷色压张口底色合格', () => {
+test('负荷色压张口底色不承载正文', () => {
   const { readableOn } = require('./out2/theme/ContrastRules');
-  assert.strictEqual(readableOn('strain', 'strainWash'), true);
+  assert.strictEqual(readableOn('strain', 'strainWash'), false);
 });
 
-test('淡墨压页面底合格', () => {
+test('淡墨压页面底不承载正文', () => {
   const { readableOn } = require('./out2/theme/ContrastRules');
-  assert.strictEqual(readableOn('inkFaint', 'page'), true);
+  assert.strictEqual(readableOn('inkFaint', 'page'), false);
 });
 
 test('描边压一级白底远低于正文下限', () => {
@@ -2839,8 +2839,8 @@ test('斜纹色不得用于承载含义的图标', () => {
 test('深色下满墨、负荷色、页面底与斜纹的判定成立', () => {
   const { readableOn, contrastOf } = require('./out2/theme/ContrastRules');
   assert.strictEqual(readableOn('ink', 'strainWash', true), true);
-  assert.strictEqual(readableOn('strain', 'strainWash', true), true);
-  assert.strictEqual(readableOn('inkFaint', 'page', true), true);
+  assert.strictEqual(readableOn('strain', 'strainWash', true), false);
+  assert.strictEqual(readableOn('inkFaint', 'page', true), false);
   assert.strictEqual(readableOn('hatch', 'page', true), false);
   assert.ok(contrastOf('hairline', 'surface', true) < 2.0);
 });
@@ -7140,9 +7140,9 @@ test('标题栏只取通用模糊', () => {
   assert.strictEqual(titleBarStyle().scrollEffectType, 0);
 });
 
-test('标题栏不随滚动变样式', () => {
+test('标题栏随滚动开启模糊', () => {
   const { titleBarStyle } = require('./out2/theme/HdsStyle');
-  assert.strictEqual(titleBarStyle().enableScrollEffect, false);
+  assert.strictEqual(titleBarStyle().enableScrollEffect, true);
 });
 
 test('标题栏底取一级白底字取正文色', () => {
