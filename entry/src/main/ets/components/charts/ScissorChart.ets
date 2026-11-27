@@ -149,13 +149,13 @@ export struct ScissorChart {
           })
         Row({ space: AppTheme.spacing.s12 }) {
           Row({ space: AppTheme.spacing.s4 }) {
-            Row().width(12).height(3).backgroundColor(AppTheme.color.primary)
+            Row().width(12).height(3).backgroundColor(AppTheme.color.ink)
             Text('当下功能')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
           }
           Row({ space: AppTheme.spacing.s4 }) {
-            Row().width(12).height(3).backgroundColor(AppTheme.color.accentGold)
+            Row().width(12).height(3).backgroundColor(AppTheme.color.inkQuiet)
             Text('自然愉悦')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
