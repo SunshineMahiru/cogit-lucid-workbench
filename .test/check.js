@@ -4227,7 +4227,6 @@ test('承诺页接入六步、循环与无理由模式', () => {
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/VowPage.ets', 'utf8');
-  const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
   assert.ok(routes.includes("VOW: 'vow'"));
   assert.ok(index.includes('name === ROUTES.VOW'));
   assert.ok(index.includes('VowPage()'));
@@ -4236,8 +4235,8 @@ test('承诺页接入六步、循环与无理由模式', () => {
   assert.ok(page.includes('系统不提供逆袭或成功模板'));
   assert.ok(page.includes('今天不讲道理'));
   assert.ok(page.includes('不询问意义、不要求理由、不显示评分'));
-  assert.ok(limit.includes('不显示合成分数'));
-  assert.ok(limit.includes('limit.fatigue.notice'));
+  assert.ok(page.includes('不显示合成分数'));
+  assert.ok(page.includes('limit.fatigue.notice'));
   assert.ok(page.includes('store.setNoReasonMode(on)'));
   assert.ok(page.includes("store.setMonitorLevel(on ? 'silent' : 'full')"));
   assert.ok(page.includes('ForEach(VOW_STEPS'));

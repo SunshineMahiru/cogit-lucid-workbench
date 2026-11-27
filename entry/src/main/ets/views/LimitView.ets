@@ -12,15 +12,9 @@ import {
 import { CostDimension, COST_DIMENSIONS, costDimensionText } from '../model/CostNote';
 import { GateService } from '../gate/GateService';
 import { Gate } from '../model/Gate';
-import { MetaStateStore, MonitorLevel, monitorLevelText } from '../settings/MetaStateStore';
-import { monitorAfterSelect } from '../analysis/meta/MonitorLevels';
+import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
 import { RenderDensity, renderDensity } from '../analysis/meta/Density';
-import { showFeedback } from '../components/Feedback';
-import { FatigueCondition, REDUCTION_ACTIONS } from '../analysis/meta/Fatigue';
-import { SELF_REVIEW_NOTICE, SELF_REVIEW_WINDOW_MS } from '../analysis/meta/SelfReview';
-import { FatigueReduction, FatigueService } from '../meta/FatigueService';
-import { SelfReviewService } from '../meta/SelfReviewService';
-import { NoteDetailParams, GateEntryParams } from '../navigation/RouteParams';
+import { GateEntryParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
@@ -29,7 +23,6 @@ import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 
 const DAY_MS = 86400000;
 const GATE_ROWS = 3;
-const MONITOR_LEVELS: MonitorLevel[] = ['full', 'reduced', 'silent'];
 /** Fixed reading column width, so the labels and numbers stay aligned across rows. */
 const BODY_COLUMN_WIDTH = 88;
 
@@ -54,9 +47,6 @@ export struct LimitView {
   @Local gates: Gate[] = [];
   @Local monitorLevel: MonitorLevel = 'full';
   @Local noReasonMode: boolean = false;
-  @Local fatigue: FatigueReduction | null = null;
-  @Local lastSelfReviewNoteId: string = '';
-  @Local selfReviewFresh: boolean = false;
   /** Bumped on every load, so the shared reading cells reread today's ratings. */
   @Local readingToken: number = 0;
   /** The document keeps one column on phones and the 5:7 split from 600 vp upward. */
@@ -119,26 +109,14 @@ export struct LimitView {
     } catch (error) {
       this.gates = [];
     }
-    // The fatigue evaluation runs before the level is read, so this screen shows the new level.
-    try {
-      this.fatigue = await FatigueService.reduceIfTriggered(context);
-      await SelfReviewService.review(context);
-    } catch (error) {
-      this.fatigue = null;
-    }
     try {
       const store = await MetaStateStore.open(context);
       const meta = await store.load();
       this.monitorLevel = meta.monitorLevel;
       this.noReasonMode = meta.noReasonMode;
-      this.lastSelfReviewNoteId = meta.lastSelfReviewNoteId;
-      this.selfReviewFresh = meta.lastSelfReviewNoteId.length > 0 &&
-        Date.now() - meta.lastSelfReviewAt < SELF_REVIEW_WINDOW_MS;
     } catch (error) {
       this.monitorLevel = 'full';
       this.noReasonMode = false;
-      this.lastSelfReviewNoteId = '';
-      this.selfReviewFresh = false;
     }
   }
 
@@ -210,28 +188,6 @@ export struct LimitView {
 
   private flowCountText(): string {
     return this.report === null ? '' : bearingCountText(this.report.flow.value);
-  }
-
-  /** A strength change leaves no-reason mode; local state moves only after the store accepted it. */
-  private async selectMonitor(level: MonitorLevel): Promise<void> {
-    if (this.monitorLevel === level && !this.noReasonMode) {
-      return;
-    }
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) {
-      return;
-    }
-    try {
-      const store = await MetaStateStore.open(context);
-      const next = monitorAfterSelect(level);
-      await store.setMonitorLevel(next.monitorLevel);
-      await store.setNoReasonMode(next.noReasonMode);
-      this.monitorLevel = next.monitorLevel;
-      this.noReasonMode = next.noReasonMode;
-      showFeedback(this.getUIContext(), `监控强度已切到${monitorLevelText(next.monitorLevel)}`);
-    } catch (error) {
-      showFeedback(this.getUIContext(), '切换失败，仍保留原档');
-    }
   }
 
   private open(route: string): void {
@@ -531,146 +487,6 @@ export struct LimitView {
   }
 
   @Builder
-  fatigueAction(rowId: string, text: string) {
-    Text(text)
-      .id(rowId)
-      .fontSize(AppTheme.font.note)
-      .lineHeight(LINE_HEIGHT.note)
-      .fontColor(AppTheme.color.inkQuiet)
-      .width('100%')
-  }
-
-  /** Five conditions, the count, the state line and the six things the app removes. */
-  @Builder
-  fatigueBlock() {
-    if (this.fatigue !== null) {
-      SurfaceFace({ form: 'open', nodeId: 'limit.fatigue' }) {
-        Column({ space: AppTheme.spacing.s6 }) {
-          Text('方法自身的消耗')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontWeight(FONT_WEIGHT.bodyStrong)
-            .fontColor(AppTheme.color.ink)
-            .width('100%')
-
-          ForEach(this.fatigue.signal.conditions, (item: FatigueCondition) => {
-            Row({ space: AppTheme.spacing.s8 }) {
-              Text(item.label)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.ink)
-                .layoutWeight(1)
-              Text(item.fired ? '命中' : '未命中')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(item.fired ? AppTheme.color.warning : AppTheme.color.inkQuiet)
-            }
-            .width('100%')
-            Text(item.detail)
-              .id(`limit.fatigue.condition.${item.key}`)
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .fontColor(AppTheme.color.inkQuiet)
-              .width('100%')
-          }, (item: FatigueCondition) => item.key)
-
-          Text(`命中 ${this.fatigue.signal.firedCount} / ${this.fatigue.thresholds.reduceAt} 条，不显示合成分数。`)
-            .id('limit.fatigue.count')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width('100%')
-
-          if (this.fatigue.signal.suggestReduction) {
-            Text(this.fatigue.decision.notice)
-              .id('limit.fatigue.notice')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.ink)
-              .width('100%')
-          }
-
-          this.fatigueAction('limit.fatigue.action.counts', REDUCTION_ACTIONS[0])
-          this.fatigueAction('limit.fatigue.action.scene', REDUCTION_ACTIONS[1])
-          this.fatigueAction('limit.fatigue.action.noreason', REDUCTION_ACTIONS[2])
-          this.fatigueAction('limit.fatigue.action.strength', REDUCTION_ACTIONS[3])
-          if (this.fatigue.anchor !== null) {
-            Column({ space: AppTheme.spacing.s2 }) {
-              Text(REDUCTION_ACTIONS[4])
-                .id('limit.fatigue.action.anchor')
-                .fontSize(AppTheme.font.note)
-                .lineHeight(LINE_HEIGHT.note)
-                .fontColor(AppTheme.color.inkQuiet)
-                .width('100%')
-              Text(this.fatigue.anchor.text)
-                .fontSize(AppTheme.font.body)
-                .lineHeight(LINE_HEIGHT.body)
-                .fontColor(AppTheme.color.ink)
-                .maxLines(2)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width('100%')
-            }
-            .width('100%')
-            .constraintSize({ minHeight: AppTheme.spacing.touch })
-            .alignItems(HorizontalAlign.Start)
-            .onClick(() => {
-              this.open(ROUTES.ANCHOR);
-            })
-          }
-          this.fatigueAction('limit.fatigue.action.quiet', REDUCTION_ACTIONS[5])
-
-          Row({ space: AppTheme.spacing.s4 }) {
-            Text('门槛可改')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
-              .layoutWeight(1)
-            SymbolGlyph($r('sys.symbol.chevron_forward'))
-              .fontSize(14)
-              .fontColor([AppTheme.color.primary])
-          }
-          .id('limit.fatigue.thresholds.entry')
-          .width('100%')
-          .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-          .accessibilityText('门槛可改，进入设置')
-          .onClick(() => {
-            this.open(ROUTES.SETTINGS);
-          })
-
-          ForEach(this.fatigue.decision.cannotSay, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.inkQuiet)
-              .width('100%')
-          }, (line: string) => line)
-
-          if (this.selfReviewFresh) {
-            Text(SELF_REVIEW_NOTICE)
-              .id('limit.selfreview.notice')
-              .fontSize(AppTheme.font.note)
-              .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.ink)
-              .width('100%')
-            Row({ space: AppTheme.spacing.s4 }) {
-              Text('看这次暂停行动')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.primary)
-                .layoutWeight(1)
-              SymbolGlyph($r('sys.symbol.chevron_forward'))
-                .fontSize(14)
-                .fontColor([AppTheme.color.primary])
-            }
-            .id('limit.selfreview.trace')
-            .width('100%')
-            .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-            .accessibilityText('看这次暂停行动')
-            .onClick(() => {
-              const params: NoteDetailParams = { noteId: this.lastSelfReviewNoteId };
-              this.pathStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
-            })
-          }
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-      }
-    }
-  }
-
-  @Builder
   dimensionCell(dimension: CostDimension) {
     Column({ space: AppTheme.spacing.s2 }) {
       Text(this.dimensionValue(dimension))
@@ -932,82 +748,6 @@ export struct LimitView {
     })
   }
 
-  @Builder
-  levelOption(level: MonitorLevel) {
-    Row() {
-      Text(monitorLevelText(level))
-        .fontSize(AppTheme.font.body)
-        .fontWeight(this.monitorLevel === level ? FONT_WEIGHT.bodyStrong : FONT_WEIGHT.body)
-        .fontColor(this.monitorLevel === level ? AppTheme.color.ink : AppTheme.color.inkQuiet)
-    }
-    .id(`limit.monitor.level.${level}`)
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center)
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .backgroundColor(this.monitorLevel === level ? AppTheme.color.tint : AppTheme.color.chip)
-    .borderRadius(AppTheme.radius.control)
-    .accessibilityText(monitorLevelText(level))
-    .onClick(() => {
-      this.selectMonitor(level);
-    })
-  }
-
-  /** The three strengths plus the line that says how to come back to the fullest one. */
-  @Builder
-  monitorBlock() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Text(`监控强度：${monitorLevelText(this.monitorLevel)}`)
-        .id('limit.monitor.current')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontWeight(FONT_WEIGHT.bodyStrong)
-        .fontColor(AppTheme.color.ink)
-        .width('100%')
-      Row({ space: AppTheme.spacing.s6 }) {
-        ForEach(MONITOR_LEVELS, (level: MonitorLevel) => {
-          this.levelOption(level)
-        }, (level: MonitorLevel) => level)
-      }
-      .width('100%')
-      this.collapsedEntry('limit.monitor.recover', '恢复完整监控会重新显示计数与图表；在承诺页也可恢复', ROUTES.VOW)
-    }
-    .id('limit.monitor')
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
-  entryRow(title: string, hint: string, entryId: string, route: string) {
-    Row({ space: AppTheme.spacing.s12 }) {
-      Column({ space: AppTheme.spacing.s2 }) {
-        Text(title)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text(hint)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-
-      SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(20)
-        .fontColor([AppTheme.color.inkQuiet])
-    }
-    .id(entryId)
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
-    .accessibilityText(title)
-    .onClick(() => {
-      this.open(route);
-    })
-  }
-
   build() {
     Column() {
       TabHeader({ title: '限度' })
@@ -1025,8 +765,6 @@ export struct LimitView {
               GridCol({ span: splitSpansFor('limit').left }) {
                 Column({ space: AppTheme.spacing.s12 }) {
                   this.bodyBlock()
-                  this.monitorBlock()
-                  this.fatigueBlock()
                 }
                 .width('100%')
               }
@@ -1037,24 +775,18 @@ export struct LimitView {
                   this.costBlock()
                   this.bearingBlock()
                   this.gateBlock()
-                  this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
-                  this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
                 }
                 .width('100%')
               }
             }
             .width('100%')
           } else {
-            // Phones read top to bottom: readings, the two charts, the gates, then strength and exits.
+            // Phones read top to bottom: readings, the two charts, then the gates.
             this.bodyBlock()
             this.scissorBlock()
             this.costBlock()
             this.bearingBlock()
             this.gateBlock()
-            this.monitorBlock()
-            this.fatigueBlock()
-            this.entryRow('他者', '自述与我的推断分开记，一屏一个人', 'limit.entry.other', ROUTES.OTHER)
-            this.entryRow('承诺', '六步与疲惫信号，承诺落空时看得到', 'limit.entry.vow', ROUTES.VOW)
           }
         }
         .width('100%')

@@ -7,8 +7,11 @@ import { NoteEmptyState } from '../components/NoteEmptyState';
 import { VowService } from '../vow/VowService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
 import { MetaMetricsService, InternalizationReadout } from '../settings/MetaMetricsService';
-import { FatigueService } from '../meta/FatigueService';
+import { FatigueReduction, FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
+import { FatigueCondition, REDUCTION_ACTIONS } from '../analysis/meta/Fatigue';
+import { SELF_REVIEW_NOTICE, SELF_REVIEW_WINDOW_MS } from '../analysis/meta/SelfReview';
+import { NoteDetailParams } from '../navigation/RouteParams';
 import { SettingsStore } from '../settings';
 import { Internalization } from '../analysis/meta/Internalization';
 import {
@@ -38,6 +41,9 @@ export struct VowPage {
   @Local inner: Internalization | null = null;
   @Local trend: InternalizationReadout | null = null;
   @Local quietRoomEnabled: boolean = true;
+  @Local fatigue: FatigueReduction | null = null;
+  @Local lastSelfReviewNoteId: string = '';
+  @Local selfReviewFresh: boolean = false;
   private navStack: NavPathStack | null = null;
 
   aboutToAppear(): void {
@@ -50,9 +56,16 @@ export struct VowPage {
       this.isLoading = false;
       return;
     }
+    // The fatigue evaluation runs before the level is read, so this page shows the new level.
+    try {
+      this.fatigue = await FatigueService.reduceIfTriggered(hostContext);
+      await SelfReviewService.review(hostContext);
+    } catch (error) {
+      this.fatigue = null;
+    }
     try {
       const metaStore = await MetaStateStore.open(hostContext);
-      this.meta = await metaStore.load();
+      this.readMeta(await metaStore.load());
       const service = await VowService.open(hostContext);
       this.vows = await service.list();
       const metrics = await MetaMetricsService.open(hostContext);
@@ -68,6 +81,29 @@ export struct VowPage {
       this.quietRoomEnabled = (await settingsStore.load()).quietRoomEnabled;
     } catch (error) {
     }
+  }
+
+  /** Keeps the self-review line tied to the newest pause action the app wrote. */
+  private readMeta(meta: MetaState): void {
+    this.meta = meta;
+    this.lastSelfReviewNoteId = meta.lastSelfReviewNoteId;
+    this.selfReviewFresh = meta.lastSelfReviewNoteId.length > 0 &&
+      Date.now() - meta.lastSelfReviewAt < SELF_REVIEW_WINDOW_MS;
+  }
+
+  private openRoute(route: string): void {
+    if (this.navStack === null) {
+      return;
+    }
+    this.navStack.pushPathByName(route, null);
+  }
+
+  private openSelfReviewTrace(): void {
+    if (this.navStack === null) {
+      return;
+    }
+    const params: NoteDetailParams = { noteId: this.lastSelfReviewNoteId };
+    this.navStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
   }
 
   private async createVow(): Promise<void> {
@@ -159,9 +195,9 @@ export struct VowPage {
       this.cycles = await service.cycles(cycle.vowId);
       this.pleasureText = '';
       // A completed round is one of the moments the app re-reads its own fatigue signal.
-      await FatigueService.reduceIfTriggered(hostContext);
+      this.fatigue = await FatigueService.reduceIfTriggered(hostContext);
       await SelfReviewService.review(hostContext);
-      this.meta = await (await MetaStateStore.open(hostContext)).load();
+      this.readMeta(await (await MetaStateStore.open(hostContext)).load());
     } catch (error) {
       showFeedback(this.getUIContext(), '轮次保存失败');
     }
@@ -176,7 +212,7 @@ export struct VowPage {
       const store = await MetaStateStore.open(hostContext);
       await store.setNoReasonMode(on);
       await store.setMonitorLevel(on ? 'silent' : 'full');
-      this.meta = await store.load();
+      this.readMeta(await store.load());
       showFeedback(this.getUIContext(), on ? '已进无理由模式：不再询问意义' : '已恢复完整监控');
       if (on && this.quietRoomEnabled && this.navStack !== null) {
         this.navStack.pushPathByName(ROUTES.QUIET_ROOM, null);
@@ -303,6 +339,148 @@ export struct VowPage {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  fatigueAction(rowId: string, text: string) {
+    Text(text)
+      .id(rowId)
+      .fontSize(AppTheme.font.caption)
+      .fontColor(AppTheme.color.textSecondary)
+      .width('100%')
+  }
+
+  /** Five observation conditions, the count, the reduction it led to, and what it removes. */
+  @Builder
+  fatigueCard() {
+    if (this.fatigue !== null) {
+      Column() {
+        SectionCard() {
+          Column({ space: AppTheme.spacing.s8 }) {
+            Text('疲惫信号')
+              .fontSize(AppTheme.font.bodyStrong)
+              .fontColor(AppTheme.color.text)
+              .width('100%')
+
+            ForEach(this.fatigue.signal.conditions, (item: FatigueCondition) => {
+              Column({ space: AppTheme.spacing.s2 }) {
+                Row({ space: AppTheme.spacing.s8 }) {
+                  Text(item.label)
+                    .fontSize(AppTheme.font.body)
+                    .fontColor(AppTheme.color.text)
+                    .layoutWeight(1)
+                  Text(item.fired ? '命中' : '未命中')
+                    .fontSize(AppTheme.font.caption)
+                    .fontColor(item.fired ? AppTheme.color.warning : AppTheme.color.textMuted)
+                }
+                .width('100%')
+                Text(item.detail)
+                  .id(`limit.fatigue.condition.${item.key}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }, (item: FatigueCondition) => item.key)
+
+            Text(`命中 ${this.fatigue.signal.firedCount} / ${this.fatigue.thresholds.reduceAt} 条，不显示合成分数。`)
+              .id('limit.fatigue.count')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textSecondary)
+              .width('100%')
+
+            if (this.fatigue.signal.suggestReduction) {
+              Text(this.fatigue.decision.notice)
+                .id('limit.fatigue.notice')
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.text)
+                .width('100%')
+            }
+
+            this.fatigueAction('limit.fatigue.action.counts', REDUCTION_ACTIONS[0])
+            this.fatigueAction('limit.fatigue.action.scene', REDUCTION_ACTIONS[1])
+            this.fatigueAction('limit.fatigue.action.noreason', REDUCTION_ACTIONS[2])
+            this.fatigueAction('limit.fatigue.action.strength', REDUCTION_ACTIONS[3])
+            if (this.fatigue.anchor !== null) {
+              Column({ space: AppTheme.spacing.s2 }) {
+                Text(REDUCTION_ACTIONS[4])
+                  .id('limit.fatigue.action.anchor')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textSecondary)
+                  .width('100%')
+                Text(this.fatigue.anchor.text)
+                  .fontSize(AppTheme.font.body)
+                  .fontColor(AppTheme.color.text)
+                  .maxLines(2)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+              }
+              .width('100%')
+              .constraintSize({ minHeight: AppTheme.spacing.touch })
+              .alignItems(HorizontalAlign.Start)
+              .accessibilityText(`阅读锚：${this.fatigue.anchor.text}`)
+              .onClick(() => {
+                this.openRoute(ROUTES.ANCHOR);
+              })
+            }
+            this.fatigueAction('limit.fatigue.action.quiet', REDUCTION_ACTIONS[5])
+
+            Row({ space: AppTheme.spacing.s4 }) {
+              Text('门槛可改')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.primary)
+                .layoutWeight(1)
+              SymbolGlyph($r('sys.symbol.chevron_forward'))
+                .fontSize(14)
+                .fontColor([AppTheme.color.primary])
+            }
+            .id('limit.fatigue.thresholds.entry')
+            .width('100%')
+            .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+            .accessibilityText('门槛可改，进入设置')
+            .onClick(() => {
+              this.openRoute(ROUTES.SETTINGS);
+            })
+
+            ForEach(this.fatigue.decision.cannotSay, (line: string) => {
+              Text(`· ${line}`)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textMuted)
+                .width('100%')
+            }, (line: string) => line)
+
+            if (this.selfReviewFresh) {
+              Text(SELF_REVIEW_NOTICE)
+                .id('limit.selfreview.notice')
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.text)
+                .width('100%')
+              Row({ space: AppTheme.spacing.s4 }) {
+                Text('看这次暂停行动')
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .layoutWeight(1)
+                SymbolGlyph($r('sys.symbol.chevron_forward'))
+                  .fontSize(14)
+                  .fontColor([AppTheme.color.primary])
+              }
+              .id('limit.selfreview.trace')
+              .width('100%')
+              .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+              .accessibilityText('看这次暂停行动')
+              .onClick(() => {
+                this.openSelfReviewTrace();
+              })
+            }
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+      }
+      .id('limit.fatigue')
+      .width('100%')
     }
   }
 
@@ -497,6 +675,7 @@ export struct VowPage {
 
         this.detailCard()
         this.signalCard()
+        this.fatigueCard()
         this.internalizationCard()
       }
       .width('100%')
