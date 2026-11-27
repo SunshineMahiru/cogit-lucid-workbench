@@ -130,6 +130,13 @@ export struct StatusPage {
     });
   }
 
+  private openVow(): void {
+    if (this.navStack === null) {
+      return;
+    }
+    this.navStack.pushPathByName(ROUTES.VOW, null);
+  }
+
   private openRule(): void {
     this.ruleSleep = String(this.rule.sleepMinHours);
     this.ruleAlert = String(this.rule.alertWarnCount);
@@ -335,6 +342,38 @@ export struct StatusPage {
   }
 
   @Builder
+  vowEntry() {
+    Row({ space: AppTheme.spacing.s12 }) {
+      Column({ space: AppTheme.spacing.s2 }) {
+        Text('承诺')
+          .fontSize(AppTheme.font.bodyStrong)
+          .fontWeight(FONT_WEIGHT.bodyStrong)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        Text('六步与疲惫信号，承诺没有做到时看得到')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(20)
+        .fontColor([AppTheme.color.inkQuiet])
+    }
+    .id('limit.body.vow')
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .padding(AppTheme.spacing.s16)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+    .accessibilityText('承诺，六步与疲惫信号')
+    .onClick(() => {
+      this.openVow();
+    })
+  }
+
+  @Builder
   statusBody() {
       Column() {
         if (this.isLoading) {
@@ -348,7 +387,7 @@ export struct StatusPage {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else if (this.overview.latest === null) {
-          Column() {
+          Column({ space: AppTheme.spacing.s16 }) {
             NoteEmptyState({
               title: '还没有状态读数',
               hint: '状态面板优先展示睡眠、运动与凌晨报警；示例数据仅用于演示',
@@ -358,6 +397,7 @@ export struct StatusPage {
                 this.seed();
               }
             })
+            this.vowEntry()
           }
           .width('100%')
           .layoutWeight(1)
@@ -555,6 +595,8 @@ export struct StatusPage {
                 }
                 .width('100%')
               }
+
+              this.vowEntry()
             }
             .width('100%')
             .padding(AppTheme.spacing.page)

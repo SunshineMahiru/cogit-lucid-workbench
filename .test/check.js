@@ -7281,6 +7281,23 @@ test('正文列宽上限六百四十', () => {
   assert.strictEqual(contentMaxWidth(), 640);
 });
 
+test('限度身体卡两行读数与承诺入口', () => {
+  const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
+  const status = fs.readFileSync('entry/src/main/ets/pages/StatusPage.ets', 'utf8');
+  assert.ok(limit.includes("SurfaceFace({ form: 'open', nodeId: 'limit.card.body' })"));
+  assert.ok(limit.includes("this.bodyReadingCell('平均睡眠', 'sleep')"));
+  assert.ok(limit.includes("this.bodyReadingCell('运动次数', 'exercise')"));
+  assert.ok(limit.includes("this.bodyReadingCell('报警', 'alert')"));
+  assert.ok(limit.includes("return '还没有读数。';"));
+  assert.ok(limit.includes("return '今天没有读数';"));
+  assert.ok(limit.includes("两项观察提示"));
+  assert.ok(limit.includes("没有读出来。"));
+  assert.ok(limit.includes("this.open(ROUTES.STATUS);"));
+  assert.ok(status.includes("'limit.body.vow'"));
+  assert.ok(status.includes("六步与疲惫信号，承诺没有做到时看得到"));
+  assert.ok(status.includes("pushPathByName(ROUTES.VOW, null)"));
+});
+
 if (failures.length > 0 || asyncPending > 0) {
   // Async cases finish their own accounting; wait for them before reporting.
   syncDone = true;

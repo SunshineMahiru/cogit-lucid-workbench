@@ -30,6 +30,8 @@ import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 const DAY_MS = 86400000;
 const GATE_ROWS = 3;
 const MONITOR_LEVELS: MonitorLevel[] = ['full', 'reduced', 'silent'];
+/** Fixed reading column width, so the labels and numbers stay aligned across rows. */
+const BODY_COLUMN_WIDTH = 88;
 
 const EMPTY_OVERVIEW: StatusOverview = {
   latest: null,
@@ -46,6 +48,8 @@ const EMPTY_OVERVIEW: StatusOverview = {
 export struct LimitView {
   @Require @Param pathStack: NavPathStack;
   @Local overview: StatusOverview = EMPTY_OVERVIEW;
+  @Local bodyLoading: boolean = true;
+  @Local bodyError: boolean = false;
   @Local report: CostReport | null = null;
   @Local gates: Gate[] = [];
   @Local monitorLevel: MonitorLevel = 'full';
@@ -102,11 +106,7 @@ export struct LimitView {
     if (context === undefined) {
       return;
     }
-    try {
-      const status = await StatusService.open(context);
-      this.overview = await status.overview();
-    } catch (error) {
-    }
+    await this.loadBody();
     try {
       const cost = await CostService.open(context);
       this.report = await cost.report();
@@ -140,6 +140,32 @@ export struct LimitView {
       this.lastSelfReviewNoteId = '';
       this.selfReviewFresh = false;
     }
+  }
+
+  /** The body card reads the status source alone; its failure leaves the other blocks untouched. */
+  private async loadBody(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.bodyLoading = false;
+      this.bodyError = true;
+      return;
+    }
+    if (this.overview.latest === null && this.overview.summary.days === 0) {
+      this.bodyLoading = true;
+    }
+    this.bodyError = false;
+    try {
+      const status = await StatusService.open(context);
+      this.overview = await status.overview();
+    } catch (error) {
+      this.bodyError = true;
+    } finally {
+      this.bodyLoading = false;
+    }
+  }
+
+  private retryBody(): void {
+    this.loadBody();
   }
 
   /** What the monitor still shows on this screen at its current strength. */
@@ -256,6 +282,24 @@ export struct LimitView {
     return `${this.overview.summary.totalAlerts}`;
   }
 
+  /** The card's second line: the count of observation prompts, or the plain state of today. */
+  private bodyStateText(): string {
+    if (this.overview.summary.days === 0) {
+      return '还没有读数。';
+    }
+    const prompts = this.alertMessages().length;
+    if (prompts === 1) {
+      return '一项观察提示';
+    }
+    if (prompts === 2) {
+      return '两项观察提示';
+    }
+    if (prompts > 2) {
+      return `${prompts} 项观察提示`;
+    }
+    return '今天没有读数';
+  }
+
   /** A line needs at least two days that rated both sides; fewer points draw nothing. */
   private hasScissorLine(): boolean {
     return this.report !== null && this.report.scissor.length >= 2;
@@ -318,8 +362,15 @@ export struct LimitView {
   }
 
   @Builder
-  readingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
+  bodyReadingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
     Column({ space: AppTheme.spacing.s2 }) {
+      Text(label)
+        .id('limit.body.reading.column')
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .fontColor(AppTheme.color.inkQuiet)
+        .maxLines(1)
+        .width('100%')
       Text(this.readingValue(kind))
         .fontSize(AppTheme.font.reading)
         .fontWeight(FONT_WEIGHT.reading)
@@ -328,94 +379,87 @@ export struct LimitView {
         .maxLines(1)
         .width('100%')
         .textAlign(TextAlign.End)
-      Text(label)
-        .id('limit.body.reading.column')
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .fontColor(AppTheme.color.inkQuiet)
-        .maxLines(1)
     }
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .width(BODY_COLUMN_WIDTH)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
-  bodyBlock() {
+  bodySkeleton() {
     Column({ space: AppTheme.spacing.s8 }) {
-      this.sectionHeader('身体', 'limit.entry.status', ROUTES.STATUS)
+      Row()
+        .width('62%')
+        .height(14)
+        .backgroundColor(AppTheme.color.track)
+        .borderRadius(AppTheme.radius.xs)
+      Row()
+        .width('38%')
+        .height(12)
+        .backgroundColor(AppTheme.color.track)
+        .borderRadius(AppTheme.radius.xs)
+    }
+    .id('limit.card.body.skeleton')
+    .width('100%')
+  }
 
-      // A reading has no container: the numbers sit on the page and line up by their column names.
-      SurfaceFace({ form: 'reading', nodeId: 'limit.body.reading' }) {
-        Grid() {
-          GridItem() {
-            this.readingCell('平均睡眠', 'sleep')
-          }
-          .width('100%')
-          GridItem() {
-            this.readingCell('运动次数', 'exercise')
-          }
-          .width('100%')
-          GridItem() {
-            this.readingCell('报警', 'alert')
-          }
-          .width('100%')
-        }
-        .columnsTemplate('1fr 1fr 1fr')
-        .rowsTemplate('1fr')
-        .width('100%')
-        .height(AppTheme.spacing.touch)
-
-        if (this.overview.summary.days === 0) {
-          Text('今天没有读数。')
-            .fontSize(AppTheme.font.body)
-            .fontWeight(FONT_WEIGHT.body)
-            .lineHeight(LINE_HEIGHT.body)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width('100%')
-        } else {
-          Text(`已记 ${this.overview.summary.days} 天读数，未知的读数不按零计入。`)
-            .fontSize(AppTheme.font.note)
-            .fontWeight(FONT_WEIGHT.note)
-            .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width('100%')
-        }
-      }
-
-      if (this.density().bodyAlert && this.alertMessages().length > 0) {
-        Column({ space: AppTheme.spacing.s4 }) {
-          Text('观察提示（只描述数据条件）')
-            .fontSize(AppTheme.font.caption)
-            .fontWeight(FONT_WEIGHT.caption)
-            .lineHeight(LINE_HEIGHT.caption)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width('100%')
-          ForEach(this.alertMessages(), (message: string, index: number) => {
+  /** Two rows inside one card: the three readings, then one line of state. */
+  @Builder
+  bodyBlock() {
+    Column() {
+      SurfaceFace({ form: 'open', nodeId: 'limit.card.body' }) {
+        Column({ space: AppTheme.spacing.s12 }) {
+          if (this.bodyLoading) {
+            this.bodySkeleton()
+          } else if (this.bodyError) {
             Row({ space: AppTheme.spacing.s8 }) {
-              SymbolGlyph($r('sys.symbol.exclamationmark_triangle'))
-                .fontSize(20)
-                .fontColor([AppTheme.color.strain])
-              Text(message)
-                .id(`limit.body.alert.line.${index}`)
+              Text('没有读出来。')
                 .fontSize(AppTheme.font.body)
                 .fontWeight(FONT_WEIGHT.body)
                 .lineHeight(LINE_HEIGHT.body)
-                .fontColor(AppTheme.color.strain)
+                .fontColor(AppTheme.color.inkQuiet)
                 .layoutWeight(1)
+              Text('重试')
+                .id('limit.card.body.retry')
+                .fontSize(AppTheme.font.body)
+                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .fontColor(AppTheme.color.primary)
+                .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+                .onClick(() => {
+                  this.retryBody();
+                })
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
-          }, (message: string, index: number) => `${index}_${message}`)
+          } else {
+            Row({ space: AppTheme.spacing.s12 }) {
+              this.bodyReadingCell('平均睡眠', 'sleep')
+              this.bodyReadingCell('运动次数', 'exercise')
+              this.bodyReadingCell('报警', 'alert')
+            }
+            .width('100%')
+            .justifyContent(FlexAlign.SpaceBetween)
+            Text(this.bodyStateText())
+              .id('limit.card.body.state')
+              .fontSize(AppTheme.font.note)
+              .fontWeight(FONT_WEIGHT.note)
+              .lineHeight(LINE_HEIGHT.note)
+              .fontColor(this.overview.summary.days > 0 && this.alertMessages().length > 0 ?
+                AppTheme.color.strain : AppTheme.color.inkQuiet)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+          }
         }
-        .id('limit.body.alert')
         .width('100%')
         .alignItems(HorizontalAlign.Start)
       }
     }
-    .id('limit.body')
     .width('100%')
-    .alignItems(HorizontalAlign.Start)
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .accessibilityText('身体，打开状态面板')
+    .onClick(() => {
+      this.open(ROUTES.STATUS);
+    })
   }
 
   @Builder
