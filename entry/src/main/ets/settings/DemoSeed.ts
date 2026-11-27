@@ -1,20 +1,31 @@
 import { Event } from '../model/Event';
-import { ExperienceMaterial } from '../model/ExperienceMaterial';
+import { ExperienceMaterial, InteractionSource, MaterialForm, MaterialKind } from '../model/ExperienceMaterial';
+import { Gate, Inscription } from '../model/Gate';
+import { InferenceZone, MyInference, Other, OtherReply, OtherVoice, RecognitionCheck } from '../model/Other';
 import { Prediction } from '../model/Prediction';
 import { PredictionStatus } from '../model/PredictionStatus';
+import { ReviewPayload } from '../model/ReviewPayload';
+import { ReviewPeriod } from '../model/ReviewPeriod';
+import { ReviewResult } from '../model/ReviewResult';
 import { SecurityLevel } from '../model/SecurityLevel';
+import { StatusRecord } from '../model/StatusRecord';
+import { TrustLevel } from '../model/TrustLevel';
 
 /**
- * Synthetic rows for the first-run walk. Every row comes from demo-data.md:
- * one scene note (§三, demo_note_scene_001), two versions of one claim
- * (§四, demo_claim_review_001) and twelve settled claims (§8.1, demo_claim_c01..c12).
- * The empty-library seed writes 2 + 2 + 12 = 16 rows.
+ * Synthetic rows for the demo library. Every row comes from demo-data.md and is written with
+ * a demo_ prefix, so a second run finds the rows already there and writes nothing.
  */
 export const DEMO_SEED_ROW_COUNT = 16;
 
 export const DEMO_SEED_EVENT_ID = 'demo_note_scene_001';
 export const DEMO_SEED_MATERIAL_ID = 'demo_material_scene_001';
 export const DEMO_SEED_SCENE_TEXT = '讨论结束时，我说明天再答复。回到座位后，我把已经写好的文档又打开一次。';
+
+export const DEMO_OTHER_ID = 'demo_other_001';
+export const DEMO_OTHER_ALIAS = '同伴甲';
+export const DEMO_WAITING_GATE_ID = 'demo_gate_waiting_001';
+export const DEMO_DUE_GATE_ID = 'demo_gate_due_001';
+export const DEMO_REVIEW_ID = 'demo_review_001';
 
 /** One row of the settlement table in demo-data.md §8.1. */
 interface DemoClaimSeed {
@@ -41,18 +52,254 @@ const SETTLED_CLAIMS: DemoClaimSeed[] = [
   { id: 'demo_claim_c12', target: '短记录', judgment: '本周完成三次短记录', confidence: 70, hit: false, month: '2026-09' }
 ];
 
-/** The plan for one seed call; a non-empty library receives nothing. */
+interface DemoMaterialSeed {
+  id: string;
+  kind: MaterialKind;
+  form: MaterialForm;
+  text: string;
+  level?: SecurityLevel;
+  reasonText?: string;
+  interactionSource?: InteractionSource;
+}
+
+interface DemoEventSeed {
+  id: string;
+  title: string;
+  type: string;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  materials: DemoMaterialSeed[];
+}
+
+function localTime(month: number, day: number, hour: number, minute: number): number {
+  return new Date(2026, month - 1, day, hour, minute).getTime();
+}
+
+function scene(id: string, text: string): DemoMaterialSeed {
+  return { id: id, kind: 'scene', form: 'scene_account', text: text };
+}
+
+function feeling(id: string, text: string): DemoMaterialSeed {
+  return { id: id, kind: 'feeling', form: 'declaration', text: text };
+}
+
+function body(id: string, text: string): DemoMaterialSeed {
+  return { id: id, kind: 'body', form: 'declaration', text: text, level: SecurityLevel.LOCAL_ONLY };
+}
+
+function action(id: string, text: string, reason: string): DemoMaterialSeed {
+  return { id: id, kind: 'existing_action', form: 'scene_account', text: text, reasonText: reason };
+}
+
+/** Weeks that give the ring different grains: balanced, action, field, feeling, then a recent group. */
+const TIMELINE_EVENTS: DemoEventSeed[] = [
+  {
+    id: 'demo_note_w14a', title: '早会前的十分钟', type: '工作',
+    month: 4, day: 2, hour: 9, minute: 10,
+    materials: [
+      scene('demo_material_w14a_scene', '早会开始前，我把昨天留下的两页材料重新排了顺序。'),
+      feeling('demo_material_w14a_feeling', '排到第二页时有些不耐烦，想快点结束。'),
+      body('demo_material_w14a_body', '睡眠 7 小时 10 分；早上走路上班 25 分钟。')
+    ]
+  },
+  {
+    id: 'demo_note_w14b', title: '改到第三版', type: '工作',
+    month: 4, day: 5, hour: 19, minute: 40,
+    materials: [
+      scene('demo_material_w14b_scene', '晚上把同一段说明改到第三版，最后保留了第二版的开头。'),
+      feeling('demo_material_w14b_feeling', '改完以后轻了一些，也有一点空。'),
+      action('demo_material_w14b_action', '先关掉文档，去厨房洗了杯子。', '想让手先离开键盘。')
+    ]
+  },
+  {
+    id: 'demo_note_w17a', title: '出门前先写两句', type: '工作',
+    month: 4, day: 23, hour: 8, minute: 50,
+    materials: [
+      action('demo_material_w17a_action', '出门前先写下今天要问的两句，再打开消息。', '怕到了现场又只想快点结束。')
+    ]
+  },
+  {
+    id: 'demo_note_w17b', title: '把屏幕转过去', type: '工作',
+    month: 4, day: 25, hour: 14, minute: 20,
+    materials: [
+      action('demo_material_w17b_action', '讨论卡住时，我把屏幕转向对面，让对方先看材料。', '继续说下去只会重复上一轮。')
+    ]
+  },
+  {
+    id: 'demo_note_w17c', title: '手机放到桌角', type: '生活',
+    month: 4, day: 28, hour: 21, minute: 5,
+    materials: [
+      action('demo_material_w17c_action', '临睡前把手机放到书桌另一侧，只留纸和笔。', '想让晚上的最后十分钟慢下来。')
+    ]
+  },
+  {
+    id: 'demo_note_w19a', title: '按日期排开', type: '工作',
+    month: 5, day: 7, hour: 9, minute: 5,
+    materials: [
+      scene('demo_material_w19a_scene', '上午把上周的五份材料按日期排开，先看最早的一份。')
+    ]
+  },
+  {
+    id: 'demo_note_w19b', title: '桌上的便签', type: '工作',
+    month: 5, day: 8, hour: 13, minute: 30,
+    materials: [
+      scene('demo_material_w19b_scene', '午饭后回来，桌上多了一张便签，上面写着改期。')
+    ]
+  },
+  {
+    id: 'demo_note_w19c', title: '删掉原来的提醒', type: '工作',
+    month: 5, day: 9, hour: 10, minute: 15,
+    materials: [
+      scene('demo_material_w19c_scene', '把改期后的时间写进日历，又把原来的提醒删掉。')
+    ]
+  },
+  {
+    id: 'demo_note_w19d', title: '书里的那张纸', type: '生活',
+    month: 5, day: 10, hour: 20, minute: 40,
+    materials: [
+      scene('demo_material_w19d_scene', '晚上整理书架，翻到去年夹在书里的那张纸。')
+    ]
+  },
+  {
+    id: 'demo_note_w19e', title: '同一个站名', type: '生活',
+    month: 5, day: 11, hour: 8, minute: 55,
+    materials: [
+      scene('demo_material_w19e_scene', '早上第一班车上，我听见广播报了两次同一个站名。')
+    ]
+  },
+  {
+    id: 'demo_note_w19f', title: '复印两份', type: '工作',
+    month: 5, day: 12, hour: 16, minute: 10,
+    materials: [
+      scene('demo_material_w19f_scene', '下午把一份旧稿复印了两份，一份留在手边。')
+    ]
+  },
+  {
+    id: 'demo_note_w19g', title: '只写动词', type: '生活',
+    month: 5, day: 13, hour: 22, minute: 5,
+    materials: [
+      scene('demo_material_w19g_scene', '睡前把明天的三件事写在纸上，只写了动词。')
+    ]
+  },
+  {
+    id: 'demo_note_w29a', title: '醒来时发紧', type: '情绪',
+    month: 7, day: 16, hour: 9, minute: 20,
+    materials: [
+      feeling('demo_material_w29a_feeling', '早上醒来时心里发紧，说不清在担心什么。')
+    ]
+  },
+  {
+    id: 'demo_note_w29b', title: '像被按了快进', type: '情绪',
+    month: 7, day: 17, hour: 18, minute: 45,
+    materials: [
+      feeling('demo_material_w29b_feeling', '傍晚收工，觉得一天像被谁按了快进。')
+    ]
+  },
+  {
+    id: 'demo_note_w29c', title: '先松了一口气', type: '情绪',
+    month: 7, day: 18, hour: 20, minute: 10,
+    materials: [
+      feeling('demo_material_w29c_feeling', '听到那句话说出口，我先松了一口气。')
+    ]
+  },
+  {
+    id: 'demo_note_w29d', title: '太阳底下', type: '情绪',
+    month: 7, day: 19, hour: 11, minute: 35,
+    materials: [
+      feeling('demo_material_w29d_feeling', '中午晒到太阳，忽然觉得这件事没有那么重。')
+    ]
+  },
+  {
+    id: 'demo_note_w29e', title: '关灯以后', type: '情绪',
+    month: 7, day: 20, hour: 21, minute: 25,
+    materials: [
+      feeling('demo_material_w29e_feeling', '晚上关灯以后，脑子里还在重放下午的那段对话。')
+    ]
+  },
+  {
+    id: 'demo_note_w29f', title: '周末提前结束', type: '情绪',
+    month: 7, day: 21, hour: 7, minute: 50,
+    materials: [
+      feeling('demo_material_w29f_feeling', '起床时有点空，像周末提前结束了。')
+    ]
+  },
+  {
+    id: 'demo_note_w29g', title: '把窗户打开', type: '情绪',
+    month: 7, day: 22, hour: 19, minute: 5,
+    materials: [
+      feeling('demo_material_w29g_feeling', '把窗户打开以后，心里安静下来一点。')
+    ]
+  },
+  {
+    id: DEMO_SEED_EVENT_ID, title: '合成示例：一次讨论后的现场', type: '工作',
+    month: 11, day: 18, hour: 20, minute: 42,
+    materials: [
+      scene(DEMO_SEED_MATERIAL_ID, DEMO_SEED_SCENE_TEXT),
+      feeling('demo_material_feeling_001', '心里一沉，像话说到一半停在门口。'),
+      action('demo_material_action_001', '我先离开桌面两分钟，再回来写下准备问的那一句。', '等情绪退一点再写。'),
+      body('demo_material_body_001', '功能 3；愉悦 2；睡眠 6 小时 50 分；运动 20 分钟。')
+    ]
+  },
+  {
+    id: 'demo_note_fact_002', title: '第二天的讨论', type: '工作',
+    month: 11, day: 19, hour: 9, minute: 16,
+    materials: [
+      scene('demo_material_fact_002', '第二天讨论继续，对方接着昨天的文档补了两条意见。')
+    ]
+  },
+  {
+    id: 'demo_note_dialogue_001', title: '关于时间的对话', type: '人际',
+    month: 11, day: 20, hour: 10, minute: 20,
+    materials: [
+      {
+        id: 'demo_material_dialogue_001', kind: 'scene', form: 'dialogue',
+        text: '我说这周先不约，对方回了一句：那就把材料先看完，时间周日再定。',
+        interactionSource: 'observed'
+      }
+    ]
+  }
+];
+
+function eventOf(seed: DemoEventSeed): Event {
+  return {
+    id: seed.id, title: seed.title, type: seed.type,
+    content: seed.materials.length > 0 ? seed.materials[0].text : seed.title,
+    timestamp: localTime(seed.month, seed.day, seed.hour, seed.minute),
+    tags: ['合成示例'], level: SecurityLevel.ANALYZABLE, depth: 'normal',
+    relatedDecisionIds: [], relatedRelationIds: [], revisionOf: '', version: 1
+  };
+}
+
+function materialsOf(seed: DemoEventSeed): ExperienceMaterial[] {
+  const rows: ExperienceMaterial[] = [];
+  const at = localTime(seed.month, seed.day, seed.hour, seed.minute);
+  for (let index = 0; index < seed.materials.length; index += 1) {
+    const item = seed.materials[index];
+    rows.push({
+      id: item.id, eventId: seed.id, kind: item.kind, form: item.form, text: item.text,
+      observedAt: at + index * 60000, source: 'direct', sourceStance: '',
+      interactionSource: item.interactionSource ?? '', claimEvidence: '',
+      reasonText: item.reasonText ?? '', reasonAddedAt: item.reasonText === undefined ? 0 : at + 300000,
+      level: item.level ?? SecurityLevel.ANALYZABLE, revisionOf: '', deleted: false,
+      createdAt: at + index * 60000 + 30000
+    });
+  }
+  return rows;
+}
+
 export interface DemoSeedPlan {
   insert: number;
 }
 
-/** Idempotent seed plan: an empty library gets the whole subset, a non-empty one gets nothing. */
+/** Idempotent plan for the first-run walk: an empty library gets 16 rows, a non-empty one nothing. */
 export function demoSeedPlan(existingCount: number): DemoSeedPlan {
   return { insert: existingCount > 0 ? 0 : DEMO_SEED_ROW_COUNT };
 }
 
 function sceneTime(): number {
-  return new Date(2026, 10, 18, 20, 42).getTime();
+  return localTime(11, 18, 20, 42);
 }
 
 function monthStart(month: string): number {
@@ -77,6 +324,30 @@ export function demoSeedMaterial(): ExperienceMaterial {
     revisionOf: '', deleted: false, createdAt: sceneTime() + 60000
   };
 }
+
+/** Every synthetic trace of the demo library, including the scene shown in the first-run walk. */
+export function demoTimelineEvents(): Event[] {
+  const rows: Event[] = [];
+  for (const seed of TIMELINE_EVENTS) {
+    rows.push(eventOf(seed));
+  }
+  return rows;
+}
+
+export function demoTimelineMaterials(): ExperienceMaterial[] {
+  const rows: ExperienceMaterial[] = [];
+  for (const seed of TIMELINE_EVENTS) {
+    for (const item of materialsOf(seed)) {
+      rows.push(item);
+    }
+  }
+  return rows;
+}
+
+/** The three lines the figure starts with, in demo-data.md §7.2 order. */
+export const DEMO_SHAPE_SENTENCE_IDS: string[] = [
+  DEMO_SEED_MATERIAL_ID, 'demo_material_feeling_001', 'demo_material_action_001'
+];
 
 function claimVersion(version: number, id: string, judgment: string, revision: boolean): Prediction {
   return {
@@ -114,4 +385,157 @@ export function demoSeedPredictions(): Prediction[] {
     rows.push(settledPrediction(row));
   }
   return rows;
+}
+
+/** One synthetic person with a disclosure tier and two zones where inference is refused. */
+export function demoOther(): Other {
+  return {
+    id: DEMO_OTHER_ID, alias: DEMO_OTHER_ALIAS, disclosure: TrustLevel.FRIENDLY,
+    noInferenceZones: ['motive', 'personality'] as InferenceZone[],
+    lookBackAt: localTime(11, 24, 9, 0), level: SecurityLevel.LOCAL_ONLY
+  };
+}
+
+/** Two statements the other person made in their own words; both stay local. */
+export function demoOtherVoices(): OtherVoice[] {
+  return [
+    {
+      id: 'demo_other_voice_001', otherId: DEMO_OTHER_ID,
+      text: '这周需要少开一次会，具体时间周日再定。',
+      saidAt: localTime(11, 17, 18, 20), quoteScope: 'hidden', allowContext: false,
+      level: SecurityLevel.LOCAL_ONLY
+    },
+    {
+      id: 'demo_other_voice_002', otherId: DEMO_OTHER_ID,
+      text: '材料我先看前两节，剩下的下周再补。',
+      saidAt: localTime(11, 21, 17, 45), quoteScope: 'hidden', allowContext: false,
+      level: SecurityLevel.LOCAL_ONLY
+    }
+  ];
+}
+
+/** The author's own account about this person; it is never rendered as the other's words. */
+export function demoOtherInference(): MyInference {
+  return {
+    id: 'demo_other_inference_001', otherId: DEMO_OTHER_ID,
+    text: '这段合作接下来会慢下来，先停在材料这一层。',
+    zone: 'course', claimId: '', awaitingReply: false, replyId: 'demo_other_reply_001',
+    origin: 'inference', createdAt: localTime(11, 17, 18, 26), level: SecurityLevel.ANALYZABLE
+  };
+}
+
+export function demoOtherReply(): OtherReply {
+  return {
+    id: 'demo_other_reply_001', inferenceId: 'demo_other_inference_001',
+    text: '不是不想讨论，是这周时间排不开。',
+    repliedAt: localTime(11, 19, 9, 16), level: SecurityLevel.LOCAL_ONLY
+  };
+}
+
+/** The recognition check recorded after the reply, with its two cost ratings. */
+export function demoOtherRecognition(): RecognitionCheck {
+  return {
+    id: 'demo_other_recognition_001', inferenceId: 'demo_other_inference_001', consistent: true,
+    restatement: '我可以先确认时间，不先解释原因。',
+    costBefore: 3, costAfter: 2, createdAt: localTime(11, 19, 21, 10)
+  };
+}
+
+/** A gate still kept by time; the question is visible, the letters below stay sealed. */
+export function demoWaitingGate(): Gate {
+  return {
+    id: DEMO_WAITING_GATE_ID,
+    question: '如果一天没有产出，我会怎样描述这一天？',
+    askedAt: localTime(11, 10, 22, 10),
+    earliestConclusionAt: new Date(2027, 2, 1, 22, 10).getTime(),
+    conclusion: '', concludedAt: 0, modelId: '', status: 'outside', level: SecurityLevel.LOCAL_ONLY
+  };
+}
+
+/** A gate whose day has passed, so the conclusion entry is open. */
+export function demoDueGate(): Gate {
+  return {
+    id: DEMO_DUE_GATE_ID,
+    question: '如果回复慢下来，我还能把哪些东西当作事实？',
+    askedAt: localTime(8, 15, 20, 30),
+    earliestConclusionAt: localTime(10, 15, 20, 30),
+    conclusion: '', concludedAt: 0, modelId: '', status: 'outside', level: SecurityLevel.LOCAL_ONLY
+  };
+}
+
+/** One letter waits for its own day; the other was written before the demo day and can be read. */
+export function demoInscriptions(): Inscription[] {
+  return [
+    {
+      id: 'demo_inscription_waiting_001', gateId: DEMO_WAITING_GATE_ID,
+      title: '先不写答案',
+      text: '先不写答案。等一段时间后，看看自己记住的是完成了什么，还是度过了什么。',
+      writtenAt: localTime(11, 10, 22, 20), sealedAt: localTime(11, 10, 22, 20),
+      sealShape: 'notched', unlockAt: new Date(2027, 5, 1, 22, 20).getTime(),
+      replyTo: '', recordType: '', recordId: '', level: SecurityLevel.LOCAL_ONLY
+    },
+    {
+      id: 'demo_inscription_due_001', gateId: DEMO_DUE_GATE_ID,
+      title: '给三个月后的自己',
+      text: '那天我把没有信息当成了负面信息。三个月后再看，讨论还在继续，回复间隔也变过几次。',
+      writtenAt: localTime(8, 15, 20, 40), sealedAt: localTime(8, 15, 20, 40),
+      sealShape: 'round', unlockAt: localTime(11, 1, 9, 0),
+      replyTo: '', recordType: '', recordId: '', level: SecurityLevel.LOCAL_ONLY
+    }
+  ];
+}
+
+/** Three synthetic body readings so the limit page is not all dashes. */
+export function demoStatusRecords(): StatusRecord[] {
+  return [
+    {
+      id: 'demo_status_001', date: '2026-11-17', sleepHours: 7.2, exerciseCount: 1, alertCount: 0,
+      note: '合成读数：正常的一天。', bodySignals: '', functionState: '', emotion: '',
+      environment: '', capacity: '', functionGain: '', costPaid: '', unknownReadings: '',
+      functionScore: 3, pleasureScore: 2, correctedAt: 0, revisions: '',
+      level: SecurityLevel.LOCAL_ONLY, deleted: false
+    },
+    {
+      id: 'demo_status_002', date: '2026-11-18', sleepHours: 6.8, exerciseCount: 0, alertCount: 1,
+      note: '合成读数：讨论延长，夜里醒过一次。', bodySignals: '', functionState: '', emotion: '',
+      environment: '', capacity: '', functionGain: '', costPaid: '', unknownReadings: '',
+      functionScore: 3, pleasureScore: 2, correctedAt: 0, revisions: '',
+      level: SecurityLevel.LOCAL_ONLY, deleted: false
+    },
+    {
+      id: 'demo_status_003', date: '2026-11-19', sleepHours: 7.5, exerciseCount: 1, alertCount: 0,
+      note: '合成读数：睡够了，又走了一段路。', bodySignals: '', functionState: '', emotion: '',
+      environment: '', capacity: '', functionGain: '', costPaid: '', unknownReadings: '',
+      functionScore: 4, pleasureScore: 3, correctedAt: 0, revisions: '',
+      level: SecurityLevel.LOCAL_ONLY, deleted: false
+    }
+  ];
+}
+
+/** The six working zones of demo-data.md §四, saved once so 复盘历史 has a readable record. */
+export function demoReview(): ReviewResult {
+  const payload: ReviewPayload = {
+    scene: '我说明天再答复。对方没有立即补充。我回到座位后又打开文档一次。',
+    relation: '我想把话说清楚，也想避免在信息不足时继续改写。冲突发生在我的两个需要之间。',
+    model: '只要没有马上得到回复，我就应该收回原来的表达。',
+    evidence: '第二天讨论继续，并接着原文档补充意见。本次仍没有对方对迟延原因的说明。',
+    cost: '认知 2；情绪 2；身体 1；关系 0；时间 1；公共生活 0。',
+    revision: '想立即收回时，先离开桌面两分钟，只写事实和想问的一句。未来四次类似讨论中，记录回复间隔与讨论是否继续。',
+    materialIds: [DEMO_SEED_MATERIAL_ID, 'demo_material_feeling_001',
+      'demo_material_action_001', 'demo_material_fact_002'],
+    standing: 'decided'
+  };
+  return {
+    id: DEMO_REVIEW_ID,
+    period: ReviewPeriod.WEEK,
+    rangeLabel: '2026-11-16 至 2026-11-22',
+    facts: payload.scene,
+    interpretation: payload.model,
+    contradiction: payload.relation,
+    action: payload.revision,
+    payload: payload,
+    anchorIds: [],
+    level: SecurityLevel.ANALYZABLE,
+    createdAt: localTime(11, 18, 21, 23)
+  };
 }
