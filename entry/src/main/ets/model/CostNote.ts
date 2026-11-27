@@ -21,6 +21,16 @@ export const COST_DIMENSIONS: CostDimension[] = [
   'other'
 ];
 
+/** The six dimensions the method budgets for; meaning and other hold rows written before the split. */
+export const COST_DIMENSION_COLUMNS: CostDimension[] = [
+  'cognition',
+  'emotion',
+  'body',
+  'relationship',
+  'time',
+  'public'
+];
+
 /** Narrows a stored value; values from older schemas read as other. */
 export function toCostDimension(value: string): CostDimension {
   for (const item of COST_DIMENSIONS) {

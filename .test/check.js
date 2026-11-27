@@ -7297,6 +7297,36 @@ test('限度身体卡两行读数与承诺入口', () => {
   assert.ok(status.includes("pushPathByName(ROUTES.VOW, null)"));
 });
 
+test('限度代价卡两行六维与承担流向', () => {
+  const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
+  const cost = fs.readFileSync('entry/src/main/ets/pages/CostPage.ets', 'utf8');
+  assert.ok(limit.includes("SurfaceFace({ form: 'open', nodeId: 'limit.card.cost' })"));
+  assert.ok(limit.includes("this.open(ROUTES.COST);"));
+  assert.ok(limit.includes(".columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')"));
+  assert.ok(limit.includes(".columnsTemplate('1fr 1fr 1fr 1fr')"));
+  assert.ok(limit.includes("const BEARER_COLUMNS: string[] = ['我', '对方', '双方', '说不清'];"));
+  assert.ok(limit.includes("Text('还没有代价记录。')"));
+  assert.ok(limit.includes("Text('没有读出来。')"));
+  assert.ok(limit.includes("id('limit.card.cost.retry')"));
+  assert.ok(limit.includes("id('limit.card.cost.skeleton')"));
+  // 三块收进一张卡后，原来的三块与相关状态不再出现在限度首屏。
+  assert.strictEqual(limit.includes('ScissorChart'), false);
+  assert.strictEqual(limit.includes('limit.scissors'), false);
+  assert.strictEqual(limit.includes('limit.bearing'), false);
+  assert.strictEqual(limit.includes('limit.cost.reading'), false);
+  assert.strictEqual(limit.includes('MetaStateStore'), false);
+  // 六个固定列取前六个维度，意义与其他只留给旧记录。
+  assert.ok(limit.includes('COST_DIMENSION_COLUMNS'));
+  assert.deepStrictEqual(
+    require('./out2/model/CostNote').COST_DIMENSION_COLUMNS,
+    ['cognition', 'emotion', 'body', 'relationship', 'time', 'public']);
+  // 从代价卡进入后三块按顺序出现：六维、承担流向、剪刀差。
+  const ledger = cost.indexOf('六维代价');
+  const flow = cost.indexOf('承担流向');
+  const scissor = cost.indexOf('功能与愉悦的剪刀差');
+  assert.ok(ledger > 0 && flow > ledger && scissor > flow);
+});
+
 if (failures.length > 0 || asyncPending > 0) {
   // Async cases finish their own accounting; wait for them before reporting.
   syncDone = true;
