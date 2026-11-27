@@ -12,6 +12,9 @@ export const WHY_LIMIT_EVIDENCE = '一条判断能有多强，取决于它背后
 /** Why two weak sources never add up to one strong source. */
 export const WHY_WEAK_SOURCES = '两个弱来源不构成一个强来源。组合上限取最大值，不取和。证据类别决定结论能有多强，改不了这一点。';
 
+/** Why the other person's words and my own account never share one record. */
+export const WHY_OTHER_SEPARATE = '对方说过的话，与我这一侧的推断，从第一笔起就分开存放。对方自述默认不出本机，也不进入任何分析。';
+
 /** One sheet, one short reason; the body stays under 120 characters. */
 @ComponentV2
 export struct WhySheet {

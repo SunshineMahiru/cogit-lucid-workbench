@@ -13,6 +13,7 @@ import { OtherVoiceSection } from '../components/OtherVoiceSection';
 import { MyInferenceSection } from '../components/MyInferenceSection';
 import { JointPracticeSection } from '../components/JointPracticeSection';
 import { TextButton } from '../components/TextButton';
+import { WhySheet, WHY_OTHER_SEPARATE } from '../components/WhySheet';
 import { OtherService } from '../other/OtherService';
 import {
   listenOtherRecords,
@@ -51,9 +52,11 @@ import { ReviewRouteParams } from '../navigation/RouteParams';
 import { STEP_MODEL } from '../analysis/run/Scheduler';
 
 const TIERS: TrustLevel[] = [TrustLevel.FRIENDLY, TrustLevel.SINCERE, TrustLevel.TRANSPARENT];
-const TIER_LABELS: string[] = ['基本友善', '经过检验的真诚', '极少数透明'];
+const TIER_LABELS: string[] = ['友好', '真诚', '透明'];
 const ROW_GAP: number = AppTheme.spacing.s12;
-const GROUP_GAP: number = AppTheme.spacing.s16;
+/** The timeline shows at most this many entries; the rest live in the editors below. */
+const MAX_TIMELINE: number = 5;
+const ZONE_NUMERALS: string[] = ['一', '两', '三', '四', '五'];
 
 function tierLabel(value: TrustLevel): string {
   const index = TIERS.indexOf(value);
@@ -91,6 +94,14 @@ export struct OtherPage {
   @Local replyTargetId: string = '';
   @Local replyError: string = '';
   @Local replySaving: boolean = false;
+  /** The model summary is a fold: one line until the author opens it. */
+  @Local summaryOpen: boolean = false;
+  /** The no-inference rule is one line until the author opens it. */
+  @Local zoneOpen: boolean = false;
+  /** Evidence link and look-back stay off the first screen until the author opens them. */
+  @Local settingsOpen: boolean = false;
+  /** The why half-modal masks the first screen while it is open. */
+  @Local whyVisible: boolean = false;
   /** Person a step entry asked for; they are selected once the list is loaded. */
   private requestedOtherId: string = '';
   private listScroller: Scroller = new Scroller();
@@ -289,8 +300,36 @@ export struct OtherPage {
     }
   }
 
-  private days(): OtherTimelineDay[] {
-    return otherTimeline(this.voices, this.inferences, this.joints);
+  /** At most five entries fit the first screen; the editors below carry the rest. */
+  private cappedDays(): OtherTimelineDay[] {
+    const grouped = otherTimeline(this.voices, this.inferences, this.joints);
+    const shown: OtherTimelineDay[] = [];
+    let count = 0;
+    for (const day of grouped) {
+      if (count >= MAX_TIMELINE) {
+        break;
+      }
+      const entries: OtherTimelineEntry[] = [];
+      for (const entry of day.entries) {
+        if (count >= MAX_TIMELINE) {
+          break;
+        }
+        entries.push(entry);
+        count += 1;
+      }
+      shown.push({ date: day.date, entries: entries });
+    }
+    return shown;
+  }
+
+  /** Block three reads as one line: how many zones are closed to inference. */
+  private zoneSummaryText(): string {
+    const count = this.selected === null ? 0 : this.selected.noInferenceZones.length;
+    if (count === 0) {
+      return '没有设置不推断的地方';
+    }
+    const numeral = count <= ZONE_NUMERALS.length ? ZONE_NUMERALS[count - 1] : `${count}`;
+    return `${numeral}处不推断`;
   }
 
   private emptyPersonVisible(): boolean {
@@ -354,6 +393,9 @@ export struct OtherPage {
   }
 
   private openReplySheet(): void {
+    if (this.sheetOpen()) {
+      return;
+    }
     if (this.inferences.length === 0) {
       showFeedback(this.getUIContext(), '先写下一条我这一侧的记录，回应才有对象');
       return;
@@ -399,52 +441,20 @@ export struct OtherPage {
         requestOtherSectionLoad(this.selected.id);
         notifyOtherRecords(this.selected.id);
       }
-      this.returnToInference(target.id);
     } catch (error) {
       this.replySaving = false;
       this.replyError = '没有存上，文字还在。';
     }
   }
 
-  /** Child index of one inference row, mirroring the list build order. */
-  private listIndexForInference(id: string): number {
-    const days = this.days();
-    if (days.length === 0) {
-      return -1;
-    }
-    let index = 2;
-    if (this.emptyPersonVisible()) {
-      index += 1;
-    }
-    if (this.summary !== null) {
-      index += 1;
-    }
-    if (this.timelineFailed()) {
-      index += 1;
-    }
-    for (const day of days) {
-      index += 1;
-      for (const entry of day.entries) {
-        if (entry.kind === 'held' && entry.id === id) {
-          return index;
-        }
-        index += 1;
-      }
-    }
-    return -1;
-  }
-
-  private returnToInference(id: string): void {
-    const index = this.listIndexForInference(id);
-    if (index < 0) {
-      return;
-    }
-    this.listScroller.scrollToIndex(index, !this.reduceMotion, ScrollAlign.START);
+  /** Child index of one inference row is no longer tracked; the reply sheet reloads in place. */
+  private sheetOpen(): boolean {
+    return this.replySheetVisible || this.whyVisible;
   }
 
   /** The revision step is the model-and-judgment zone of a review run. */
   private reviseModel(): void {
-    if (this.navStack === null || this.selected === null) {
+    if (this.navStack === null || this.selected === null || this.sheetOpen()) {
       return;
     }
     const params: ReviewRouteParams = { startZone: STEP_MODEL };
@@ -582,13 +592,29 @@ export struct OtherPage {
   detailHeader() {
     if (this.selected !== null) {
       Column({ space: AppTheme.spacing.s8 }) {
-        TextButton({
-          label: '返回列表',
-          buttonId: 'other.back_to_list',
-          onTap: () => {
-            this.backToList();
-          }
-        })
+        Row({ space: AppTheme.spacing.s8 }) {
+          TextButton({
+            label: '返回列表',
+            buttonId: 'other.back_to_list',
+            onTap: () => {
+              this.backToList();
+            }
+          })
+          Blank()
+          Text('为什么')
+            .id('other.why')
+            .fontSize(AppTheme.font.body)
+            .fontWeight(FONT_WEIGHT.bodyStrong)
+            .lineHeight(roleLineHeight('body'))
+            .fontColor(AppTheme.color.inkQuiet)
+            .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+            .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+            .onClick(() => {
+              this.whyVisible = true;
+            })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
         Column({ space: AppTheme.spacing.s8 }) {
           Column({ space: AppTheme.spacing.s2 }) {
             Text(this.selected.alias)
@@ -632,107 +658,138 @@ export struct OtherPage {
     }
   }
 
+  /** Block two: how far disclosure reaches, one row of three tags. */
   @Builder
-  profileCard() {
-    if (this.selected !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Row({ space: AppTheme.spacing.s6 }) {
-            ForEach(TIERS, (tier: TrustLevel) => {
-              this.tierChoice(tier)
-            }, (tier: TrustLevel) => `${tier}_${this.selected?.disclosure ?? ''}`)
-          }
+  disclosureBlock() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      ForEach(TIERS, (tier: TrustLevel) => {
+        this.tierChoice(tier)
+      }, (tier: TrustLevel) => `${tier}_${this.selected?.disclosure ?? ''}`)
+    }
+    .id('other.disclosure.row')
+    .width('100%')
+  }
+
+  /** Block three: how many zones are closed to inference; tap opens the one-line rule. */
+  @Builder
+  zoneBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text(this.zoneSummaryText())
+          .id('other.zone.summary')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.body)
+          .lineHeight(roleLineHeight('body'))
+          .fontColor(AppTheme.color.inkQuiet)
+          .maxLines(1)
+          .layoutWeight(1)
+      }
+      .id('other.zone.toggle')
+      .width('100%')
+      .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+      .onClick(() => {
+        this.zoneOpen = !this.zoneOpen;
+      })
+      if (this.zoneOpen) {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(INFERENCE_ZONES, (zone: InferenceZone) => {
+            Text(inferenceZoneLabel(zone))
+              .id(`other_zone_${zone}`)
+              .fontSize(AppTheme.font.caption)
+              .fontWeight(FONT_WEIGHT.caption)
+              .lineHeight(ROLE_LINE_HEIGHT.label)
+              .fontColor(this.zoneColor(zone))
+              .padding({
+                left: AppTheme.spacing.s12,
+                right: AppTheme.spacing.s12,
+                top: AppTheme.spacing.s4,
+                bottom: AppTheme.spacing.s4
+              })
+              .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+              .textAlign(TextAlign.Center)
+              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+              .borderRadius(AppTheme.radius.badge)
+              .border({ width: 1, color: this.zoneBorder(zone) })
+              .onClick(() => {
+                this.toggleZone(zone);
+              })
+          }, (zone: InferenceZone) =>
+            `${zone}_${this.selected?.noInferenceZones.includes(zone) ? 1 : 0}`)
+        }
+        .width('100%')
+        Text('选中的分区禁止推断，任何路径不得放宽。')
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(LINE_HEIGHT.note)
+          .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
-          TextInput({ text: this.evidenceLink, placeholder: '升级需要链接一次检验事件的 id' })
-            .id('other_evidence_link')
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** Evidence link and look-back: off the first screen until the author opens them. */
+  @Builder
+  settingsFold() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text('更多设置')
+        .id('other.settings.toggle')
+        .fontSize(AppTheme.font.caption)
+        .fontWeight(FONT_WEIGHT.caption)
+        .lineHeight(ROLE_LINE_HEIGHT.label)
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+        .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+        .onClick(() => {
+          this.settingsOpen = !this.settingsOpen;
+        })
+      if (this.settingsOpen) {
+        TextInput({ text: this.evidenceLink, placeholder: '升级需要链接一次检验事件的 id' })
+          .id('other_evidence_link')
+          .fontSize(AppTheme.font.caption)
+          .padding(AppTheme.spacing.s8)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.evidenceLink = value;
+          })
+        Row({ space: AppTheme.spacing.s8 }) {
+          TextInput({ text: this.lookBackDaysText, placeholder: '多少天之后回看（可空）' })
+            .id('other_look_back_days')
             .fontSize(AppTheme.font.caption)
+            .layoutWeight(1)
             .padding(AppTheme.spacing.s8)
             .backgroundColor(AppTheme.color.surfaceAlt)
             .borderRadius(AppTheme.radius.sm)
             .onChange((value: string) => {
-              this.evidenceLink = value;
+              this.lookBackDaysText = value;
             })
-
-          Text('分区禁推断')
-            .fontSize(AppTheme.font.caption)
-            .fontWeight(FONT_WEIGHT.caption)
-            .lineHeight(ROLE_LINE_HEIGHT.label)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width('100%')
-          Column({ space: AppTheme.spacing.s2 }) {
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(INFERENCE_ZONES, (zone: InferenceZone) => {
-                Text(inferenceZoneLabel(zone))
-                  .id(`other_zone_${zone}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontWeight(FONT_WEIGHT.caption)
-                  .lineHeight(ROLE_LINE_HEIGHT.label)
-                  .fontColor(this.zoneColor(zone))
-                  .padding({
-                    left: AppTheme.spacing.s12,
-                    right: AppTheme.spacing.s12,
-                    top: AppTheme.spacing.s4,
-                    bottom: AppTheme.spacing.s4
-                  })
-                  .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-                  .textAlign(TextAlign.Center)
-                  .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                  .borderRadius(AppTheme.radius.badge)
-                  .border({ width: 1, color: this.zoneBorder(zone) })
-                  .onClick(() => {
-                    this.toggleZone(zone);
-                  })
-              }, (zone: InferenceZone) =>
-                `${zone}_${this.selected?.noInferenceZones.includes(zone) ? 1 : 0}`)
+          TextButton({
+            label: '设定',
+            buttonId: 'other_look_back_set',
+            muted: true,
+            onTap: () => {
+              this.setLookBack();
             }
-            .width('100%')
-            Text('选中的分区禁止推断，任何路径不得放宽；降级披露随时允许。')
-              .fontSize(AppTheme.font.note)
-              .fontWeight(FONT_WEIGHT.note)
-              .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkQuiet)
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-
-          Row({ space: AppTheme.spacing.s8 }) {
-            TextInput({ text: this.lookBackDaysText, placeholder: '多少天之后回看（可空）' })
-              .id('other_look_back_days')
-              .fontSize(AppTheme.font.caption)
-              .layoutWeight(1)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
-              .onChange((value: string) => {
-                this.lookBackDaysText = value;
-              })
-            TextButton({
-              label: '设定',
-              buttonId: 'other_look_back_set',
-              muted: true,
-              onTap: () => {
-                this.setLookBack();
-              }
-            })
-          }
-          .width('100%')
-          Text('回看日由本人设定，到期只在痕迹里列一行，不发通知。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          if (this.notice.length > 0) {
-            Text(this.notice)
-              .id('other_notice')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.warning)
-              .width('100%')
-          }
+          })
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        Text('回看日由本人设定，到期只在痕迹里列一行，不发通知。')
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+        if (this.notice.length > 0) {
+          Text(this.notice)
+            .id('other_notice')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.warning)
+            .width('100%')
+        }
       }
     }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   /** A subject with no records yet: one sentence and the way to write the first one. */
@@ -761,38 +818,50 @@ export struct OtherPage {
     .alignItems(HorizontalAlign.Center)
   }
 
+  /** The model summary folds to one line; opening it lists the claim, its label and its reason. */
   @Builder
-  summaryFace(summary: PersonModelSummary) {
+  summaryFold(summary: PersonModelSummary) {
     SurfaceFace({ form: 'held', contentPadding: AppTheme.spacing.s16, nodeId: 'other.model.summary' }) {
       Column({ space: AppTheme.spacing.s8 }) {
-        Text('我的模型')
+        Text('模型摘要')
           .id('other.model.summary.title')
           .fontSize(AppTheme.font.caption)
           .fontWeight(FONT_WEIGHT.caption)
           .lineHeight(ROLE_LINE_HEIGHT.label)
           .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
-        Text(summary.text)
-          .id('other.model.summary.text')
-          .fontSize(this.claimFont(claimInkSpec(summary.strength)))
-          .fontWeight(this.claimWeight(claimInkSpec(summary.strength)))
-          .lineHeight(this.claimLine(claimInkSpec(summary.strength)))
-          .fontColor(this.claimInk(claimInkSpec(summary.strength)))
-          .width('100%')
-        Text(claimInkSpec(summary.strength).label)
-          .id('other.model.summary.label')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-        Text(summary.downgradeReason)
-          .id('other.model.summary.reason')
-          .fontSize(AppTheme.font.note)
-          .fontWeight(FONT_WEIGHT.note)
-          .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
+          .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+          .onClick(() => {
+            this.summaryOpen = !this.summaryOpen;
+          })
+        if (this.summaryOpen) {
+          Text(summary.text)
+            .id('other.model.summary.text')
+            .fontSize(this.claimFont(claimInkSpec(summary.strength)))
+            .fontWeight(this.claimWeight(claimInkSpec(summary.strength)))
+            .lineHeight(this.claimLine(claimInkSpec(summary.strength)))
+            .fontColor(this.claimInk(claimInkSpec(summary.strength)))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          Text(claimInkSpec(summary.strength).label)
+            .id('other.model.summary.label')
+            .fontSize(AppTheme.font.caption)
+            .fontWeight(FONT_WEIGHT.caption)
+            .lineHeight(ROLE_LINE_HEIGHT.label)
+            .fontColor(AppTheme.color.inkQuiet)
+            .maxLines(1)
+            .width('100%')
+          Text(summary.downgradeReason)
+            .id('other.model.summary.reason')
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(roleLineHeight('note'))
+            .fontColor(AppTheme.color.inkQuiet)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
@@ -848,7 +917,7 @@ export struct OtherPage {
   factRow(item: JointPractice) {
     SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s16, nodeId: `joint_face_${item.id}` }) {
       Column({ space: AppTheme.spacing.s8 }) {
-        Text('我的事实记录')
+        Text('共同实践')
           .fontSize(AppTheme.font.caption)
           .fontWeight(FONT_WEIGHT.caption)
           .lineHeight(ROLE_LINE_HEIGHT.label)
@@ -888,7 +957,7 @@ export struct OtherPage {
   heldRow(item: MyInference) {
     SurfaceFace({ form: 'held', contentPadding: AppTheme.spacing.s16, nodeId: `inference_face_${item.id}` }) {
       Column({ space: AppTheme.spacing.s8 }) {
-        Text('我的未结论推断')
+        Text('我的推断')
           .fontSize(AppTheme.font.caption)
           .fontWeight(FONT_WEIGHT.caption)
           .lineHeight(ROLE_LINE_HEIGHT.label)
@@ -973,37 +1042,22 @@ export struct OtherPage {
 
   @Builder
   timelineSkeleton() {
-    Column({ space: GROUP_GAP }) {
-      Column({ space: ROW_GAP }) {
-        Row()
-          .width('34%')
-          .height(14)
-          .backgroundColor(AppTheme.color.track)
-          .borderRadius(AppTheme.radius.xs)
-        this.timelineSkeletonRecord(72)
-        this.timelineSkeletonRecord(96)
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
-      Column({ space: ROW_GAP }) {
-        Row()
-          .width('28%')
-          .height(14)
-          .backgroundColor(AppTheme.color.track)
-          .borderRadius(AppTheme.radius.xs)
-        this.timelineSkeletonRecord(56)
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+    Column({ space: ROW_GAP }) {
+      this.timelineSkeletonRecord(56)
+      this.timelineSkeletonRecord(72)
+      this.timelineSkeletonRecord(56)
+      this.timelineSkeletonRecord(72)
+      this.timelineSkeletonRecord(56)
     }
     .id('other.timeline.skeleton')
     .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   timelineErrorRow() {
     Row({ space: AppTheme.spacing.s8 }) {
-      Text('时间线读取失败，已经显示的分组保持不变。')
+      Text('没有读出来。')
         .id('other.timeline.error')
         .fontSize(AppTheme.font.note)
         .lineHeight(roleLineHeight('note'))
@@ -1026,16 +1080,10 @@ export struct OtherPage {
   @Builder
   timelineRecovery() {
     Column({ space: AppTheme.spacing.s8 }) {
-      Text('这个人的时间线没有读出来。')
+      Text('没有读出来。')
         .id('other.timeline.recovery')
         .fontSize(AppTheme.font.body)
         .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.inkQuiet)
-        .textAlign(TextAlign.Center)
-        .width('100%')
-      Text('已经写下的记录仍在本机，可以再试一次。')
-        .fontSize(AppTheme.font.note)
-        .lineHeight(roleLineHeight('note'))
         .fontColor(AppTheme.color.inkQuiet)
         .textAlign(TextAlign.Center)
         .width('100%')
@@ -1145,7 +1193,7 @@ export struct OtherPage {
       }
       .width('100%')
     }
-    .id('other_reply_sheet')
+    .id('other.reply.sheet')
     .width('100%')
     .height('100%')
     .padding(AppTheme.spacing.s16)
@@ -1201,24 +1249,21 @@ export struct OtherPage {
         ListItem() {
           this.detailHeader()
         }
-        ListItem() {
-          this.profileCard()
-        }
+        ForEach(this.summaryRows(), (item: PersonModelSummary) => {
+          ListItem() {
+            this.summaryFold(item)
+          }
+        }, (item: PersonModelSummary) => `${item.strength}_${item.text}`)
         if (this.emptyPersonVisible()) {
           ListItem() {
             this.emptyPersonState()
           }
         }
-        ForEach(this.summaryRows(), (item: PersonModelSummary) => {
-          ListItem() {
-            this.summaryFace(item)
-          }
-        }, (item: PersonModelSummary) => `${item.strength}_${item.text}`)
-        if (this.days().length === 0 && this.timelineLoading()) {
+        if (this.cappedDays().length === 0 && this.timelineLoading()) {
           ListItem() {
             this.timelineSkeleton()
           }
-        } else if (this.days().length === 0 && this.timelineFailed()) {
+        } else if (this.cappedDays().length === 0 && this.timelineFailed()) {
           ListItem() {
             this.timelineRecovery()
           }
@@ -1228,7 +1273,7 @@ export struct OtherPage {
               this.timelineErrorRow()
             }
           }
-          ForEach(this.days(), (day: OtherTimelineDay) => {
+          ForEach(this.cappedDays(), (day: OtherTimelineDay) => {
             ListItem() {
               this.dayHeader(day.date)
             }
@@ -1240,6 +1285,15 @@ export struct OtherPage {
           }, (day: OtherTimelineDay) => day.date)
         }
         ListItem() {
+          this.disclosureBlock()
+        }
+        ListItem() {
+          this.zoneBlock()
+        }
+        ListItem() {
+          this.actionsRow()
+        }
+        ListItem() {
           OtherVoiceSection({ otherId: this.selected.id })
         }
         ListItem() {
@@ -1249,7 +1303,7 @@ export struct OtherPage {
           JointPracticeSection({ otherId: this.selected.id })
         }
         ListItem() {
-          this.actionsRow()
+          this.settingsFold()
         }
       } else {
         ListItem() {
@@ -1291,7 +1345,7 @@ export struct OtherPage {
           } else if (this.others.length === 0) {
             NoteEmptyState({
               title: '还没有记录任何人',
-              hint: '先写一个代称。对方说过的话与我这一侧的说法从第一笔起就分开存放。',
+              hint: '先写一个代称。',
               dashed: true
             })
           } else {
@@ -1347,12 +1401,33 @@ export struct OtherPage {
     })
   }
 
+  @Builder
+  whySheet() {
+    WhySheet({ body: WHY_OTHER_SEPARATE })
+  }
+
+  @Builder
+  pageBody() {
+    Stack() {
+      this.body()
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet($$this.whyVisible, this.whySheet(), {
+      height: 220,
+      detents: [220],
+      detentSelection: 220,
+      dragBar: true,
+      backgroundColor: sheetHex()
+    })
+  }
+
   build() {
     AppDestination({
       route: 'other',
       title: term('other'),
       content: () => {
-        this.body();
+        this.pageBody();
       },
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;

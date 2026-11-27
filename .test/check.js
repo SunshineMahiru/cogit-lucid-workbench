@@ -7501,6 +7501,56 @@ test('判断详情首屏三块与证据二级页', () => {
   assert.ok(info.includes('ConversionSection({ claimId: this.detail.id, scope: this.claimScope })'));
 });
 
+test('他者首屏三块、模型摘要折叠与回应为什么半模态', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/OtherPage.ets', 'utf8');
+  const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
+  // 首屏三块按顺序：一人时间线、披露层级、禁推断；模型摘要折叠在最上方。
+  assert.ok(page.includes('this.summaryFold(item)'));
+  assert.ok(page.includes('this.disclosureBlock()'));
+  assert.ok(page.includes('this.zoneBlock()'));
+  assert.ok(page.indexOf('this.summaryFold(item)') < page.indexOf('this.disclosureBlock()'));
+  assert.ok(page.indexOf('this.disclosureBlock()') < page.indexOf('this.zoneBlock()'));
+  // 旧的三卡结构退出首屏。
+  assert.strictEqual(page.includes('this.profileCard()'), false);
+  assert.strictEqual(page.includes('this.summaryFace('), false);
+  // 时间线最多五条，三种记录各有文字标签。
+  assert.ok(page.includes('const MAX_TIMELINE: number = 5;'));
+  assert.ok(page.includes('this.cappedDays().length === 0'));
+  assert.ok(page.includes("Text('对方自述')"));
+  assert.ok(page.includes("Text('共同实践')"));
+  assert.ok(page.includes("Text('我的推断')"));
+  assert.strictEqual(page.includes("Text('我的事实记录')"), false);
+  assert.strictEqual(page.includes("Text('我的未结论推断')"), false);
+  // 披露层级一行三档文字标签。
+  assert.ok(page.includes("const TIER_LABELS: string[] = ['友好', '真诚', '透明'];"));
+  // 禁推断一行计数与空态，点开说明。
+  assert.ok(page.includes('private zoneSummaryText(): string'));
+  assert.ok(page.includes("return '没有设置不推断的地方';"));
+  assert.ok(page.includes('处不推断'));
+  assert.ok(page.includes('任何路径不得放宽'));
+  // 模型摘要默认收起，点开显示条目。
+  assert.ok(page.includes('@Local summaryOpen: boolean = false;'));
+  assert.ok(page.includes("Text('模型摘要')"));
+  assert.ok(page.includes('this.summaryOpen = !this.summaryOpen;'));
+  // 回应半模态与为什么半模态。
+  assert.ok(page.includes("id('other.reply.sheet')"));
+  assert.ok(page.includes('private sheetOpen(): boolean'));
+  assert.strictEqual(page.includes("id('other_reply_sheet')"), false);
+  assert.ok(page.includes('@Local whyVisible: boolean = false;'));
+  assert.ok(page.includes('WhySheet({ body: WHY_OTHER_SEPARATE })'));
+  assert.ok(page.includes("id('other.why')"));
+  assert.ok(page.includes('bindSheet($$this.whyVisible'));
+  assert.ok(why.includes('WHY_OTHER_SEPARATE'));
+  assert.ok(why.includes('对方说过的话，与我这一侧的推断，从第一笔起就分开存放。对方自述默认不出本机，也不进入任何分析。'));
+  // 空态、加载五行、错误一行。
+  assert.ok(page.includes("hint: '先写一个代称。'"));
+  assert.ok(page.includes("Text('没有读出来。')"));
+  assert.strictEqual(page.split('this.timelineSkeletonRecord(').length - 1, 5);
+  // 新建代称入口保留。
+  assert.ok(page.includes("id('other_alias')"));
+  assert.ok(page.includes("buttonId: 'other_create'"));
+});
+
 if (failures.length > 0 || asyncPending > 0) {
   // Async cases finish their own accounting; wait for them before reporting.
   syncDone = true;
