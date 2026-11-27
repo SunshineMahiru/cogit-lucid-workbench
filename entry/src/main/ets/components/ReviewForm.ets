@@ -9,7 +9,7 @@ import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { PlanItem } from '../model/PlanItem';
 import { ReviewPeriod } from '../model/ReviewPeriod';
 import { SecurityLevel, strictestSecurityLevel } from '../model/SecurityLevel';
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
 import { MetaMetricsService } from '../settings/MetaMetricsService';
@@ -181,9 +181,12 @@ export struct ReviewForm {
   @Local zoneCost: string = '';
   @Local zoneRevision: string = '';
   @Local isLoading: boolean = true;
+  @Local loadFailed: boolean = false;
   @Local isSaving: boolean = false;
   @Local saveFailed: boolean = false;
   @Local saved: boolean = false;
+  /** The step's hints beyond the first three, and whether the author opened them. */
+  @Local hintsOpen: boolean = false;
 
   @Local selectedAnchorIds: string[] = [];
   @Local anchorCitations: AnchorCitation[] = [];
@@ -473,7 +476,8 @@ export struct ReviewForm {
         return;
       }
       this.runElapsed += 1;
-      if (budgetExhausted(this.runElapsed, this.runPlan().budgetSeconds)) {
+      // One granted extension ends the counted stretch: the run goes on untimed until it is stopped.
+      if (this.runExtensions.length === 0 && budgetExhausted(this.runElapsed, this.runPlan().budgetSeconds)) {
         this.runStopped = true;
         this.stopCause = 'budget';
         this.terminateOpen = true;
@@ -655,76 +659,108 @@ export struct ReviewForm {
     }
   }
 
+  private appendReasonReady(): boolean {
+    return this.endReason.trim().length > 0;
+  }
+
+  /** The budget-exhausted sheet: save what is written, drop the run, or add one more stretch. */
   @Builder
   terminatePanel() {
-    if (this.terminateOpen) {
-      Column({ space: AppTheme.spacing.s8 }) {
-        Text('这次到这里')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text('够了。')
+        .id('review_run_sheet.title')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FONT_WEIGHT.title)
+        .lineHeight(LINE_HEIGHT.title)
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      Text(`已投入 ${Math.floor(this.runElapsed / 60)} 分 ${this.runElapsed % 60} 秒。` +
+        '保存现在写下的，放下这次，或者写一句理由再追加一次。')
+        .fontSize(AppTheme.font.note)
+        .fontWeight(FONT_WEIGHT.note)
+        .lineHeight(roleLineHeight('note'))
+        .fontColor(AppTheme.color.inkFaint)
+        .width('100%')
+      TextInput({ text: this.endReason, placeholder: '追加一次的理由' })
+        .id('review_run_reason')
+        .fontSize(AppTheme.font.body)
+        .padding(AppTheme.spacing.s10)
+        .backgroundColor(AppTheme.color.surfaceAlt)
+        .borderRadius(AppTheme.radius.sm)
+        .onChange((value: string) => {
+          this.endReason = value;
+        })
+      if (!this.appendReasonReady()) {
+        Text('追加一次要写一句理由。')
+          .id('review_run_extend_reason')
+          .fontSize(AppTheme.font.note)
+          .fontWeight(FONT_WEIGHT.note)
+          .lineHeight(roleLineHeight('note'))
+          .fontColor(AppTheme.color.inkFaint)
           .width('100%')
-        Text(`已投入 ${Math.floor(this.runElapsed / 60)} 分 ${this.runElapsed % 60} 秒`)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        TextInput({ text: this.endReason, placeholder: '舍弃原因，或追加一次的理由' })
-          .id('review_run_reason')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-          .onChange((value: string) => {
-            this.endReason = value;
-          })
-        Row({ space: AppTheme.spacing.s8 }) {
+      }
+      Grid() {
+        GridItem() {
           Text('保存现有')
             .id('review_run_save')
             .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s10)
+            .fontColor(AppTheme.color.onPrimary)
+            .textAlign(TextAlign.Center)
+            .height(AppTheme.spacing.touch)
+            .width('100%')
+            .backgroundColor(AppTheme.color.ink)
+            .borderRadius(AppTheme.radius.control)
+            .accessibilityText('保存现有')
             .onClick(() => {
               this.complete();
             })
+        }
+        GridItem() {
           Text('舍弃')
             .id('review_run_discard')
             .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textSecondary)
-            .padding(AppTheme.spacing.s10)
+            .fontColor(AppTheme.color.inkQuiet)
+            .textAlign(TextAlign.Center)
+            .height(AppTheme.spacing.touch)
+            .width('100%')
+            .accessibilityText('舍弃')
             .onClick(() => {
               this.discardRun();
             })
+        }
+        GridItem() {
           Text('追加一次')
             .id('review_run_extend')
             .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textSecondary)
-            .padding(AppTheme.spacing.s10)
+            .fontColor(this.appendReasonReady() ? AppTheme.color.ink : AppTheme.color.inkFaint)
+            .textAlign(TextAlign.Center)
+            .height(AppTheme.spacing.touch)
+            .width('100%')
+            .border({ width: 1, color: this.appendReasonReady() ? AppTheme.color.ink : AppTheme.color.border })
+            .borderRadius(AppTheme.radius.control)
+            .enabled(this.appendReasonReady())
+            .accessibilityText('追加一次')
             .onClick(() => {
               this.extendRun();
             })
-          Blank().layoutWeight(1)
-          Text('继续写')
-            .id('review_run_dismiss')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .padding(AppTheme.spacing.s10)
-            .onClick(() => {
-              this.terminateOpen = false;
-              this.runStopped = false;
-            })
         }
-        .width('100%')
-        Text('舍弃不是失败：投入时长与原因会留在记录里，不再出现在待办。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
       }
+      .columnsTemplate('1fr 1fr 1fr')
+      .columnsGap(AppTheme.spacing.s8)
       .width('100%')
-      .padding(AppTheme.spacing.s16)
-      .backgroundColor(AppTheme.color.surfaceWarm)
-      .borderRadius(AppTheme.radius.md)
-      .alignItems(HorizontalAlign.Start)
-      .transition(this.savedTransition())
+      .height(AppTheme.spacing.touch)
+      Text('舍弃不是失败：投入时长与原因会留在记录里，不再出现在待办。')
+        .fontSize(AppTheme.font.note)
+        .fontWeight(FONT_WEIGHT.note)
+        .lineHeight(roleLineHeight('note'))
+        .fontColor(AppTheme.color.inkFaint)
+        .width('100%')
     }
+    .width('100%')
+    .padding(AppTheme.spacing.s24)
+    .backgroundColor(sheetHex())
+    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+    .alignItems(HorizontalAlign.Start)
   }
 
   private async load(): Promise<void> {
@@ -842,13 +878,21 @@ export struct ReviewForm {
       }
       await this.applyInternalizationDefaults(hostContext);
       this.applyStartZone();
+      this.loadFailed = false;
       this.isLoading = false;
       this.applyWalkSample();
     } catch (error) {
+      this.loadFailed = true;
       this.isLoading = false;
       this.applyWalkSample();
-      showFeedback(this.getUIContext(), '复盘数据加载失败');
     }
+  }
+
+  /** A failed draft read leaves the run and whatever was written in place; this reads again. */
+  private retryLoad(): void {
+    this.loadFailed = false;
+    this.isLoading = true;
+    this.load();
   }
 
   /** Fills the synthetic scene once, only when this run has not written a scene yet. */
@@ -1199,6 +1243,7 @@ export struct ReviewForm {
   /** An explicit user move: a rail click, next, previous or fold-back. */
   private selectStep(index: number): void {
     this.applyPathEvent({ kind: 'select', step: index, atSecond: this.runElapsed, openSteps: this.openSteps });
+    this.hintsOpen = false;
     this.scrollToTop();
   }
 
@@ -1893,6 +1938,145 @@ export struct ReviewForm {
     }
   }
 
+  /** Guidance the current step can state; the first three show, the rest stay behind 「提示」. */
+  private stepHintLines(index: number): string[] {
+    if (index !== 3) {
+      return [];
+    }
+    const lines: string[] = [];
+    let supporting = 0;
+    let challenging = 0;
+    this.claimEvidence.forEach((item: EvidenceItem) => {
+      if (item.effect === 'supports') {
+        supporting += 1;
+      } else if (item.effect === 'challenges') {
+        challenging += 1;
+      }
+    });
+    this.evidenceDrafts.forEach((draft: EvidenceDraft) => {
+      if (draft.effect === 'supports') {
+        supporting += 1;
+      } else if (draft.effect === 'challenges') {
+        challenging += 1;
+      }
+    });
+    if (supporting > 0 && challenging === 0) {
+      lines.push('现在只有支持这条判断的材料；再补一条与它相反的观察，才算检验过它。');
+    }
+    if (needsDowngradeReason(this.claimVerdict().value.cap) &&
+      (this.claimDraft?.downgradeReason ?? '').trim().length === 0) {
+      lines.push('现有证据只支持到这一档；写下降级理由，说明它为什么只能到这里。');
+    }
+    if (precisionFields(this.precision).showExactField) {
+      lines.push('精算要求写出精确数值；空着的字段标未完成，仍可保存。');
+    }
+    lines.push('写下这条判断；证据决定它能说到多重，不足的地方要写降级理由。');
+    if (this.claimDraft === null) {
+      lines.push('未选择范围时按「我的模型」计算，证据上限最低；选择后重新计算。');
+    }
+    return lines;
+  }
+
+  private visibleHintLines(index: number): string[] {
+    const lines = this.stepHintLines(index);
+    return this.hintsOpen ? lines : lines.slice(0, 3);
+  }
+
+  /** The step's hints sit 8vp under the step content; the toggle never touches the draft. */
+  @Builder
+  stepHints() {
+    if (this.stepHintLines(this.activeZone).length > 0) {
+      Column({ space: AppTheme.spacing.s4 }) {
+        ForEach(this.visibleHintLines(this.activeZone), (line: string, position: number) => {
+          Text(line)
+            .id(`run.hints.line.${this.activeZone}.${position}`)
+            .fontSize(AppTheme.font.note)
+            .fontWeight(FONT_WEIGHT.note)
+            .lineHeight(roleLineHeight('note'))
+            .fontColor(AppTheme.color.inkFaint)
+            .width('100%')
+        }, (line: string) => line)
+        if (this.stepHintLines(this.activeZone).length > 3) {
+          Text(this.hintsOpen ? '收起' : '提示')
+            .id('run.hints.toggle')
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.inkQuiet)
+            .textAlign(TextAlign.Center)
+            .height(AppTheme.spacing.touch)
+            .width('100%')
+            .accessibilityText(this.hintsOpen ? '收起提示' : '提示')
+            .onClick(() => {
+              this.hintsOpen = !this.hintsOpen;
+            })
+        }
+      }
+      .id(`run.hints.${this.activeZone}`)
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  /** Hairline placeholders for the input and material areas while the draft is read. */
+  @Builder
+  loadSkeleton() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Column({ space: AppTheme.spacing.s12 }) {
+        Row()
+          .width('58%')
+          .height(1)
+          .backgroundColor(AppTheme.color.border)
+        Row()
+          .width('34%')
+          .height(1)
+          .backgroundColor(AppTheme.color.border)
+      }
+      .width('100%')
+      .height(140)
+      .padding(AppTheme.spacing.s12)
+      .border({ width: 0.5, color: AppTheme.color.border })
+      .borderRadius(AppTheme.radius.md)
+      .alignItems(HorizontalAlign.Start)
+      Row()
+        .width('84%')
+        .height(1)
+        .backgroundColor(AppTheme.color.border)
+      Row()
+        .width('62%')
+        .height(1)
+        .backgroundColor(AppTheme.color.border)
+    }
+    .id('run.load.skeleton')
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** A failed draft read states its reason under the question and offers one retry. */
+  @Builder
+  loadErrorRow() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text('草稿没有读出来。')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+      Text('重试')
+        .id('run.load.retry')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.ink)
+        .textAlign(TextAlign.Center)
+        .height(AppTheme.spacing.touch)
+        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+        .border({ width: 1, color: AppTheme.color.border })
+        .borderRadius(AppTheme.radius.control)
+        .accessibilityText('重试')
+        .onClick(() => {
+          this.retryLoad();
+        })
+    }
+    .id('run.load.error')
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+  }
+
   /** One fold-back path: the previous open step, absent when the current step is first. */
   @Builder
   backEntry() {
@@ -2516,11 +2700,6 @@ export struct ReviewForm {
         .fontWeight(FontWeight.Medium)
         .fontColor(AppTheme.color.text)
         .width('100%')
-      Text('写下这条判断；证据决定它能说到多重，不足的地方要写降级理由。')
-        .fontSize(AppTheme.font.caption)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.textSecondary)
-        .width('100%')
       TextInput({ text: this.claimDraft?.text ?? '', placeholder: '这条判断是什么' })
         .id('review.evidence.claim.input')
         .fontSize(AppTheme.font.bodyStrong)
@@ -2742,13 +2921,6 @@ export struct ReviewForm {
       .id('review.claim.scope')
       .columnsTemplate('1fr 1fr 1fr')
       .width('100%')
-      if (this.claimDraft === null) {
-        Text('未选择时按「我的模型」计算，证据上限最低；选择后重新计算。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-          .id('review.claim.scope.default')
-      }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -3505,17 +3677,7 @@ export struct ReviewForm {
 
   build() {
     Column() {
-      if (this.isLoading) {
-        Column() {
-          LoadingProgress()
-            .width(32)
-            .height(32)
-            .color(AppTheme.color.primary)
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
-      } else if (this.saved) {
+      if (this.saved) {
         Column({ space: 12 }) {
           Text('本期复盘已完成')
             .fontSize(AppTheme.font.title)
@@ -3570,39 +3732,56 @@ export struct ReviewForm {
                   .lineHeight(LINE_HEIGHT.headline)
                   .fontColor(AppTheme.color.ink)
                   .width('100%')
-                this.stepEmptyHint()
+                if (!this.isLoading) {
+                  this.stepEmptyHint()
+                }
+                if (this.loadFailed && !this.isLoading) {
+                  this.loadErrorRow()
+                }
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
 
-              this.zoneSection(this.activeZone)
-              this.depthEditor()
-
-              Column({ space: AppTheme.spacing.s8 }) {
-                Row() {
-                  Text(this.period === ReviewPeriod.WEEK ? '本周' : '本月')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                  Blank()
-                  Text(this.stats.rangeLabel)
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
+              if (this.isLoading) {
+                this.loadSkeleton()
+              } else {
+                Column({ space: AppTheme.spacing.s8 }) {
+                  this.zoneSection(this.activeZone)
+                  ForEach([this.activeZone], (zone: number) => {
+                    this.stepHints()
+                  }, (zone: number) => `hints_${zone}`)
                 }
                 .width('100%')
+                .alignItems(HorizontalAlign.Start)
 
-                Row() {
-                  this.statItem(String(this.stats.noteCount), '速记')
-                  this.statItem(String(this.stats.decisionCount), '决策')
-                  this.statItem(String(this.stats.settledPredictions), '已结算')
-                  this.statItem(formatHitRate(this.stats.hitRate, this.stats.settledPredictions), '命中率')
+                this.depthEditor()
+
+                Column({ space: AppTheme.spacing.s8 }) {
+                  Row() {
+                    Text(this.period === ReviewPeriod.WEEK ? '本周' : '本月')
+                      .fontSize(AppTheme.font.bodyStrong)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(AppTheme.color.text)
+                    Blank()
+                    Text(this.stats.rangeLabel)
+                      .fontSize(AppTheme.font.body)
+                      .fontColor(AppTheme.color.textSecondary)
+                  }
+                  .width('100%')
+
+                  Row() {
+                    this.statItem(String(this.stats.noteCount), '速记')
+                    this.statItem(String(this.stats.decisionCount), '决策')
+                    this.statItem(String(this.stats.settledPredictions), '已结算')
+                    this.statItem(formatHitRate(this.stats.hitRate, this.stats.settledPredictions), '命中率')
+                  }
+                  .width('100%')
                 }
                 .width('100%')
+                .padding(AppTheme.spacing.s16)
+                .backgroundColor(AppTheme.color.surface)
+                .borderRadius(AppTheme.radius.md)
               }
-              .width('100%')
-              .padding(AppTheme.spacing.s16)
-              .backgroundColor(AppTheme.color.surface)
-              .borderRadius(AppTheme.radius.md)
             }
             .width('100%')
             .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s16 })
@@ -3614,16 +3793,16 @@ export struct ReviewForm {
           .align(Alignment.Top)
 
           Column({ space: AppTheme.spacing.s8 }) {
-            if (this.terminateOpen) {
-              this.terminatePanel()
-            } else if (this.metaOpen) {
-              this.metaPanel()
-            } else {
-              this.planReturn()
-              this.noReasonEntry()
-              this.backEntry()
-              this.saveNotice()
-              this.runActions()
+            if (!this.isLoading) {
+              if (this.metaOpen) {
+                this.metaPanel()
+              } else {
+                this.planReturn()
+                this.noReasonEntry()
+                this.backEntry()
+                this.saveNotice()
+                this.runActions()
+              }
             }
           }
           .width('100%')
@@ -3666,6 +3845,13 @@ export struct ReviewForm {
       height: SheetSize.LARGE,
       dragBar: false,
       backgroundColor: AppTheme.color.surface,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
+    })
+    .bindSheet($$this.terminateOpen, this.terminatePanel(), {
+      height: SheetSize.FIT_CONTENT,
+      dragBar: true,
+      showClose: false,
+      backgroundColor: sheetHex(),
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
     })
   }
