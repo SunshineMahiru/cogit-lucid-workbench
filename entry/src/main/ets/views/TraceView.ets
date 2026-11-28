@@ -1,5 +1,5 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { TextButton } from '../components/TextButton';
@@ -421,6 +421,16 @@ export struct TraceView {
       if (this.dueLine !== null || this.dueLetter !== null) {
         this.dueRow()
       }
+
+      Column() {
+        OfficialSectionTitle({ title: '最近' })
+      }
+      .width('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapS
+      })
 
       Column() {
         this.timeline()

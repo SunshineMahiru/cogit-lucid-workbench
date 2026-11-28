@@ -1,6 +1,4 @@
-import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { SectionCard } from './SectionCard';
 import { TextButton } from './TextButton';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { NoteDepth, NoteDraft } from '../note/NoteDraft';
@@ -9,7 +7,7 @@ import { SecurityLevel } from '../model/SecurityLevel';
 import { previewStore } from '../preview/PreviewStore';
 
 /**
- * One-line capture shared by the workbench and the logs tab. The draft is saved through the
+ * One-line capture shared by the trace position and the logs tab. The draft is saved through the
  * existing QuickNoteService; the input clears and the host is notified only after a successful
  * save. In the Previewer, where there is no database, the note goes to the in-session store.
  */
@@ -76,23 +74,25 @@ export struct QuickCaptureBar {
     }
   }
 
+  private canSave(): boolean {
+    return this.captureText.trim().length > 0 && !this.saving;
+  }
+
   build() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       if (this.saveFailed) {
-        Row({ space: AppTheme.spacing.s8 }) {
-          Column({ space: AppTheme.spacing.s2 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text('没有存上，文字还在。')
               .id('quick_capture_error')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FontWeight.Regular)
-              .lineHeight(LINE_HEIGHT.body)
-              .fontColor(AppTheme.color.ink)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             Text('再点一次保存。')
-              .fontSize(AppTheme.font.note)
-              .fontWeight(FontWeight.Regular)
-              .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
           }
           .layoutWeight(1)
@@ -111,54 +111,39 @@ export struct QuickCaptureBar {
         .alignItems(VerticalAlign.Center)
       }
 
-      SectionCard({ contentPadding: AppTheme.spacing.s12 }) {
-      Column({ space: AppTheme.spacing.s6 }) {
+      Row({ space: OfficialTokens.size.gapM }) {
         TextInput({ text: this.captureText, placeholder: this.placeholder })
           .id(this.inputId)
-          .fontSize(AppTheme.font.bodyStrong)
+          .fontSize(OfficialTokens.font.bodyL)
           .height(OfficialTokens.size.touch)
           .backgroundColor(Color.Transparent)
           .accessibilityText('快速速记输入框')
           .onChange((value: string) => {
             this.captureText = value;
           })
+          .layoutWeight(1)
 
-        Row({ space: AppTheme.spacing.s8 }) {
-          Text(this.hint)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-
-          Text(this.saving ? '保存中' : this.actionLabel)
-            .id(this.saveId)
-            .fontSize(AppTheme.font.body)
-            .fontColor(this.captureText.trim().length > 0 && !this.saving ?
-              AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
-            .padding({
-              left: AppTheme.spacing.s12,
-              right: AppTheme.spacing.s12,
-              top: AppTheme.spacing.s6,
-              bottom: AppTheme.spacing.s6
-            })
-            .backgroundColor(this.captureText.trim().length > 0 && !this.saving ?
-              AppTheme.color.primary : AppTheme.color.primaryDisabled)
-            .borderRadius(AppTheme.radius.control)
-            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-            .accessibilityText('保存这条速记')
-            .onClick(() => {
-              this.save();
-            })
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
+        Text(this.saving ? '保存中' : this.actionLabel)
+          .id(this.saveId)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.canSave() ? OfficialTokens.color.brand : OfficialTokens.color.textFourth)
+          .constraintSize({ minHeight: OfficialTokens.size.touch, minWidth: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+          .textAlign(TextAlign.Center)
+          .accessibilityText('保存这条速记')
+          .clickEffect({ level: ClickEffectLevel.LIGHT })
+          .onClick(() => {
+            this.save();
+          })
       }
       .width('100%')
-      .alignItems(HorizontalAlign.Start)
+      .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapS })
+      .backgroundColor(OfficialTokens.color.listCard)
+      .borderRadius(OfficialTokens.radius.card)
+      .alignItems(VerticalAlign.Center)
     }
-  }
-  .width('100%')
-  .alignItems(HorizontalAlign.Start)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 }

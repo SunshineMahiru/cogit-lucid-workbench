@@ -3637,7 +3637,7 @@ test('主色按钮文字在深浅两态都达到官方对比度', () => {
   const quick = fs.readFileSync('entry/src/main/ets/components/QuickCaptureBar.ets', 'utf8');
   assert.ok(form.includes('this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary'));
   assert.ok(bar.includes('AppTheme.color.onPrimaryDisabled'));
-  assert.ok(quick.includes('AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled'));
+  assert.ok(quick.includes('this.canSave() ? OfficialTokens.color.brand : OfficialTokens.color.textFourth'));
 });
 
 test('主色与危险色上的文字全量走语义色', () => {
