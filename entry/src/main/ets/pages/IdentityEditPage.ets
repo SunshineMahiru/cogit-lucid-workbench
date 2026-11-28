@@ -1,15 +1,20 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { showFeedback } from '../components/Feedback';
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
 import { ImageSourceSheet } from '../components/ImageSourceSheet';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
+import { TextButton } from '../components/TextButton';
 import { DEFAULT_PROFILE, Profile, sanitizeProfile } from '../profile/Profile';
 import { ProfileStore } from '../profile/ProfileStore';
 import { pickAvatarUri, removeAvatar, saveAvatar } from '../profile/AvatarService';
 import { BackgroundImageSource } from '../settings/PageBackgroundService';
 import { notifyProfileRefresh } from '../app/ProfileRefreshBus';
 import { profileCache } from '../profile/ProfileCache';
+
+/** Avatar diameter in vp; the panel radius clamps to a circle at this square. */
+const AVATAR_SIZE: number = 56;
 
 /** Full-screen identity editor; a destination so it shares the shell transition instead of a sheet. */
 @ComponentV2
@@ -135,87 +140,143 @@ export struct IdentityEditPage {
   body() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress()
-          .width(OfficialTokens.size.tabIcon)
-          .height(OfficialTokens.size.tabIcon)
-          .color(AppTheme.color.primary)
+        OfficialSkeleton({ rowCount: 4, skeletonId: 'identity_edit_loading' })
       }
       .width('100%')
       .height('100%')
-      .justifyContent(FlexAlign.Center)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
+      .alignItems(HorizontalAlign.Start)
+      .backgroundColor(Color.Transparent)
     } else {
       Scroll() {
-        Column({ space: 12 }) {
-          Row({ space: 12 }) {
-            this.avatarPreview()
-            Column({ space: 6 }) {
-              Text('头像')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-              Row({ space: 8 }) {
-                this.sourceChip('相册', BackgroundImageSource.GALLERY)
-                this.sourceChip('拍照', BackgroundImageSource.CAMERA)
-                this.sourceChip('文件', BackgroundImageSource.FILES)
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          Column() {
+            OfficialSectionTitle({ title: '头像' })
+          }
+          .width('100%')
+
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Row({ space: OfficialTokens.metric.gapMVp }) {
+              this.avatarPreview()
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                Text('从头像预览选一张；头像只留在这台设备上。')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .width('100%')
+                Row({ space: OfficialTokens.metric.gapVp }) {
+                  this.sourceChip('相册', BackgroundImageSource.GALLERY)
+                  this.sourceChip('拍照', BackgroundImageSource.CAMERA)
+                  this.sourceChip('文件', BackgroundImageSource.FILES)
+                }
+                .width('100%')
               }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
             }
-            .alignItems(HorizontalAlign.Start)
-          }
-          .width('100%')
-
-          this.field('昵称', this.draftNickname, 12, (value: string) => {
-            this.draftNickname = value;
-          })
-          Text('留空就不用称呼。')
-            .id('identity_nickname_hint')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
             .width('100%')
-          this.field('签名', this.draftSignature, 24, (value: string) => {
-            this.draftSignature = value;
-          })
-          this.field('头衔', this.draftTitle, 8, (value: string) => {
-            this.draftTitle = value;
-          })
+            .alignItems(VerticalAlign.Center)
+          }
 
-          Row({ space: 10 }) {
-            Text('取消')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .layoutWeight(1)
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.control)
-              .onClick(() => {
-                this.cancel();
-              })
-            Text(this.busyKey === 'save' ? '保存中…' : '保存')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.onPrimary)
-              .layoutWeight(1)
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-              .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.control)
-              .accessibilityText('保存身份信息')
-              .onClick(() => {
-                this.save();
-              })
+          Column() {
+            OfficialSectionTitle({ title: '称呼' })
           }
           .width('100%')
+
+          OfficialListCard() {
+            OfficialListRow({
+              inGroup: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.field('昵称', this.draftNickname, 12, (value: string) => {
+                  this.draftNickname = value;
+                })
+                Text('留空就不用称呼。')
+                  .id('identity_nickname_hint')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .width('100%')
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              this.field('签名', this.draftSignature, 24, (value: string) => {
+                this.draftSignature = value;
+              })
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              this.field('头衔', this.draftTitle, 8, (value: string) => {
+                this.draftTitle = value;
+              })
+            }
+          }
+
+          Row({ space: OfficialTokens.metric.gapMVp }) {
+            TextButton({
+              label: '取消',
+              buttonId: 'identity_cancel',
+              muted: true,
+              onTap: () => {
+                this.cancel();
+              }
+            })
+            Blank()
+            OfficialPrimaryButton({
+              label: this.busyKey === 'save' ? '正在保存，请稍候…' : '保存',
+              buttonId: 'identity_save',
+              allowsTap: this.busyKey.length === 0,
+              onTap: () => {
+                this.save();
+              }
+            })
+          }
+          .width('100%')
+          .margin({ top: OfficialTokens.size.gapS })
+          .alignItems(VerticalAlign.Center)
         }
         .width('100%')
-        .padding(AppTheme.spacing.page)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
+        })
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
       .height('100%')
       .align(Alignment.Top)
       .scrollBar(BarState.Off)
+      .backgroundColor(Color.Transparent)
       .bindSheet($$this.showSourceSheet, this.sourceSheet(), {
-        height: 300,
+        height: OfficialTokens.metric.mediumSheetHeight,
+        detents: [OfficialTokens.metric.mediumSheetHeight],
+        detentSelection: OfficialTokens.metric.mediumSheetHeight,
         dragBar: false,
-        backgroundColor: AppTheme.color.surface
+        backgroundColor: OfficialTokens.color.sheet,
+        radius: {
+          topLeft: OfficialTokens.radius.panel,
+          topRight: OfficialTokens.radius.panel,
+          bottomLeft: OfficialTokens.radius.none,
+          bottomRight: OfficialTokens.radius.none
+        }
       })
     }
   }
@@ -234,32 +295,42 @@ export struct IdentityEditPage {
   avatarPreview() {
     if (this.draftAvatar.length > 0) {
       Image(fileUri.getUriFromPath(this.draftAvatar))
-        .width(56)
-        .height(56)
+        .width(AVATAR_SIZE)
+        .height(AVATAR_SIZE)
         .objectFit(ImageFit.Cover)
-        .borderRadius(AppTheme.radius.xxl)
+        .borderRadius(OfficialTokens.radius.panel)
+        .accessibilityText('头像')
     } else {
       Column() {
         Text(this.draftNickname.slice(0, 1))
-          .fontSize(AppTheme.font.headline)
-          .fontColor(AppTheme.color.primary)
+          .fontSize(OfficialTokens.font.titleM)
+          .fontColor(OfficialTokens.color.textPrimary)
       }
-      .width(56)
-      .height(56)
+      .width(AVATAR_SIZE)
+      .height(AVATAR_SIZE)
       .justifyContent(FlexAlign.Center)
-      .backgroundColor(AppTheme.color.tint)
-      .borderRadius(AppTheme.radius.xxl)
+      .backgroundColor(OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.panel)
+      .accessibilityText('头像占位')
     }
   }
 
   @Builder
   sourceChip(label: string, source: BackgroundImageSource) {
     Text(label)
-      .fontSize(AppTheme.font.body)
-      .fontColor(AppTheme.color.primary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(AppTheme.color.tint)
-      .borderRadius(AppTheme.radius.sm)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(OfficialTokens.color.brand)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
       .accessibilityText(label)
       .onClick(() => {
         this.showSourceSheet = true;
@@ -268,16 +339,16 @@ export struct IdentityEditPage {
 
   @Builder
   field(label: string, value: string, limit: number, onChange: (value: string) => void) {
-    Column({ space: 4 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text(label)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .width('100%')
       TextInput({ text: value })
-        .fontSize(AppTheme.font.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyL)
         .maxLength(limit)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
-        .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10 })
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((text: string) => {
           onChange(text);
         })

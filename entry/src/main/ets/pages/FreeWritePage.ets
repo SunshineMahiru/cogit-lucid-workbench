@@ -1,6 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListCard, OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { TextButton } from '../components/TextButton';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
@@ -73,88 +75,112 @@ export struct FreeWritePage {
   @Builder
   leaveDialog() {
     if (this.asking) {
-      Column({ space: AppTheme.spacing.s10 }) {
-        Text('留下还是丢掉？')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.text)
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
+            Text('留下还是丢掉？')
+              .fontSize(OfficialTokens.font.subtitleM)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+            Text('两个都可以。丢掉不留记录，也不留计数。')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+          }
           .width('100%')
-        Text('两个都可以。丢掉不留记录，也不留计数。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        Row({ space: AppTheme.spacing.s8 }) {
-        TextButton({
-          label: '留下',
-          buttonId: 'free_keep',
-          emphasized: true,
-          onTap: () => {
-              this.keep();
-            }
-          })
-          TextButton({
-            label: '丢掉',
-            buttonId: 'free_drop',
-            muted: true,
-            onTap: () => {
-              this.leave();
-            }
-          })
-          TextButton({
-            label: '继续写',
-            buttonId: 'free_continue',
-            muted: true,
-            onTap: () => {
-              this.asking = false;
-            }
-          })
+          .alignItems(HorizontalAlign.Start)
         }
-        .width('100%')
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Row({ space: OfficialTokens.metric.gapMVp }) {
+            OfficialPrimaryButton({
+              label: '留下',
+              buttonId: 'free_keep',
+              allowsTap: !this.saving,
+              onTap: () => {
+                this.keep();
+              }
+            })
+            Blank()
+            TextButton({
+              label: '丢掉',
+              buttonId: 'free_drop',
+              muted: true,
+              onTap: () => {
+                this.leave();
+              }
+            })
+            TextButton({
+              label: '继续写',
+              buttonId: 'free_continue',
+              muted: true,
+              onTap: () => {
+                this.asking = false;
+              }
+            })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+        }
       }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
-      .padding(AppTheme.spacing.s16)
-      .backgroundColor(AppTheme.color.surface)
-      .borderRadius(AppTheme.radius.card)
     }
   }
 
   @Builder
   body() {
-    Column({ space: AppTheme.spacing.s12 }) {
-      Text('随便想想')
-        .fontSize(AppTheme.font.title)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text(`没有步骤，没有预算，没有倒计时，也不要求产出。这里不属于${term('run')}。`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
+
       TextArea({ text: this.text, placeholder: '想到什么写什么' })
         .id('free_text')
-        .fontSize(AppTheme.font.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
         .layoutWeight(1)
-        .padding(AppTheme.spacing.s16)
-        .backgroundColor(AppTheme.color.surface)
-        .borderRadius(AppTheme.radius.card)
+        .padding(OfficialTokens.size.gapL)
+        .backgroundColor(OfficialTokens.color.listCard)
+        .borderRadius(OfficialTokens.radius.card)
         .onChange((value: string) => {
           this.text = value;
           this.asking = false;
         })
+
       this.leaveDialog()
+
       if (!this.asking) {
-        TextButton({
-          label: '写完了',
-          buttonId: 'free_finish',
-          muted: true,
-          onTap: () => {
-            this.requestLeave();
-          }
-        })
+        Row() {
+          TextButton({
+            label: '写完了',
+            buttonId: 'free_finish',
+            muted: true,
+            onTap: () => {
+              this.requestLeave();
+            }
+          })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
       }
     }
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.page)
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapM,
+      bottom: OfficialTokens.size.pageEnd
+    })
     .alignItems(HorizontalAlign.Start)
     .backgroundColor(Color.Transparent)
   }

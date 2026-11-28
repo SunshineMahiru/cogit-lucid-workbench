@@ -1,10 +1,10 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
+import { OfficialListCard, OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
+import { TextButton } from '../components/TextButton';
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { PlanLink } from '../model/PlanLink';
 import { PlanService } from '../plan';
@@ -196,11 +196,20 @@ export struct PlanLinkPickerPage {
   @Builder
   moduleChip(module: PlanLinkModule) {
     Text(planLinkModuleLabel(module))
-      .fontSize(AppTheme.font.body)
-      .fontColor(this.module === module ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.module === module ? AppTheme.color.primary : AppTheme.color.surfaceAlt)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.module === module ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .margin({ right: OfficialTokens.metric.gapVp })
+      .backgroundColor(this.module === module ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         this.module = module;
         this.resetPaging();
@@ -208,61 +217,84 @@ export struct PlanLinkPickerPage {
   }
 
   @Builder
-  candidateRow(item: LinkCandidate) {
-    Row({ space: 8 }) {
-      Text(this.isSelected(item) ? '✓' : '○')
-        .fontSize(AppTheme.font.title)
-        .fontColor(this.isSelected(item) ? AppTheme.color.primary : AppTheme.color.textMuted)
-        .width(24)
-        .textAlign(TextAlign.Center)
-      Column({ space: 2 }) {
-        Row({ space: 6 }) {
-          Text(item.title.length > 0 ? item.title : '未命名记录')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
-            .layoutWeight(1)
+  candidateRow(item: LinkCandidate, index: number) {
+    OfficialListRow({
+      inGroup: true,
+      dividerTop: index > 0,
+      a11yText: item.title.length > 0 ? item.title : '未命名记录',
+      onTap: () => {
+        this.toggle(item);
+      }
+    }) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
+        Text(this.isSelected(item) ? '✓' : '○')
+          .fontSize(OfficialTokens.font.titleS)
+          .fontColor(this.isSelected(item) ? OfficialTokens.color.brand : OfficialTokens.color.textTertiary)
+          .width(OfficialTokens.size.rowIcon)
+          .textAlign(TextAlign.Center)
+        Column({ space: OfficialTokens.metric.tightGapVp }) {
+          Row({ space: OfficialTokens.metric.gapVp }) {
+            Text(item.title.length > 0 ? item.title : '未命名记录')
+              .fontSize(OfficialTokens.font.bodyL)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .layoutWeight(1)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            if (item.suggested) {
+              Text('本周')
+                .fontSize(OfficialTokens.font.captionL)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(OfficialTokens.color.brand)
+                .padding({
+                  left: OfficialTokens.size.gapS,
+                  right: OfficialTokens.size.gapS,
+                  top: OfficialTokens.metric.gapSVp,
+                  bottom: OfficialTokens.metric.gapSVp
+                })
+                .backgroundColor(OfficialTokens.color.secondary)
+                .borderRadius(OfficialTokens.radius.small)
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+          Text(item.subtitle.length > 0 ? item.subtitle : '暂无说明')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          if (item.suggested) {
-            Text('本周')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primaryDeep)
-              .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-              .backgroundColor(AppTheme.color.tint)
-              .borderRadius(AppTheme.radius.xs)
-          }
         }
-        .width('100%')
-        Text(item.subtitle.length > 0 ? item.subtitle : '暂无说明')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
+      .width('100%')
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .alignItems(VerticalAlign.Center)
     }
-    .width('100%')
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-    .onClick(() => {
-      this.toggle(item);
-    })
   }
 
   @Builder
   pickerBody() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+        OfficialSkeleton({ rowCount: 5, skeletonId: 'plan_link_loading' })
       }
       .width('100%')
       .height('100%')
-      .justifyContent(FlexAlign.Center)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
+      .alignItems(HorizontalAlign.Start)
+      .backgroundColor(Color.Transparent)
     } else {
-      Column({ space: 10 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
         Scroll() {
-          Row({ space: 6 }) {
+          Row({ space: OfficialTokens.metric.gapVp }) {
             ForEach(MODULES, (module: PlanLinkModule) => {
               this.moduleChip(module)
             }, (module: PlanLinkModule) => module)
@@ -275,28 +307,43 @@ export struct PlanLinkPickerPage {
         Search({ value: this.keyword, placeholder: '搜索标题、说明或标签' })
           .id('plan_link_search')
           .maxLength(40)
+          .backgroundColor(OfficialTokens.color.listCard)
+          .borderRadius(OfficialTokens.radius.button)
           .onChange((value: string) => {
             this.keyword = value;
             this.resetPaging();
           })
 
         if (this.errorText.length > 0) {
-          Column({ space: 8 }) {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
             Text(this.errorText)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.danger)
-            Text('重试')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .onClick(() => {
+              .id('plan_link_error')
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.warning)
+              .textAlign(TextAlign.Center)
+              .width('100%')
+            Text('请稍后重试，或换一个模块。')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .textAlign(TextAlign.Center)
+              .width('100%')
+            TextButton({
+              label: '重试',
+              buttonId: 'plan_link_retry',
+              muted: true,
+              onTap: () => {
                 this.errorText = '';
                 this.isLoading = true;
                 this.load(this.planId, this.nodeId, this.weekStart, this.weekEnd);
-              })
+              }
+            })
           }
           .width('100%')
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
         } else if (this.visibleCandidates().length === 0) {
           Column() {
             NoteEmptyState({
@@ -313,20 +360,28 @@ export struct PlanLinkPickerPage {
         } else {
           Scroll() {
             Column() {
-              ForEach(this.pagedCandidates(), (item: LinkCandidate) => {
-                this.candidateRow(item)
-              }, (item: LinkCandidate) => `${this.keyOf(item)}_${this.isSelected(item) ? 1 : 0}`)
-              if (this.hasMore()) {
-                Text(`加载更多（还有 ${this.visibleCandidates().length - this.visibleCount} 条）`)
-                  .id('plan_link_more')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.primary)
-                  .width('100%')
-                  .textAlign(TextAlign.Center)
-                  .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-                  .onClick(() => {
-                    this.visibleCount = this.visibleCount + PAGE_SIZE;
-                  })
+              OfficialListCard() {
+                ForEach(this.pagedCandidates(), (item: LinkCandidate, index: number) => {
+                  this.candidateRow(item, index)
+                }, (item: LinkCandidate) => `${this.keyOf(item)}_${this.isSelected(item) ? 1 : 0}`)
+                if (this.hasMore()) {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true,
+                    a11yText: '加载更多'
+                  }) {
+                    Text(`加载更多（还有 ${this.visibleCandidates().length - this.visibleCount} 条）`)
+                      .id('plan_link_more')
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.brand)
+                      .width('100%')
+                      .textAlign(TextAlign.Center)
+                      .onClick(() => {
+                        this.visibleCount = this.visibleCount + PAGE_SIZE;
+                      })
+                  }
+                }
               }
             }
             .width('100%')
@@ -338,13 +393,20 @@ export struct PlanLinkPickerPage {
         }
 
         Text(`已选 ${this.selectedKeys.length} 条`)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
       .width('100%')
       .height('100%')
-      .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s16 })
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
+      .backgroundColor(Color.Transparent)
     }
   }
 

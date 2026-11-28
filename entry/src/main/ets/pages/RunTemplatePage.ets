@@ -1,11 +1,9 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { OfficialListRow } from '../components/OfficialBlocks';
-import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
-import { ChoiceChip } from '../components/ChoiceChip';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { TextButton } from '../components/TextButton';
 import { RunTemplateService } from '../run/RunTemplateService';
 import { RUN_ENTRIES, RunEntry, RunTemplate, runEntryLabel, templateSummary } from '../model/RunTemplate';
@@ -148,139 +146,302 @@ export struct RunTemplatePage {
     return `当前顺序：${names.join(' → ')}`;
   }
 
+  /** One choice chip: brand fill when chosen, grey backboard otherwise. */
   @Builder
-  editor() {
-    if (this.selected !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text(this.selected.name)
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
+  choiceChip(chipId: string, label: string, chosen: boolean, onPick: () => void) {
+    Text(label)
+      .id(chipId)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+      .backgroundColor(chosen ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        onPick();
+      })
+  }
+
+  @Builder
+  fieldLabel(label: string) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
+      .width('100%')
+  }
+
+  @Builder
+  templateRow(item: RunTemplate, index: number) {
+    OfficialListRow({
+      rowId: `template_row_${item.id}`,
+      inGroup: true,
+      dividerTop: index > 0,
+      a11yText: `${item.name}，${templateSummary(item)}`,
+      onTap: () => {
+        this.selected = item;
+        this.budgetText = String(Math.round(item.budgetSeconds / 60));
+        this.notice = '';
+      }
+    }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
+        Column({ space: OfficialTokens.metric.tightGapVp }) {
+          Text(item.name)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
-          Text('从哪起手')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+          Text(templateSummary(item))
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(RUN_ENTRIES, (value: RunEntry) => {
-              ChoiceChip({
-                label: runEntryLabel(value),
-                chipId: `template_entry_${value}`,
-                selected: this.selected?.entry === value,
-                onTap: () => {
-                  if (this.selected !== null) {
-                    this.selected.entry = value;
-                  }
-                }
-              })
-            }, (value: RunEntry) => `${value}_${this.selected?.entry === value ? 1 : 0}`)
-          }
-          .width('100%')
-          Text('走哪几步，按点击顺序排列')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(STEP_INDICES, (step: number) => {
-              ChoiceChip({
-                label: STEP_LABELS[step],
-                chipId: `template_step_${step}`,
-                selected: this.selected !== null && this.selected.steps.includes(step),
-                onTap: () => {
-                  this.toggleStep(step);
-                }
-              })
-            }, (step: number) =>
-              `${step}_${this.selected !== null && this.selected.steps.includes(step) ? 1 : 0}`)
-          }
-          .width('100%')
-          Text(this.stepOrderText())
-            .id('template_step_order')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(DEPTHS, (value: string) => {
-              ChoiceChip({
-                label: DEPTH_LABELS[DEPTHS.indexOf(value)],
-                chipId: `template_depth_${value}`,
-                selected: this.selected?.depth === value,
-                onTap: () => {
-                  if (this.selected !== null) {
-                    this.selected.depth = value as 'surface' | 'deep';
-                  }
-                }
-              })
-            }, (value: string) => `${value}_${this.selected?.depth === value ? 1 : 0}`)
-          }
-          .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(BREADTHS, (value: string) => {
-              ChoiceChip({
-                label: BREADTH_LABELS[BREADTHS.indexOf(value)],
-                chipId: `template_breadth_${value}`,
-                selected: this.selected?.breadth === value,
-                onTap: () => {
-                  if (this.selected !== null) {
-                    this.selected.breadth = value as 'local' | 'full';
-                  }
-                }
-              })
-            }, (value: string) => `${value}_${this.selected?.breadth === value ? 1 : 0}`)
-          }
-          .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(PRECISIONS, (value: string) => {
-              ChoiceChip({
-                label: PRECISION_LABELS[PRECISIONS.indexOf(value)],
-                chipId: `template_precision_${value}`,
-                selected: this.selected?.precision === value,
-                onTap: () => {
-                  if (this.selected !== null) {
-                    this.selected.precision = value as 'estimate' | 'exact';
-                  }
-                }
-              })
-            }, (value: string) => `${value}_${this.selected?.precision === value ? 1 : 0}`)
-          }
-          .width('100%')
-          TextInput({ text: this.budgetText, placeholder: '预算分钟数（0 表示不限时）' })
-            .id('template_budget')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.budgetText = value;
-            })
-          ChoiceChip({
-            label: this.selected.showTimer ? '显示计时' : '不显示计时',
-            chipId: 'template_timer',
-            selected: this.selected.showTimer,
-            onTap: () => {
-              if (this.selected !== null) {
-                this.selected.showTimer = !this.selected.showTimer;
-              }
-            }
-          })
-          TextButton({
-            label: '保存这套走法',
-            buttonId: 'template_save',
-            emphasized: true,
-            onTap: () => {
-              this.save();
-            }
-          })
-          if (this.notice.length > 0) {
-            Text(this.notice)
-              .id('template_notice')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.warning)
-              .width('100%')
-          }
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
+
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          TextButton({
+            label: '上移',
+            buttonId: `template_up_${item.id}`,
+            muted: true,
+            onTap: () => {
+              this.move(item.id, -1);
+            }
+          })
+          TextButton({
+            label: '下移',
+            buttonId: `template_down_${item.id}`,
+            muted: true,
+            onTap: () => {
+              this.move(item.id, 1);
+            }
+          })
+          Blank()
+          Text('删除')
+            .id(`template_remove_${item.id}`)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.warning)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .onClick(() => {
+              this.remove(item.id);
+            })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  createCard() {
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
+        Text('三种起手是预设，不是模具。步骤、顺序、预算与是否计时都由你定。')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+        TextInput({ text: this.newName, placeholder: '给这套走法起个名字' })
+          .id('template_name')
+          .fontSize(OfficialTokens.font.bodyM)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .onChange((value: string) => {
+            this.newName = value;
+          })
+        Row() {
+          OfficialPrimaryButton({
+            label: '新建',
+            buttonId: 'template_create',
+            onTap: () => {
+              this.create();
+            }
+          })
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  editor() {
+    if (this.selected !== null) {
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text(this.selected.name)
+              .fontSize(OfficialTokens.font.subtitleM)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+            this.fieldLabel('从哪起手')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(RUN_ENTRIES, (value: RunEntry) => {
+                this.choiceChip(`template_entry_${value}`, runEntryLabel(value),
+                  this.selected?.entry === value, () => {
+                    if (this.selected !== null) {
+                      this.selected.entry = value;
+                    }
+                  })
+              }, (value: RunEntry) => `${value}_${this.selected?.entry === value ? 1 : 0}`)
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.fieldLabel('走哪几步，按点击顺序排列')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(STEP_INDICES, (step: number) => {
+                this.choiceChip(`template_step_${step}`, STEP_LABELS[step],
+                  this.selected !== null && this.selected.steps.includes(step), () => {
+                    this.toggleStep(step);
+                  })
+              }, (step: number) =>
+                `${step}_${this.selected !== null && this.selected.steps.includes(step) ? 1 : 0}`)
+            }
+            .width('100%')
+            Text(this.stepOrderText())
+              .id('template_step_order')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.fieldLabel('深度')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(DEPTHS, (value: string) => {
+                this.choiceChip(`template_depth_${value}`, DEPTH_LABELS[DEPTHS.indexOf(value)],
+                  this.selected?.depth === value, () => {
+                    if (this.selected !== null) {
+                      this.selected.depth = value as 'surface' | 'deep';
+                    }
+                  })
+              }, (value: string) => `${value}_${this.selected?.depth === value ? 1 : 0}`)
+            }
+            .width('100%')
+            this.fieldLabel('广度')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(BREADTHS, (value: string) => {
+                this.choiceChip(`template_breadth_${value}`, BREADTH_LABELS[BREADTHS.indexOf(value)],
+                  this.selected?.breadth === value, () => {
+                    if (this.selected !== null) {
+                      this.selected.breadth = value as 'local' | 'full';
+                    }
+                  })
+              }, (value: string) => `${value}_${this.selected?.breadth === value ? 1 : 0}`)
+            }
+            .width('100%')
+            this.fieldLabel('精度')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(PRECISIONS, (value: string) => {
+                this.choiceChip(`template_precision_${value}`, PRECISION_LABELS[PRECISIONS.indexOf(value)],
+                  this.selected?.precision === value, () => {
+                    if (this.selected !== null) {
+                      this.selected.precision = value as 'estimate' | 'exact';
+                    }
+                  })
+              }, (value: string) => `${value}_${this.selected?.precision === value ? 1 : 0}`)
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.fieldLabel('预算与计时')
+            TextInput({ text: this.budgetText, placeholder: '预算分钟数（0 表示不限时）' })
+              .id('template_budget')
+              .type(InputType.Number)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.budgetText = value;
+              })
+            Flex({ wrap: FlexWrap.Wrap }) {
+              this.choiceChip('template_timer', this.selected.showTimer ? '显示计时' : '不显示计时',
+                this.selected.showTimer, () => {
+                  if (this.selected !== null) {
+                    this.selected.showTimer = !this.selected.showTimer;
+                  }
+                })
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Row() {
+              OfficialPrimaryButton({
+                label: '保存这套走法',
+                buttonId: 'template_save',
+                onTap: () => {
+                  this.save();
+                }
+              })
+            }
+            .width('100%')
+            if (this.notice.length > 0) {
+              Text(this.notice)
+                .id('template_notice')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.warning)
+                .width('100%')
+            }
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
       }
     }
   }
@@ -288,41 +449,26 @@ export struct RunTemplatePage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('写自己的方法')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
-            TextInput({ text: this.newName, placeholder: '给这套走法起个名字' })
-              .id('template_name')
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
-              .onChange((value: string) => {
-                this.newName = value;
-              })
-            TextButton({
-              label: '新建',
-              buttonId: 'template_create',
-              emphasized: true,
-              onTap: () => {
-                this.create();
-              }
-            })
-            Text('三种起手是预设，不是模具。步骤、顺序、预算与是否计时都由你定。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column() {
+          OfficialSectionTitle({ title: '写自己的方法' })
         }
+        .width('100%')
+
+        this.createCard()
+
+        Column() {
+          OfficialSectionTitle({ title: '我的走法' })
+        }
+        .width('100%')
 
         if (this.isLoading) {
-          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+          Column() {
+            OfficialSkeleton({ rowCount: 3, skeletonId: 'template_loading' })
+          }
+          .width('100%')
+          .padding({ top: OfficialTokens.size.gapM })
+          .alignItems(HorizontalAlign.Start)
         } else if (this.templates.length === 0) {
           NoteEmptyState({
             title: '还没有自己的走法',
@@ -330,83 +476,49 @@ export struct RunTemplatePage {
             dashed: true
           })
         } else {
-          Column({ space: OfficialTokens.metric.gapMVp }) {
-            ForEach(this.templates, (item: RunTemplate) => {
-              OfficialListRow({
-                rowId: `template_row_${item.id}`,
-                roundTop: true,
-                roundBottom: true,
-                a11yText: `${item.name}，${templateSummary(item)}`,
-                onTap: () => {
-                  this.selected = item;
-                  this.budgetText = String(Math.round(item.budgetSeconds / 60));
-                  this.notice = '';
-                }
-              }) {
-                Column({ space: AppTheme.spacing.s4 }) {
-                  Text(item.name)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                  Text(templateSummary(item))
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                  Row({ space: AppTheme.spacing.s6 }) {
-                    ChoiceChip({
-                      label: '上移',
-                      chipId: `template_up_${item.id}`,
-                      onTap: () => {
-                        this.move(item.id, -1);
-                      }
-                    })
-                    ChoiceChip({
-                      label: '下移',
-                      chipId: `template_down_${item.id}`,
-                      onTap: () => {
-                        this.move(item.id, 1);
-                      }
-                    })
-                    ChoiceChip({
-                      label: '删除',
-                      chipId: `template_remove_${item.id}`,
-                      onTap: () => {
-                        this.remove(item.id);
-                      }
-                    })
-                  }
-                  .width('100%')
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-              }
+          OfficialListCard() {
+            ForEach(this.templates, (item: RunTemplate, index: number) => {
+              this.templateRow(item, index)
             }, (item: RunTemplate) => `${item.id}_${item.sortOrder}_${item.steps.length}`)
           }
+        }
+
+        if (this.selected !== null) {
+          Column() {
+            OfficialSectionTitle({ title: '这套走法' })
+          }
           .width('100%')
-          .alignItems(HorizontalAlign.Start)
         }
 
         this.editor()
 
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s6 }) {
-            Text(`这套走法属于${term('run')}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
-            ForEach(TEMPLATE_CANNOT_SAY, (line: string) => {
+        Column() {
+          OfficialSectionTitle({ title: `这套走法属于${term('run')}` })
+        }
+        .width('100%')
+
+        OfficialListCard() {
+          ForEach(TEMPLATE_CANNOT_SAY, (line: string, index: number) => {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: index > 0
+            }) {
               Text(`· ${line}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
-            }, (line: string) => line)
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
+            }
+          }, (line: string) => line)
         }
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

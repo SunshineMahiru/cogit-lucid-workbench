@@ -1,10 +1,10 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { TextButton } from '../components/TextButton';
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { PlanLink } from '../model/PlanLink';
 import { PlanStatus } from '../model/PlanStatus';
@@ -162,29 +162,95 @@ export struct PlanAttachPage {
   }
 
   @Builder
+  targetRow(row: AttachTarget, index: number) {
+    OfficialListRow({
+      inGroup: true,
+      dividerTop: index > 0,
+      a11yText: `${row.title}，第 ${row.weekIndex} 周`,
+      onTap: () => {
+        this.toggle(index);
+      }
+    }) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
+        Text(row.selected ? '✓' : '○')
+          .fontSize(OfficialTokens.font.titleS)
+          .fontColor(row.selected ? OfficialTokens.color.brand : OfficialTokens.color.textTertiary)
+          .width(OfficialTokens.size.rowIcon)
+          .textAlign(TextAlign.Center)
+        Column({ space: OfficialTokens.metric.tightGapVp }) {
+          Text(row.title)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          Text(`第 ${row.weekIndex} 周 · ${row.startDate}`)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+      }
+      .width('100%')
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .alignItems(VerticalAlign.Center)
+    }
+  }
+
+  @Builder
   body() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+        OfficialSkeleton({ rowCount: 4, skeletonId: 'plan_attach_loading' })
       }
       .width('100%')
       .height('100%')
-      .justifyContent(FlexAlign.Center)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
+      .alignItems(HorizontalAlign.Start)
+      .backgroundColor(Color.Transparent)
     } else if (this.errorText.length > 0) {
-      Column({ space: 8 }) {
-        Text(this.errorText).fontSize(AppTheme.font.bodyStrong).fontColor(AppTheme.color.danger)
-        Text('重试')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .onClick(() => {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Text(this.errorText)
+          .id('plan_attach_error')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.warning)
+          .textAlign(TextAlign.Center)
+          .width('100%')
+        Text('请稍后重试，或返回上一页。')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .textAlign(TextAlign.Center)
+          .width('100%')
+        TextButton({
+          label: '重试',
+          buttonId: 'plan_attach_retry',
+          muted: true,
+          onTap: () => {
             this.errorText = '';
             this.isLoading = true;
             this.load(this.module, this.targetId, this.label);
-          })
+          }
+        })
       }
       .width('100%')
       .height('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd
+      })
       .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
+      .backgroundColor(Color.Transparent)
     } else if (this.targets.length === 0) {
       Column() {
         NoteEmptyState({
@@ -195,62 +261,62 @@ export struct PlanAttachPage {
       }
       .width('100%')
       .height('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd
+      })
       .justifyContent(FlexAlign.Center)
+      .backgroundColor(Color.Transparent)
     } else {
       Scroll() {
-        Column({ space: 8 }) {
-          SectionCard() {
-            Column({ space: 4 }) {
-              Text(`把${planLinkModuleLabel(this.module)}关联到计划`)
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(AppTheme.color.text)
-                .width('100%')
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          Column() {
+            OfficialSectionTitle({ title: `把${planLinkModuleLabel(this.module)}关联到计划` })
+          }
+          .width('100%')
+
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.tightGapVp }) {
               Text(`当前记录：${this.label}`)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
+                .fontSize(OfficialTokens.font.bodyM)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .width('100%')
+              Text('勾选要关联的周节点；保存后这条记录会出现在对应节点下。')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
+                .width('100%')
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
-          ForEach(this.targets, (row: AttachTarget, index: number) => {
-            Row({ space: 8 }) {
-              Text(row.selected ? '✓' : '○')
-                .fontSize(AppTheme.font.title)
-                .fontColor(row.selected ? AppTheme.color.primary : AppTheme.color.textMuted)
-                .width(24)
-                .textAlign(TextAlign.Center)
-              Column({ space: 2 }) {
-                Text(row.title)
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.text)
-                  .width('100%')
-                Text(`第 ${row.weekIndex} 周 · ${row.startDate}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-              }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-            }
-            .width('100%')
-            .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-            .backgroundColor(AppTheme.color.surface)
-            .borderRadius(AppTheme.radius.md)
-            .onClick(() => {
-              this.toggle(index);
-            })
-          }, (row: AttachTarget) => `${row.nodeId}_${row.selected ? 1 : 0}`)
+
+          OfficialListCard() {
+            ForEach(this.targets, (row: AttachTarget, index: number) => {
+              this.targetRow(row, index)
+            }, (row: AttachTarget) => `${row.nodeId}_${row.selected ? 1 : 0}`)
+          }
         }
         .width('100%')
-        .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s24 })
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
+        })
+        .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
       .height('100%')
       .align(Alignment.TopStart)
       .scrollBar(BarState.Off)
+      .backgroundColor(Color.Transparent)
     }
   }
 

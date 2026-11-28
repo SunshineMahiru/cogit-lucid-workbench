@@ -1,6 +1,6 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
-import { SurfaceFace } from '../theme/Surface';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { TextButton } from '../components/TextButton';
 import { ROUTES } from '../navigation/Routes';
 import { NoteDetailParams } from '../navigation/RouteParams';
@@ -108,6 +108,14 @@ export struct TraceInfoPage {
     return '只留在这台设备上，不进分析。';
   }
 
+  private levelText(): string {
+    return this.detail === null ? '' : securityLevelText(this.detail.level);
+  }
+
+  private levelLine(): string {
+    return this.detail === null ? '' : this.levelNote(this.detail.level);
+  }
+
   private goBack(): void {
     if (this.navStack !== null) {
       this.navStack.pop();
@@ -115,185 +123,243 @@ export struct TraceInfoPage {
   }
 
   @Builder
-  skeletonLine(width: string) {
-    Row()
-      .width(width)
-      .height(2)
-      .backgroundColor(AppTheme.color.border)
-      .borderRadius(AppTheme.radius.xs)
-  }
-
-  @Builder
-  sectionTitle(text: string) {
-    Text(text)
-      .fontSize(AppTheme.font.caption)
-      .fontWeight(FONT_WEIGHT.caption)
-      .fontColor(AppTheme.color.inkQuiet)
+  fieldLabel(label: string) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
       .width('100%')
   }
 
   @Builder
-  sectionText(text: string) {
+  fieldText(text: string) {
     Text(text)
-      .fontSize(AppTheme.font.body)
-      .lineHeight(LINE_HEIGHT.body)
-      .fontColor(AppTheme.color.ink)
-      .maxLines(2)
+      .fontSize(OfficialTokens.font.bodyM)
+      .lineHeight(OfficialTokens.metric.lineBody)
+      .fontColor(OfficialTokens.color.textPrimary)
+      .maxLines(3)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
       .width('100%')
   }
 
   @Builder
-  revisionRow(item: NoteListItem) {
-    Column({ space: AppTheme.spacing.s2 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text(`v${item.version ?? 1} · ${item.timeLabel}`)
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .fontColor(AppTheme.color.inkQuiet)
-        if (this.detail !== null && item.id === this.detail.id) {
-          Text('当前')
-            .fontSize(AppTheme.font.caption)
-            .fontWeight(FONT_WEIGHT.caption)
-            .fontColor(AppTheme.color.inkQuiet)
+  revisionRow(item: NoteListItem, index: number) {
+    OfficialListRow({
+      rowId: `trace.info.version.${item.id}`,
+      inGroup: true,
+      dividerTop: index > 0
+    }) {
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          Text(`v${item.version ?? 1} · ${item.timeLabel}`)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .layoutWeight(1)
+          if (this.detail !== null && item.id === this.detail.id) {
+            Text('当前')
+              .fontSize(OfficialTokens.font.captionL)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(OfficialTokens.color.onBrand)
+              .padding({
+                left: OfficialTokens.size.gapS,
+                right: OfficialTokens.size.gapS,
+                top: OfficialTokens.metric.gapSVp,
+                bottom: OfficialTokens.metric.gapSVp
+              })
+              .backgroundColor(OfficialTokens.color.brand)
+              .borderRadius(OfficialTokens.radius.small)
+          }
         }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+        Text(item.summary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
       }
       .width('100%')
-      Text(item.summary)
-        .fontSize(AppTheme.font.body)
-        .lineHeight(LINE_HEIGHT.body)
-        .fontColor(AppTheme.color.ink)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .id(`trace.info.version.${item.id}`)
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
-  unclassifiedRow(material: ExperienceMaterial) {
-    Column({ space: AppTheme.spacing.s2 }) {
-      Text(`${materialKindText(material.kind)} · ${formatMonthDayTime(material.createdAt)}`)
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
-      Text(material.text)
-        .fontSize(AppTheme.font.body)
-        .lineHeight(LINE_HEIGHT.body)
-        .fontColor(AppTheme.color.ink)
-        .width('100%')
+  unclassifiedRow(material: ExperienceMaterial, index: number) {
+    OfficialListRow({
+      rowId: `trace.info.unclassified.${material.id}`,
+      inGroup: true,
+      dividerTop: index > 0
+    }) {
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
+        Text(`${materialKindText(material.kind)} · ${formatMonthDayTime(material.createdAt)}`)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+        Text(material.text)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .id(`trace.info.unclassified.${material.id}`)
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  evidenceCard() {
+    OfficialListCard() {
+      OfficialListRow({
+        inGroup: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          this.fieldLabel('证据类别')
+          if (this.materials().length === 0) {
+            this.fieldText('未标注文体，按记录本身的来源计。')
+          } else {
+            ForEach(this.evidenceRows(), (material: ExperienceMaterial) => {
+              this.fieldText(`${materialFormText(material.form)} · ` +
+                `它能支持什么：${formSupportsText(material.form)}`)
+            }, (material: ExperienceMaterial) => `evidence_${material.id}`)
+          }
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          this.fieldLabel('来源')
+          this.fieldText(this.sourceText())
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          this.fieldLabel('密级')
+          this.fieldText(this.levelText())
+          Text(this.levelLine())
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
   }
 
   @Builder
   body() {
     if (this.loading) {
-      Column({ space: AppTheme.spacing.s16 }) {
-        this.skeletonLine('60%')
-        this.skeletonLine('40%')
-        this.skeletonLine('72%')
-      }
-      .width('100%')
-      .padding(AppTheme.spacing.s16)
-      .alignItems(HorizontalAlign.Start)
-    } else if (this.missing || this.detail === null) {
       Column() {
-        Row({ space: AppTheme.spacing.s8 }) {
-          Text('这条记录不存在。')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.ink)
-            .layoutWeight(1)
-          TextButton({
-            label: '返回',
-            buttonId: 'trace.info.missing.back',
-            muted: true,
-            onTap: () => {
-              this.goBack();
-            }
-          })
-        }
-        .width('100%')
-        .padding(AppTheme.spacing.s16)
-        .alignItems(VerticalAlign.Center)
+        OfficialSkeleton({ rowCount: 3, skeletonId: 'trace.info.loading' })
       }
       .width('100%')
       .height('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
+      .alignItems(HorizontalAlign.Start)
+    } else if (this.missing || this.detail === null) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Text('这条记录不存在。')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .textAlign(TextAlign.Center)
+          .width('100%')
+        Text('它可能已被删除，或链接已经失效。')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .textAlign(TextAlign.Center)
+          .width('100%')
+        TextButton({
+          label: '返回',
+          buttonId: 'trace.info.missing.back',
+          muted: true,
+          onTap: () => {
+            this.goBack();
+          }
+        })
+      }
+      .width('100%')
+      .height('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd
+      })
       .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
     } else {
       Scroll() {
-        Column({ space: AppTheme.spacing.s12 }) {
-          SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s12 }) {
-            Column({ space: AppTheme.spacing.s6 }) {
-              this.sectionTitle('证据类别')
-              if (this.materials().length === 0) {
-                this.sectionText('未标注文体，按记录本身的来源计。')
-              } else {
-                ForEach(this.evidenceRows(), (material: ExperienceMaterial) => {
-                  this.sectionText(`${materialFormText(material.form)} · ` +
-                    `它能支持什么：${formSupportsText(material.form)}`)
-                }, (material: ExperienceMaterial) => `evidence_${material.id}`)
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          Column() {
+            OfficialSectionTitle({ title: '证据与密级' })
+          }
+          .width('100%')
+
+          this.evidenceCard()
+
+          Column() {
+            OfficialSectionTitle({ title: '版本历史' })
+          }
+          .width('100%')
+
+          OfficialListCard() {
+            if (this.revisions.length === 0) {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Text('还没有更早的版本。')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .width('100%')
               }
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-
-          SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s12 }) {
-            Column({ space: AppTheme.spacing.s6 }) {
-              this.sectionTitle('来源')
-              this.sectionText(this.sourceText())
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-
-          SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s12 }) {
-            Column({ space: AppTheme.spacing.s6 }) {
-              this.sectionTitle('密级')
-              this.sectionText(securityLevelText(this.detail.level))
-              this.sectionText(this.levelNote(this.detail.level))
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-
-          SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s12 }) {
-            Column({ space: AppTheme.spacing.s10 }) {
-              this.sectionTitle('版本历史')
-              ForEach(this.revisions, (item: NoteListItem) => {
-                this.revisionRow(item)
+            } else {
+              ForEach(this.revisions, (item: NoteListItem, index: number) => {
+                this.revisionRow(item, index)
               }, (item: NoteListItem) => `${item.id}_${item.version ?? 1}`)
             }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
           }
 
           if (this.unclassified().length > 0) {
-            SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s12 }) {
-              Column({ space: AppTheme.spacing.s10 }) {
-                this.sectionTitle('未归类')
-                ForEach(this.unclassified(), (material: ExperienceMaterial) => {
-                  this.unclassifiedRow(material)
-                }, (material: ExperienceMaterial) => material.id)
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
+            Column() {
+              OfficialSectionTitle({ title: '未归类' })
+            }
+            .width('100%')
+
+            OfficialListCard() {
+              ForEach(this.unclassified(), (material: ExperienceMaterial, index: number) => {
+                this.unclassifiedRow(material, index)
+              }, (material: ExperienceMaterial) => material.id)
             }
           }
         }
         .id('trace.info.body')
         .width('100%')
         .padding({
-          left: AppTheme.spacing.s16,
-          right: AppTheme.spacing.s16,
-          top: AppTheme.spacing.s12,
-          bottom: AppTheme.spacing.s24
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
         })
         .alignItems(HorizontalAlign.Start)
       }
@@ -301,6 +367,7 @@ export struct TraceInfoPage {
       .height('100%')
       .scrollBar(BarState.Off)
       .align(Alignment.Top)
+      .backgroundColor(Color.Transparent)
     }
   }
 
