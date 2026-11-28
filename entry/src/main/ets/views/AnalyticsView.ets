@@ -148,13 +148,11 @@ export struct AnalyticsView {
         return;
       }
       this.errorText = error instanceof Error ? error.message : '本机数据读取失败';
-      // A refresh that fails keeps the charts already on screen; the demo fill only covers a blank page.
-      if (this.report === null) {
-        if (this.demoEnabled) {
-          this.showDemo();
-        } else {
-          this.usingDemo = false;
-        }
+      if (this.demoEnabled) {
+        this.showDemo();
+      } else {
+        this.report = null;
+        this.usingDemo = false;
       }
     } finally {
       if (token === this.loadToken) {
@@ -737,8 +735,7 @@ export struct AnalyticsView {
       }
     } else if (this.errorText.length > 0) {
       Column({ space: AppTheme.spacing.s4 }) {
-        Text(this.report === null ? '本机数据读取失败' :
-          (this.usingDemo ? '本机数据读取失败，当前显示演示数据' : '本机数据刷新失败，上一次读取的结果还在'))
+        Text(this.report !== null ? '本机数据读取失败，当前显示演示数据' : '本机数据读取失败')
           .fontSize(AppTheme.font.body)
           .fontColor(AppTheme.color.danger)
         Text(this.errorText)

@@ -35,9 +35,6 @@
         "label": "$string:EntryAbility_label",
         "startWindowIcon": "$media:startIcon",
         "startWindowBackground": "$color:start_window_background",
-        "supportWindowMode": [
-          "fullscreen"
-        ],
         "exported": true,
         "skills": [
           {
