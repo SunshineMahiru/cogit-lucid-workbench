@@ -12,6 +12,7 @@ import { Ring, RINGS_CANNOT_SAY, YearRings, buildRings, materialsInWeek, ringsNo
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { NoteDetailParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
+import { YearSentenceService } from '../note/YearSentenceService';
 import { ringsExportFileName, ringsExportState } from '../export/RingsExport';
 import { saveExportBytesToUser } from '../export/ExportFileWriter';
 import { componentSnapshot } from '@kit.ArkUI';
@@ -39,6 +40,11 @@ export struct YearRingsPage {
   @Local sheetKind: string = '';
   @Local exporting: boolean = false;
   @Local exportError: string = '';
+  /** The year's one sentence: what the author is typing and what is already saved. */
+  @Local sentenceText: string = '';
+  @Local savedSentence: string = '';
+  @Local sentenceSaving: boolean = false;
+  @Local sentenceFailed: boolean = false;
   /** Side of the square figure; set from the measured content width. */
   @Local diameter: number = 280;
   private yearMaterials: ExperienceMaterial[] = [];
@@ -55,6 +61,9 @@ export struct YearRingsPage {
     this.picked = null;
     this.weekRows = [];
     this.weekSummaries = [];
+    this.sentenceText = '';
+    this.savedSentence = '';
+    this.sentenceFailed = false;
     // Fifty-two empty rings stand in at final size while the year is being read.
     this.data = buildRings([], this.year);
     const hostContext = this.getUIContext().getHostContext();
@@ -72,9 +81,14 @@ export struct YearRingsPage {
     } catch (error) {
       this.loadFailed = true;
       this.data = buildRings([], this.year);
-    } finally {
-      this.isLoading = false;
     }
+    try {
+      const sentence = await YearSentenceService.open(hostContext);
+      this.savedSentence = await sentence.load(this.year);
+    } catch (error) {
+      this.savedSentence = '';
+    }
+    this.isLoading = false;
   }
 
   /** One line per week, taken from its first trace; an empty week keeps an empty line. */
@@ -245,6 +259,31 @@ export struct YearRingsPage {
     }
   }
 
+  /** Saves the typed sentence; a failure keeps the text in the input and says so in place. */
+  private async saveSentence(): Promise<void> {
+    const text = this.sentenceText.trim();
+    if (text.length === 0 || this.sentenceSaving) {
+      return;
+    }
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.sentenceFailed = true;
+      return;
+    }
+    this.sentenceSaving = true;
+    this.sentenceFailed = false;
+    try {
+      const service = await YearSentenceService.open(context);
+      await service.save(this.year, text);
+      this.savedSentence = text;
+      this.sentenceText = '';
+    } catch (error) {
+      this.sentenceFailed = true;
+    } finally {
+      this.sentenceSaving = false;
+    }
+  }
+
   @Builder
   figureSkeleton() {
     Column()
@@ -313,16 +352,71 @@ export struct YearRingsPage {
     .alignItems(VerticalAlign.Center)
   }
 
-  /** The year's one sentence is stored as an encrypted note and arrives in its own batch. */
+  /** The year's one sentence: an input, a save, and the sentence already kept. */
   @Builder
-  sentencePending() {
-    Text('一年一句在下一批加入')
-      .id('rings.sentence.pending')
-      .fontSize(AppTheme.font.note)
-      .lineHeight(LINE_HEIGHT.note)
-      .fontColor(AppTheme.color.inkQuiet)
+  sentenceBlock() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        TextInput({ text: this.sentenceText, placeholder: '写一句这一年想留下的' })
+          .id('rings.sentence.input')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.ink)
+          .placeholderColor(AppTheme.color.inkQuiet)
+          .height(44)
+          .layoutWeight(1)
+          .backgroundColor(AppTheme.color.track)
+          .borderRadius(AppTheme.radius.sm)
+          .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+          .accessibilityText('一年一句输入框')
+          .onChange((value: string) => {
+            this.sentenceText = value;
+          })
+        Text(this.sentenceSaving ? '保存中' : '保存')
+          .id('rings.sentence.save')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.bodyStrong)
+          .fontColor(this.sentenceText.trim().length > 0 && !this.sentenceSaving ?
+            AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
+          .padding({
+            left: AppTheme.spacing.s12,
+            right: AppTheme.spacing.s12,
+            top: AppTheme.spacing.s6,
+            bottom: AppTheme.spacing.s6
+          })
+          .backgroundColor(this.sentenceText.trim().length > 0 && !this.sentenceSaving ?
+            AppTheme.color.primary : AppTheme.color.primaryDisabled)
+          .borderRadius(AppTheme.radius.sm)
+          .constraintSize({ minHeight: 44 })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+          .accessibilityText('保存这一年的一句话')
+          .onClick(() => {
+            this.saveSentence();
+          })
+      }
       .width('100%')
-      .constraintSize({ minHeight: AppTheme.spacing.touch })
+      .alignItems(VerticalAlign.Center)
+
+      if (this.sentenceFailed) {
+        Text('没有存上，文字还在。')
+          .id('rings.sentence.error')
+          .fontSize(AppTheme.font.note)
+          .lineHeight(LINE_HEIGHT.note)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+      if (this.savedSentence.length > 0) {
+        Text(this.savedSentence)
+          .id('rings.sentence.line')
+          .fontSize(AppTheme.font.note)
+          .lineHeight(LINE_HEIGHT.note)
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+          .maxLines(3)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   /** One line into the week list; a week's traces live inside that list. */
@@ -600,7 +694,7 @@ export struct YearRingsPage {
               .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
-          this.sentencePending()
+          this.sentenceBlock()
           this.weekEntry()
         }
       }

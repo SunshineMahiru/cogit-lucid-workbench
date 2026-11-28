@@ -25,6 +25,27 @@ import { validateNoteDraft } from './NoteValidation';
 /** Type stored on notes captured without a template. */
 export const FREE_NOTE_TYPE = '速记';
 
+/** Tag carried by the year's one sentence; it never counts as a trace. */
+export const YEAR_RING_TAG = '年轮';
+
+/** Prefix of the per-year tag; a note with it belongs to that year's sentence. */
+export const YEAR_RING_TAG_PREFIX = '年轮-';
+
+/** True when a tag set marks the year's sentence store rather than a trace. */
+function carriesYearRingTag(tags: string[]): boolean {
+  for (const tag of tags) {
+    if (tag === YEAR_RING_TAG || tag.startsWith(YEAR_RING_TAG_PREFIX)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** True when a note belongs to the year's sentence store. */
+export function isYearRingEvent(event: Event): boolean {
+  return carriesYearRingTag(event.tags);
+}
+
 /** Default page size for the note list. */
 export const DEFAULT_NOTE_LIST_LIMIT = 50;
 
@@ -161,6 +182,10 @@ export class QuickNoteService {
    */
   private async saveMaterials(draft: NoteDraft, eventId: string, observedAt: number,
     level: SecurityLevel): Promise<void> {
+    // The year's one sentence keeps no material, so it never grows into a ring or a week.
+    if (carriesYearRingTag(draft.tags)) {
+      return;
+    }
     const typed = (draft.materials ?? []).filter((item: NoteMaterialDraft) => item.text.trim().length > 0);
     if (typed.length === 0) {
       if (draft.content.trim().length === 0) {
@@ -212,33 +237,20 @@ export class QuickNoteService {
 
   /** Returns one page of the newest notes; only the latest revision of each note shows up. */
   async listRecentPage(limit: number, offset: number): Promise<NoteListItem[]> {
-    const roots = latestPerRoot(await this.eventDao.queryAllLive());
-    return this.attachMaterials(toNoteListItems(pageOf(roots, limit, offset)));
+    const events = await this.eventDao.queryAllLive();
+    const roots = latestPerRoot(events.filter((event: Event) => !isYearRingEvent(event)));
+    return toNoteListItems(pageOf(roots, limit, offset));
   }
 
-  /**
-   * Attaches the typed materials each open row shows as its four tracks. Sealed notes and their
-   * materials stay out of the view model, so no text of a sealed record reaches a render tree.
-   */
-  private async attachMaterials(items: NoteListItem[]): Promise<NoteListItem[]> {
-    const openIds: string[] = [];
-    for (const item of items) {
-      if (item.level !== SecurityLevel.SEALED) {
-        openIds.push(item.id);
+  /** Returns the newest live note carrying one tag, or null when none does. */
+  async findLatestByTag(tag: string): Promise<Event | null> {
+    const events = await this.eventDao.queryAllLive();
+    for (const event of events) {
+      if (event.tags.includes(tag)) {
+        return event;
       }
     }
-    if (openIds.length === 0) {
-      return items;
-    }
-    const materials = await this.materialDao.queryByEvents(openIds);
-    for (const item of items) {
-      if (item.level === SecurityLevel.SEALED) {
-        continue;
-      }
-      item.materials = materials.filter((material: ExperienceMaterial): boolean =>
-        material.eventId === item.id && material.level !== SecurityLevel.SEALED);
-    }
-    return items;
+    return null;
   }
 
   /** Counts live note roots without loading a page; sealed notes and older revisions stay out. */
@@ -246,7 +258,7 @@ export class QuickNoteService {
     const events = await this.eventDao.queryAllLive();
     const visible: Event[] = [];
     for (const event of events) {
-      if (event.level !== SecurityLevel.SEALED) {
+      if (event.level !== SecurityLevel.SEALED && !isYearRingEvent(event)) {
         visible.push(event);
       }
     }
@@ -258,7 +270,7 @@ export class QuickNoteService {
     const events = await this.eventDao.queryBetween(startMs, endMs);
     const stamps: number[] = [];
     for (const event of events) {
-      if (event.level !== SecurityLevel.SEALED) {
+      if (event.level !== SecurityLevel.SEALED && !isYearRingEvent(event)) {
         stamps.push(event.timestamp);
       }
     }
@@ -276,8 +288,9 @@ export class QuickNoteService {
     if (value.length === 0) {
       return this.listRecentPage(limit, offset);
     }
-    const roots = latestPerRoot(await this.eventDao.queryLiveByType(value));
-    return this.attachMaterials(toNoteListItems(pageOf(roots, limit, offset)));
+    const events = await this.eventDao.queryLiveByType(value);
+    const roots = latestPerRoot(events.filter((event: Event) => !isYearRingEvent(event)));
+    return toNoteListItems(pageOf(roots, limit, offset));
   }
 
   /** Returns one note for the detail page, or null when it no longer exists. */

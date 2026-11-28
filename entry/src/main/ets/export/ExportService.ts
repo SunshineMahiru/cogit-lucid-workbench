@@ -26,7 +26,7 @@ import { buildExportFileName, writeExportFile } from './ExportFileWriter';
 import { renderExportDocument } from './render';
 import { EXPORT_FILE_PREFIX } from './ExportRetention';
 import { formatFileStamp } from './MarkdownText';
-import { latestPerRoot } from '../note/QuickNoteService';
+import { isYearRingEvent, latestPerRoot } from '../note/QuickNoteService';
 import { LexiconStore } from '../settings/LexiconStore';
 import { lexiconExportEntries } from './LexiconExport';
 
@@ -162,8 +162,10 @@ export class ExportService {
       });
     }
     const liveEvents: Event[] = await this.eventDao.queryAllLive();
+    // The year's sentence stays on the rings screen; it is not a trace and leaves no copy here.
+    const traceEvents: Event[] = liveEvents.filter((event: Event) => !isYearRingEvent(event));
     // Superseded revisions stay in the database unless the author asks for history.
-    const events: Event[] = options.includeHistory ? liveEvents : latestPerRoot(liveEvents);
+    const events: Event[] = options.includeHistory ? traceEvents : latestPerRoot(traceEvents);
     const materials: ExperienceMaterial[] = [];
     for (const event of events) {
       for (const material of await this.materialDao.queryByEvent(event.id)) {

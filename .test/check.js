@@ -6381,10 +6381,12 @@ test('年轮首屏三块与三层半模态', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/YearRingsPage.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
   const chart = fs.readFileSync('entry/src/main/ets/components/charts/YearRingsChart.ets', 'utf8');
-  // 首屏三块：图形、一年一句占位、按周。
+  // 首屏三块：图形、一年一句的输入与保存、按周。
   assert.ok(page.includes("id('rings_figure')"));
-  assert.ok(page.includes("id('rings.sentence.pending')"));
-  assert.ok(page.includes('一年一句在下一批加入'));
+  assert.ok(page.includes("id('rings.sentence.input')"));
+  assert.ok(page.includes("id('rings.sentence.save')"));
+  assert.ok(page.includes("id('rings.sentence.line')"));
+  assert.ok(page.includes('写一句这一年想留下的'));
   assert.ok(page.includes("id('rings.week.entry')"));
   // 空态、加载、错误。
   assert.ok(page.includes("id('rings.skeleton')"));
@@ -6413,11 +6415,42 @@ test('年轮首屏三块与三层半模态', () => {
   assert.ok(page.includes('WHY_RINGS_WIDTH'));
   assert.ok(page.includes('bullets: RINGS_CANNOT_SAY'));
   assert.ok(why.includes("Text(`· ${line}`)"));
-  // 一年一句由下一批以加密速记接入，本批页面不引用该存储。
-  assert.strictEqual(page.includes('YearSentenceService'), false);
+  // 一年一句经加密速记保存，页面接上存储。
+  assert.ok(page.includes('YearSentenceService'));
+  assert.ok(page.includes('service.save(this.year, text)'));
   // 不做激励。
   assert.strictEqual(page.includes('连续'), false);
   assert.strictEqual(page.includes('排行'), false);
+});
+
+test('一年一句走加密速记且不进痕迹与导出', () => {
+  const sentence = fs.readFileSync('entry/src/main/ets/note/YearSentenceService.ts', 'utf8');
+  const notes = fs.readFileSync('entry/src/main/ets/note/QuickNoteService.ts', 'utf8');
+  const exportService = fs.readFileSync('entry/src/main/ets/export/ExportService.ts', 'utf8');
+  const options = fs.readFileSync('entry/src/main/ets/export/ExportOptions.ts', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/YearRingsPage.ets', 'utf8');
+  // 存储走既有加密速记；空句子不写入，同年再存覆盖同一条。
+  assert.strictEqual(sentence.includes('preferences'), false);
+  assert.ok(sentence.includes('QuickNoteService.open'));
+  assert.ok(sentence.includes('updateNote'));
+  assert.ok(sentence.includes('YEAR_RING_TAG'));
+  assert.ok(sentence.includes('yearRingTag(year)'));
+  assert.ok(sentence.includes('SecurityLevel.LOCAL_ONLY'));
+  assert.ok(sentence.includes('NoteDepth.QUICK'));
+  assert.ok(sentence.includes('sentence.length === 0'));
+  assert.ok(sentence.includes('materials: []'));
+  // 时间线、计数与周统计排除年轮标签，年轮句子不生成材料。
+  assert.ok(notes.includes('export function isYearRingEvent'));
+  assert.ok(notes.includes('event.tags.includes(tag)'));
+  assert.ok(notes.includes('carriesYearRingTag(draft.tags)'));
+  assert.ok((notes.match(/!isYearRingEvent\(event\)/g) || []).length >= 4);
+  // 导出过滤同一标签，清单单独一行写明。
+  assert.ok(exportService.includes('liveEvents.filter((event: Event) => !isYearRingEvent(event))'));
+  assert.ok(options.includes('年轮的句子不进入导出'));
+  // 页面：保存后留下一行，失败就地说明并保留文字。
+  assert.ok(page.includes('this.savedSentence = text'));
+  assert.ok(page.includes('没有存上，文字还在。'));
+  assert.ok(page.includes('sentenceText = value'));
 });
 
 test('到期读刻字两栏并置，重读可给过去回信', () => {
