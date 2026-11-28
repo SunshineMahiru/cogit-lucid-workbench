@@ -20,7 +20,6 @@ export struct SectionCard {
     .padding(this.contentPadding)
     .backgroundColor(AppTheme.color.surface)
     .borderRadius(AppTheme.radius.card)
-    .border({ width: 0.5, color: AppTheme.color.border })
     .transition(reduceMotionOn() ? TransitionEffect.IDENTITY :
       TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 }))
         .animation({ curve: curves.springMotion(0.35, 0.9) }))
