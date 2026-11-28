@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -475,7 +476,7 @@ export struct ModelPage {
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         } else if (this.models.length === 0) {
           NoteEmptyState({
             title: '还没有模型',

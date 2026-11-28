@@ -44,7 +44,7 @@ export struct AgendaCard {
     }
   }
 
-  private toneColor(tone: AgendaTone): string {
+  private toneColor(tone: AgendaTone): ResourceColor {
     if (tone === AgendaTone.PRACTICE) {
       return AppTheme.color.evPractice;
     }
@@ -85,7 +85,7 @@ export struct AgendaCard {
       .alignItems(HorizontalAlign.Start)
 
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(14)
+        .fontSize(AppTheme.font.body)
         .fontColor([AppTheme.color.textMuted])
     }
     .width('100%')

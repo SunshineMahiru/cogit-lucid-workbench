@@ -17,7 +17,7 @@ export struct PlanMonthView {
     Column({ space: 8 }) {
       Row({ space: 8 }) {
         SymbolGlyph($r('sys.symbol.chevron_forward'))
-          .fontSize(14)
+          .fontSize(AppTheme.font.body)
           .fontColor([AppTheme.color.primary])
           .rotate({ angle: 180 })
           .width(28)
@@ -31,7 +31,7 @@ export struct PlanMonthView {
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         SymbolGlyph($r('sys.symbol.chevron_forward'))
-          .fontSize(14)
+          .fontSize(AppTheme.font.body)
           .fontColor([AppTheme.color.primary])
           .width(28)
           .height(24)

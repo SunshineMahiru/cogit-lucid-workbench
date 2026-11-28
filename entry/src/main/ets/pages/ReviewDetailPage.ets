@@ -1,8 +1,11 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { common } from '@kit.AbilityKit';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ReviewDetailView, ReviewService } from '../review';
@@ -164,6 +167,20 @@ export struct ReviewDetailPage {
     return kindLabel(row.kindSnapshot);
   }
 
+  /** One secondary line: kind, source and level, separated by the official middle dot. */
+  private materialTags(row: ReviewMaterial): string {
+    const tags: string[] = [this.kindLabelOf(row)];
+    const source = sourceLabel(row.sourceSnapshot);
+    if (source.length > 0) {
+      tags.push(source);
+    }
+    const level = levelLabel(row.levelSnapshot);
+    if (level.length > 0) {
+      tags.push(level);
+    }
+    return tags.join(' · ');
+  }
+
   private loadPreview(reviewId: string): void {
     const detail = previewStore.findReview(reviewId);
     if (detail === null) {
@@ -227,110 +244,59 @@ export struct ReviewDetailPage {
 
   @Builder
   citedSection() {
-    SectionCard() {
-      Column({ space: 8 }) {
-        Text(`引用的材料 · ${this.cited.length} 条`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
-          .width('100%')
-        ForEach(this.cited, (row: ReviewMaterial) => {
-          Column({ space: 4 }) {
-            Row({ space: 4 }) {
-              this.miniTag(this.kindLabelOf(row))
-              if (sourceLabel(row.sourceSnapshot).length > 0) {
-                this.miniTag(sourceLabel(row.sourceSnapshot))
-              }
-              if (levelLabel(row.levelSnapshot).length > 0) {
-                this.miniTag(levelLabel(row.levelSnapshot))
-              }
-            }
-            .width('100%')
-            if (row.snapshotMissing) {
-              Text('来源已删除')
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-            } else {
-              Text(summaryOf(row.textSnapshot))
-                .fontSize(AppTheme.font.bodyStrong)
-                .lineHeight(roleLineHeight('body'))
-                .fontColor(AppTheme.color.text)
-                .width('100%')
-            }
-          }
-          .width('100%')
-          .padding(AppTheme.spacing.s10)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-        }, (row: ReviewMaterial) => row.materialId)
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      OfficialSectionTitle({ title: `引用的材料 · ${this.cited.length} 条` })
+      ForEach(this.cited, (row: ReviewMaterial) => {
+        OfficialListRow({
+          rowId: `review_material_row_${row.materialId}`,
+          primaryText: row.snapshotMissing ? '来源已删除' : summaryOf(row.textSnapshot),
+          secondaryText: this.materialTags(row),
+          roundTop: true,
+          roundBottom: true,
+          a11yText: this.materialTags(row)
+        })
+      }, (row: ReviewMaterial) => row.materialId)
     }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   evidenceSection() {
-    SectionCard() {
-      Column({ space: 8 }) {
-        Text(`证据 · ${this.evidence.length} 条`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
-          .width('100%')
-        ForEach(this.evidence, (item: EvidenceItem) => {
-          Column({ space: 4 }) {
-            Row({ space: 4 }) {
-              this.miniTag(evidenceSourceLabel(item.sourceType))
-              this.miniTag(evidenceEffectLabel(item.effect))
-            }
-            .width('100%')
-            Text(item.note.length > 0 ? item.note : '（未填写说明）')
-              .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(item.note.length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
-              .width('100%')
-          }
-          .width('100%')
-          .padding(AppTheme.spacing.s10)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-        }, (item: EvidenceItem) => item.id)
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      OfficialSectionTitle({ title: `证据 · ${this.evidence.length} 条` })
+      ForEach(this.evidence, (item: EvidenceItem) => {
+        OfficialListRow({
+          rowId: `review_evidence_row_${item.id}`,
+          primaryText: item.note.length > 0 ? item.note : '（未填写说明）',
+          secondaryText: `${evidenceSourceLabel(item.sourceType)} · ${evidenceEffectLabel(item.effect)}`,
+          roundTop: true,
+          roundBottom: true,
+          a11yText: evidenceSourceLabel(item.sourceType)
+        })
+      }, (item: EvidenceItem) => item.id)
     }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   costSection() {
-    SectionCard() {
-      Column({ space: 8 }) {
-        Text(`成本 · ${this.costs.length} 条`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
-          .width('100%')
-        ForEach(this.costs, (note: CostNote) => {
-          Column({ space: 4 }) {
-            Row({ space: 4 }) {
-              this.miniTag(costDimensionLabel(note.dimension))
-              this.miniTag(note.bearable ? '可承受' : '不可承受')
-            }
-            .width('100%')
-            Text(note.text.length > 0 ? note.text : '（未填写说明）')
-              .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(note.text.length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
-              .width('100%')
-          }
-          .width('100%')
-          .padding(AppTheme.spacing.s10)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-        }, (note: CostNote) => note.id)
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      OfficialSectionTitle({ title: `成本 · ${this.costs.length} 条` })
+      ForEach(this.costs, (note: CostNote) => {
+        OfficialListRow({
+          rowId: `review_cost_row_${note.id}`,
+          primaryText: note.text.length > 0 ? note.text : '（未填写说明）',
+          secondaryText: `${costDimensionLabel(note.dimension)} · ${note.bearable ? '可承受' : '不可承受'}`,
+          roundTop: true,
+          roundBottom: true,
+          a11yText: costDimensionLabel(note.dimension)
+        })
+      }, (note: CostNote) => note.id)
     }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   private anchorReason(id: string): string {
@@ -410,36 +376,21 @@ export struct ReviewDetailPage {
 
   @Builder
   citedDecisionSection() {
-    SectionCard() {
-      Column({ space: 8 }) {
-        Text(`涉及的决定 · ${this.citedDecisions.length} 条`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
-          .width('100%')
-        ForEach(this.citedDecisions, (item: ReviewDecisionItem) => {
-          Column({ space: 2 }) {
-            Text(item.missing ? '来源已删除' : (item.title.length > 0 ? item.title : '（未填写标题）'))
-              .fontSize(AppTheme.font.bodyStrong)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(item.missing ? AppTheme.color.textMuted : AppTheme.color.text)
-              .width('100%')
-            if (!item.missing) {
-              Text(item.choice.length > 0 ? item.choice : '（未记录选择）')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-            }
-          }
-          .width('100%')
-          .padding(AppTheme.spacing.s10)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
-          .id(`review_decision_row_${item.id}`)
-        }, (item: ReviewDecisionItem) => `${item.id}_${item.missing ? 1 : 0}`)
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      OfficialSectionTitle({ title: `涉及的决定 · ${this.citedDecisions.length} 条` })
+      ForEach(this.citedDecisions, (item: ReviewDecisionItem) => {
+        OfficialListRow({
+          rowId: `review_decision_row_${item.id}`,
+          primaryText: item.missing ? '来源已删除' : (item.title.length > 0 ? item.title : '（未填写标题）'),
+          secondaryText: item.missing ? '' : (item.choice.length > 0 ? item.choice : '（未记录选择）'),
+          roundTop: true,
+          roundBottom: true,
+          a11yText: item.title
+        })
+      }, (item: ReviewDecisionItem) => `${item.id}_${item.missing ? 1 : 0}`)
     }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   private openAttach(): void {
@@ -493,8 +444,8 @@ export struct ReviewDetailPage {
       if (this.isLoading) {
         Column() {
           LoadingProgress()
-            .width(32)
-            .height(32)
+            .width(OfficialTokens.size.tabIcon)
+            .height(OfficialTokens.size.tabIcon)
             .color(AppTheme.color.primary)
         }
         .width('100%')
@@ -534,6 +485,7 @@ export struct ReviewDetailPage {
                     .fontSize(AppTheme.font.body)
                     .fontColor(AppTheme.color.textSecondary)
                     .layoutWeight(1)
+                  OfficialStatusPill({ label: '已结束', tone: OfficialStatusTone.ENDED })
                 }
                 .width('100%')
                 Text(this.detail.createdAtLabel)
@@ -550,7 +502,7 @@ export struct ReviewDetailPage {
                       .fontSize(AppTheme.font.body)
                       .fontColor(AppTheme.color.primary)
                     SymbolGlyph($r('sys.symbol.chevron_forward'))
-                      .fontSize(14)
+                      .fontSize(AppTheme.font.body)
                       .fontColor([AppTheme.color.primary])
                   }
                   .width('100%')
@@ -632,43 +584,31 @@ export struct ReviewDetailPage {
               }
             }
 
-            SectionCard() {
-              Column({ space: 6 }) {
-                Text(`锚点对照 · ${this.detail.anchors.length} 条`)
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                if (this.detail.anchors.length === 0) {
-                  Text('本次未选择锚点')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                } else {
-                  ForEach(this.detail.anchors, (anchor: Anchor) => {
-                    Column({ space: 2 }) {
-                      Text(anchor.text)
-                        .fontSize(AppTheme.font.bodyStrong)
-                        .lineHeight(roleLineHeight('body'))
-                        .fontColor(AppTheme.color.text)
-                        .width('100%')
-                      Text(anchor.source)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.textMuted)
-                        .width('100%')
-                      if (this.anchorReason(anchor.id).length > 0) {
-                        Text(`选择理由：${this.anchorReason(anchor.id)}`)
-                          .fontSize(AppTheme.font.caption)
-                          .fontColor(AppTheme.color.textSecondary)
-                          .width('100%')
-                      }
-                    }
-                    .width('100%')
-                  }, (anchor: Anchor) => anchor.id)
-                }
+            Column({ space: OfficialTokens.metric.gapMVp }) {
+              OfficialSectionTitle({ title: `锚点对照 · ${this.detail.anchors.length} 条` })
+              if (this.detail.anchors.length === 0) {
+                OfficialListRow({
+                  primaryText: '本次未选择锚点',
+                  roundTop: true,
+                  roundBottom: true
+                })
+              } else {
+                ForEach(this.detail.anchors, (anchor: Anchor) => {
+                  OfficialListRow({
+                    rowId: `review_anchor_row_${anchor.id}`,
+                    primaryText: anchor.text,
+                    secondaryText: anchor.source,
+                    description: this.anchorReason(anchor.id).length > 0 ?
+                      `选择理由：${this.anchorReason(anchor.id)}` : '',
+                    roundTop: true,
+                    roundBottom: true,
+                    a11yText: anchor.text
+                  })
+                }, (anchor: Anchor) => anchor.id)
               }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
             }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
           .padding(AppTheme.spacing.page)

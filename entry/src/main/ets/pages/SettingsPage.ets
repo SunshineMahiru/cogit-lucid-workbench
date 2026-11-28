@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
-import { AppTheme, sheetHex } from '../theme/AppTheme';
+import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -20,10 +21,6 @@ import {
   defaultAppSettings,
   sanitizeAppSettings
 } from '../settings';
-import {
-  PAGE_BACKGROUND_GROUPS,
-  PageBackgroundService
-} from '../settings/PageBackgroundService';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import {
   FatigueThresholds,
@@ -44,33 +41,11 @@ import { DataManagementCard } from '../components/settings/DataManagementCard';
 import { securityLevelText } from '../note';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
-import { BrandStore } from '../settings/BrandStore';
-import { brandHint, nearestCompliant } from '../theme/BrandPalette';
-import { HdsColorPicker, HdsColorPickerTabType } from '@kit.UIDesignKit';
-import { pickerOptions, normalizePickedColor, initialFavorites } from '../theme/HdsStyle';
-import { isHexColor } from '../theme/Contrast';
-import { refreshBrand } from '../theme/AppTheme';
 import { setReduceMotion } from '../theme/MotionState';
-import { resourceManager } from '@kit.LocalizationKit';
 
 interface ModelOption {
   id: string;
   label: string;
-}
-
-interface BackgroundRowState {
-  key: string;
-  label: string;
-  path: string;
-}
-
-function initialBackgroundRows(): BackgroundRowState[] {
-  const rows: BackgroundRowState[] = [];
-  for (const group of PAGE_BACKGROUND_GROUPS) {
-    const row: BackgroundRowState = { key: group.key, label: group.label, path: '' };
-    rows.push(row);
-  }
-  return rows;
 }
 
 const MODEL_OPTIONS: ModelOption[] = [
@@ -85,9 +60,6 @@ export struct SettingsPage {
   @Local isLoading: boolean = true;
   @Local isSaving: boolean = false;
   @Local isDirty: boolean = false;
-  @Local brandDraft: string = '';
-  @Local brandDark: boolean = false;
-  @Local brandNotice: string = '';
   @Local isExporting: boolean = false;
   @Local exportLocalOnly: boolean = false;
   @Local exportStatements: boolean = false;
@@ -107,12 +79,9 @@ export struct SettingsPage {
   @Local publicExportChars: number = 0;
   @Local publicExportTotal: number = 0;
   @Local spentYuan: number = 0;
-  @Local backgroundBusy: string = '';
-  @Local globalApplied: boolean = false;
   @Local dataBusy: boolean = false;
   @Local clearArmed: boolean = false;
   @Local encryptionFallback: boolean = false;
-  @Local backgroundRows: BackgroundRowState[] = initialBackgroundRows();
   @Local thresholdCycles: string = '';
   @Local thresholdShare: string = '';
   @Local thresholdAlertDays: string = '';
@@ -148,16 +117,12 @@ export struct SettingsPage {
     try {
       this.store = await SettingsStore.open(context);
       this.settings = await this.store.load();
-      this.brandDraft = await (await BrandStore.open(context)).load();
-      this.brandDark = context.resourceManager.getConfigurationSync().colorMode ===
-        resourceManager.ColorMode.DARK;
       try {
         const spend = await LlmSpendStore.open(context);
         this.spentYuan = (await spend.load()).spentYuan;
       } catch (error) {
         this.spentYuan = 0;
       }
-      await this.loadBackgrounds(context);
       try {
         this.backupIncludeBackgrounds = await (await BackupOptionsStore.open(context)).includeBackgrounds();
       } catch (error) {
@@ -374,28 +339,6 @@ export struct SettingsPage {
     };
   }
 
-  /** Applies the picked colour at once; the palette is derived, never the raw pick. */
-  private async applyBrand(): Promise<void> {
-    const hostContext = this.getUIContext().getHostContext();
-    if (hostContext === undefined) {
-      return;
-    }
-    const value = this.brandDraft.trim();
-    if (value.length > 0 && !isHexColor(value)) {
-      this.brandNotice = '颜色写成 #RRGGBB 六位十六进制。';
-      return;
-    }
-    try {
-      const store = await BrandStore.open(hostContext);
-      const saved = await store.save(value);
-      refreshBrand();
-      this.brandDraft = saved;
-      this.brandNotice = saved.length === 0 ? '已放回默认色。' : '已换成你的颜色。';
-    } catch (error) {
-      this.brandNotice = '保存失败。';
-    }
-  }
-
   private async save(): Promise<void> {
     if (this.isSaving) {
       return;
@@ -416,29 +359,6 @@ export struct SettingsPage {
     } finally {
       this.isSaving = false;
     }
-  }
-
-  private async loadBackgrounds(context: common.Context): Promise<void> {
-    const rows: BackgroundRowState[] = [];
-    const states = await PageBackgroundService.groupStates(context);
-    for (const state of states) {
-      rows.push({ key: state.key, label: state.label, path: state.applied ? 'applied' : '' });
-    }
-    this.backgroundRows = rows;
-    this.globalApplied = (await PageBackgroundService.getGlobal(context)).length > 0;
-  }
-
-  private appliedSummary(): string {
-    let total = 0;
-    for (const row of this.backgroundRows) {
-      if (row.path.length > 0) {
-        total += 1;
-      }
-    }
-    if (total === 0) {
-      return '尚未设置';
-    }
-    return this.globalApplied ? `全局默认 · 覆盖 ${total} 个页面` : `已应用到 ${total} 个页面`;
   }
 
   private async shareExport(): Promise<void> {
@@ -855,11 +775,11 @@ export struct SettingsPage {
         Text(this.demoBusy ? '载入中…' : '载入')
           .id('settings_demo_confirm')
           .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(sheetHex())
+          .fontColor(AppTheme.color.onPrimary)
           .height(AppTheme.spacing.touch)
           .padding({ left: AppTheme.spacing.s24, right: AppTheme.spacing.s24 })
-          .backgroundColor(AppTheme.color.ink)
-          .borderRadius(AppTheme.radius.sm)
+          .backgroundColor(AppTheme.color.primary)
+          .borderRadius(AppTheme.radius.control)
           .textAlign(TextAlign.Center)
           .accessibilityText('确认载入演示数据，全部为合成记录，只写入本机')
           .onClick(() => {
@@ -892,7 +812,7 @@ export struct SettingsPage {
       .alignItems(HorizontalAlign.Start)
 
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(16)
+        .fontSize(AppTheme.font.bodyStrong)
         .fontColor([AppTheme.color.textMuted])
     }
     .id(rowId)
@@ -917,7 +837,6 @@ export struct SettingsPage {
       },
       onDestinationShown: () => {
         if (this.hostContext !== null) {
-          this.loadBackgrounds(this.hostContext);
           this.loadDemoState();
         }
       }
@@ -937,7 +856,7 @@ export struct SettingsPage {
       } else {
         Column() {
           Scroll() {
-            Column({ space: 12 }) {
+            Column({ space: OfficialTokens.metric.gapMVp }) {
               SectionCard() {
                 Column({ space: 10 }) {
                   Row() {
@@ -1109,7 +1028,7 @@ export struct SettingsPage {
                       .id('settings_export_local')
                   }
                   .width('100%')
-                  .height(40)
+                  .height(AppTheme.spacing.touch)
                   .onClick(() => {
                     this.exportLocalOnly = !this.exportLocalOnly;
                   })
@@ -1128,7 +1047,7 @@ export struct SettingsPage {
                       .id('settings_export_statement')
                   }
                   .width('100%')
-                  .height(40)
+                  .height(AppTheme.spacing.touch)
                   .onClick(() => {
                     this.exportStatements = !this.exportStatements;
                   })
@@ -1147,7 +1066,7 @@ export struct SettingsPage {
                       .id('settings_export_demo')
                   }
                   .width('100%')
-                  .height(40)
+                  .height(AppTheme.spacing.touch)
                   .onClick(() => {
                     this.exportDemo = !this.exportDemo;
                   })
@@ -1166,7 +1085,7 @@ export struct SettingsPage {
                       .id('settings_export_history')
                   }
                   .width('100%')
-                  .height(40)
+                  .height(AppTheme.spacing.touch)
                   .onClick(() => {
                     this.exportHistory = !this.exportHistory;
                   })
@@ -1247,7 +1166,7 @@ export struct SettingsPage {
                       .id('settings_export_backup_background')
                   }
                   .width('100%')
-                  .height(40)
+                  .height(AppTheme.spacing.touch)
                   .onClick(() => {
                     this.toggleBackupBackgrounds();
                   })
@@ -1417,40 +1336,6 @@ export struct SettingsPage {
                     this.clearDebugFlags();
                   }
                 })
-              }
-
-              SectionCard() {
-                Column({ space: 8 }) {
-                  Text('页面背景')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                  Text('设置各页面的背景图与应用范围；进入后可选择图片、应用到指定模块或恢复默认。')
-                    .fontSize(AppTheme.font.body)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
-                  Row({ space: 8 }) {
-                    Text(this.backgroundBusy === 'pending' ? '读取中…' : '打开页面背景')
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.onPrimary)
-                      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-                      .backgroundColor(AppTheme.color.primary)
-                      .borderRadius(AppTheme.radius.sm)
-                      .accessibilityText('打开页面背景设置')
-                      .onClick(() => {
-                        this.navStack.pushPathByName(ROUTES.BACKGROUND_APPLY, null);
-                      })
-                    Blank()
-                    Text(this.appliedSummary())
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textMuted)
-                  }
-                  .width('100%')
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
               }
 
               SectionCard() {
@@ -1652,73 +1537,6 @@ export struct SettingsPage {
                       .fontColor(AppTheme.color.warning)
                       .width('100%')
                   }
-                  Text('主色自取')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                  Column() {
-                    HdsColorPicker({
-                      initialColor: this.brandDraft.length > 0 ? this.brandDraft : '#4A6FA5',
-                      initialFavoriteColors: initialFavorites(),
-                      options: {
-                        tabs: [HdsColorPickerTabType.SPECTRUM, HdsColorPickerTabType.SLIDERS],
-                        circleRadius: pickerOptions().circleRadius
-                      },
-                      onColorSelected: (color: string) => {
-                        this.brandDraft = normalizePickedColor(color);
-                        this.brandNotice = '';
-                      }
-                    })
-                      .width('100%')
-                      .height(500)
-                  }
-                  .id('settings_brand_picker')
-                  .width('100%')
-                  TextInput({ text: this.brandDraft, placeholder: '#RRGGBB，留空放回默认' })
-                    .id('settings_brand_hex')
-                    .fontSize(AppTheme.font.caption)
-                    .padding(AppTheme.spacing.s8)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
-                    .borderRadius(AppTheme.radius.sm)
-                    .onChange((value: string) => {
-                      this.brandDraft = value;
-                      this.brandNotice = '';
-                    })
-                  Text(brandHint(this.brandDraft, this.brandDark))
-                    .id('settings_brand_hint')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
-                  Row({ space: AppTheme.spacing.s6 }) {
-                    TextButton({
-                      label: '用这个颜色',
-                      buttonId: 'settings_brand_apply',
-                      onTap: () => {
-                        this.applyBrand();
-                      }
-                    })
-                    TextButton({
-                      label: '采用最近的合格取值',
-                      buttonId: 'settings_brand_nearest',
-                      muted: true,
-                      onTap: () => {
-                        this.brandDraft = nearestCompliant(this.brandDraft, this.brandDark);
-                        this.applyBrand();
-                      }
-                    })
-                  }
-                  .width('100%')
-                  Text('深浅两套各自派生，跟随系统切换。所选色原样保留，界面用派生值保证正文可读。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                  if (this.brandNotice.length > 0) {
-                    Text(this.brandNotice)
-                      .id('settings_brand_notice')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.warning)
-                      .width('100%')
-                  }
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
@@ -1863,7 +1681,7 @@ export struct SettingsPage {
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
               .backgroundColor(this.isDirty && !this.isSaving ? AppTheme.color.primary : AppTheme.color.primaryDisabled)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(AppTheme.radius.control)
               .accessibilityText(this.isSaving ? '正在保存设置' : '保存设置')
               .onClick(() => {
                 if (!this.isSaving && this.isDirty) {

@@ -1,6 +1,7 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
 import { ImageSourceSheet } from '../components/ImageSourceSheet';
 import { DEFAULT_PROFILE, Profile, sanitizeProfile } from '../profile/Profile';
@@ -135,8 +136,8 @@ export struct IdentityEditPage {
     if (this.isLoading) {
       Column() {
         LoadingProgress()
-          .width(32)
-          .height(32)
+          .width(OfficialTokens.size.tabIcon)
+          .height(OfficialTokens.size.tabIcon)
           .color(AppTheme.color.primary)
       }
       .width('100%')
@@ -179,12 +180,12 @@ export struct IdentityEditPage {
           Row({ space: 10 }) {
             Text('取消')
               .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.textSecondary)
+              .fontColor(AppTheme.color.text)
               .layoutWeight(1)
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
               .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(AppTheme.radius.control)
               .onClick(() => {
                 this.cancel();
               })
@@ -195,7 +196,7 @@ export struct IdentityEditPage {
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
               .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(AppTheme.radius.control)
               .accessibilityText('保存身份信息')
               .onClick(() => {
                 this.save();

@@ -1,6 +1,8 @@
 import { AppTheme } from '../theme/AppTheme';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { SectionCard } from '../components/SectionCard';
 import { Skeleton } from '../components/Skeleton';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -433,7 +435,7 @@ export struct VowPage {
                 .fontColor(AppTheme.color.primary)
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_forward'))
-                .fontSize(14)
+                .fontSize(AppTheme.font.body)
                 .fontColor([AppTheme.color.primary])
             }
             .id('limit.fatigue.thresholds.entry')
@@ -463,7 +465,7 @@ export struct VowPage {
                   .fontColor(AppTheme.color.primary)
                   .layoutWeight(1)
                 SymbolGlyph($r('sys.symbol.chevron_forward'))
-                  .fontSize(14)
+                  .fontSize(AppTheme.font.body)
                   .fontColor([AppTheme.color.primary])
               }
               .id('limit.selfreview.trace')
@@ -646,31 +648,24 @@ export struct VowPage {
             dashed: true
           })
         } else {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(this.vows, (item: Vow) => {
-                Row({ space: AppTheme.spacing.s8 }) {
-                  Text(item.text)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
-                    .layoutWeight(1)
-                  Text(`第 ${item.step} 步`)
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                }
-                .width('100%')
-                .id(`vow_row_${item.id}`)
-                .padding(AppTheme.spacing.s10)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .borderRadius(AppTheme.radius.sm)
-                .onClick(() => {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            ForEach(this.vows, (item: Vow) => {
+              OfficialListRow({
+                rowId: `vow_row_${item.id}`,
+                primaryText: item.text,
+                operateText: `第 ${item.step} 步`,
+                showChevron: true,
+                roundTop: true,
+                roundBottom: true,
+                a11yText: `${item.text}，第 ${item.step} 步`,
+                onTap: () => {
                   this.openVow(item);
-                })
-              }, (item: Vow) => `${item.id}_${item.step}`)
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
+                }
+              })
+            }, (item: Vow) => `${item.id}_${item.step}`)
           }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
         }
 
         this.detailCard()

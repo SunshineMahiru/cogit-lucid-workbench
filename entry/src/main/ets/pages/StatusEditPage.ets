@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
@@ -437,12 +438,12 @@ export struct StatusEditPage {
         Text('只保存')
           .id('status_pause_cancel')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontColor(AppTheme.color.text)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.pauseVisible = false;
             if (this.navStack !== null) {
@@ -457,7 +458,7 @@ export struct StatusEditPage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isPausing ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.confirmPause();
           })
@@ -515,8 +516,8 @@ export struct StatusEditPage {
       if (this.isLoading) {
         Column() {
           LoadingProgress()
-            .width(32)
-            .height(32)
+            .width(OfficialTokens.size.tabIcon)
+            .height(OfficialTokens.size.tabIcon)
             .color(AppTheme.color.primary)
         }
         .width('100%')
@@ -629,13 +630,13 @@ export struct StatusEditPage {
                 .fontColor(AppTheme.color.primary)
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_down'))
-                .fontSize(14)
+                .fontSize(AppTheme.font.body)
                 .fontColor([AppTheme.color.primary])
                 .rotate({ angle: this.statusMoreOpen ? 180 : 0 })
             }
             .id('status_more_toggle')
             .width('100%')
-            .height(40)
+            .height(AppTheme.spacing.touch)
             .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
             .backgroundColor(AppTheme.color.surface)
             .borderRadius(AppTheme.radius.md)
@@ -728,8 +729,8 @@ export struct StatusEditPage {
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(this.isPreview ? AppTheme.color.textMuted : AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.md)
+              .backgroundColor(this.isPreview ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
+              .borderRadius(AppTheme.radius.control)
               .onClick(() => {
                 this.save(false);
               })
@@ -737,12 +738,12 @@ export struct StatusEditPage {
             Text('保存并暂停计划')
               .id('status_edit_save_pause')
               .fontSize(AppTheme.font.subtitle)
-              .fontColor(this.isPreview ? AppTheme.color.textMuted : AppTheme.color.primary)
+              .fontColor(this.isPreview ? AppTheme.color.onPrimaryDisabled : AppTheme.color.text)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(AppTheme.color.tint)
-              .borderRadius(AppTheme.radius.md)
+              .backgroundColor(this.isPreview ? AppTheme.color.primaryDisabled : AppTheme.color.surfaceAlt)
+              .borderRadius(AppTheme.radius.control)
               .onClick(() => {
                 this.save(true);
               })

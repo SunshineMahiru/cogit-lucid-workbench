@@ -1,4 +1,4 @@
-import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
+import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
 import { Ring, YearRings } from '../../analysis/note/Rings';
 
 const BASE_SIZE = 280;
@@ -72,14 +72,16 @@ export struct YearRingsChart {
       this.context.beginPath();
       this.context.lineWidth = ring.width * scale;
       if (ring.count === 0) {
-        this.context.strokeStyle = AppTheme.color.heatEmpty;
+        this.context.strokeStyle = canvasHex(AppTheme.color.heatEmpty, this.getUIContext().getHostContext(),
+          THEME_FALLBACK.line, THEME_FALLBACK.lineDark);
         this.context.setLineDash([]);
         // At thumbnail size the empty weeks sit under a vp apart; fading them keeps the
         // recorded weeks readable while every week stays on the ring.
         this.context.globalAlpha = Math.max(0.35, scale);
       } else {
         this.context.globalAlpha = 1;
-        this.context.strokeStyle = AppTheme.color.primary;
+        this.context.strokeStyle = canvasHex(AppTheme.color.primary, this.getUIContext().getHostContext(),
+          THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
         // More scene than feeling reads as a solid grain; more feeling leaves gaps.
         const gap = Math.round((1 - ring.density) * 6);
         this.context.setLineDash(gap <= 0 ? [] : [4 * scale, gap * scale]);
@@ -99,7 +101,8 @@ export struct YearRingsChart {
     }
     const chosen = rings[this.selectedWeek];
     this.context.beginPath();
-    this.context.strokeStyle = AppTheme.color.primary;
+    this.context.strokeStyle = canvasHex(AppTheme.color.primary, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
     this.context.globalAlpha = 1;
     this.context.lineWidth = Math.max(chosen.width * scale, 2 * scale);
     this.context.arc(this.centre(), this.centre(), this.radiusOf(chosen.week, rings.length), 0, Math.PI * 2);

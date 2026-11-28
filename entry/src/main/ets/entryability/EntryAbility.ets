@@ -3,7 +3,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { DbHelper } from '../db/DbHelper';
 import { appHealth } from '../app/AppHealth';
-import { applyInk, applyTheme, AppTheme, resolveColorHex } from '../theme/AppTheme';
+import { applyInk, applyTheme, AppTheme, canvasHex, resolveColorHex, THEME_FALLBACK, withAlpha } from '../theme/AppTheme';
 import { notifyPageBackgroundChanged } from '../settings/PageBackgroundBus';
 import { DebugFaults } from '../app/DebugFaults';
 import BuildProfile from 'BuildProfile';
@@ -43,11 +43,11 @@ export default class EntryAbility extends UIAbility {
     if (this.mainWindow === null) {
       return;
     }
-    const pageHex = resolveColorHex(AppTheme.color.page, this.context);
-    const statusColor = pageHex.length > 0 ? pageHex : (dark ? '#111417' : '#F1F3F5');
+    const statusColor = canvasHex(AppTheme.color.page, this.context, THEME_FALLBACK.page, THEME_FALLBACK.pageDark);
+    const statusTextColor = canvasHex(AppTheme.color.text, this.context, THEME_FALLBACK.text, THEME_FALLBACK.textDark);
     this.mainWindow.setWindowSystemBarProperties({
       statusBarColor: statusColor,
-      statusBarContentColor: dark ? '#FFFFFF' : '#000000'
+      statusBarContentColor: statusTextColor
     }).catch((error: Error) => {
       hilog.error(DOMAIN, TAG, 'setWindowSystemBarProperties failed: %{private}s', error.message);
     });
@@ -65,9 +65,9 @@ export default class EntryAbility extends UIAbility {
     });
     windowStage.getMainWindow().then((mainWindow: window.Window) => {
       this.mainWindow = mainWindow;
-      // The page scrim owns the surface colour, so the window itself stays clear and
-      // a translucent page can show what sits behind the application window.
-      mainWindow.setWindowBackgroundColor('#00000000');
+      // The page owns the surface colour, so the window itself stays transparent.
+      const windowBase = canvasHex(AppTheme.color.page, this.context, THEME_FALLBACK.page, THEME_FALLBACK.pageDark);
+      mainWindow.setWindowBackgroundColor(withAlpha(windowBase, 0));
       // Shrink the page instead of shifting it, so fixed bottom actions stay above the keyboard.
       mainWindow.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
       this.applySystemBar(this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);

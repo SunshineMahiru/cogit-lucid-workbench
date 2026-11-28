@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** Primary save action that reports its own progress state. */
 @ComponentV2
@@ -7,11 +8,11 @@ export struct NoteSaveBar {
   @Event onSave: () => void = () => {};
 
   build() {
-    Row({ space: 8 }) {
+    Row({ space: AppTheme.spacing.s8 }) {
       if (this.saving) {
         LoadingProgress()
-          .width(18)
-          .height(18)
+          .width(OfficialTokens.size.tabIcon)
+          .height(OfficialTokens.size.tabIcon)
           .color(AppTheme.color.onPrimaryDisabled)
         Text('保存中')
           .fontSize(AppTheme.font.subtitle)
@@ -24,10 +25,11 @@ export struct NoteSaveBar {
       }
     }
     .width('100%')
-    .height(44)
+    .height(OfficialTokens.size.touch)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(this.saving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(AppTheme.radius.control)
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
     .accessibilityText(this.saving ? '正在保存速记' : '保存速记')
     .onClick(() => {
       if (!this.saving) {

@@ -160,6 +160,7 @@ export struct CritiqueSection {
       TextButton({
         label: '保存批判',
         buttonId: 'critique_save',
+        emphasized: true,
         onTap: () => {
           this.save();
         }

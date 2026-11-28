@@ -90,6 +90,7 @@ export struct QuietRoomPage {
         TextButton({
           label: '记下',
           buttonId: 'quiet_record',
+          emphasized: true,
           onTap: () => {
             this.record();
           }

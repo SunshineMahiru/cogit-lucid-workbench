@@ -1,6 +1,8 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ChoiceChip } from '../components/ChoiceChip';
@@ -264,6 +266,7 @@ export struct RunTemplatePage {
           TextButton({
             label: '保存这套走法',
             buttonId: 'template_save',
+            emphasized: true,
             onTap: () => {
               this.save();
             }
@@ -304,6 +307,7 @@ export struct RunTemplatePage {
             TextButton({
               label: '新建',
               buttonId: 'template_create',
+              emphasized: true,
               onTap: () => {
                 this.create();
               }
@@ -318,7 +322,7 @@ export struct RunTemplatePage {
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         } else if (this.templates.length === 0) {
           NoteEmptyState({
             title: '还没有自己的走法',
@@ -326,9 +330,19 @@ export struct RunTemplatePage {
             dashed: true
           })
         } else {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(this.templates, (item: RunTemplate) => {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            ForEach(this.templates, (item: RunTemplate) => {
+              OfficialListRow({
+                rowId: `template_row_${item.id}`,
+                roundTop: true,
+                roundBottom: true,
+                a11yText: `${item.name}，${templateSummary(item)}`,
+                onTap: () => {
+                  this.selected = item;
+                  this.budgetText = String(Math.round(item.budgetSeconds / 60));
+                  this.notice = '';
+                }
+              }) {
                 Column({ space: AppTheme.spacing.s4 }) {
                   Text(item.name)
                     .fontSize(AppTheme.font.bodyStrong)
@@ -363,22 +377,13 @@ export struct RunTemplatePage {
                   }
                   .width('100%')
                 }
-                .id(`template_row_${item.id}`)
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
-                .padding(AppTheme.spacing.s10)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .borderRadius(AppTheme.radius.sm)
-                .onClick(() => {
-                  this.selected = item;
-                  this.budgetText = String(Math.round(item.budgetSeconds / 60));
-                  this.notice = '';
-                })
-              }, (item: RunTemplate) => `${item.id}_${item.sortOrder}_${item.steps.length}`)
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
+              }
+            }, (item: RunTemplate) => `${item.id}_${item.sortOrder}_${item.steps.length}`)
           }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
         }
 
         this.editor()

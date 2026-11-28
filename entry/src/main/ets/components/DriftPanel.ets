@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { GateService } from '../gate/GateService';
@@ -339,7 +340,7 @@ export struct DriftPanel {
         .width('100%')
 
         if (this.isLoading) {
-          LoadingProgress().width(24).height(24).color(AppTheme.color.primary)
+          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         } else if (this.targets.length === 0) {
           Text('还没有可重读的记录。')
             .fontSize(AppTheme.font.caption)

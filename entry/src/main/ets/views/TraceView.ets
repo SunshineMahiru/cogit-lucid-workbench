@@ -1,4 +1,5 @@
-import { AppTheme, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
+import { OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
 import { TextButton } from '../components/TextButton';
@@ -157,6 +158,14 @@ export struct TraceView {
     return this.dueLabel();
   }
 
+  /** Screen readers get the visible sentence of a row, sealed or open. */
+  private rowAccessibility(item: NoteListItem): string {
+    if (item.level === SecurityLevel.SEALED) {
+      return securityLevelText(item.level);
+    }
+    return item.summary.length > 0 ? item.summary : item.title;
+  }
+
   /** Any open half-modal owns the screen; the entries beneath it do not take taps. */
   private sheetOpen(): boolean {
     return this.moreVisible || this.whyVisible;
@@ -168,9 +177,9 @@ export struct TraceView {
     Row() {
       Text('今天')
         .id('trace.entry.today')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.inkQuiet)
-        .height(AppTheme.spacing.touch)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .height(OfficialTokens.size.touch)
         .accessibilityText('今天的读数')
         .onClick(() => {
           if (this.sheetOpen()) {
@@ -181,9 +190,9 @@ export struct TraceView {
       Blank()
       Text('更多')
         .id('trace.entry.more')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.inkQuiet)
-        .height(AppTheme.spacing.touch)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .height(OfficialTokens.size.touch)
         .accessibilityText('更多入口')
         .onClick(() => {
           if (this.sheetOpen()) {
@@ -193,27 +202,28 @@ export struct TraceView {
         })
     }
     .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
     .alignItems(VerticalAlign.Center)
   }
 
   @Builder
   dueRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.dueLabel())
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(16)
-        .fontColor([AppTheme.color.inkQuiet])
+        .fontSize(OfficialTokens.size.rowIcon)
+        .fontColor([OfficialTokens.color.iconSecondary])
     }
     .id(this.dueLine !== null ? 'trace.gate.due' : 'trace.inscription.due')
     .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .constraintSize({ minHeight: OfficialTokens.size.touch })
+    .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
     .accessibilityText(this.dueAccessibility())
     .onClick(() => {
       if (this.sheetOpen()) {
@@ -228,83 +238,60 @@ export struct TraceView {
   }
 
   @Builder
-  skeletonLine(width: string) {
-    Row()
-      .width(width)
-      .height(2)
-      .backgroundColor(AppTheme.color.border)
-      .borderRadius(1)
-  }
-
-  @Builder
   loadingRows() {
-    Column({ space: AppTheme.spacing.s16 }) {
-      this.skeletonLine('60%')
-      this.skeletonLine('40%')
+    Column() {
+      OfficialSkeleton({ rowCount: 3, skeletonId: 'trace.timeline.skeleton' })
     }
     .width('100%')
     .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      top: AppTheme.spacing.s16
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL
     })
     .alignItems(HorizontalAlign.Start)
   }
 
+  /** Row body inside the official card; the row primitive owns the card chrome and spacing. */
   @Builder
-  timelineRow(item: NoteListItem) {
-    Column() {
-      if (item.level === SecurityLevel.SEALED) {
-        // A sealed row states only that it exists, how it is held and when.
-        Row({ space: AppTheme.spacing.s8 }) {
-          SymbolGlyph($r('sys.symbol.lock'))
-            .fontSize(14)
-            .fontColor([AppTheme.color.inkQuiet])
-          Text(securityLevelText(item.level))
-            .fontSize(AppTheme.font.caption)
-            .fontWeight(FontWeight.Medium)
-            .lineHeight(18)
-            .fontColor(AppTheme.color.inkQuiet)
-          Blank()
-          Text(item.timeLabel)
-            .fontSize(AppTheme.font.note)
-            .lineHeight(18)
-            .fontColor(AppTheme.color.inkQuiet)
-        }
-        .width('100%')
-        .height(AppTheme.spacing.touch)
-        .alignItems(VerticalAlign.Center)
-      } else {
-        Row({ space: AppTheme.spacing.s8 }) {
-          Text(item.timeLabel)
-            .fontSize(AppTheme.font.note)
-            .lineHeight(18)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width(80)
-            .maxLines(1)
-          Text(item.summary.length > 0 ? item.summary : item.title)
-            .fontSize(AppTheme.font.body)
-            .lineHeight(22)
-            .fontColor(AppTheme.color.ink)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .height(AppTheme.spacing.touch)
-        .alignItems(VerticalAlign.Center)
+  timelineRowContent(item: NoteListItem) {
+    if (item.level === SecurityLevel.SEALED) {
+      // A sealed row states only that it exists, how it is held and when.
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        SymbolGlyph($r('sys.symbol.lock'))
+          .fontSize(OfficialTokens.size.rowIcon)
+          .fontColor([OfficialTokens.color.textTertiary])
+        Text(securityLevelText(item.level))
+          .fontSize(OfficialTokens.font.captionL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
+        Blank()
+        Text(item.timeLabel)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
       }
-
-      Divider()
-        .strokeWidth(0.5)
-        .color(AppTheme.color.border)
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+    } else {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Text(item.timeLabel)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .width(OfficialTokens.metric.timeColumnVp)
+          .maxLines(1)
+        Text(item.summary.length > 0 ? item.summary : item.title)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
-    .id(`trace.timeline.${item.id}`)
-    .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-    .onClick(() => {
-      this.openNote(item);
-    })
   }
 
   @Builder
@@ -312,10 +299,11 @@ export struct TraceView {
     if (this.loading) {
       this.loadingRows()
     } else if (this.failed) {
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text('没有读出来。')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.ink)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
           .layoutWeight(1)
         TextButton({
           label: '重试',
@@ -327,24 +315,43 @@ export struct TraceView {
         })
       }
       .width('100%')
-      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+      .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
       .alignItems(VerticalAlign.Center)
     } else if (this.notes.length === 0) {
-      Text('这里空着。写一句就算。')
-        .fontSize(AppTheme.font.note)
-        .lineHeight(18)
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
-        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8 })
+      Column() {
+        Text('这里空着。写一句就算。')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+      }
+      .width('100%')
+      .padding(OfficialTokens.size.gapL)
+      .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+      .backgroundColor(OfficialTokens.color.listCard)
+      .borderRadius(OfficialTokens.radius.card)
+      .alignItems(HorizontalAlign.Start)
     } else {
-      List({ space: 0 }) {
+      List({ space: OfficialTokens.metric.gapMVp }) {
         ForEach(this.notes, (item: NoteListItem) => {
           ListItem() {
-            this.timelineRow(item)
+            // Every row is its own white card: all four corners round, no hairline between rows.
+            OfficialListRow({
+              rowId: `trace.timeline.${item.id}`,
+              roundTop: true,
+              roundBottom: true,
+              a11yText: this.rowAccessibility(item),
+              onTap: () => {
+                this.openNote(item);
+              }
+            }) {
+              this.timelineRowContent(item)
+            }
           }
         }, (item: NoteListItem) => item.id)
       }
       .width('100%')
+      .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
       .scrollBar(BarState.Off)
     }
   }
@@ -360,8 +367,8 @@ export struct TraceView {
       })
     }
     .width('100%')
-    .backgroundColor(sheetHex())
-    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+    .backgroundColor(OfficialTokens.color.sheet)
+    .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
   }
 
   @Builder
@@ -370,8 +377,8 @@ export struct TraceView {
       WhySheet()
     }
     .width('100%')
-    .backgroundColor(sheetHex())
-    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+    .backgroundColor(OfficialTokens.color.sheet)
+    .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
   }
 
   build() {
@@ -404,9 +411,9 @@ export struct TraceView {
         }
       })
         .margin({
-          left: AppTheme.spacing.s16,
-          right: AppTheme.spacing.s16,
-          top: AppTheme.spacing.s4
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapS
         })
 
       this.entryRow()
@@ -425,21 +432,21 @@ export struct TraceView {
       .width('100%')
       .height('100%')
       .bindSheet($$this.whyVisible, this.whySheet(), {
-        height: 220,
-        detents: [220],
-        detentSelection: 220,
+        height: OfficialTokens.metric.shortSheetHeight,
+        detents: [OfficialTokens.metric.shortSheetHeight],
+        detentSelection: OfficialTokens.metric.shortSheetHeight,
         dragBar: true,
-        backgroundColor: sheetHex()
+        backgroundColor: OfficialTokens.color.sheet
       })
     }
     .width('100%')
     .height('100%')
     .bindSheet($$this.moreVisible, this.moreSheet(), {
-      height: 320,
-      detents: [320, SheetSize.LARGE],
-      detentSelection: 320,
+      height: OfficialTokens.metric.mediumSheetHeight,
+      detents: [OfficialTokens.metric.mediumSheetHeight, SheetSize.LARGE],
+      detentSelection: OfficialTokens.metric.mediumSheetHeight,
       dragBar: true,
-      backgroundColor: sheetHex()
+      backgroundColor: OfficialTokens.color.sheet
     })
   }
 }

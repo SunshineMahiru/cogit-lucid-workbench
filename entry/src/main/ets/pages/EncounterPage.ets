@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { ChoiceChip } from '../components/ChoiceChip';
@@ -143,6 +144,7 @@ export struct EncounterPage {
       TextButton({
         label: '记为变量候选',
         buttonId: 'encounter_link_save',
+        emphasized: true,
         onTap: () => {
           this.link();
         }
@@ -161,7 +163,7 @@ export struct EncounterPage {
               .fontColor(AppTheme.color.text)
               .width('100%')
             if (this.isLoading) {
-              LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+              LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
             } else if (this.pair === null) {
               Text('还没有相隔够远的两条痕迹。')
                 .fontSize(AppTheme.font.caption)
@@ -187,6 +189,7 @@ export struct EncounterPage {
                 TextButton({
                   label: '连一条关系',
                   buttonId: 'encounter_link',
+                  emphasized: true,
                   onTap: () => {
                     this.linking = true;
                     this.notice = '';

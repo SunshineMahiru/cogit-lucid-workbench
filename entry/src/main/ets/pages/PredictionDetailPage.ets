@@ -12,6 +12,7 @@ import { ROUTES } from '../navigation/Routes';
 import { AppTheme, FONT_WEIGHT, sheetHex } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { SurfaceFace } from '../theme/Surface';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { previewStore } from '../preview/PreviewStore';
@@ -156,6 +157,14 @@ export struct PredictionDetailPage {
     return predictionStatusText(item.status, this.settledOutcome(item));
   }
 
+  /** Pending is active; a held claim passed; every other settlement has ended. */
+  private statusTone(item: PredictionDetail): OfficialStatusTone {
+    if (item.status === PredictionStatus.PENDING) {
+      return OfficialStatusTone.ACTIVE;
+    }
+    return this.settledOutcome(item) === 'hold' ? OfficialStatusTone.PASSED : OfficialStatusTone.ENDED;
+  }
+
   private claimStyle(): ClaimInkStyle {
     return claimInk(this.strengthCap());
   }
@@ -221,7 +230,7 @@ export struct PredictionDetailPage {
       .width(width)
       .height(2)
       .backgroundColor(AppTheme.color.border)
-      .borderRadius(1)
+      .borderRadius(AppTheme.radius.xs)
   }
 
   /** The judgment is the visual centre: size, weight and ink all follow the evidence cap. */
@@ -328,12 +337,13 @@ export struct PredictionDetailPage {
           .lineHeight(roleLineHeight('label'))
           .fontColor(AppTheme.color.inkQuiet)
         Blank()
-        Text(this.resultText(this.detail))
-          .id('claim_status')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(roleLineHeight('label'))
-          .fontColor(AppTheme.color.ink)
+        Row() {
+          OfficialStatusPill({
+            label: this.resultText(this.detail),
+            tone: this.statusTone(this.detail)
+          })
+        }
+        .id('claim_status')
       }
       .width('100%')
 
@@ -353,12 +363,12 @@ export struct PredictionDetailPage {
             .id('claim_settle')
             .fontSize(AppTheme.font.body)
             .fontWeight(FONT_WEIGHT.bodyStrong)
-            .fontColor(sheetHex())
+            .fontColor(AppTheme.color.onPrimary)
             .width('100%')
             .height(AppTheme.spacing.touch)
             .textAlign(TextAlign.Center)
-            .backgroundColor(AppTheme.color.ink)
-            .borderRadius(AppTheme.radius.lg)
+            .backgroundColor(AppTheme.color.primary)
+            .borderRadius(AppTheme.radius.control)
             .onClick(() => {
               this.openSettle();
             })

@@ -58,9 +58,8 @@ function untilReadable(brand: string, dark: boolean): string {
 }
 
 /**
- * One picked colour grows the whole palette. The pick is never overwritten: the derived
- * primary is what the interface uses, and the nearest compliant value is offered separately
- * so the author decides whether to adopt it.
+ * One picked colour grows the whole palette. The interface no longer renders this derivation:
+ * the official brand token is fixed by `AppTheme`, while the picker keeps its advice helpers.
  */
 /** The six preset brand colours offered as initial favourites in the colour picker. */
 export const BRAND_SWATCHES: string[] = ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9'];

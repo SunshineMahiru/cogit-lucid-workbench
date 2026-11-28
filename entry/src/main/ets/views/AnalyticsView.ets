@@ -13,7 +13,7 @@ import { CoverageDay } from '../analytics/Coverage';
 import { CalibrationBin, Decomposition, DomainRate, decompose, rateWithInterval } from '../analysis/calibration/CalibrationStats';
 import { AnalysisResult } from '../analysis/types';
 import { EvidenceChip } from '../components/EvidenceChip';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
@@ -43,12 +43,6 @@ import {
   DEMO_STATS_PREDICTIONS,
   DEMO_STATS_RELATIONS
 } from '../analytics/DemoStats';
-
-const HIT_COLOR = 0xFF4A6FA5;
-const LINE_COLOR = 0xFF2E6F9E;
-const REF_COLOR = 0xFFB7B3A6;
-const SUCCESS_COLOR = 0xFF2E7D32;
-const WARNING_COLOR = 0xFFB0761E;
 
 /**
  * Local judgement dashboard body: six questions answered from the device itself. It renders a
@@ -98,6 +92,27 @@ export struct AnalyticsView {
   @Monitor('refreshToken')
   onRefreshToken(): void {
     this.load();
+  }
+
+  /** Chart series colours resolve through the same official tokens as the rest of the page. */
+  private brandColor(): number {
+    return canvasArgb(AppTheme.color.primary, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
+  }
+
+  private referenceColor(): number {
+    return canvasArgb(AppTheme.color.textSecondary, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.textSecondary, THEME_FALLBACK.textSecondaryDark);
+  }
+
+  private successColor(): number {
+    return canvasArgb(AppTheme.color.success, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.success, THEME_FALLBACK.successDark);
+  }
+
+  private warningColor(): number {
+    return canvasArgb(AppTheme.color.warning, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.warning, THEME_FALLBACK.warningDark);
   }
 
   private demoInput(): LocalStatsInput {
@@ -218,8 +233,8 @@ export struct AnalyticsView {
       { label: '100%', value: 100, note: '', x: 100 }
     ];
     return [
-      { name: '实际命中', color: HIT_COLOR, points: this.calibrationPoints(report) },
-      { name: '理想校准', color: REF_COLOR, points: ideal }
+      { name: '实际命中', color: this.brandColor(), points: this.calibrationPoints(report) },
+      { name: '理想校准', color: this.referenceColor(), points: ideal }
     ];
   }
 
@@ -232,7 +247,7 @@ export struct AnalyticsView {
         note: `${month.settled} 条`
       });
     }
-    return [{ name: '命中率', color: LINE_COLOR, points: points }];
+    return [{ name: '命中率', color: this.brandColor(), points: points }];
   }
 
   private confidencePoints(report: LocalStatsReport): ChartPoint[] {
@@ -265,7 +280,7 @@ export struct AnalyticsView {
         note: `${point.interpretationChars}/${point.sceneFeelingChars} 字`
       };
     });
-    return [{ name: '解释/现场', color: WARNING_COLOR, points: points }];
+    return [{ name: '解释/现场', color: this.warningColor(), points: points }];
   }
 
   private ratioMax(report: LocalStatsReport): number {
@@ -278,15 +293,15 @@ export struct AnalyticsView {
 
   private correctionSlices(report: LocalStatsReport): ChartSlice[] {
     return [
-      { label: '已回应', value: report.correction.responded, color: SUCCESS_COLOR },
-      { label: '待回应', value: report.correction.pending, color: WARNING_COLOR }
+      { label: '已回应', value: report.correction.responded, color: this.successColor() },
+      { label: '待回应', value: report.correction.pending, color: this.warningColor() }
     ];
   }
 
   private revisionSlices(report: LocalStatsReport): ChartSlice[] {
     return [
-      { label: '实质重建', value: report.revision.substantive, color: SUCCESS_COLOR },
-      { label: '仅术语增加', value: report.revision.termOnly, color: WARNING_COLOR }
+      { label: '实质重建', value: report.revision.substantive, color: this.successColor() },
+      { label: '仅术语增加', value: report.revision.termOnly, color: this.warningColor() }
     ];
   }
 
@@ -326,7 +341,7 @@ export struct AnalyticsView {
         note: `${month.settled} 条`
       });
     }
-    return [{ name: '远端命中率', color: LINE_COLOR, points: points }];
+    return [{ name: '远端命中率', color: this.brandColor(), points: points }];
   }
 
   private remoteGeneratedAt(): string {
@@ -863,7 +878,7 @@ export struct AnalyticsView {
       if (this.horizonPoints(report).length > 0) {
         SimpleBarChart({
           points: this.horizonPoints(report),
-          color: LINE_COLOR,
+          color: this.brandColor(),
           maxValue: 100,
           horizontal: true,
           chartHeight: 140
@@ -881,7 +896,7 @@ export struct AnalyticsView {
       if (this.confidencePoints(report).length > 0) {
         SimpleBarChart({
           points: this.confidencePoints(report),
-          color: HIT_COLOR,
+          color: this.brandColor(),
           maxValue: 100,
           chartHeight: 140
         })
@@ -1121,7 +1136,7 @@ export struct AnalyticsView {
         AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
       .textAlign(TextAlign.Center)
       .width(48)
-      .height(40)
+      .height(AppTheme.spacing.touch)
       .backgroundColor(this.chosenLevel(exercise) === level ? AppTheme.color.tint : AppTheme.color.chip)
       .borderRadius(AppTheme.radius.sm)
       .onClick(() => {

@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 
 /** The trace page's own copy for why one sentence is enough. */
 export const WHY_TRACE_ONE_LINE = '写一句就够。多写的部分留给详情页。你写下的每个字只属于你，默认不出本机。';
@@ -37,20 +37,20 @@ export struct WhySheet {
   build() {
     Column({ space: AppTheme.spacing.s8 }) {
       Text('为什么')
-        .fontSize(20)
+        .fontSize(AppTheme.font.subtitle)
         .fontWeight(FontWeight.Bold)
-        .lineHeight(30)
+        .lineHeight(LINE_HEIGHT.title)
         .fontColor(AppTheme.color.ink)
         .width('100%')
       Text(this.body)
         .fontSize(AppTheme.font.body)
-        .lineHeight(22)
+        .lineHeight(LINE_HEIGHT.body)
         .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
       ForEach(this.bullets, (line: string) => {
         Text(`· ${line}`)
           .fontSize(AppTheme.font.note)
-          .lineHeight(18)
+          .lineHeight(LINE_HEIGHT.note)
           .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }, (line: string) => line)

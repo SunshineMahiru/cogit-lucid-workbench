@@ -15,7 +15,7 @@ export type InkKey =
   'ink' | 'inkQuiet' | 'inkFaint' | 'hatch' | 'strain' | 'strainWash' | 'page' | 'surface' | 'hairline';
 
 /** Light literals of the three system-backed surfaces, from the frozen plan. */
-export const LIGHT_PAGE_HEX = '#F1F3F5';
+export const LIGHT_PAGE_HEX = '#F2F3F5';
 export const LIGHT_SURFACE_HEX = '#FFFFFF';
 export const LIGHT_HAIRLINE_HEX = '#D8DEE6';
 

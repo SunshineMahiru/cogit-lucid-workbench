@@ -9,6 +9,7 @@ import { PredictionStatus } from '../model/PredictionStatus';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
 import { formatDate } from '../analysis/time/DateTime';
+import { OfficialStatusPill, OfficialStatusTone } from './OfficialStatusPill';
 import { SectionCard } from './SectionCard';
 import { TagChip } from './TagChip';
 
@@ -68,6 +69,11 @@ export struct PredictionListCard {
     return AppTheme.color.chip;
   }
 
+  /** Open rows are active; a settled row has ended. The outcome keeps its own chip below. */
+  private lifecycleTone(): OfficialStatusTone {
+    return this.isOpen() ? OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED;
+  }
+
   private excerpt(): string {
     return this.item.hypothesisExcerpt.length > 0 ? this.item.hypothesisExcerpt : this.item.judgment;
   }
@@ -96,11 +102,10 @@ export struct PredictionListCard {
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1)
-            TagChip({
+            OfficialStatusPill({
               label: predictionLifecycleLabel(this.item.status),
-              tone: this.isOpen() ? AppTheme.color.warning : AppTheme.color.textSecondary,
-              surface: this.isOpen() ? AppTheme.color.warningSurface : AppTheme.color.chip,
-              selected: true
+              tone: this.lifecycleTone(),
+              pillId: `prediction_lifecycle_${this.item.id}`
             })
           }
           .width('100%')

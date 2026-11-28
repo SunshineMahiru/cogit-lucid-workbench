@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -513,6 +514,7 @@ export struct ActPage {
             TextButton({
               label: '建立',
               buttonId: 'act_create',
+              emphasized: true,
               onTap: () => {
                 this.create();
               }
@@ -523,7 +525,7 @@ export struct ActPage {
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         } else if (this.acts.length === 0) {
           NoteEmptyState({
             title: '还没有行动',
@@ -583,6 +585,7 @@ export struct ActPage {
               TextButton({
                 label: '保存行动',
                 buttonId: 'act_save',
+                emphasized: true,
                 onTap: () => {
                   this.save();
                 }

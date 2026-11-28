@@ -1,7 +1,9 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { RelationTrustBadge } from '../components/RelationTrustBadge';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -192,8 +194,8 @@ export struct RelationDetailPage {
       if (this.isLoading) {
         Column() {
           LoadingProgress()
-            .width(32)
-            .height(32)
+            .width(OfficialTokens.size.tabIcon)
+            .height(OfficialTokens.size.tabIcon)
             .color(AppTheme.color.primary)
         }
         .width('100%')
@@ -323,43 +325,32 @@ export struct RelationDetailPage {
               }
             }
 
-            SectionCard() {
-              Column({ space: AppTheme.spacing.s6 }) {
-                Text('关联记录')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                if (this.detail.linkedRecords.length === 0) {
-                  Text('暂无速记、决策或复盘引用这条关系')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                } else {
-                  ForEach(this.detail.linkedRecords, (record: LinkedRecord, index: number) => {
-                    Row({ space: AppTheme.spacing.s8 }) {
-                      Text(`${record.label} · ${record.title}`)
-                        .fontSize(AppTheme.font.bodyStrong)
-                        .lineHeight(roleLineHeight('body'))
-                        .fontColor(record.id.length > 0 ? AppTheme.color.text : AppTheme.color.textMuted)
-                        .layoutWeight(1)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      if (record.id.length > 0) {
-                        SymbolGlyph($r('sys.symbol.chevron_forward'))
-                          .fontSize(14)
-                          .fontColor([AppTheme.color.textMuted])
-                      }
-                    }
-                    .width('100%')
-                    .onClick(() => {
+            Column({ space: AppTheme.spacing.s12 }) {
+              OfficialSectionTitle({ title: '关联记录' })
+              if (this.detail.linkedRecords.length === 0) {
+                OfficialListRow({
+                  primaryText: '暂无速记、决策或复盘引用这条关系',
+                  roundTop: true,
+                  roundBottom: true
+                })
+              } else {
+                ForEach(this.detail.linkedRecords, (record: LinkedRecord, index: number) => {
+                  OfficialListRow({
+                    rowId: `relation_linked_${index}_${record.kind}_${record.id}`,
+                    primaryText: `${record.label} · ${record.title}`,
+                    showChevron: record.id.length > 0,
+                    roundTop: true,
+                    roundBottom: true,
+                    a11yText: record.title,
+                    onTap: () => {
                       this.openLinkedRecord(record);
-                    })
-                  }, (record: LinkedRecord, index: number) => `lr_${index}_${record.kind}_${record.id}`)
-                }
+                    }
+                  })
+                }, (record: LinkedRecord, index: number) => `lr_${index}_${record.kind}_${record.id}`)
               }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
             }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
 
             if (this.detail.notes.length > 0) {
               SectionCard() {
@@ -379,24 +370,27 @@ export struct RelationDetailPage {
               }
             }
 
-            SectionCard() {
-              Column({ space: 10 }) {
-                Text('互动记录')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                Text('每条都标着它属于谁：自己的观察、对方明确说过的话、共同做的事，还是自己的推测。')
-                  .fontSize(AppTheme.font.caption)
-                  .lineHeight(roleLineHeight('note'))
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-                if (this.detail.interactionLog.length === 0) {
-                  Text('暂无互动记录')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                } else {
-                  ForEach(this.detail.interactionLog, (log: InteractionLog, index: number) => {
+            Column({ space: AppTheme.spacing.s12 }) {
+              OfficialSectionTitle({ title: '互动记录' })
+              Text('每条都标着它属于谁：自己的观察、对方明确说过的话、共同做的事，还是自己的推测。')
+                .fontSize(AppTheme.font.caption)
+                .lineHeight(roleLineHeight('note'))
+                .fontColor(AppTheme.color.textMuted)
+                .width('100%')
+              if (this.detail.interactionLog.length === 0) {
+                OfficialListRow({
+                  primaryText: '暂无互动记录',
+                  roundTop: true,
+                  roundBottom: true
+                })
+              } else {
+                ForEach(this.detail.interactionLog, (log: InteractionLog, index: number) => {
+                  OfficialListRow({
+                    rowId: `relation_log_${index}_${log.timestamp}`,
+                    roundTop: true,
+                    roundBottom: true,
+                    a11yText: log.content
+                  }) {
                     Column({ space: 3 }) {
                       Row({ space: 6 }) {
                         Text(sourceText(toInteractionSource(log.source ?? '')))
@@ -435,14 +429,13 @@ export struct RelationDetailPage {
                       }
                     }
                     .width('100%')
-                    .padding({ bottom: AppTheme.spacing.s6 })
-                  }, (log: InteractionLog, index: number) =>
-                    `${log.timestamp}_${index}_${log.citation ?? ''}_${log.allowContext === true ? 1 : 0}`)
-                }
+                  }
+                }, (log: InteractionLog, index: number) =>
+                  `${log.timestamp}_${index}_${log.citation ?? ''}_${log.allowContext === true ? 1 : 0}`)
               }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
             }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
           .padding(AppTheme.spacing.page)

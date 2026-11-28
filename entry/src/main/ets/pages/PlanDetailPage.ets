@@ -1,8 +1,11 @@
-import { AppTheme } from '../theme/AppTheme';
+import { SegmentButtonV2Items, TabSegmentButtonV2 } from '@kit.ArkUI';
+import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 
 import { AppDestination } from '../components/AppDestination';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { PlanRhythmStrip } from '../components/PlanRhythmStrip';
@@ -61,6 +64,11 @@ export struct PlanDetailPage {
     hasTarget: false, percent: 0, remainingDays: 0, totalDays: 0, overdue: false
   };
   @Local viewMode: number = 0;
+  /** Two page views as one official segmented control; indexes match viewMode. */
+  private viewSegments: SegmentButtonV2Items = new SegmentButtonV2Items([
+    { text: '周视图' },
+    { text: '月视图' }
+  ]);
   @Local weekDays: DayActivity[] = [];
   @Local monthOffset: number = 0;
   @Local pauseVisible: boolean = false;
@@ -266,7 +274,9 @@ export struct PlanDetailPage {
         note: `${point.carried}/${point.total} 项延续`
       });
     }
-    return [{ name: '清单处理', color: 0xFF185FA5, points: points }];
+    const brand = canvasArgb(AppTheme.color.primary, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
+    return [{ name: '清单处理', color: brand, points: points }];
   }
 
   private linkChartPoints(): ChartPoint[] {
@@ -563,12 +573,12 @@ export struct PlanDetailPage {
         Text('取消')
           .id('plan_pause_cancel')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontColor(AppTheme.color.text)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.pauseVisible = false;
           })
@@ -580,7 +590,7 @@ export struct PlanDetailPage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isPausing ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.confirmPause();
           })
@@ -602,12 +612,10 @@ export struct PlanDetailPage {
             .fontSize(AppTheme.font.subtitle)
             .fontWeight(FontWeight.Medium)
             .fontColor(AppTheme.color.text)
-          Text(view.status === PlanNodeStatus.OPEN ? '进行中' : '已结束')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(view.status === PlanNodeStatus.OPEN ? AppTheme.color.success : AppTheme.color.textMuted)
-            .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-            .backgroundColor(view.status === PlanNodeStatus.OPEN ? AppTheme.color.successSurface : AppTheme.color.chip)
-            .borderRadius(AppTheme.radius.sm)
+          OfficialStatusPill({
+            label: view.status === PlanNodeStatus.OPEN ? '进行中' : '已结束',
+            tone: view.status === PlanNodeStatus.OPEN ? OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED
+          })
           Blank()
           Text(`${view.done}/${view.total}`)
             .fontSize(AppTheme.font.body)
@@ -642,7 +650,7 @@ export struct PlanDetailPage {
   detailBody() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress().width(32).height(32).color(AppTheme.color.primary)
+        LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
       }
       .width('100%')
       .height('100%')
@@ -718,10 +726,7 @@ export struct PlanDetailPage {
           if (this.plan.status === PlanStatus.PAUSED) {
             SectionCard() {
               Column({ space: 4 }) {
-                Text('已暂停')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.warning)
-                  .width('100%')
+                OfficialStatusPill({ label: '已暂停', tone: OfficialStatusTone.ENDED })
                 if (this.plan.pauseReason !== undefined && this.plan.pauseReason.length > 0) {
                   Text(`原因：${this.plan.pauseReason}`)
                     .fontSize(AppTheme.font.body)
@@ -776,28 +781,13 @@ export struct PlanDetailPage {
 
           SectionCard() {
             Column({ space: 10 }) {
-              Row({ space: 6 }) {
-                Text('周视图')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(this.viewMode === 0 ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
-                  .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                  .backgroundColor(this.viewMode === 0 ? AppTheme.color.primary : AppTheme.color.surfaceAlt)
-                  .borderRadius(AppTheme.radius.lg)
-                  .onClick(() => {
-                    this.viewMode = 0;
-                  })
-                Text('月视图')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(this.viewMode === 1 ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
-                  .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                  .backgroundColor(this.viewMode === 1 ? AppTheme.color.primary : AppTheme.color.surfaceAlt)
-                  .borderRadius(AppTheme.radius.lg)
-                  .onClick(() => {
-                    this.viewMode = 1;
-                  })
-                Blank()
-              }
-              .width('100%')
+              TabSegmentButtonV2({
+                items: this.viewSegments,
+                selectedIndex: this.viewMode,
+                $selectedIndex: (index: number) => {
+                  this.viewMode = index;
+                }
+              })
 
               if (this.viewMode === 0) {
                 PlanWeekView({ days: this.weekDays, previewMode: this.isPreview })
@@ -912,7 +902,7 @@ export struct PlanDetailPage {
                     .fontSize(AppTheme.font.body)
                     .fontColor(AppTheme.color.primary)
                   SymbolGlyph($r('sys.symbol.chevron_forward'))
-                    .fontSize(14)
+                    .fontSize(AppTheme.font.body)
                     .fontColor([AppTheme.color.primary])
                 }
               }

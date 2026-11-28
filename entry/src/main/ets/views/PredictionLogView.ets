@@ -1,4 +1,5 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import {
   PredictionListItem,
@@ -512,7 +513,7 @@ export struct PredictionLogView {
   }
 
   build() {
-    List({ space: 8, scroller: this.scroller }) {
+    List({ space: OfficialTokens.metric.gapMVp, scroller: this.scroller }) {
       ListItem() {
         this.summaryCard()
       }
@@ -531,8 +532,8 @@ export struct PredictionLogView {
         ListItem() {
           Column() {
             LoadingProgress()
-              .width(32)
-              .height(32)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
           }
           .width('100%')

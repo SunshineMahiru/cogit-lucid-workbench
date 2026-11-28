@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsActionBar, ActionBarStyle, HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
@@ -679,7 +680,7 @@ export struct ChatPage {
 
   @Builder
   messageList() {
-    List({ space: AppTheme.spacing.s10, scroller: this.scroller }) {
+    List({ space: OfficialTokens.metric.gapMVp, scroller: this.scroller }) {
       ForEach(this.turns, (turn: ChatBubble, index: number) => {
         ListItem() {
           Column({ space: AppTheme.spacing.s4 }) {
@@ -959,8 +960,8 @@ export struct ChatPage {
       Circle({ width: AppTheme.spacing.touch, height: AppTheme.spacing.touch })
         .fill(this.sending ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(20)
-        .fontColor([AppTheme.color.onPrimary])
+        .fontSize(AppTheme.font.subtitle)
+        .fontColor([this.sending ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary])
     }
     .width(AppTheme.spacing.touch)
     .height(AppTheme.spacing.touch)
@@ -1015,7 +1016,7 @@ export struct ChatPage {
           primaryButtonBuilder: () => {
             this.chatSendKey()
           },
-          primaryButtonBuilderWidth: LengthMetrics.vp(AppTheme.spacing.touch),
+          primaryButtonBuilderWidth: LengthMetrics.resource(AppTheme.spacing.touch),
           actionBarStyle: new ActionBarStyle({
             backgroundColor: ColorMetrics.resourceColor(AppTheme.color.surface),
             backgroundBlurStyle: BlurStyle.NONE,

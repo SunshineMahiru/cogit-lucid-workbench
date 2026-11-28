@@ -13,8 +13,8 @@ export struct SurfaceFace {
   /** Which kind of knowledge this face states. */
   @Param form: SurfaceForm = 'open';
   @Param nodeId: string = '';
-  /** Inner padding in vp; a negative value keeps the face's own default. */
-  @Param contentPadding: number = -1;
+  /** Inner padding; a negative number keeps the face's own default. */
+  @Param contentPadding: Length = -1;
   @BuilderParam content: () => void = this.emptyContent;
 
   @Builder
@@ -25,8 +25,8 @@ export struct SurfaceFace {
     return surfaceStyle(this.form);
   }
 
-  private paddingOf(): number {
-    if (this.contentPadding >= 0) {
+  private paddingOf(): Length {
+    if (typeof this.contentPadding === 'number' && this.contentPadding >= 0) {
       return this.contentPadding;
     }
     return this.form === 'reading' ? 0 : AppTheme.spacing.s16;

@@ -131,7 +131,7 @@ export struct ShapePickPage {
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       if (this.sentenceIds.includes(item.id)) {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(20)
+          .fontSize(AppTheme.font.subtitle)
           .fontColor([AppTheme.color.primary])
       }
     }

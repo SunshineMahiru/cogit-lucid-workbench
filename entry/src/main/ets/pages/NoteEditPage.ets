@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
@@ -614,7 +615,7 @@ export struct NoteEditPage {
         TextInput({ text: value, placeholder: hint })
           .id(`material_${kind}`)
           .fontSize(AppTheme.font.body)
-          .height(40)
+          .height(OfficialTokens.size.touch)
           .layoutWeight(1)
           .backgroundColor(AppTheme.color.surfaceTint)
           .borderRadius(AppTheme.radius.md)
@@ -1322,13 +1323,13 @@ if (this.isQuick()) {
                     .fontColor(AppTheme.color.primary)
                     .layoutWeight(1)
                   SymbolGlyph($r('sys.symbol.chevron_down'))
-                    .fontSize(14)
+                    .fontSize(AppTheme.font.body)
                     .fontColor([AppTheme.color.primary])
                     .rotate({ angle: this.quickInterpOpen ? 180 : 0 })
                 }
                 .id('note_quick_interp_toggle')
                 .width('100%')
-                .height(40)
+                .height(OfficialTokens.size.touch)
                 .onClick(() => {
                   this.quickInterpOpen = !this.quickInterpOpen;
                 })

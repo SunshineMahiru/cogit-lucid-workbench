@@ -1,8 +1,8 @@
 import { AppTheme } from '../theme/AppTheme';
 import { reduceMotionOn } from '../theme/MotionState';
 
-/** Overlay scrim; it is a translucent layer rather than a palette colour, like PageBackground's scrim. */
-const SCRIM: string = '#66000000';
+/** Overlay strength; the scrim is a dimmed black layer, not a palette colour. */
+const SCRIM_OPACITY = 0.4;
 
 /**
  * Bottom panel opened by the single button in the workbench header. It covers only the content
@@ -45,7 +45,7 @@ export struct HomeQuickMenuPanel {
       .alignItems(HorizontalAlign.Start)
 
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(16)
+        .fontSize(AppTheme.font.bodyStrong)
         .fontColor([AppTheme.color.textSecondary])
     }
     .id(rowId)
@@ -65,7 +65,8 @@ export struct HomeQuickMenuPanel {
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor(SCRIM)
+          .backgroundColor(Color.Black)
+          .opacity(SCRIM_OPACITY)
           .accessibilityText('关闭面板')
           .onClick(() => {
             this.onClose();

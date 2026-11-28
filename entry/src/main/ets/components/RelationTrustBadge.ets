@@ -7,7 +7,7 @@ import { AppTheme } from '../theme/AppTheme';
 export struct RelationTrustBadge {
   @Param level: TrustLevel = TrustLevel.FRIENDLY;
 
-  private textColor(): string {
+  private textColor(): ResourceColor {
     if (this.level === TrustLevel.TRANSPARENT) {
       return AppTheme.color.success;
     }

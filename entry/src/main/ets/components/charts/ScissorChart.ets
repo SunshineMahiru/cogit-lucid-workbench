@@ -1,4 +1,4 @@
-import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
+import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
 import { ScissorPoint } from '../../analysis/cost/CostLedger';
 
 /**
@@ -57,11 +57,12 @@ export struct ScissorChart {
     return height - ratio * height;
   }
 
-  private line(values: number[], color: string, width: number, height: number): void {
+  private line(values: number[], color: ResourceColor, light: string, dark: string,
+    width: number, height: number): void {
     if (values.length === 0) {
       return;
     }
-    this.context.strokeStyle = color;
+    this.context.strokeStyle = canvasHex(color, this.getUIContext().getHostContext(), light, dark);
     this.context.lineWidth = 2;
     this.context.beginPath();
     for (let index = 0; index < values.length; index += 1) {
@@ -81,7 +82,9 @@ export struct ScissorChart {
     if (functionValues.length < 2) {
       return;
     }
-    this.context.fillStyle = AppTheme.color.strainWash;
+    this.context.fillStyle =
+      canvasHex(AppTheme.color.strainWash, this.getUIContext().getHostContext(), THEME_FALLBACK.warning,
+        THEME_FALLBACK.warningDark);
     this.context.beginPath();
     for (let index = 0; index < functionValues.length; index += 1) {
       const x = this.xAt(index, width);
@@ -106,7 +109,9 @@ export struct ScissorChart {
     if (this.points.length === 0) {
       return;
     }
-    this.context.strokeStyle = AppTheme.color.heatEmpty;
+    this.context.strokeStyle =
+      canvasHex(AppTheme.color.heatEmpty, this.getUIContext().getHostContext(), THEME_FALLBACK.line,
+        THEME_FALLBACK.lineDark);
     this.context.lineWidth = 1;
     this.context.beginPath();
     this.context.moveTo(0, height);
@@ -120,8 +125,9 @@ export struct ScissorChart {
       pleasureValues.push(point.pleasureScore);
     }
     this.gapFill(functionValues, pleasureValues, width, height);
-    this.line(functionValues, AppTheme.color.ink, width, height);
-    this.line(pleasureValues, AppTheme.color.inkQuiet, width, height);
+    this.line(functionValues, AppTheme.color.ink, THEME_FALLBACK.text, THEME_FALLBACK.textDark, width, height);
+    this.line(pleasureValues, AppTheme.color.inkQuiet, THEME_FALLBACK.textSecondary,
+      THEME_FALLBACK.textSecondaryDark, width, height);
   }
 
   build() {

@@ -63,7 +63,7 @@ export struct NoteTagEditor {
       Row({ space: 8 }) {
         TextInput({ text: this.draftTag, placeholder: '输入标签，回车添加' })
           .layoutWeight(1)
-          .height(36)
+          .height(AppTheme.spacing.touch)
           .fontSize(AppTheme.font.bodyStrong)
           .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceTint)

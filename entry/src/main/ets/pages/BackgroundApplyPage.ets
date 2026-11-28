@@ -1,4 +1,5 @@
 import { AppTheme, isDarkMode, resolveColorHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
@@ -370,8 +371,8 @@ export struct BackgroundApplyPage {
         if (this.isLoading) {
           Column() {
             LoadingProgress()
-              .width(32)
-              .height(32)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
           }
           .width('100%')
@@ -473,7 +474,7 @@ export struct BackgroundApplyPage {
                         AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
                       .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
                       .backgroundColor(this.pendingPath.length > 0 ? AppTheme.color.primary : AppTheme.color.primaryDisabled)
-                      .borderRadius(AppTheme.radius.sm)
+                      .borderRadius(AppTheme.radius.control)
                       .accessibilityText('把背景设为全部页面的默认背景')
                       .onClick(() => {
                         this.applyToGlobal();
@@ -544,7 +545,7 @@ export struct BackgroundApplyPage {
                           AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
                         .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
                         .backgroundColor(this.pendingPath.length > 0 ? AppTheme.color.primary : AppTheme.color.primaryDisabled)
-                        .borderRadius(AppTheme.radius.sm)
+                        .borderRadius(AppTheme.radius.control)
                         .accessibilityText(`把背景应用到${state.label}`)
                         .onClick(() => {
                           if (this.pendingPath.length === 0) {
@@ -568,19 +569,19 @@ export struct BackgroundApplyPage {
                       .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
                       .backgroundColor(this.selectedKeys.length > 0 && this.pendingPath.length > 0 ?
                         AppTheme.color.primary : AppTheme.color.primaryDisabled)
-                      .borderRadius(AppTheme.radius.md)
+                      .borderRadius(AppTheme.radius.control)
                       .accessibilityText('把背景应用到已勾选的页面')
                       .onClick(() => {
                         this.applyToSelected();
                       })
                     Text(this.busyKey === 'all' ? '应用中…' : '全部应用')
                       .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.primary)
+                      .fontColor(AppTheme.color.text)
                       .textAlign(TextAlign.Center)
                       .layoutWeight(1)
                       .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-                      .backgroundColor(AppTheme.color.tint)
-                      .borderRadius(AppTheme.radius.md)
+                      .backgroundColor(AppTheme.color.surfaceAlt)
+                      .borderRadius(AppTheme.radius.control)
                       .accessibilityText('把背景应用到全部页面')
                       .onClick(() => {
                         this.applyToEveryGroup();
@@ -733,7 +734,7 @@ export struct BackgroundApplyPage {
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
               .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(AppTheme.radius.control)
               .accessibilityText('完成背景设置并返回')
               .onClick(() => {
                 this.finish();

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
 import { ChoiceChip } from '../components/ChoiceChip';
@@ -403,6 +404,7 @@ export struct CostPage {
         TextButton({
           label: '建立共同实践',
           buttonId: 'cost_joint_create',
+          emphasized: true,
           onTap: () => {
             this.createJoint();
           }
@@ -427,7 +429,7 @@ export struct CostPage {
     Scroll() {
       Column({ space: AppTheme.spacing.s12 }) {
         if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         }
         this.ledgerCard()
         this.adjudicationCard()

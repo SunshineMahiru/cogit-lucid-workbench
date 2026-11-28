@@ -1,7 +1,9 @@
 import { AppTheme, FONT_WEIGHT, sheetHex } from '../theme/AppTheme';
-import { TabHeader } from '../components/TabHeader';
+import { OfficialTokens } from '../theme/OfficialTokens';
+import { HdsPageHeader } from '../components/HdsPageHeader';
 import { IdentityCard } from '../components/IdentityCard';
 import { MyShapeCard } from '../components/MyShapeCard';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { WhySheet, WHY_SHAPE_GROWS } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
@@ -145,23 +147,19 @@ export struct MineView {
 
   @Builder
   entriesRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       ForEach(MINE_ENTRIES, (entry: MineEntry) => {
-        Text(entry.label)
-          .id(entry.id)
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.ink)
-          .height(AppTheme.spacing.touch)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .backgroundColor(AppTheme.color.surface)
-          .borderRadius(AppTheme.radius.media)
-          .border({ width: 0.5, color: AppTheme.color.border })
-          .accessibilityText(entry.label)
-          .onClick(() => {
+        OfficialListRow({
+          rowId: entry.id,
+          primaryText: entry.label,
+          showChevron: true,
+          roundTop: true,
+          roundBottom: true,
+          a11yText: entry.label,
+          onTap: () => {
             this.openEntry(entry);
-          })
+          }
+        })
       }, (entry: MineEntry) => entry.id)
     }
     .width('100%')
@@ -240,16 +238,12 @@ export struct MineView {
 
   build() {
     Column() {
-      TabHeader({
+      HdsPageHeader({
         title: term('mine'),
-        showBack: true,
         actionLabel: '为什么',
         actionId: 'mine.why',
         onAction: () => {
           this.openSheet('why');
-        },
-        onBack: () => {
-          this.pathStack.pop();
         }
       })
 

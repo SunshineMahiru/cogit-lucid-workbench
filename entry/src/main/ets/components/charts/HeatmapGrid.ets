@@ -1,5 +1,5 @@
 import { HeatmapData } from './ChartModels';
-import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
+import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
 
 /** Calendar-style grid drawn on Canvas; the only chart type mpchart does not cover. */
 @ComponentV2
@@ -32,18 +32,20 @@ export struct HeatmapGrid {
     this.draw();
   }
 
+  /** Canvas fill needs a hex value, so each shade resolves with its official fallback. */
   private colorFor(value: number): string {
+    const context = this.getUIContext().getHostContext();
     if (value <= 0) {
-      return AppTheme.color.heatEmpty;
+      return canvasHex(AppTheme.color.heatEmpty, context, THEME_FALLBACK.line, THEME_FALLBACK.lineDark);
     }
     const ratio = Math.min(1, value / Math.max(1, this.maxValue));
     if (ratio <= 0.34) {
-      return AppTheme.color.heatLow;
+      return canvasHex(AppTheme.color.heatLow, context, THEME_FALLBACK.line, THEME_FALLBACK.lineDark);
     }
     if (ratio <= 0.67) {
-      return AppTheme.color.heatMid;
+      return canvasHex(AppTheme.color.heatMid, context, THEME_FALLBACK.textSecondary, THEME_FALLBACK.textSecondaryDark);
     }
-    return AppTheme.color.heatHigh;
+    return canvasHex(AppTheme.color.heatHigh, context, THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
   }
 
   private draw(): void {
@@ -125,10 +127,10 @@ export struct HeatmapGrid {
             .layoutWeight(1)
           Row({ space: 3 }) {
             Text('少').fontSize(AppTheme.font.caption).fontColor(AppTheme.color.textSecondaryStrong)
-            Row().width(9).height(9).backgroundColor(AppTheme.color.heatEmpty).borderRadius(0)
-            Row().width(9).height(9).backgroundColor(AppTheme.color.heatLow).borderRadius(0)
-            Row().width(9).height(9).backgroundColor(AppTheme.color.heatMid).borderRadius(0)
-            Row().width(9).height(9).backgroundColor(AppTheme.color.heatHigh).borderRadius(0)
+            Row().width(9).height(9).backgroundColor(AppTheme.color.heatEmpty).borderRadius(AppTheme.radius.none)
+            Row().width(9).height(9).backgroundColor(AppTheme.color.heatLow).borderRadius(AppTheme.radius.none)
+            Row().width(9).height(9).backgroundColor(AppTheme.color.heatMid).borderRadius(AppTheme.radius.none)
+            Row().width(9).height(9).backgroundColor(AppTheme.color.heatHigh).borderRadius(AppTheme.radius.none)
             Text('多').fontSize(AppTheme.font.caption).fontColor(AppTheme.color.textSecondaryStrong)
           }
         }

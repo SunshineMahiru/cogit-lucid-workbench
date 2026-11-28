@@ -3,8 +3,8 @@ import { EvidenceSource, EvidenceEffect } from '../model/EvidenceItem';
 
 export interface EvidenceStyle {
   label: string;
-  color: string;
-  surface: string;
+  color: ResourceColor;
+  surface: ResourceColor;
 }
 
 export function evidenceStyle(source: EvidenceSource): EvidenceStyle {

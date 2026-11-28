@@ -1,6 +1,9 @@
 import { isHexColor } from './Contrast';
 
-/** The colour the author picked; empty keeps the built-in palette. */
+/**
+ * Stored colour of the former brand picker. The render path now always uses the official brand
+ * token; this state is kept so the picker's storage and services still work.
+ */
 let brandColor: string = '';
 
 export function setBrandColor(hex: string): void {

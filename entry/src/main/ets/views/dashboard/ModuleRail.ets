@@ -10,7 +10,7 @@ export interface ModuleStatus {
   value: string;
   /** Unit or qualifier under the headline */
   caption: string;
-  tone: string;
+  tone: ResourceColor;
   /** Route pushed when the card is tapped; empty when the card switches tabs instead */
   route: string;
   /** Tab activated instead of pushing a route; null when a route is used */

@@ -1,7 +1,7 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
+import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { mediaquery } from '@kit.ArkUI';
-import { SurfaceFace } from '../theme/Surface';
-import { TabHeader } from '../components/TabHeader';
+import { HdsPageHeader } from '../components/HdsPageHeader';
 import { TodayReading } from '../components/TodayReading';
 import { WhySheet, WHY_LIMIT_EVIDENCE } from '../components/WhySheet';
 import { StatusOverview, StatusService, bodyAlertMessages } from '../status';
@@ -16,8 +16,6 @@ import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/Ta
 import { GRID_BREAKPOINTS, MD_MIN_VP, splitSpansFor } from '../theme/Breakpoints';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 
-/** Fixed reading column width, so the labels and numbers stay aligned across rows. */
-const BODY_COLUMN_WIDTH = 88;
 /** Who carried a cost, in the order the ledger counts them. */
 const BEARER_COLUMNS: string[] = ['我', '对方', '双方', '说不清'];
 
@@ -35,7 +33,8 @@ interface GateCardParams {
 /**
  * Limit root position: what may constrain how strong a conclusion becomes. Body readings, the
  * cost card folding six dimension totals and four bearer counts, and the gates still sealed by
- * time sit on one screen, each with the page that holds its detail.
+ * time sit on one screen, each under its own section title and each with the page that holds its
+ * detail. Every card degrades on its own, so one unreadable source never blanks the others.
  */
 @ComponentV2
 export struct LimitView {
@@ -373,145 +372,120 @@ export struct LimitView {
     return total === null ? '--' : `${total.total}`;
   }
 
+  /** One retry line inside a card; only the failed block draws it. */
+  @Builder
+  cardRetry(retryId: string, action: () => void) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
+      Text('没有读出来。')
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .layoutWeight(1)
+      Text('重试')
+        .id(retryId)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
+        .onClick(() => {
+          action();
+        })
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+  }
+
   @Builder
   bodyReadingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
-    Column({ space: AppTheme.spacing.s2 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(label)
         .id('limit.body.reading.column')
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.captionL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineCaption)
+        .fontColor(OfficialTokens.color.textTertiary)
         .maxLines(1)
         .width('100%')
       Text(this.readingValue(kind))
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .lineHeight(LINE_HEIGHT.reading)
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.subtitleS)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineReading)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
         .textAlign(TextAlign.End)
     }
-    .width(BODY_COLUMN_WIDTH)
+    .width(OfficialTokens.metric.readingColumnVp)
     .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
-  bodySkeleton() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Row()
-        .width('62%')
-        .height(14)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.xs)
-      Row()
-        .width('38%')
-        .height(12)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.xs)
-    }
-    .id('limit.card.body.skeleton')
-    .width('100%')
   }
 
   /** Two rows inside one card: the three readings, then one line of state. */
   @Builder
   bodyBlock() {
-    Column() {
-      SurfaceFace({ form: 'open', nodeId: 'limit.card.body' }) {
-        Column({ space: AppTheme.spacing.s12 }) {
-          if (this.bodyLoading) {
-            this.bodySkeleton()
-          } else if (this.bodyError) {
-            Row({ space: AppTheme.spacing.s8 }) {
-              Text('没有读出来。')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.body)
-                .lineHeight(LINE_HEIGHT.body)
-                .fontColor(AppTheme.color.inkQuiet)
-                .layoutWeight(1)
-              Text('重试')
-                .id('limit.card.body.retry')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.bodyStrong)
-                .fontColor(AppTheme.color.primary)
-                .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-                .onClick(() => {
-                  this.retryBody();
-                })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-          } else {
-            Row({ space: AppTheme.spacing.s12 }) {
-              this.bodyReadingCell('平均睡眠', 'sleep')
-              this.bodyReadingCell('运动次数', 'exercise')
-              this.bodyReadingCell('报警', 'alert')
-            }
-            .width('100%')
-            .justifyContent(FlexAlign.SpaceBetween)
-            Text(this.bodyStateText())
-              .id('limit.card.body.state')
-              .fontSize(AppTheme.font.note)
-              .fontWeight(FONT_WEIGHT.note)
-              .lineHeight(LINE_HEIGHT.note)
-              .fontColor(this.overview.summary.days > 0 && this.alertMessages().length > 0 ?
-                AppTheme.color.strain : AppTheme.color.inkQuiet)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-          }
+    OfficialListRow({
+      rowId: 'limit.card.body',
+      showDivider: false,
+      showChevron: true,
+      roundTop: true,
+      roundBottom: true,
+      flush: true,
+      a11yText: '身体，打开状态面板',
+      onTap: () => {
+        if (this.sheetOpen()) {
+          return;
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        this.open(ROUTES.STATUS);
       }
-    }
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .accessibilityText('身体，打开状态面板')
-    .onClick(() => {
-      if (this.sheetOpen()) {
-        return;
+    }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        if (this.bodyLoading) {
+          OfficialSkeleton({ rowCount: 2, skeletonId: 'limit.card.body.skeleton' })
+        } else if (this.bodyError) {
+          this.cardRetry('limit.card.body.retry', () => {
+            this.retryBody();
+          })
+        } else {
+          Row({ space: OfficialTokens.metric.gapMVp }) {
+            this.bodyReadingCell('平均睡眠', 'sleep')
+            this.bodyReadingCell('运动次数', 'exercise')
+            this.bodyReadingCell('报警', 'alert')
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.SpaceBetween)
+          Text(this.bodyStateText())
+            .id('limit.card.body.state')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(this.overview.summary.days > 0 && this.alertMessages().length > 0 ?
+              OfficialTokens.color.warning : OfficialTokens.color.textSecondary)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
       }
-      this.open(ROUTES.STATUS);
-    })
-  }
-
-  @Builder
-  costSkeleton() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Row()
-        .width('72%')
-        .height(14)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.xs)
-      Row()
-        .width('46%')
-        .height(12)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.xs)
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .id('limit.card.cost.skeleton')
-    .width('100%')
   }
 
   /** One dimension: its name above, its total aligned right, so six columns read as one row. */
   @Builder
   costColumn(dimension: CostDimension) {
-    Column({ space: AppTheme.spacing.s2 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(costDimensionText(dimension))
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .lineHeight(LINE_HEIGHT.caption)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.captionL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineCaption)
+        .fontColor(OfficialTokens.color.textTertiary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
       Text(this.dimensionValue(dimension))
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .lineHeight(LINE_HEIGHT.reading)
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.subtitleS)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineReading)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
         .textAlign(TextAlign.End)
@@ -525,10 +499,9 @@ export struct LimitView {
   bearingColumn(index: number) {
     Text(`${BEARER_COLUMNS[index]} ${this.bearingCount(index)}`)
       .id(`limit.card.cost.bearer.${index}`)
-      .fontSize(AppTheme.font.note)
-      .fontWeight(FONT_WEIGHT.note)
-      .lineHeight(LINE_HEIGHT.note)
-      .fontColor(AppTheme.color.inkQuiet)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textTertiary)
       .maxLines(1)
       .width('100%')
   }
@@ -536,161 +509,114 @@ export struct LimitView {
   /** Two rows inside one card: six dimension totals, then the four recorded bearers. */
   @Builder
   costBlock() {
-    Column() {
-      SurfaceFace({ form: 'open', nodeId: 'limit.card.cost' }) {
-        Column({ space: AppTheme.spacing.s12 }) {
-          if (this.costLoading) {
-            this.costSkeleton()
-          } else if (this.costError) {
-            Row({ space: AppTheme.spacing.s8 }) {
-              Text('没有读出来。')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.body)
-                .lineHeight(LINE_HEIGHT.body)
-                .fontColor(AppTheme.color.inkQuiet)
-                .layoutWeight(1)
-              Text('重试')
-                .id('limit.card.cost.retry')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.bodyStrong)
-                .fontColor(AppTheme.color.primary)
-                .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-                .onClick(() => {
-                  this.retryCost();
-                })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
+    OfficialListRow({
+      rowId: 'limit.card.cost',
+      showDivider: false,
+      showChevron: true,
+      roundTop: true,
+      roundBottom: true,
+      flush: true,
+      a11yText: '代价，打开代价页',
+      onTap: () => {
+        if (this.sheetOpen()) {
+          return;
+        }
+        this.open(ROUTES.COST);
+      }
+    }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        if (this.costLoading) {
+          OfficialSkeleton({ rowCount: 2, skeletonId: 'limit.card.cost.skeleton' })
+        } else if (this.costError) {
+          this.cardRetry('limit.card.cost.retry', () => {
+            this.retryCost();
+          })
+        } else {
+          Grid() {
+            ForEach(COST_DIMENSION_COLUMNS, (dimension: CostDimension) => {
+              GridItem() {
+                this.costColumn(dimension)
+              }
+            }, (dimension: CostDimension) => dimension)
+          }
+          .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')
+          .columnsGap(OfficialTokens.metric.gapMVp)
+          .width('100%')
+
+          if (this.costEmpty()) {
+            Text('还没有代价记录。')
+              .id('limit.card.cost.empty')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .maxLines(1)
+              .width('100%')
           } else {
             Grid() {
-              ForEach(COST_DIMENSION_COLUMNS, (dimension: CostDimension) => {
+              ForEach(BEARER_COLUMNS, (label: string, index: number) => {
                 GridItem() {
-                  this.costColumn(dimension)
+                  this.bearingColumn(index)
                 }
-              }, (dimension: CostDimension) => dimension)
+              }, (label: string, index: number) => `${label}_${index}`)
             }
-            .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')
-            .columnsGap(AppTheme.spacing.s4)
+            .columnsTemplate('1fr 1fr 1fr 1fr')
+            .columnsGap(OfficialTokens.metric.gapMVp)
             .width('100%')
-
-            if (this.costEmpty()) {
-              Text('还没有代价记录。')
-                .id('limit.card.cost.empty')
-                .fontSize(AppTheme.font.note)
-                .fontWeight(FONT_WEIGHT.note)
-                .lineHeight(LINE_HEIGHT.note)
-                .fontColor(AppTheme.color.inkQuiet)
-                .maxLines(1)
-                .width('100%')
-            } else {
-              Grid() {
-                ForEach(BEARER_COLUMNS, (label: string, index: number) => {
-                  GridItem() {
-                    this.bearingColumn(index)
-                  }
-                }, (label: string, index: number) => `${label}_${index}`)
-              }
-              .columnsTemplate('1fr 1fr 1fr 1fr')
-              .columnsGap(AppTheme.spacing.s4)
-              .width('100%')
-            }
           }
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .accessibilityText('代价，打开代价页')
-    .onClick(() => {
-      if (this.sheetOpen()) {
-        return;
-      }
-      this.open(ROUTES.COST);
-    })
-  }
-
-  @Builder
-  gateSkeleton() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Row()
-        .width('58%')
-        .height(14)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.xs)
-      Row()
-        .width('34%')
-        .height(12)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.xs)
-    }
-    .id('limit.card.gate.skeleton')
-    .width('100%')
   }
 
   /** Two rows inside one card: the gates still waiting, then what is due or written. */
   @Builder
   gateBlock() {
-    Column() {
-      SurfaceFace({ form: 'open', nodeId: 'limit.card.gate' }) {
-        Column({ space: AppTheme.spacing.s12 }) {
-          if (this.gateLoading) {
-            this.gateSkeleton()
-          } else if (this.gateError) {
-            Row({ space: AppTheme.spacing.s8 }) {
-              Text('没有读出来。')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.body)
-                .lineHeight(LINE_HEIGHT.body)
-                .fontColor(AppTheme.color.inkQuiet)
-                .layoutWeight(1)
-              Text('重试')
-                .id('limit.card.gate.retry')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.bodyStrong)
-                .fontColor(AppTheme.color.primary)
-                .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-                .onClick(() => {
-                  this.retryGates();
-                })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-          } else {
-            Text(this.gateHeadline())
-              .id('limit.card.gate.headline')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.body)
-              .lineHeight(LINE_HEIGHT.body)
-              .fontColor(AppTheme.color.ink)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-            Text(this.gateSubline())
-              .id('limit.card.gate.subline')
-              .fontSize(AppTheme.font.note)
-              .fontWeight(FONT_WEIGHT.note)
-              .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkQuiet)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-          }
+    OfficialListRow({
+      rowId: 'limit.card.gate',
+      showDivider: false,
+      showChevron: true,
+      roundTop: true,
+      roundBottom: true,
+      flush: true,
+      a11yText: '门，打开门与刻字',
+      onTap: () => {
+        if (this.sheetOpen()) {
+          return;
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        this.openGateCard();
       }
+    }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        if (this.gateLoading) {
+          OfficialSkeleton({ rowCount: 2, skeletonId: 'limit.card.gate.skeleton' })
+        } else if (this.gateError) {
+          this.cardRetry('limit.card.gate.retry', () => {
+            this.retryGates();
+          })
+        } else {
+          Text(this.gateHeadline())
+            .id('limit.card.gate.headline')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          Text(this.gateSubline())
+            .id('limit.card.gate.subline')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .accessibilityText('门，打开门与刻字')
-    .onClick(() => {
-      if (this.sheetOpen()) {
-        return;
-      }
-      this.openGateCard();
-    })
   }
 
   @Builder
@@ -699,13 +625,13 @@ export struct LimitView {
       WhySheet({ body: WHY_LIMIT_EVIDENCE })
     }
     .width('100%')
-    .backgroundColor(sheetHex())
-    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+    .backgroundColor(OfficialTokens.color.sheet)
+    .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
   }
 
   build() {
     Column() {
-      TabHeader({
+      HdsPageHeader({
         title: '限度',
         actionLabel: '为什么',
         actionId: 'limit.why',
@@ -718,25 +644,28 @@ export struct LimitView {
       })
 
       Scroll() {
-        Column({ space: AppTheme.spacing.s12 }) {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
           TodayReading({ nodePrefix: 'limit.rate', refreshToken: this.readingToken })
 
           if (this.splitWide) {
             GridRow({
               columns: 12,
-              gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+              gutter: { x: OfficialTokens.metric.gapMVp, y: OfficialTokens.metric.gapMVp },
               breakpoints: { value: GRID_BREAKPOINTS }
             }) {
               GridCol({ span: splitSpansFor('limit').left }) {
-                Column({ space: AppTheme.spacing.s12 }) {
+                Column({ space: OfficialTokens.metric.gapMVp }) {
+                  OfficialSectionTitle({ title: '身体' })
                   this.bodyBlock()
                 }
                 .width('100%')
               }
 
               GridCol({ span: splitSpansFor('limit').right }) {
-                Column({ space: AppTheme.spacing.s12 }) {
+                Column({ space: OfficialTokens.metric.gapMVp }) {
+                  OfficialSectionTitle({ title: '代价' })
                   this.costBlock()
+                  OfficialSectionTitle({ title: '门' })
                   this.gateBlock()
                 }
                 .width('100%')
@@ -745,8 +674,11 @@ export struct LimitView {
             .width('100%')
           } else {
             // Phones read top to bottom: readings, the cost card, then the gates.
+            OfficialSectionTitle({ title: '身体' })
             this.bodyBlock()
+            OfficialSectionTitle({ title: '代价' })
             this.costBlock()
+            OfficialSectionTitle({ title: '门' })
             this.gateBlock()
           }
         }
@@ -757,21 +689,21 @@ export struct LimitView {
       .scrollBar(BarState.Auto)
       .align(Alignment.Top)
       .padding({
-        left: AppTheme.spacing.s16,
-        right: AppTheme.spacing.s16,
-        top: AppTheme.spacing.s4,
-        bottom: AppTheme.spacing.s24
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapL
       })
     }
     .width('100%')
     .height('100%')
     .backgroundColor(Color.Transparent)
     .bindSheet($$this.whyVisible, this.whySheet(), {
-      height: 220,
-      detents: [220],
-      detentSelection: 220,
+      height: OfficialTokens.metric.shortSheetHeight,
+      detents: [OfficialTokens.metric.shortSheetHeight],
+      detentSelection: OfficialTokens.metric.shortSheetHeight,
       dragBar: true,
-      backgroundColor: sheetHex()
+      backgroundColor: OfficialTokens.color.sheet
     })
   }
 }

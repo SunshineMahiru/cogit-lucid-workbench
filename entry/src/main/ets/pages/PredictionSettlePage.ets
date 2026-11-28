@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
@@ -183,8 +184,8 @@ export struct PredictionSettlePage {
       if (this.isLoading) {
         Column() {
           LoadingProgress()
-            .width(32)
-            .height(32)
+            .width(OfficialTokens.size.tabIcon)
+            .height(OfficialTokens.size.tabIcon)
             .color(AppTheme.color.primary)
         }
         .width('100%')
@@ -259,7 +260,7 @@ export struct PredictionSettlePage {
                   TextInput({ placeholder: 'YYYY-MM-DD', text: this.occurredAt })
                     .id('settle_occurred_at')
                     .fontSize(AppTheme.font.body)
-                    .height(40)
+                    .height(AppTheme.spacing.touch)
                     .backgroundColor(AppTheme.color.surfaceAlt)
                     .borderRadius(AppTheme.radius.sm)
                     .onChange((value: string) => {
@@ -357,7 +358,7 @@ export struct PredictionSettlePage {
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
               .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(AppTheme.radius.control)
               .onClick(() => {
                 if (!this.isSaving) {
                   this.save();

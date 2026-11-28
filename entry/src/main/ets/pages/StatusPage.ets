@@ -1,4 +1,5 @@
 import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
@@ -262,12 +263,12 @@ export struct StatusPage {
         Text('恢复默认')
           .id('status_rule_reset')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontColor(AppTheme.color.text)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.restoreRule();
           })
@@ -279,7 +280,7 @@ export struct StatusPage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isSavingRule ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.saveRule();
           })
@@ -358,7 +359,7 @@ export struct StatusPage {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(20)
+        .fontSize(AppTheme.font.subtitle)
         .fontColor([AppTheme.color.inkQuiet])
     }
     .id('limit.body.vow')
@@ -379,8 +380,8 @@ export struct StatusPage {
         if (this.isLoading) {
           Column() {
             LoadingProgress()
-              .width(32)
-              .height(32)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
           }
           .width('100%')
@@ -525,7 +526,7 @@ export struct StatusPage {
                         .fontSize(AppTheme.font.body)
                         .fontColor(AppTheme.color.primary)
                       SymbolGlyph($r('sys.symbol.chevron_forward'))
-                        .fontSize(14)
+                        .fontSize(AppTheme.font.body)
                         .fontColor([AppTheme.color.primary])
                     }
                     .id('status_rule_entry')
@@ -580,7 +581,7 @@ export struct StatusPage {
                         .fontSize(AppTheme.font.body)
                         .fontColor(AppTheme.color.primary)
                       SymbolGlyph($r('sys.symbol.chevron_forward'))
-                        .fontSize(14)
+                        .fontSize(AppTheme.font.body)
                         .fontColor([AppTheme.color.primary])
                     }
                     .onClick(() => {

@@ -1,4 +1,5 @@
-import { AppTheme, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { NoteListItem, QuickNoteService } from '../note';
 import { NoteDetailParams, NoteEditParams } from '../navigation/RouteParams';
@@ -266,9 +267,7 @@ export struct NoteListView {
           }
         }
 
-        TextInput({ text: this.search, placeholder: '搜索标题、摘要或标签' })
-          .backgroundColor(AppTheme.color.surface)
-          .borderRadius(AppTheme.radius.md)
+        Search({ value: this.search, placeholder: '搜索标题、摘要或标签' })
           .accessibilityText('搜索速记标题、摘要或标签')
           .onChange((value: string) => {
             this.search = value;
@@ -318,7 +317,7 @@ export struct NoteListView {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          List({ space: AppTheme.spacing.s12 }) {
+          List({ space: OfficialTokens.metric.gapMVp }) {
             ForEach(this.visibleItems(), (item: NoteListItem) => {
               ListItem() {
                 NoteCard({
@@ -354,8 +353,8 @@ export struct NoteListView {
       .width('100%')
       .height('100%')
       .padding({
-        left: AppTheme.spacing.s16,
-        right: AppTheme.spacing.s16,
+        left: AppTheme.spacing.page,
+        right: AppTheme.spacing.pageEnd,
         top: AppTheme.spacing.s12,
         // The 80 vp bottom inset reserves room for the floating action button, so it stays off the scale.
         bottom: this.showFab ? 80 : AppTheme.spacing.s12
@@ -364,13 +363,13 @@ export struct NoteListView {
       if (this.showFab) {
         Text('＋')
           .fontSize(AppTheme.font.headline)
-          .fontColor(sheetHex())
+          .fontColor(AppTheme.color.onPrimary)
           .width(48)
           .height(48)
           .lineHeight(LINE_HEIGHT.display)
           .textAlign(TextAlign.Center)
-          .backgroundColor(AppTheme.color.ink)
-          .borderRadius(AppTheme.radius.xl)
+          .backgroundColor(AppTheme.color.primary)
+          .borderRadius(AppTheme.radius.control)
           .margin({ right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s24 })
           .accessibilityText('新建速记')
           .onClick(() => {

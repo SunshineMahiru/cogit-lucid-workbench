@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { SectionCard } from '../components/SectionCard';
@@ -127,6 +128,7 @@ export struct LexiconPage {
       TextButton({
         label: '记下这个词',
         buttonId: 'lexicon_save',
+        emphasized: true,
         onTap: () => {
           this.save();
         }
@@ -149,7 +151,7 @@ export struct LexiconPage {
               .fontColor(AppTheme.color.textMuted)
               .width('100%')
             if (this.isLoading) {
-              LoadingProgress().width(24).height(24).color(AppTheme.color.primary)
+              LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
             } else {
               ForEach(this.rows, (row: TermRow) => {
                 Text(this.rowLabel(row))

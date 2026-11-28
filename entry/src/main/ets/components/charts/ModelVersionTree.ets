@@ -1,4 +1,4 @@
-import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
+import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
 import { ModelVersion, modelStatusText } from '../../model/ModelVersion';
 import { CoverageSummary, coverageSummary, edgeLabel } from '../../analysis/model/Negation';
 
@@ -47,7 +47,9 @@ export struct ModelVersionTree {
     if (this.versions.length === 0) {
       return;
     }
-    this.context.strokeStyle = AppTheme.color.borderSelected;
+    this.context.strokeStyle =
+      canvasHex(AppTheme.color.borderSelected, this.getUIContext().getHostContext(), THEME_FALLBACK.brand,
+        THEME_FALLBACK.brandDark);
     this.context.lineWidth = 2;
     for (let index = 1; index < this.versions.length; index += 1) {
       const from = (index - 1) * ROW_HEIGHT + NODE_X;
@@ -63,10 +65,14 @@ export struct ModelVersionTree {
       this.context.beginPath();
       this.context.arc(NODE_X, y, NODE_RADIUS, 0, Math.PI * 2);
       if (active) {
-        this.context.fillStyle = AppTheme.color.primary;
+        this.context.fillStyle =
+          canvasHex(AppTheme.color.primary, this.getUIContext().getHostContext(), THEME_FALLBACK.brand,
+            THEME_FALLBACK.brandDark);
         this.context.fill();
       } else {
-        this.context.strokeStyle = AppTheme.color.primaryDisabled;
+        this.context.strokeStyle =
+          canvasHex(AppTheme.color.primaryDisabled, this.getUIContext().getHostContext(), THEME_FALLBACK.line,
+            THEME_FALLBACK.lineDark);
         this.context.lineWidth = 2;
         this.context.stroke();
       }

@@ -1,4 +1,4 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex, refreshBrand } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { componentSnapshot } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -15,12 +15,6 @@ import { shapeLayout, shapeSentenceSpec, shapeWordSpec, shapeYearSpec } from '..
 import { ShapeExportItem, shapeExportFilter, shapeExportState, shapeExportFileName } from '../export/ShapeExport';
 import { saveExportBytesToUser } from '../export/ExportFileWriter';
 import { isDatabaseUnsupported } from '../app/AppHealth';
-import { BrandStore } from '../settings/BrandStore';
-import { brandHint, nearestCompliant } from '../theme/BrandPalette';
-import { HdsColorPicker, HdsColorPickerTabType } from '@kit.UIDesignKit';
-import { pickerOptions, normalizePickedColor, initialFavorites } from '../theme/HdsStyle';
-import { isHexColor } from '../theme/Contrast';
-import { resourceManager } from '@kit.LocalizationKit';
 
 const THUMB = 104;
 const HUB_ID = 'mine.shape.hub';
@@ -48,14 +42,8 @@ export struct MyShapeCard {
   @Local exportResult: string = '';
   /** True where componentSnapshot cannot run, e.g. the DevEco Previewer. */
   @Local snapshotUnsupported: boolean = false;
-  /** One sheet at a time: 'shape' lists the figure's actions, 'color' holds the picker. */
-  @Local sheetKind: string = '';
+  /** True while the figure's action sheet is open. */
   @Local sheetVisible: boolean = false;
-  @Local brandDraft: string = '';
-  @Local brandDark: boolean = false;
-  @Local brandNotice: string = '';
-  /** Shown under the colour entry when the pick cannot be applied; the figure stays as it is. */
-  @Local colorError: string = '';
 
   aboutToAppear(): void {
     // The empty figure stands in while loading, so the page never flashes a blank block.
@@ -345,152 +333,24 @@ export struct MyShapeCard {
     if (!this.ready || this.blocked || this.sheetVisible) {
       return;
     }
-    this.showSheet('shape');
+    this.showSheet();
   }
 
-  private showSheet(kind: string): void {
-    this.sheetKind = kind;
+  private showSheet(): void {
     this.sheetVisible = true;
     this.onSheetChange(true);
   }
 
   private closeSheet(): void {
     this.sheetVisible = false;
-    this.sheetKind = '';
     this.onSheetChange(false);
   }
 
   private sheetHeight(): number {
-    return this.sheetKind === 'color' ? 640 : 320;
+    return 320;
   }
 
-  private async openColorSheet(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) {
-      this.colorError = '取色不可用：没有可用的应用上下文。';
-      return;
-    }
-    this.colorError = '';
-    this.brandNotice = '';
-    this.brandDark = context.resourceManager.getConfigurationSync().colorMode ===
-      resourceManager.ColorMode.DARK;
-    try {
-      this.brandDraft = await (await BrandStore.open(context)).load();
-      this.showSheet('color');
-    } catch (error) {
-      this.colorError = '取色没有打开，颜色保持不变。';
-    }
-  }
-
-  /** Saves the pick, then redraws only the figure; the rest of the page keeps its state. */
-  private async applyColor(): Promise<void> {
-    const context = this.getUIContext().getHostContext();
-    if (context === undefined) {
-      this.colorError = '取色不可用：没有可用的应用上下文。';
-      return;
-    }
-    const value = this.brandDraft.trim();
-    if (value.length > 0 && !isHexColor(value)) {
-      this.brandNotice = '颜色写成 #RRGGBB 六位十六进制。';
-      return;
-    }
-    try {
-      const saved = await (await BrandStore.open(context)).save(value);
-      refreshBrand();
-      this.brandDraft = saved;
-      this.brandNotice = saved.length === 0 ? '已放回默认色。' : '已换成你的颜色。';
-      this.colorError = '';
-      this.refreshFigurePalette();
-    } catch (error) {
-      this.colorError = '取色没有保存，颜色保持不变。';
-    }
-  }
-
-  /** A new rings reference makes the chart repaint in the current brand colour. */
-  private refreshFigurePalette(): void {
-    if (this.shape === null) {
-      return;
-    }
-    const rings = this.shape.rings;
-    this.shape = {
-      rings: {
-        year: rings.year,
-        rings: rings.rings.slice(),
-        total: rings.total,
-        maxCount: rings.maxCount
-      },
-      sentences: this.shape.sentences.slice(),
-      words: this.shape.words.slice(),
-      empty: this.shape.empty
-    };
-  }
-
-  @Builder
-  colorSheet() {
-    Column({ space: AppTheme.spacing.s12 }) {
-      Text('取色')
-        .fontSize(AppTheme.font.subtitle)
-        .fontWeight(FONT_WEIGHT.subtitle)
-        .fontColor(AppTheme.color.ink)
-        .width('100%')
-      HdsColorPicker({
-        initialColor: this.brandDraft.length > 0 ? this.brandDraft : '#4A6FA5',
-        initialFavoriteColors: initialFavorites(),
-        options: {
-          tabs: [HdsColorPickerTabType.SPECTRUM, HdsColorPickerTabType.SLIDERS],
-          circleRadius: pickerOptions().circleRadius
-        },
-        onColorSelected: (color: string) => {
-          this.brandDraft = normalizePickedColor(color);
-          this.brandNotice = '';
-        }
-      })
-        .id('mine_color_picker')
-        .width('100%')
-        .height(440)
-      Text(brandHint(this.brandDraft, this.brandDark))
-        .id('mine_color_hint')
-        .fontSize(AppTheme.font.note)
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
-      Row({ space: AppTheme.spacing.s8 }) {
-        TextButton({
-          label: '用这个颜色',
-          buttonId: 'mine_color_apply',
-          onTap: () => {
-            this.applyColor();
-          }
-        })
-        TextButton({
-          label: '采用最近的合格取值',
-          buttonId: 'mine_color_nearest',
-          muted: true,
-          onTap: () => {
-            this.brandDraft = nearestCompliant(this.brandDraft, this.brandDark);
-            this.applyColor();
-          }
-        })
-      }
-      .width('100%')
-      if (this.brandNotice.length > 0) {
-        Text(this.brandNotice)
-          .id('mine_color_notice')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-      }
-      if (this.colorError.length > 0) {
-        Text(this.colorError)
-          .id('mine_color_error')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.ink)
-          .width('100%')
-      }
-    }
-    .width('100%')
-    .padding(AppTheme.spacing.s16)
-    .alignItems(HorizontalAlign.Start)
-  }
+  
 
   /** The canvas keeps the shape's own height: a line, the ring and a line of words, with gaps. */
   private figureHeight(): number {
@@ -528,13 +388,6 @@ export struct MyShapeCard {
           onTap: () => {
             this.closeSheet();
             this.onPick('words');
-          }
-        })
-        TextButton({
-          label: '取色',
-          buttonId: 'shape_take_color',
-          onTap: () => {
-            this.openColorSheet();
           }
         })
       }
@@ -593,11 +446,7 @@ export struct MyShapeCard {
   @Builder
   sheetBody() {
     Column() {
-      if (this.sheetKind === 'color') {
-        this.colorSheet()
-      } else {
-        this.shapeSheet()
-      }
+      this.shapeSheet()
     }
     .width('100%')
     .backgroundColor(sheetHex())
@@ -662,7 +511,6 @@ export struct MyShapeCard {
       dragBar: true,
       backgroundColor: sheetHex(),
       onDisappear: () => {
-        this.sheetKind = '';
         this.onSheetChange(false);
       }
     })

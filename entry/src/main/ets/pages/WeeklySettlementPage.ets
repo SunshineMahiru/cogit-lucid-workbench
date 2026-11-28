@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
@@ -127,8 +128,8 @@ export struct WeeklySettlementPage {
       if (this.isLoading) {
         Column() {
           LoadingProgress()
-            .width(32)
-            .height(32)
+            .width(OfficialTokens.size.tabIcon)
+            .height(OfficialTokens.size.tabIcon)
             .color(AppTheme.color.primary)
         }
         .width('100%')
@@ -213,7 +214,7 @@ export struct WeeklySettlementPage {
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
               .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(AppTheme.radius.control)
               .onClick(() => {
                 this.openReview();
               })

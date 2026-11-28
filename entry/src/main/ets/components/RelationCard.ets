@@ -1,6 +1,6 @@
 import { AppTheme } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
-import { SectionCard } from './SectionCard';
+import { OfficialListRow } from './OfficialBlocks';
 import { RelationTrustBadge } from './RelationTrustBadge';
 import { TagChip } from './TagChip';
 import { EvidenceChip } from './EvidenceChip';
@@ -31,7 +31,15 @@ export struct RelationCard {
   }
 
   build() {
-    SectionCard({ contentPadding: 0 }) {
+    OfficialListRow({
+      rowId: `relation_card_${this.item.id}`,
+      roundTop: true,
+      roundBottom: true,
+      a11yText: this.item.name,
+      onTap: () => {
+        this.onTap();
+      }
+    }) {
       Column({ space: AppTheme.spacing.s6 }) {
         Row({ space: AppTheme.spacing.s6 }) {
           Text(this.item.name)
@@ -90,10 +98,6 @@ export struct RelationCard {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
-      .padding(AppTheme.spacing.s16)
-      .onClick(() => {
-        this.onTap();
-      })
     }
   }
 }

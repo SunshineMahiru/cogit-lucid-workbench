@@ -1,0 +1,258 @@
+/**
+ * Semantic aliases onto the HarmonyOS layered system tokens. Callers ask for a role, never a step
+ * name; light and dark both resolve from this single mapping, so no second colour set is kept.
+ * Every physical value here traces to a `sys.*` resource; numeric metrics exist only where a value
+ * must take part in arithmetic and carry the official token they equal in their comment.
+ */
+
+/** Colour roles for the shell, the three root positions and their blocks. */
+export interface OfficialColorTokens {
+  brand: ResourceColor;
+  onBrand: ResourceColor;
+  page: ResourceColor;
+  secondary: ResourceColor;
+  card: ResourceColor;
+  listCard: ResourceColor;
+  emphasize: ResourceColor;
+  divider: ResourceColor;
+  textPrimary: ResourceColor;
+  textSecondary: ResourceColor;
+  textTertiary: ResourceColor;
+  textFourth: ResourceColor;
+  iconPrimary: ResourceColor;
+  iconSecondary: ResourceColor;
+  pressed: ResourceColor;
+  selected: ResourceColor;
+  warning: ResourceColor;
+  alert: ResourceColor;
+  confirm: ResourceColor;
+  skeleton: ResourceColor;
+  tabBar: ResourceColor;
+  tabIconOn: ResourceColor;
+  tabIconOff: ResourceColor;
+  tabTextOn: ResourceColor;
+  tabTextOff: ResourceColor;
+  titleBar: ResourceColor;
+  titleBarText: ResourceColor;
+  titleBarIcon: ResourceColor;
+  sheet: ResourceColor;
+  sheetTitle: ResourceColor;
+}
+
+/** Length roles; each is a system float resource usable in any Length position. */
+export interface OfficialSizeTokens {
+  pageStart: Resource;
+  pageEnd: Resource;
+  gapS: Resource;
+  gapM: Resource;
+  gapL: Resource;
+  touch: Resource;
+  hairline: Resource;
+  tabBarHeight: Resource;
+  tabLabel: Resource;
+  tabIcon: Resource;
+  rowIcon: Resource;
+  titleIcon: Resource;
+  titleBarPrimary: Resource;
+  titleBarSecondary: Resource;
+  titlePadStart: Resource;
+  titlePadEnd: Resource;
+  titlePadTop: Resource;
+  titlePadBottom: Resource;
+  sectionTitleHeight: Resource;
+  sectionPadding: Resource;
+  sheetTitle: Resource;
+  sheetSubtitle: Resource;
+}
+
+/** Corner radius roles; card, capsule button, panel and small module differ on purpose. */
+export interface OfficialRadiusTokens {
+  card: Resource;
+  button: Resource;
+  panel: Resource;
+  small: Resource;
+  /** Square corners, for legend swatches and hairline rules. */
+  none: Resource;
+}
+
+/** Type scale roles plus the title bar and section title sizes the platform names directly. */
+export interface OfficialFontTokens {
+  displayL: Resource;
+  displayM: Resource;
+  displayS: Resource;
+  titleL: Resource;
+  titleM: Resource;
+  titleS: Resource;
+  subtitleL: Resource;
+  subtitleM: Resource;
+  subtitleS: Resource;
+  bodyL: Resource;
+  bodyM: Resource;
+  bodyS: Resource;
+  captionL: Resource;
+  captionM: Resource;
+  captionS: Resource;
+  titlePrimary: Resource;
+  titleSecondary: Resource;
+  sectionTitle: Resource;
+}
+
+/** Numeric metrics for arithmetic and for constructs the platform sizes with numbers. */
+export interface OfficialMetricTokens {
+  /** Paired line heights: the platform ships only line-space increments, so each follows its size. */
+  lineCaption: number;
+  lineNote: number;
+  lineBody: number;
+  lineSubtitle: number;
+  lineTitle: number;
+  lineReading: number;
+  /** Side tab strip: the official bar height plus the icon and label inset. */
+  sideTabWidth: number;
+  /** Compact start sheet: header, three rows, actions and the template entry. */
+  startSheetHeight: number;
+  startCandidateHeight: number;
+  /** Three start rows plus their two gaps; one row is its three text roles plus 8 vp padding. */
+  startRowsHeight: number;
+  startCheck: number;
+  /** Content fade when a root position changes; the platform's standard motion length. */
+  contentFadeMs: number;
+  /** Hairline in vp; equals `sys.float.border_small`, kept numeric for Divider.strokeWidth. */
+  hairlineVp: number;
+  /** Tight child gap in vp; equals `sys.float.padding_level4`, kept numeric for List.space. */
+  gapSVp: number;
+  /** Row/column child gap in vp; equals `sys.float.padding_level8`. */
+  gapVp: number;
+  /** Medium child gap in vp; equals `sys.float.padding_level12`. */
+  gapMVp: number;
+  /** Page inset in vp; equals `sys.float.padding_level16`, kept numeric for offset arithmetic. */
+  gapLVp: number;
+  /** Tight title stack in vp; no token ships a step this small. */
+  tightGapVp: number;
+  /** Fixed time column in a trace row, so the summaries line up down the list. */
+  timeColumnVp: number;
+  /** Fixed reading column in a limit card, so labels and numbers stay aligned across rows. */
+  readingColumnVp: number;
+  /** Compact half-modal detent for the entry sheets that hold a short list. */
+  shortSheetHeight: number;
+  /** Medium half-modal detent for the more-entry sheet. */
+  mediumSheetHeight: number;
+}
+
+/** The whole alias table; one bundle so a caller needs a single import. */
+export interface OfficialTokenBundle {
+  color: OfficialColorTokens;
+  size: OfficialSizeTokens;
+  radius: OfficialRadiusTokens;
+  font: OfficialFontTokens;
+  metric: OfficialMetricTokens;
+}
+
+export const OfficialTokens: OfficialTokenBundle = {
+  color: {
+    brand: $r('sys.color.brand'),
+    onBrand: $r('sys.color.font_on_primary'),
+    page: $r('sys.color.background_secondary'),
+    secondary: $r('sys.color.background_tertiary'),
+    card: $r('sys.color.comp_background_list_card'),
+    listCard: $r('sys.color.comp_background_list_card'),
+    emphasize: $r('sys.color.comp_background_emphasize'),
+    divider: $r('sys.color.comp_divider'),
+    textPrimary: $r('sys.color.font_primary'),
+    textSecondary: $r('sys.color.font_secondary'),
+    textTertiary: $r('sys.color.font_tertiary'),
+    textFourth: $r('sys.color.font_fourth'),
+    iconPrimary: $r('sys.color.icon_primary'),
+    iconSecondary: $r('sys.color.icon_secondary'),
+    pressed: $r('sys.color.interactive_pressed'),
+    selected: $r('sys.color.interactive_select'),
+    warning: $r('sys.color.warning'),
+    alert: $r('sys.color.alert'),
+    confirm: $r('sys.color.confirm'),
+    skeleton: $r('sys.color.comp_background_gray'),
+    tabBar: $r('sys.color.ohos_id_color_bottom_tab_bg'),
+    tabIconOn: $r('sys.color.ohos_id_color_bottom_tab_icon'),
+    tabIconOff: $r('sys.color.ohos_id_color_bottom_tab_icon_off'),
+    tabTextOn: $r('sys.color.ohos_id_color_bottom_tab_text_on'),
+    tabTextOff: $r('sys.color.ohos_id_color_bottom_tab_text_off'),
+    titleBar: $r('sys.color.ohos_id_color_titlebar_bg'),
+    titleBarText: $r('sys.color.ohos_id_color_titlebar_text'),
+    titleBarIcon: $r('sys.color.ohos_id_color_titlebar_icon'),
+    sheet: $r('sys.color.sheet_panel_background_color'),
+    sheetTitle: $r('sys.color.sheet_title_text_font_color')
+  },
+  size: {
+    pageStart: $r('sys.float.ohos_id_default_padding_start'),
+    pageEnd: $r('sys.float.ohos_id_default_padding_end'),
+    gapS: $r('sys.float.padding_level8'),
+    gapM: $r('sys.float.padding_level12'),
+    gapL: $r('sys.float.padding_level16'),
+    touch: $r('sys.float.ohos_id_button_height'),
+    hairline: $r('sys.float.border_small'),
+    tabBarHeight: $r('sys.float.ohos_id_bottomtab_height'),
+    tabLabel: $r('sys.float.bottom_tab_text_size_normal'),
+    tabIcon: $r('sys.float.button_icon_size'),
+    rowIcon: $r('sys.float.subheader_right_icon_size'),
+    titleIcon: $r('sys.float.titlebar_icon_width'),
+    titleBarPrimary: $r('sys.float.titlebar_emphasize_height'),
+    titleBarSecondary: $r('sys.float.titlebar_default_height'),
+    titlePadStart: $r('sys.float.titlebar_padding_left'),
+    titlePadEnd: $r('sys.float.titlebar_padding_right'),
+    titlePadTop: $r('sys.float.titlebar_padding_top'),
+    titlePadBottom: $r('sys.float.titlebar_padding_bottom'),
+    sectionTitleHeight: $r('sys.float.subheader_single_title_height'),
+    sectionPadding: $r('sys.float.subheader_content_padding'),
+    sheetTitle: $r('sys.float.sheet_title_text_font_size'),
+    sheetSubtitle: $r('sys.float.sheet_subtitle_text_font_size')
+  },
+  radius: {
+    card: $r('sys.float.ohos_id_corner_radius_card'),
+    button: $r('sys.float.ohos_id_corner_radius_button'),
+    panel: $r('sys.float.ohos_id_corner_radius_panel'),
+    small: $r('sys.float.ohos_id_corner_radius_default_s'),
+    none: $r('sys.float.corner_radius_none')
+  },
+  font: {
+    displayL: $r('sys.float.Display_L'),
+    displayM: $r('sys.float.Display_M'),
+    displayS: $r('sys.float.Display_S'),
+    titleL: $r('sys.float.Title_L'),
+    titleM: $r('sys.float.Title_M'),
+    titleS: $r('sys.float.Title_S'),
+    subtitleL: $r('sys.float.Subtitle_L'),
+    subtitleM: $r('sys.float.Subtitle_M'),
+    subtitleS: $r('sys.float.Subtitle_S'),
+    bodyL: $r('sys.float.Body_L'),
+    bodyM: $r('sys.float.Body_M'),
+    bodyS: $r('sys.float.Body_S'),
+    captionL: $r('sys.float.Caption_L'),
+    captionM: $r('sys.float.Caption_M'),
+    captionS: $r('sys.float.Caption_S'),
+    titlePrimary: $r('sys.float.titlebar_title_primary_size'),
+    titleSecondary: $r('sys.float.titlebar_title_secondary_size'),
+    sectionTitle: $r('sys.float.subheader_title_font_size')
+  },
+  metric: {
+    lineCaption: 18,
+    lineNote: 18,
+    lineBody: 22,
+    lineSubtitle: 28,
+    lineTitle: 30,
+    lineReading: 20,
+    sideTabWidth: 64,
+    startSheetHeight: 640,
+    startCandidateHeight: 56,
+    startRowsHeight: 394,
+    startCheck: 20,
+    contentFadeMs: 250,
+    hairlineVp: 0.5,
+    gapSVp: 4,
+    gapVp: 8,
+    gapMVp: 12,
+    gapLVp: 16,
+    tightGapVp: 2,
+    timeColumnVp: 80,
+    readingColumnVp: 88,
+    shortSheetHeight: 220,
+    mediumSheetHeight: 320
+  }
+};

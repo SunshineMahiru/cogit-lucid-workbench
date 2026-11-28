@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { ROUTES } from '../navigation/Routes';
 
 /** The five places the trace screen hands off to; nothing else belongs in this sheet. */
@@ -33,7 +33,7 @@ export struct MoreSheet {
       Text(entry.label)
         .fontSize(AppTheme.font.subtitle)
         .fontWeight(FontWeight.Medium)
-        .lineHeight(24)
+        .lineHeight(LINE_HEIGHT.bodyStrong)
         .fontColor(AppTheme.color.ink)
         .width('100%')
     }

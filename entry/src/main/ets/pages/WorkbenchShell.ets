@@ -1,10 +1,9 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
-import { curves, mediaquery, window } from '@kit.ArkUI';
+import { mediaquery, window } from '@kit.ArkUI';
 import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
-import { rootSwitchMotion, runKeyShadow } from '../theme/Motion';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialTokens } from '../theme/OfficialTokens';
+import { OfficialSkeleton } from '../components/OfficialBlocks';
 import { PageBackground } from '../components/PageBackground';
 import { TextButton } from '../components/TextButton';
 import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndexFor, keyAtContentIndex } from '../navigation/TabItems';
@@ -12,7 +11,9 @@ import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
 import { requestTabRefresh, setActiveTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { TraceView } from '../views/TraceView';
+import { ReviewHomeView } from '../views/ReviewHomeView';
 import { LimitView } from '../views/LimitView';
+import { MineView } from '../views/MineView';
 import { ROUTES } from '../navigation/Routes';
 import { RUN_ENTRIES, RunEntry, runEntryLabel } from '../model/RunTemplate';
 import { LG_MIN_VP, navPlacementFor } from '../theme/Breakpoints';
@@ -32,27 +33,14 @@ import {
   sceneCandidates
 } from '../model/StartCandidates';
 
-const BAR_HEIGHT = 56;
-const RUN_KEY_SIZE = 56;
-const RUN_KEY_LIFT = 12;
-/** Width of the side tab strip; each cell keeps at least the 48 vp touch target. */
-const SIDE_BAR_WIDTH = 64;
-const TAB_MIN_WIDTH = 48;
 const TAB_BAR = tabBarStyle();
-/** Height of the candidate block inside a start row; two note lines plus their source. */
-const START_CANDIDATE_HEIGHT = 56;
-const START_ROW_HEIGHT = 108;
-const START_ROWS_HEIGHT = START_ROW_HEIGHT * RUN_ENTRIES.length + AppTheme.spacing.s8 * 2;
-/** Compact detent built from the sheet's own content: header, three rows, actions and template. */
-const START_SHEET_COMPACT = 600;
 const START_SCENE_LIMIT = 8;
-const START_CHECK_SIZE = 20;
 
 /**
- * Shell of the three root positions: trace on the left, limit on the right, and a raised run key
- * in the middle. HdsTabs renders the tab bar; the run key rides a transparent overlay above it so
- * it can rise past the bar edge without becoming a tab. The selected index is owned by the host so
- * a page-level back press can return to the trace position.
+ * Shell of the four root positions: trace, review, limit and mine share the bottom bar equally.
+ * The review position carries the way into a run on its own card; the start sheet below belongs
+ * to this shell, so the three starts and their candidates stay in one place. The selected index
+ * is owned by the host so a page-level back press can return to the trace position.
  */
 @ComponentV2
 export struct WorkbenchShell {
@@ -83,8 +71,6 @@ export struct WorkbenchShell {
   @Local sideNav: boolean = false;
   /** Drives external switches, e.g. a page-level back press returning to the trace position. */
   private controller: HdsTabsController = new HdsTabsController();
-  /** The run key is drawn on a canvas so the play mark renders without a symbol font. */
-  private runCanvas: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private navListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
   /** Recomputed when the lexicon changes, so the bottom labels need no restart. */
@@ -108,12 +94,14 @@ export struct WorkbenchShell {
     subscribeTabRefresh(TabKey.TRACE, this.lexiconListener);
     subscribeTabRefresh(TabKey.RUN, this.lexiconListener);
     subscribeTabRefresh(TabKey.LIMIT, this.lexiconListener);
+    subscribeTabRefresh(TabKey.MINE, this.lexiconListener);
   }
 
   aboutToDisappear(): void {
     unsubscribeTabRefresh(TabKey.TRACE, this.lexiconListener);
     unsubscribeTabRefresh(TabKey.RUN, this.lexiconListener);
     unsubscribeTabRefresh(TabKey.LIMIT, this.lexiconListener);
+    unsubscribeTabRefresh(TabKey.MINE, this.lexiconListener);
     if (this.navListener !== null) {
       this.navListener.off('change');
       this.navListener = null;
@@ -167,8 +155,14 @@ export struct WorkbenchShell {
   /** Resolves a position to its verified system symbol; only symbols already used in the app appear. */
   private tabIcon(index: number): Resource {
     const key = tabKeyAt(index);
+    if (key === TabKey.RUN) {
+      return $r('sys.symbol.play_fill');
+    }
     if (key === TabKey.LIMIT) {
       return $r('sys.symbol.diagnostic_analytics');
+    }
+    if (key === TabKey.MINE) {
+      return $r('sys.symbol.person_2');
     }
     return $r('sys.symbol.calendar');
   }
@@ -191,14 +185,18 @@ export struct WorkbenchShell {
     requestTabRefresh(key);
   }
 
-  /** The tab content snaps over; this layer fades the new position in. The tab bar duration stays frozen. */
+  /** The new position fades in over the official motion length; reduce-motion snaps to the end. */
   private playRootSwitch(): void {
-    const motion = rootSwitchMotion(reduceMotionOn());
-    this.contentOpacity = motion.opacityFrom;
-    this.contentShiftVp = motion.translateVp;
+    if (reduceMotionOn()) {
+      this.contentOpacity = 1;
+      this.contentShiftVp = 0;
+      return;
+    }
+    this.contentOpacity = 0;
+    this.contentShiftVp = OfficialTokens.metric.gapVp;
     this.getUIContext().animateTo({
-      duration: motion.durationMs,
-      curve: curves.cubicBezierCurve(motion.curve[0], motion.curve[1], motion.curve[2], motion.curve[3])
+      duration: OfficialTokens.metric.contentFadeMs,
+      curve: Curve.FastOutSlowIn
     }, () => {
       this.contentOpacity = 1;
       this.contentShiftVp = 0;
@@ -326,23 +324,25 @@ export struct WorkbenchShell {
     return '从一段现场起手';
   }
 
+  /** One equal share of the bar: official symbol size, 10 fp label, brand when selected. */
   @Builder
   tabCell(index: number, cellId: string) {
-    Column({ space: AppTheme.spacing.s2 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       SymbolGlyph(this.tabIcon(index))
-        .fontSize(24)
-        .fontColor([index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkQuiet])
+        .fontSize(OfficialTokens.size.tabIcon)
+        .fontColor([index === this.activeIndex ? OfficialTokens.color.brand : OfficialTokens.color.tabIconOff])
       Text(this.tabLabel(index))
-        .fontSize(10)
-        .fontColor(index === this.activeIndex ? AppTheme.color.primary : AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.size.tabLabel)
+        .fontColor(index === this.activeIndex ? OfficialTokens.color.brand : OfficialTokens.color.tabTextOff)
         .maxLines(1)
     }
     .id(cellId)
     .width('100%')
-    .constraintSize({ minWidth: TAB_MIN_WIDTH })
-    .height(BAR_HEIGHT)
+    .constraintSize({ minWidth: OfficialTokens.size.touch })
+    .height(OfficialTokens.size.tabBarHeight)
     .justifyContent(FlexAlign.Center)
     .accessibilityText(this.tabLabel(index))
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
       this.selectIndex(index);
     })
@@ -355,143 +355,65 @@ export struct WorkbenchShell {
   }
 
   private refreshLabels(): void {
-    this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.key));
+    this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.termKey));
   }
 
-  /** The system floating shadow when available; the frozen options otherwise, converted from vp. */
-  private runKeyShadowStyle(): ShadowStyle | ShadowOptions {
-    const shadow = runKeyShadow();
-    if (shadow.preferredStyle === 'FLOATING_SM') {
-      return ShadowStyle.OUTER_FLOATING_SM;
-    }
-    const options = shadow.options;
-    return {
-      radius: this.getUIContext().vp2px(options.radius),
-      offsetX: this.getUIContext().vp2px(options.offsetX),
-      offsetY: this.getUIContext().vp2px(options.offsetY),
-      color: options.color
-    };
-  }
-
-  /** Primary disc plus a play mark; the label sits inside the 56 vp target. */
-  private drawRunKey(): void {
-    const context = this.runCanvas;
-    const size = RUN_KEY_SIZE;
-    context.clearRect(0, 0, size, size);
-    context.fillStyle = AppTheme.color.primary;
-    context.beginPath();
-    context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = AppTheme.color.onPrimary;
-    context.beginPath();
-    context.moveTo(size * 0.40, size * 0.22);
-    context.lineTo(size * 0.40, size * 0.46);
-    context.lineTo(size * 0.62, size * 0.34);
-    context.closePath();
-    context.fill();
-  }
-
-  /** The raised key: a short press opens the start sheet, a long press opens the author's own walks. */
-  @Builder
-  runKey() {
-    Stack() {
-      Canvas(this.runCanvas)
-        .width(RUN_KEY_SIZE)
-        .height(RUN_KEY_SIZE)
-        .onReady(() => {
-          this.drawRunKey();
-        })
-      Text(this.tabLabel(tabIndex(TabKey.RUN)))
-        .fontSize(12)
-        .fontColor(AppTheme.color.onPrimary)
-        .offset({ y: 14 })
-    }
-    .width(RUN_KEY_SIZE)
-    .height(RUN_KEY_SIZE)
-    .id('shell.runkey')
-    .borderRadius(RUN_KEY_SIZE / 2)
-    .offset({ y: -RUN_KEY_LIFT })
-    .shadow(this.runKeyShadowStyle())
-    .accessibilityText(this.tabLabel(tabIndex(TabKey.RUN)))
-    .onClick(() => {
-      if (this.startVisible) {
-        return;
-      }
-      this.openStart();
-    })
-    .gesture(
-      LongPressGesture({ repeat: false, duration: 500 })
-        .onAction(() => {
-          this.push(ROUTES.RUN_TEMPLATE);
-        })
-    )
-  }
-
-  /** Candidate area: source, date and one sentence; two hairlines while the read runs. */
+  /** Candidate area: source, date and one sentence; two official skeleton bars while the read runs. */
   @Builder
   startCandidateBlock(entry: RunEntry) {
-    Column({ space: AppTheme.spacing.s2 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       if (this.startLoading) {
-        Row()
-          .width(96)
-          .height(2)
-          .backgroundColor(AppTheme.color.border)
-          .borderRadius(1)
-        Row()
-          .width(152)
-          .height(2)
-          .backgroundColor(AppTheme.color.border)
-          .borderRadius(1)
+        OfficialSkeleton({ rowCount: 2 })
       } else if (this.hasCandidate(entry)) {
-        Row({ space: AppTheme.spacing.s6 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text(this.candidateSource(entry))
             .id(`run.start.${entry}.source`)
-            .fontSize(AppTheme.font.caption)
-            .fontWeight(FONT_WEIGHT.caption)
-            .lineHeight(roleLineHeight('label'))
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.captionL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
           if (this.candidateDate(entry).length > 0) {
             Text(this.candidateDate(entry))
-              .fontSize(AppTheme.font.note)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
           }
         }
         Text(this.candidateText(entry))
           .id(`run.start.${entry}.candidate`)
-          .fontSize(AppTheme.font.note)
-          .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
       } else if (!this.startFailed && !this.allCandidatesMissing()) {
         Text('没有可预选的材料。')
-          .fontSize(AppTheme.font.note)
-          .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
       }
     }
     .width('100%')
-    .height(START_CANDIDATE_HEIGHT)
+    .height(OfficialTokens.metric.startCandidateHeight)
     .alignItems(HorizontalAlign.Start)
   }
 
   /** One equal start row: name, explanation and the preselected candidate; the row is the target. */
   @Builder
   startRow(entry: RunEntry) {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Column({ space: AppTheme.spacing.s2 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
         Text(runEntryLabel(entry))
-          .fontSize(AppTheme.font.subtitle)
-          .fontWeight(FONT_WEIGHT.subtitle)
-          .lineHeight(roleLineHeight('claimHeld'))
-          .fontColor(AppTheme.color.ink)
+          .fontSize(OfficialTokens.font.subtitleL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(this.startHint(entry))
-          .fontSize(AppTheme.font.body)
-          .lineHeight(roleLineHeight('body'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         this.startCandidateBlock(entry)
       }
@@ -501,19 +423,29 @@ export struct WorkbenchShell {
       if (!this.startLoading && this.hasCandidate(entry)) {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
           .id(`run.start.${entry}.check`)
-          .fontSize(START_CHECK_SIZE)
-          .fontColor([AppTheme.color.primary])
+          .fontSize(OfficialTokens.metric.startCheck)
+          .fontColor([OfficialTokens.color.brand])
       } else {
         Row()
-          .width(START_CHECK_SIZE)
-          .height(START_CHECK_SIZE)
+          .width(OfficialTokens.metric.startCheck)
+          .height(OfficialTokens.metric.startCheck)
       }
     }
     .id(`run.start.${entry}`)
     .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .constraintSize({ minHeight: OfficialTokens.size.touch })
+    .padding({
+      left: OfficialTokens.size.gapM,
+      right: OfficialTokens.size.gapM,
+      top: OfficialTokens.size.gapS,
+      bottom: OfficialTokens.size.gapS
+    })
+    .backgroundColor(!this.startLoading && this.hasCandidate(entry) ?
+      OfficialTokens.color.emphasize : Color.Transparent)
+    .borderRadius(OfficialTokens.radius.small)
     .alignItems(VerticalAlign.Center)
     .accessibilityText(runEntryLabel(entry))
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
       this.startVisible = false;
       this.push(ROUTES.REVIEW);
@@ -525,38 +457,38 @@ export struct WorkbenchShell {
   startSheet() {
     Column() {
       Text('从什么地方开始')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FONT_WEIGHT.title)
-        .lineHeight(LINE_HEIGHT.title)
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.size.sheetTitle)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.sheetTitle)
         .width('100%')
 
       Text('三个起手都一样；点哪一行就从哪里开始。')
-        .fontSize(AppTheme.font.note)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.size.sheetSubtitle)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
-        .margin({ top: AppTheme.spacing.s2 })
+        .margin({ top: OfficialTokens.size.gapS })
 
       if (this.startFailed) {
         Text('材料没有载入，可以直接写一句现场。')
           .id('run.start.error')
-          .fontSize(AppTheme.font.body)
-          .lineHeight(roleLineHeight('body'))
-          .fontColor(AppTheme.color.ink)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
-          .margin({ top: AppTheme.spacing.s8 })
+          .margin({ top: OfficialTokens.size.gapS })
       } else if (!this.startLoading && this.allCandidatesMissing()) {
         Text('没有可预选的材料。可以从一句现场开始。')
           .id('run.start.empty')
-          .fontSize(AppTheme.font.note)
-          .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
-          .margin({ top: AppTheme.spacing.s8 })
+          .margin({ top: OfficialTokens.size.gapS })
       }
 
-      List({ space: AppTheme.spacing.s8 }) {
+      List({ space: OfficialTokens.metric.gapVp }) {
         ForEach(RUN_ENTRIES, (entry: RunEntry) => {
           ListItem() {
             this.startRow(entry)
@@ -564,11 +496,11 @@ export struct WorkbenchShell {
         }, (entry: RunEntry) => entry)
       }
       .width('100%')
-      .height(START_ROWS_HEIGHT)
-      .margin({ top: AppTheme.spacing.s16 })
+      .height(OfficialTokens.metric.startRowsHeight)
+      .margin({ top: OfficialTokens.size.gapL })
       .scrollBar(BarState.Off)
 
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.size.gapS }) {
         TextButton({
           label: '换材料',
           buttonId: 'run.start.change',
@@ -587,18 +519,19 @@ export struct WorkbenchShell {
         }
       }
       .width('100%')
-      .margin({ top: AppTheme.spacing.s16 })
+      .margin({ top: OfficialTokens.size.gapL })
 
       Blank()
 
       Text('按自己的走法开始')
         .id('run.start.template')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.primary)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.brand)
         .width('100%')
-        .height(AppTheme.spacing.touch)
+        .height(OfficialTokens.size.touch)
         .textAlign(TextAlign.Center)
-        .margin({ top: AppTheme.spacing.s16 })
+        .margin({ top: OfficialTokens.size.gapL })
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
         .onClick(() => {
           this.startVisible = false;
           this.push(ROUTES.RUN_TEMPLATE);
@@ -607,13 +540,13 @@ export struct WorkbenchShell {
     .width('100%')
     .height('100%')
     .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      top: AppTheme.spacing.s16,
-      bottom: AppTheme.spacing.s24
+      left: OfficialTokens.size.gapL,
+      right: OfficialTokens.size.gapL,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.size.gapL
     })
-    .backgroundColor(sheetHex())
-    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+    .backgroundColor(OfficialTokens.color.sheet)
+    .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -636,6 +569,25 @@ export struct WorkbenchShell {
 
           TabContent() {
             Stack() {
+              ReviewHomeView({
+                pathStack: this.pathStack,
+                onStart: () => {
+                  if (this.startVisible) {
+                    return;
+                  }
+                  this.openStart();
+                }
+              })
+            }
+            .width('100%')
+            .height('100%')
+            .opacity(this.contentOpacity)
+            .translate({ y: this.contentShiftVp })
+          }
+          .tabBar(this.tabCell(tabIndex(TabKey.RUN), 'shell.tab.run'))
+
+          TabContent() {
+            Stack() {
               LimitView({ pathStack: this.pathStack })
             }
             .width('100%')
@@ -644,16 +596,27 @@ export struct WorkbenchShell {
             .translate({ y: this.contentShiftVp })
           }
           .tabBar(this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit'))
+
+          TabContent() {
+            Stack() {
+              MineView({ pathStack: this.pathStack })
+            }
+            .width('100%')
+            .height('100%')
+            .opacity(this.contentOpacity)
+            .translate({ y: this.contentShiftVp })
+          }
+          .tabBar(this.tabCell(tabIndex(TabKey.MINE), 'shell.tab.mine'))
         }
         .barPosition(this.sideNav ? BarPosition.Start : BarPosition.End)
-        .barWidth(this.sideNav ? SIDE_BAR_WIDTH : '100%')
-        .barHeight(TAB_BAR.barHeightVp)
-        .barBackgroundColor(AppTheme.color.surface)
+        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : '100%')
+        .barHeight(OfficialTokens.size.tabBarHeight)
+        .barBackgroundColor(OfficialTokens.color.tabBar)
         .barMode(BarMode.Fixed)
         .barOverlap(false)
         .divider({
           mode: DividerMode.VISIBLE,
-          style: { strokeWidth: `${TAB_BAR.dividerWidthVp}vp`, color: AppTheme.color.border }
+          style: { strokeWidth: OfficialTokens.size.hairline, color: OfficialTokens.color.divider }
         })
         .scrollable(TAB_BAR.scrollable)
         .animationDuration(TAB_BAR.animationDuration)
@@ -668,29 +631,21 @@ export struct WorkbenchShell {
         Row()
           .width('100%')
           .height(this.bottomInset)
-          .backgroundColor(AppTheme.color.surface)
+          .backgroundColor(OfficialTokens.color.tabBar)
       }
       .width('100%')
       .height('100%')
       .id('shell.bar')
-
-      Stack({ alignContent: Alignment.Top }) {
-        this.runKey()
-      }
-      .width('100%')
-      .height(BAR_HEIGHT + this.bottomInset)
-      .padding({ bottom: this.bottomInset })
-      .hitTestBehavior(HitTestMode.Transparent)
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(AppTheme.color.page)
+    .backgroundColor(OfficialTokens.color.page)
     .bindSheet($$this.startVisible, this.startSheet(), {
-      height: START_SHEET_COMPACT,
-      detents: [START_SHEET_COMPACT, SheetSize.LARGE],
-      detentSelection: START_SHEET_COMPACT,
+      height: OfficialTokens.metric.startSheetHeight,
+      detents: [OfficialTokens.metric.startSheetHeight, SheetSize.LARGE],
+      detentSelection: OfficialTokens.metric.startSheetHeight,
       dragBar: false,
-      backgroundColor: sheetHex()
+      backgroundColor: Color.Transparent
     })
   }
 }

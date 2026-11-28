@@ -1,8 +1,8 @@
 import { AppTheme } from '../theme/AppTheme';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ReviewHistoryItem, ReviewService } from '../review';
 import { RecentDecisionItem } from '../review/ReviewService';
@@ -219,8 +219,8 @@ export struct ReviewHistoryPage {
         if (this.isLoading) {
           Column() {
             LoadingProgress()
-              .width(32)
-              .height(32)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
           }
           .width('100%')
@@ -303,48 +303,21 @@ export struct ReviewHistoryPage {
               .justifyContent(FlexAlign.Center)
             } else {
               Scroll() {
-                Column({ space: 8 }) {
+                Column({ space: OfficialTokens.metric.gapMVp }) {
                   ForEach(this.filtered(), (item: ReviewHistoryItem) => {
-                    SectionCard({ contentPadding: 0 }) {
-                      Column({ space: 5 }) {
-                        Row({ space: 6 }) {
-                          Text(item.periodLabel)
-                            .fontSize(AppTheme.font.caption)
-                            .fontColor(AppTheme.color.primaryDeep)
-                            .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                            .backgroundColor(AppTheme.color.tint)
-                            .borderRadius(AppTheme.radius.sm)
-                          Text(item.rangeLabel)
-                            .fontSize(AppTheme.font.body)
-                            .fontColor(AppTheme.color.textSecondary)
-                            .layoutWeight(1)
-                            .maxLines(1)
-                            .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          Text(item.createdAtLabel)
-                            .fontSize(AppTheme.font.caption)
-                            .fontColor(AppTheme.color.textMuted)
-                        }
-                        .width('100%')
-
-                        Text(item.action.length > 0 ? item.action : '（未填写行动）')
-                          .fontSize(AppTheme.font.bodyStrong)
-                          .lineHeight(roleLineHeight('body'))
-                          .fontColor(AppTheme.color.text)
-                          .width('100%')
-                          .maxLines(2)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-                        Text(item.anchorCount > 0 ? `对照 ${item.anchorCount} 条锚点` : '未选择锚点')
-                          .fontSize(AppTheme.font.caption)
-                          .fontColor(AppTheme.color.textMuted)
-                          .width('100%')
-                      }
-                      .width('100%')
-                      .padding(AppTheme.spacing.s16)
-                      .onClick(() => {
+                    OfficialListRow({
+                      rowId: `history_row_${item.id}`,
+                      primaryText: item.action.length > 0 ? item.action : '（未填写行动）',
+                      secondaryText: `${item.periodLabel} · ${item.rangeLabel} · ${item.createdAtLabel}`,
+                      description: item.anchorCount > 0 ? `对照 ${item.anchorCount} 条锚点` : '未选择锚点',
+                      showChevron: true,
+                      roundTop: true,
+                      roundBottom: true,
+                      a11yText: `${item.periodLabel} ${item.rangeLabel} ${item.action}`,
+                      onTap: () => {
                         this.openDetail(item.id);
-                      })
-                    }
+                      }
+                    })
                   }, (item: ReviewHistoryItem) => item.id)
                 }
                 .width('100%')

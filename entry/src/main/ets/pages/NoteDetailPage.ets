@@ -22,6 +22,7 @@ import { WHY_TRACKS_SEPARATE, WhySheet } from '../components/WhySheet';
 import { ActionReasonService } from '../note/ActionReasonService';
 import { ACTION_REASON_NOTICE, actionReasonGap } from '../analysis/note/ActionReason';
 import { TextButton } from '../components/TextButton';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { TrackRatio } from '../analysis/note/TrackRatio';
 import { previewStore } from '../preview/PreviewStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
@@ -298,13 +299,6 @@ export struct NoteDetailPage {
     return { left: side, right: side, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 };
   }
 
-  private trackBorder(kind: MaterialKind): BorderOptions {
-    if (kind === 'scene') {
-      return { width: { bottom: 0.5 }, color: AppTheme.color.border };
-    }
-    return { width: 0 };
-  }
-
   /** The action stands first; its reason follows with the gap between the two writings. */
   @Builder
   actionReason(material: ExperienceMaterial) {
@@ -340,6 +334,7 @@ export struct NoteDetailPage {
       TextButton({
         label: '记下理由',
         buttonId: 'note_action_reason_save',
+        emphasized: true,
         onTap: () => {
           this.saveReason(material.id);
         }
@@ -448,7 +443,6 @@ export struct NoteDetailPage {
           .width('100%')
           .padding(this.trackPadding(kind))
           .borderRadius(AppTheme.radius.md)
-          .border(this.trackBorder(kind))
           .alignItems(HorizontalAlign.Start)
           if (kind === 'scene') {
             ScalePanel({ sceneId: material.id })
@@ -555,7 +549,7 @@ export struct NoteDetailPage {
       .width(width)
       .height(2)
       .backgroundColor(AppTheme.color.border)
-      .borderRadius(1)
+      .borderRadius(AppTheme.radius.xs)
   }
 
   @Builder
@@ -660,17 +654,13 @@ export struct NoteDetailPage {
         .fontWeight(FONT_WEIGHT.caption)
         .fontColor(AppTheme.color.inkQuiet)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(16)
+        .fontSize(AppTheme.font.bodyStrong)
         .fontColor([AppTheme.color.inkQuiet])
     }
     .id('trace.info.entry')
     .width('100%')
     .height(AppTheme.spacing.touch)
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s12 })
     .alignItems(VerticalAlign.Center)
-    .onClick(() => {
-      this.openInfo();
-    })
   }
 
   @Builder
@@ -698,7 +688,6 @@ export struct NoteDetailPage {
     }
     .width('100%')
     .height(AppTheme.spacing.touch)
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s8 })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -783,10 +772,21 @@ export struct NoteDetailPage {
       Scroll() {
         Column({ space: AppTheme.spacing.s12 }) {
           this.trackSummary()
-          SurfaceFace({ form: 'open', contentPadding: 0 }) {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true,
+            a11yText: '来源与密级',
+            onTap: () => {
+              this.openInfo();
+            }
+          }) {
             this.sourceRow(this.detail.level)
           }
-          SurfaceFace({ form: 'open', contentPadding: 0 }) {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true,
+            a11yText: '版本与编辑'
+          }) {
             this.versionRow()
           }
         }

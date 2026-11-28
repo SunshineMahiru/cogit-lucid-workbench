@@ -2,10 +2,13 @@ import { Anchor } from '../model/Anchor';
 import { showFeedback } from '../components/Feedback';
 import { window } from '@kit.ArkUI';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { AnchorService } from '../anchor';
 import { AnchorCard } from '../components/AnchorCard';
+import { OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ROUTES } from '../navigation/Routes';
 import { PlanAttachParams } from '../navigation/RouteParams';
@@ -341,13 +344,13 @@ export struct AnchorPage {
           .fontColor(AppTheme.color.primary)
           .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_down'))
-          .fontSize(14)
+          .fontSize(AppTheme.font.body)
           .fontColor([AppTheme.color.primary])
           .rotate({ angle: this.anchorMoreOpen ? 180 : 0 })
       }
       .id('anchor_more_toggle')
       .width('100%')
-      .height(40)
+      .height(OfficialTokens.size.touch)
       .onClick(() => {
         this.anchorMoreOpen = !this.anchorMoreOpen;
       })
@@ -369,12 +372,12 @@ export struct AnchorPage {
         Text('取消')
           .id('anchor_revise_cancel')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontColor(AppTheme.color.text)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.reviseVisible = false;
           })
@@ -386,7 +389,7 @@ export struct AnchorPage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isRevising ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.confirmRevise();
           })
@@ -396,7 +399,7 @@ export struct AnchorPage {
     .id('anchor_revise_panel')
     .width('100%')
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16,
-      bottom: AppTheme.spacing.s16 + this.keyboardHeight })
+      bottom: OfficialTokens.metric.gapLVp + this.keyboardHeight })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -416,12 +419,12 @@ export struct AnchorPage {
         Text('取消')
           .id('anchor_retire_cancel')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontColor(AppTheme.color.text)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.retireVisible = false;
           })
@@ -433,7 +436,7 @@ export struct AnchorPage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isRetiring ? AppTheme.color.primaryDisabled : AppTheme.color.danger)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.confirmRetire();
           })
@@ -448,52 +451,49 @@ export struct AnchorPage {
 
   @Builder
   versionList() {
-    Column({ space: AppTheme.spacing.s6 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('历史版本')
         .fontSize(AppTheme.font.bodyStrong)
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
       ForEach(this.versions, (item: Anchor) => {
-        Column({ space: 3 }) {
+        OfficialListRow({
+          rowId: `anchor_version_${item.id}`,
+          roundTop: true,
+          roundBottom: true,
+          a11yText: `${item.text}，${item.status === 'retired' ? '已停用' : '在用'}`
+        }) {
           Row({ space: AppTheme.spacing.s8 }) {
-            Text(`v${item.version ?? 1}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primaryDeep)
-            Text(item.status === 'retired' ? '已停用' : '在用')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(item.status === 'retired' ? AppTheme.color.textMuted : AppTheme.color.success)
-            Text(item.source)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .layoutWeight(1)
-              .textAlign(TextAlign.End)
+            Column({ space: AppTheme.spacing.s2 }) {
+              Text(item.text)
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.text)
+                .width('100%')
+              Text(`v${item.version ?? 1} · ${item.source}`)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textSecondary)
+                .width('100%')
+              if (item.revisionReason !== undefined && item.revisionReason.length > 0) {
+                Text(`原因：${item.revisionReason}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+            }
+            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Start)
+            OfficialStatusPill({
+              label: item.status === 'retired' ? '已停用' : '在用',
+              tone: item.status === 'retired' ? OfficialStatusTone.ENDED : OfficialStatusTone.ACTIVE
+            })
           }
           .width('100%')
-          Text(item.text)
-            .fontSize(AppTheme.font.body)
-            .lineHeight(roleLineHeight('body'))
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          if (item.revisionReason !== undefined && item.revisionReason.length > 0) {
-            Text(`原因：${item.revisionReason}`)
-              .fontSize(AppTheme.font.caption)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }
+          .alignItems(VerticalAlign.Top)
         }
-        .width('100%')
-        .padding(AppTheme.spacing.s10)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
-        .alignItems(HorizontalAlign.Start)
       }, (item: Anchor) => item.id)
     }
     .id('anchor_version_list')
     .width('100%')
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -534,8 +534,8 @@ export struct AnchorPage {
         if (this.isLoading) {
           Column() {
             LoadingProgress()
-              .width(32)
-              .height(32)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
           }
           .width('100%')
@@ -559,7 +559,7 @@ export struct AnchorPage {
           .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
         } else {
           Scroll() {
-            Column({ space: 8 }) {
+            Column({ space: OfficialTokens.metric.gapMVp }) {
               ForEach(this.anchors, (anchor: Anchor, index: number) => {
                 Column({ space: AppTheme.spacing.s8 }) {
                   AnchorCard({
@@ -603,7 +603,7 @@ export struct AnchorPage {
               .textAlign(TextAlign.Center)
               .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
               .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.md)
+              .borderRadius(AppTheme.radius.control)
               .onClick(() => {
                 this.openReview();
               })

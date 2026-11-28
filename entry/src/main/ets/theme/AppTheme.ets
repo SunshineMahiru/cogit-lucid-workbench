@@ -1,26 +1,24 @@
 import { common } from '@kit.AbilityKit';
-import { derivePalette } from './BrandPalette';
-import { currentBrandColor } from './BrandState';
 import { mixHex } from './Contrast';
 import {
-  DARK_INK, DARK_INK_FAINT, DARK_INK_QUIET, DARK_STRAIN, HATCH_RATIO,
-  LIGHT_INK, LIGHT_INK_FAINT, LIGHT_INK_QUIET, LIGHT_STRAIN, STRAIN_WASH_RATIO
+  DARK_INK, DARK_STRAIN, HATCH_RATIO,
+  LIGHT_INK, LIGHT_STRAIN, STRAIN_WASH_RATIO
 } from './ClaimInkSpec';
 
-/** Semantic colour set shared by pages and components. */
+/** Semantic colour set shared by pages and components; every value is an official token. */
 export interface ThemePalette {
   page: ResourceColor;
   surface: ResourceColor;
   /** Ink states how much evidence a claim carries; it never follows the brand colour. */
-  ink: string;
-  inkQuiet: string;
-  inkFaint: string;
-  hatch: string;
-  strain: string;
+  ink: ResourceColor;
+  inkQuiet: ResourceColor;
+  inkFaint: ResourceColor;
+  hatch: ResourceColor;
+  strain: ResourceColor;
   /** Wash of the strain colour that fills the scissor gap; text on it must be ink or strain. */
-  strainWash: string;
-  primary: string;
-  primaryDeep: string;
+  strainWash: ResourceColor;
+  primary: ResourceColor;
+  primaryDeep: ResourceColor;
   text: ResourceColor;
   textStrong: ResourceColor;
   textSecondary: ResourceColor;
@@ -28,126 +26,94 @@ export interface ThemePalette {
   textMuted: ResourceColor;
   border: ResourceColor;
   borderStrong: ResourceColor;
-  borderSelected: string;
+  borderSelected: ResourceColor;
   tint: ResourceColor;
   surfaceAlt: ResourceColor;
   surfaceTint: ResourceColor;
-  surfaceWarm: string;
+  surfaceWarm: ResourceColor;
   selectedSurface: ResourceColor;
   chip: ResourceColor;
   track: ResourceColor;
-  primaryDisabled: string;
-  /** Label colour on the active primary fill; dark ink in dark mode keeps it above 4.5:1. */
-  onPrimary: string;
-  /** Label colour on the disabled primary fill, which stays dark in dark mode. */
-  onPrimaryDisabled: string;
-  /** Label colour on the danger fill; it also flips lightness between modes. */
-  onDanger: string;
-  accentPurple: string;
-  accentGold: string;
-  warning: string;
-  warningSurface: string;
-  success: string;
-  successSurface: string;
-  danger: string;
-  dangerSurface: string;
-  heatEmpty: string;
-  heatLow: string;
-  heatMid: string;
-  heatHigh: string;
-  evPractice: string;
-  evPracticeSurface: string;
-  evOther: string;
-  evOtherSurface: string;
-  evBody: string;
-  evBodySurface: string;
-  evTime: string;
-  evTimeSurface: string;
-  evBook: string;
-  evBookSurface: string;
-  evPublic: string;
-  evPublicSurface: string;
+  primaryDisabled: ResourceColor;
+  /** Label colour on the active primary fill. */
+  onPrimary: ResourceColor;
+  /** Label colour on the disabled primary fill. */
+  onPrimaryDisabled: ResourceColor;
+  /** Label colour on the danger fill. */
+  onDanger: ResourceColor;
+  accentPurple: ResourceColor;
+  accentGold: ResourceColor;
+  warning: ResourceColor;
+  warningSurface: ResourceColor;
+  success: ResourceColor;
+  successSurface: ResourceColor;
+  danger: ResourceColor;
+  dangerSurface: ResourceColor;
+  heatEmpty: ResourceColor;
+  heatLow: ResourceColor;
+  heatMid: ResourceColor;
+  heatHigh: ResourceColor;
+  evPractice: ResourceColor;
+  evPracticeSurface: ResourceColor;
+  evOther: ResourceColor;
+  evOtherSurface: ResourceColor;
+  evBody: ResourceColor;
+  evBodySurface: ResourceColor;
+  evTime: ResourceColor;
+  evTimeSurface: ResourceColor;
+  evBook: ResourceColor;
+  evBookSurface: ResourceColor;
+  evPublic: ResourceColor;
+  evPublicSurface: ResourceColor;
 }
 
-/** Colour fields that stay on the app palette and follow applyTheme. */
-interface RetainedPalette {
-  primary: string;
-  primaryDeep: string;
-  borderSelected: string;
-  surfaceWarm: string;
-  primaryDisabled: string;
-  onPrimary: string;
-  onPrimaryDisabled: string;
-  onDanger: string;
-  accentPurple: string;
-  accentGold: string;
-  warning: string;
-  warningSurface: string;
-  success: string;
-  successSurface: string;
-  danger: string;
-  dangerSurface: string;
-  heatEmpty: string;
-  heatLow: string;
-  heatMid: string;
-  heatHigh: string;
-  evPractice: string;
-  evPracticeSurface: string;
-  evOther: string;
-  evOtherSurface: string;
-  evBody: string;
-  evBodySurface: string;
-  evTime: string;
-  evTimeSurface: string;
-  evBook: string;
-  evBookSurface: string;
-  evPublic: string;
-  evPublicSurface: string;
-}
-
-/** Corner radius tokens, in vp. */
+/** Corner radius tokens, resolved from system float resources. */
 export interface RadiusTokens {
-  xs: number;
-  sm: number;
-  md: number;
-  lg: number;
-  xl: number;
-  xxl: number;
-  /** Badge and tag: 4vp. */
-  badge: number;
-  /** Image, icon and list module: 8vp. */
-  media: number;
-  /** Card content container: 16vp. */
-  card: number;
-  /** Button, menu and tab: 20vp. */
-  control: number;
-  /** Half-modal sheet and large dialog: 32vp. */
-  sheet: number;
+  /** Square corners, for legend swatches and hairline rules. */
+  none: Resource;
+  xs: Resource;
+  sm: Resource;
+  md: Resource;
+  lg: Resource;
+  xl: Resource;
+  xxl: Resource;
+  /** Badge and tag: the smallest official radius. */
+  badge: Resource;
+  /** Image, icon and list module: the small official module radius. */
+  media: Resource;
+  /** Card content container: the official card radius. */
+  card: Resource;
+  /** Button, menu and tab: the official capsule button radius. */
+  control: Resource;
+  /** Half-modal sheet and large dialog: the official panel radius. */
+  sheet: Resource;
 }
 
-/** Spacing scale, in vp, plus semantic aliases onto the same steps. */
+/** Spacing scale, in official system float resources, plus semantic aliases onto the same steps. */
 export interface SpacingTokens {
-  s2: number;
-  s4: number;
-  s6: number;
-  s8: number;
-  s10: number;
-  s12: number;
-  s16: number;
-  s20: number;
-  s24: number;
-  page: number;
-  card: number;
-  section: number;
-  gap: number;
-  /** Phone top margin: 36vp. */
-  pageTop: number;
-  /** Phone bottom margin: 28vp. */
-  pageBottom: number;
-  /** Recommended touch target side: 48vp. */
-  touch: number;
-  /** Minimum touch target side: 40vp. */
-  touchMin: number;
+  s2: Resource;
+  s4: Resource;
+  s6: Resource;
+  s8: Resource;
+  s10: Resource;
+  s12: Resource;
+  s16: Resource;
+  s20: Resource;
+  s24: Resource;
+  page: Resource;
+  /** Trailing page inset; the start inset is `page`. */
+  pageEnd: Resource;
+  card: Resource;
+  section: Resource;
+  gap: Resource;
+  /** Page top margin. */
+  pageTop: Resource;
+  /** Page bottom margin. */
+  pageBottom: Resource;
+  /** Recommended touch target side. */
+  touch: Resource;
+  /** Minimum touch target side. */
+  touchMin: Resource;
 }
 
 /** Type scale, resolved from system fp resources. */
@@ -199,118 +165,84 @@ export interface AppTokens {
   font: FontTokens;
 }
 
-const LIGHT: RetainedPalette = {
-  primary: '#0A59F7',
-  primaryDeep: '#0A59F7',
-  borderSelected: '#B7CDE8',
-  surfaceWarm: '#FFFDF5',
-  primaryDisabled: '#8FA6C4',
-  onPrimary: '#FFFFFF',
-  onPrimaryDisabled: '#10233A',
-  onDanger: '#FFFFFF',
-  accentPurple: '#6B5B95',
-  accentGold: '#E8A93C',
-  warning: '#B0761E',
-  warningSurface: '#FFF4E0',
-  success: '#2E7D32',
-  successSurface: '#E8F5E9',
-  danger: '#A32D2D',
-  dangerSurface: '#FCEBEB',
-  heatEmpty: '#EDEBE4',
-  heatLow: '#B7D3E8',
-  heatMid: '#6FA8CC',
-  heatHigh: '#2E6F9E',
-  evPractice: '#2E6F9E',
-  evPracticeSurface: '#E8F1F8',
-  evOther: '#6B5B95',
-  evOtherSurface: '#EFECF6',
-  evBody: '#B0563B',
-  evBodySurface: '#F8ECE7',
-  evTime: '#4C7A3F',
-  evTimeSurface: '#ECF3E9',
-  evBook: '#8A6D3B',
-  evBookSurface: '#F5EFE3',
-  evPublic: '#5B7083',
-  evPublicSurface: '#ECEFF2'
-};
+/**
+ * Official light and dark values behind the token roles. They are used only where a colour
+ * cannot resolve at draw time (Canvas, system bar strings, alpha mixing); the render tree always
+ * reads the system resource, so there is no second colour set to keep in sync.
+ */
+export interface ThemeHexFallback {
+  page: string;
+  pageDark: string;
+  surface: string;
+  surfaceDark: string;
+  text: string;
+  textDark: string;
+  textSecondary: string;
+  textSecondaryDark: string;
+  line: string;
+  lineDark: string;
+  brand: string;
+  brandDark: string;
+  warning: string;
+  warningDark: string;
+  success: string;
+  successDark: string;
+}
 
-const DARK: RetainedPalette = {
-  primary: '#317AF7',
-  primaryDeep: '#317AF7',
-  borderSelected: '#4F6F91',
-  surfaceWarm: '#2A2418',
-  primaryDisabled: '#586574',
-  onPrimary: '#10233A',
-  onPrimaryDisabled: '#E8EEF6',
-  onDanger: '#10233A',
-  accentPurple: '#A99BD2',
-  accentGold: '#D8B25E',
-  warning: '#E0A85C',
-  warningSurface: '#3A2C18',
-  success: '#78C98A',
-  successSurface: '#1E3424',
-  danger: '#F08A8A',
-  dangerSurface: '#3E2020',
-  heatEmpty: '#23272C',
-  heatLow: '#1F3A52',
-  heatMid: '#2E6F9E',
-  heatHigh: '#6FA8CC',
-  evPractice: '#8FB4E3',
-  evPracticeSurface: '#1F3A52',
-  evOther: '#A99BD2',
-  evOtherSurface: '#2A2438',
-  evBody: '#E09A85',
-  evBodySurface: '#3A241C',
-  evTime: '#78C98A',
-  evTimeSurface: '#1E3424',
-  evBook: '#D8B25E',
-  evBookSurface: '#3A2C18',
-  evPublic: '#A9BAC9',
-  evPublicSurface: '#23272C'
+export const THEME_FALLBACK: ThemeHexFallback = {
+  page: '#F2F3F5',
+  pageDark: '#191A1C',
+  surface: '#FFFFFF',
+  surfaceDark: '#202224',
+  text: '#191919',
+  textDark: '#E5FFFFFF',
+  textSecondary: '#666666',
+  textSecondaryDark: '#99FFFFFF',
+  line: '#D8DEE6',
+  lineDark: '#2E3238',
+  brand: '#0A58F6',
+  brandDark: '#317AF7',
+  warning: '#E84026',
+  warningDark: '#D94838',
+  success: '#64BB5C',
+  successDark: '#5BA854'
 };
 
 const RADIUS: RadiusTokens = {
-  xs: 4,
-  sm: 8,
-  md: 16,
-  lg: 16,
-  xl: 20,
-  xxl: 32,
-  badge: 4,
-  media: 8,
-  card: 16,
-  control: 20,
-  sheet: 32
+  none: $r('sys.float.corner_radius_none'),
+  xs: $r('sys.float.ohos_id_corner_radius_default_xs'),
+  sm: $r('sys.float.ohos_id_corner_radius_default_s'),
+  md: $r('sys.float.ohos_id_corner_radius_card'),
+  lg: $r('sys.float.ohos_id_corner_radius_card'),
+  xl: $r('sys.float.ohos_id_corner_radius_button'),
+  xxl: $r('sys.float.ohos_id_corner_radius_panel'),
+  badge: $r('sys.float.ohos_id_corner_radius_default_xs'),
+  media: $r('sys.float.ohos_id_corner_radius_default_s'),
+  card: $r('sys.float.ohos_id_corner_radius_card'),
+  control: $r('sys.float.ohos_id_corner_radius_button'),
+  sheet: $r('sys.float.ohos_id_corner_radius_panel')
 };
 
-const S2: number = 2;
-const S4: number = 4;
-const S6: number = 6;
-const S8: number = 8;
-const S10: number = 10;
-const S12: number = 12;
-const S16: number = 16;
-const S20: number = 20;
-const S24: number = 24;
-
 const SPACING: SpacingTokens = {
-  s2: S2,
-  s4: S4,
-  s6: S6,
-  s8: S8,
-  s10: S10,
-  s12: S12,
-  s16: S16,
-  s20: S20,
-  s24: S24,
-  page: S16,
-  card: S12,
-  section: S12,
-  gap: S8,
-  pageTop: 36,
-  pageBottom: 28,
-  touch: 48,
-  touchMin: 40
+  s2: $r('sys.float.padding_level2'),
+  s4: $r('sys.float.padding_level4'),
+  s6: $r('sys.float.padding_level6'),
+  s8: $r('sys.float.padding_level8'),
+  s10: $r('sys.float.padding_level10'),
+  s12: $r('sys.float.padding_level12'),
+  s16: $r('sys.float.padding_level16'),
+  // The scale ships no 20 step; the next official step keeps spacing on the token scale.
+  s20: $r('sys.float.padding_level24'),
+  s24: $r('sys.float.padding_level24'),
+  page: $r('sys.float.ohos_id_default_padding_start'),
+  pageEnd: $r('sys.float.ohos_id_default_padding_end'),
+  card: $r('sys.float.padding_level12'),
+  section: $r('sys.float.padding_level12'),
+  gap: $r('sys.float.padding_level8'),
+  pageTop: $r('sys.float.padding_level36'),
+  pageBottom: $r('sys.float.padding_level24'),
+  touch: $r('sys.float.ohos_id_button_height'),
+  touchMin: $r('sys.float.ohos_id_button_height')
 };
 
 const FONT: FontTokens = {
@@ -387,73 +319,100 @@ export function resolveColorHex(color: ResourceColor, context: common.Context | 
   }
 }
 
-/** Lightness fallbacks for the two system-backed surfaces, used when no context is at hand. */
-const LIGHT_PAGE_HEX = '#F1F3F5';
-const DARK_PAGE_HEX = '#191A1C';
-const LIGHT_SURFACE_HEX = '#FFFFFF';
-const DARK_SURFACE_HEX = '#202224';
-
-/** The sheet base as a literal hex, for labels drawn on the ink main-action fill. */
-export function sheetHex(): string {
-  return isDarkMode() ? DARK_SURFACE_HEX : LIGHT_SURFACE_HEX;
+/**
+ * Resolves a palette colour for Canvas and alpha paths; when the resource cannot resolve, the
+ * official light or dark value of the same role keeps the drawing intact.
+ */
+export function canvasHex(color: ResourceColor, context: common.Context | undefined | null,
+  light: string, dark: string): string {
+  const hex = resolveColorHex(color, context);
+  if (hex.length > 0) {
+    return hex;
+  }
+  return isDarkMode() ? dark : light;
 }
 
-/** Builds the palette once; system-backed fields stay fixed, retained fields follow applyTheme. */
+/** Turns a six-digit #RRGGBB string into an opaque ARGB number for drawing libraries. */
+function hexToArgb(hex: string): number {
+  const body = hex.startsWith('#') ? hex.substring(1) : hex;
+  const rgbText = body.length === 8 ? body.substring(2) : body;
+  const rgb = parseInt(rgbText, 16);
+  if (Number.isNaN(rgb)) {
+    return 0xFF000000;
+  }
+  return 0xFF000000 + rgb;
+}
+
+/**
+ * Resolves a palette colour for chart APIs that take a numeric ARGB value; it goes through the
+ * same official-token bridge as Canvas, so a role never carries a second hand-written colour.
+ */
+export function canvasArgb(color: ResourceColor, context: common.Context | undefined | null,
+  light: string, dark: string): number {
+  return hexToArgb(canvasHex(color, context, light, dark));
+}
+
+/** The sheet base as the official panel colour, kept under its historical name for callers. */
+export function sheetHex(): ResourceColor {
+  return $r('sys.color.sheet_panel_background_color');
+}
+
+/** Builds the palette once; every field is a system token, so light and dark share one table. */
 function createColor(): ThemePalette {
   return {
     page: $r('sys.color.background_secondary'),
     surface: $r('sys.color.comp_background_list_card'),
-    ink: LIGHT_INK,
-    inkQuiet: LIGHT_INK,
-    inkFaint: LIGHT_INK,
-    hatch: LIGHT_INK,
-    strain: LIGHT_STRAIN,
-    strainWash: LIGHT_STRAIN,
-    primary: LIGHT.primary,
-    primaryDeep: LIGHT.primaryDeep,
+    ink: $r('sys.color.font_primary'),
+    inkQuiet: $r('sys.color.font_secondary'),
+    inkFaint: $r('sys.color.font_tertiary'),
+    hatch: $r('sys.color.comp_background_gray'),
+    strain: $r('sys.color.warning'),
+    strainWash: $r('sys.color.comp_background_gray'),
+    primary: $r('sys.color.brand'),
+    primaryDeep: $r('sys.color.brand'),
     text: $r('sys.color.font_primary'),
     textStrong: $r('sys.color.font_primary'),
     textSecondary: $r('sys.color.font_secondary'),
     textSecondaryStrong: $r('sys.color.font_secondary'),
-    textMuted: $r('sys.color.font_tertiary'),
+    textMuted: $r('sys.color.font_fourth'),
     border: $r('sys.color.comp_divider'),
-    borderStrong: $r('sys.color.comp_outline_color'),
-    borderSelected: LIGHT.borderSelected,
+    borderStrong: $r('sys.color.comp_divider'),
+    borderSelected: $r('sys.color.brand'),
     tint: $r('sys.color.comp_background_secondary'),
     surfaceAlt: $r('sys.color.comp_background_gray'),
     surfaceTint: $r('sys.color.comp_background_tertiary'),
-    surfaceWarm: LIGHT.surfaceWarm,
+    surfaceWarm: $r('sys.color.background_secondary'),
     selectedSurface: $r('sys.color.interactive_select'),
     chip: $r('sys.color.comp_background_secondary'),
     track: $r('sys.color.comp_background_gray'),
-    primaryDisabled: LIGHT.primaryDisabled,
-    onPrimary: LIGHT.onPrimary,
-    onPrimaryDisabled: LIGHT.onPrimaryDisabled,
-    onDanger: LIGHT.onDanger,
-    accentPurple: LIGHT.accentPurple,
-    accentGold: LIGHT.accentGold,
-    warning: LIGHT.warning,
-    warningSurface: LIGHT.warningSurface,
-    success: LIGHT.success,
-    successSurface: LIGHT.successSurface,
-    danger: LIGHT.danger,
-    heatEmpty: LIGHT.heatEmpty,
-    heatLow: LIGHT.heatLow,
-    heatMid: LIGHT.heatMid,
-    heatHigh: LIGHT.heatHigh,
-    evPractice: LIGHT.evPractice,
-    evPracticeSurface: LIGHT.evPracticeSurface,
-    evOther: LIGHT.evOther,
-    evOtherSurface: LIGHT.evOtherSurface,
-    evBody: LIGHT.evBody,
-    evBodySurface: LIGHT.evBodySurface,
-    evTime: LIGHT.evTime,
-    evTimeSurface: LIGHT.evTimeSurface,
-    evBook: LIGHT.evBook,
-    evBookSurface: LIGHT.evBookSurface,
-    evPublic: LIGHT.evPublic,
-    evPublicSurface: LIGHT.evPublicSurface,
-    dangerSurface: LIGHT.dangerSurface
+    primaryDisabled: $r('sys.color.comp_background_gray'),
+    onPrimary: $r('sys.color.font_on_primary'),
+    onPrimaryDisabled: $r('sys.color.font_secondary'),
+    onDanger: $r('sys.color.font_on_primary'),
+    accentPurple: $r('sys.color.icon_secondary'),
+    accentGold: $r('sys.color.warning'),
+    warning: $r('sys.color.warning'),
+    warningSurface: $r('sys.color.comp_background_gray'),
+    success: $r('sys.color.confirm'),
+    successSurface: $r('sys.color.comp_background_gray'),
+    danger: $r('sys.color.alert'),
+    dangerSurface: $r('sys.color.comp_background_gray'),
+    heatEmpty: $r('sys.color.comp_divider'),
+    heatLow: $r('sys.color.comp_background_gray'),
+    heatMid: $r('sys.color.icon_secondary'),
+    heatHigh: $r('sys.color.brand'),
+    evPractice: $r('sys.color.brand'),
+    evPracticeSurface: $r('sys.color.comp_background_emphasize'),
+    evOther: $r('sys.color.font_secondary'),
+    evOtherSurface: $r('sys.color.comp_background_gray'),
+    evBody: $r('sys.color.warning'),
+    evBodySurface: $r('sys.color.comp_background_gray'),
+    evTime: $r('sys.color.confirm'),
+    evTimeSurface: $r('sys.color.comp_background_gray'),
+    evBook: $r('sys.color.font_tertiary'),
+    evBookSurface: $r('sys.color.comp_background_gray'),
+    evPublic: $r('sys.color.icon_secondary'),
+    evPublicSurface: $r('sys.color.comp_background_gray')
   };
 }
 
@@ -497,12 +456,15 @@ export function isDarkMode(): boolean {
   return darkMode;
 }
 
-/** Builds #AARRGGBB from a #RRGGBB token so a page surface can be made translucent. */
+/** Builds #AARRGGBB from a #RRGGBB token so a surface can be made translucent. */
 export function withAlpha(hex: string, alpha: number): string {
+  const body = hex.startsWith('#') ? hex.substring(1) : hex;
+  if (body.length !== 6 && body.length !== 8) {
+    return hex;
+  }
   const clamped = Math.min(1, Math.max(0, alpha));
   const channel = Math.round(clamped * 255).toString(16).toUpperCase();
   const prefix: string = channel.length === 1 ? `0${channel}` : channel;
-  const body: string = hex.startsWith('#') ? hex.substring(1) : hex;
   return `#${prefix}${body}`;
 }
 
@@ -512,89 +474,28 @@ export function avatarGlyphSize(size: number): number {
 }
 
 /**
- * Re-mixes the ink shades against the resolved page colour. The mixes are relative to the
- * page, so they hold their contrast in both modes; without a context they use the light or
- * dark page fallback.
+ * Re-derives the decorated shades that Canvas needs: the hatch mixes the strongest ink toward
+ * the page, and the strain wash mixes the warning colour toward the sheet. Everything else stays
+ * a system token, so the four text tiers keep their official values in both modes.
  */
 export function applyInk(context: common.Context | undefined | null, dark: boolean): void {
+  const pageHex = resolveColorHex(AppTheme.color.page, context);
+  const page = pageHex.length > 0 ? pageHex : (dark ? THEME_FALLBACK.pageDark : THEME_FALLBACK.page);
   const ink = dark ? DARK_INK : LIGHT_INK;
-  const page = resolveColorHex(AppTheme.color.page, context);
-  const base = page.length > 0 ? page : (dark ? DARK_PAGE_HEX : LIGHT_PAGE_HEX);
   const strain = dark ? DARK_STRAIN : LIGHT_STRAIN;
-  AppTheme.color.ink = ink;
-  AppTheme.color.inkQuiet = dark ? DARK_INK_QUIET : LIGHT_INK_QUIET;
-  AppTheme.color.inkFaint = dark ? DARK_INK_FAINT : LIGHT_INK_FAINT;
-  AppTheme.color.hatch = mixHex(ink, base, HATCH_RATIO);
-  AppTheme.color.strain = strain;
-  // The wash keeps the plan's sheet literal; a system card colour can resolve to its base
-  // value, which would mix the dark wash toward white.
-  AppTheme.color.strainWash = mixHex(strain, dark ? DARK_SURFACE_HEX : LIGHT_SURFACE_HEX, STRAIN_WASH_RATIO);
+  AppTheme.color.ink = $r('sys.color.font_primary');
+  AppTheme.color.inkQuiet = $r('sys.color.font_secondary');
+  AppTheme.color.inkFaint = $r('sys.color.font_tertiary');
+  AppTheme.color.hatch = mixHex(ink, page, HATCH_RATIO);
+  AppTheme.color.strain = $r('sys.color.warning');
+  AppTheme.color.strainWash =
+    mixHex(strain, dark ? THEME_FALLBACK.surfaceDark : THEME_FALLBACK.surface, STRAIN_WASH_RATIO);
   notifyThemeChanged();
 }
 
-/** Switches the retained colours before the page tree renders. */
+/** Switches the mode before the page tree renders; no colour table is swapped by hand. */
 export function applyTheme(dark: boolean): void {
   darkMode = dark;
   applyInk(undefined, dark);
-  const source: RetainedPalette = dark ? DARK : LIGHT;
-  const target: ThemePalette = AppTheme.color;
-  target.primary = source.primary;
-  target.primaryDeep = source.primaryDeep;
-  target.borderSelected = source.borderSelected;
-  target.surfaceWarm = source.surfaceWarm;
-  target.primaryDisabled = source.primaryDisabled;
-  target.onPrimary = source.onPrimary;
-  target.onPrimaryDisabled = source.onPrimaryDisabled;
-  target.onDanger = source.onDanger;
-  target.accentPurple = source.accentPurple;
-  target.accentGold = source.accentGold;
-  target.warning = source.warning;
-  target.warningSurface = source.warningSurface;
-  target.success = source.success;
-  target.successSurface = source.successSurface;
-  target.danger = source.danger;
-  target.dangerSurface = source.dangerSurface;
-  target.heatEmpty = source.heatEmpty;
-  target.heatLow = source.heatLow;
-  target.heatMid = source.heatMid;
-  target.heatHigh = source.heatHigh;
-  target.evPractice = source.evPractice;
-  target.evPracticeSurface = source.evPracticeSurface;
-  target.evOther = source.evOther;
-  target.evOtherSurface = source.evOtherSurface;
-  target.evBody = source.evBody;
-  target.evBodySurface = source.evBodySurface;
-  target.evTime = source.evTime;
-  target.evTimeSurface = source.evTimeSurface;
-  target.evBook = source.evBook;
-  target.evBookSurface = source.evBookSurface;
-  target.evPublic = source.evPublic;
-  target.evPublicSurface = source.evPublicSurface;
-  applyBrand();
   notifyThemeChanged();
-}
-
-/** The colour the author picked; empty keeps the built-in palette. */
-let brandColor: string = '';
-
-/** Overrides only the brand-derived tokens, so an unset pick changes nothing. */
-function applyBrand(): void {
-  brandColor = currentBrandColor();
-  if (brandColor.length === 0) {
-    return;
-  }
-  const palette = derivePalette(brandColor, darkMode);
-  const target: ThemePalette = AppTheme.color;
-  target.primary = palette.primary;
-  target.primaryDeep = palette.primaryDeep;
-  target.onPrimary = palette.onPrimary;
-  target.primaryDisabled = palette.primaryDisabled;
-  target.borderSelected = palette.borderSelected;
-  target.tint = palette.wash;
-  target.chip = palette.wash;
-}
-
-/** Re-derives the palette after the author's colour changes. */
-export function refreshBrand(): void {
-  applyBrand();
 }

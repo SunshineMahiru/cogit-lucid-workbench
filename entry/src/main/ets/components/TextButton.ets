@@ -1,9 +1,9 @@
-import { AppTheme, withAlpha } from '../theme/AppTheme';
+import { AppTheme } from '../theme/AppTheme';
 
 /**
- * The two official button forms: a text button that keeps the page calm, and an emphasized
- * button for the current action. Both keep the 48 vp touch target and the 20 vp control radius;
- * an unavailable button dims only its label to 40%, leaving the backboard as it is.
+ * The two official button forms: a primary button filled with the brand colour and a text
+ * button that keeps the page calm. Both keep the 48 vp touch target and the control radius;
+ * an unavailable primary takes the official disabled fill instead of dimming its backboard.
  */
 @ComponentV2
 export struct TextButton {
@@ -15,12 +15,20 @@ export struct TextButton {
   @Event onTap: () => void = () => {
   };
 
+  /** Primary fill; the disabled form is the official grey rather than a translucent brand. */
+  private fillColor(): ResourceColor {
+    if (!this.emphasized) {
+      return Color.Transparent;
+    }
+    return this.disabled ? AppTheme.color.primaryDisabled : AppTheme.color.primary;
+  }
+
   private labelColor(): ResourceColor {
     if (this.emphasized) {
-      return this.disabled ? withAlpha(AppTheme.color.onPrimary, 0.4) : AppTheme.color.onPrimary;
+      return this.disabled ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary;
     }
     if (this.disabled) {
-      return withAlpha(AppTheme.color.inkQuiet, 0.4);
+      return AppTheme.color.textMuted;
     }
     return this.muted ? AppTheme.color.textSecondary : AppTheme.color.inkQuiet;
   }
@@ -39,7 +47,8 @@ export struct TextButton {
       .constraintSize({ minWidth: AppTheme.spacing.touch, minHeight: AppTheme.spacing.touch })
       .textAlign(TextAlign.Center)
       .borderRadius(AppTheme.radius.control)
-      .backgroundColor(this.emphasized ? AppTheme.color.primary : Color.Transparent)
+      .backgroundColor(this.fillColor())
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         if (this.disabled) {
           return;

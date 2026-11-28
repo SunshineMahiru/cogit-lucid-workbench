@@ -1,17 +1,17 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { titleBarStyle } from '../theme/HdsStyle';
 import { HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 
 /**
- * HDS page title bar: the primary form is 112 vp with a 30 Bold title, the secondary form is
- * 56 vp with a 20 Bold title and an optional back control. The scroll blur follows the frozen
- * title bar token, so enabling it in HdsStyle changes this header's material. Actions arrive as
- * data, which keeps one action style across every page.
+ * HDS page title bar: the primary form takes the official emphasize height and primary title size,
+ * the secondary form takes the default height and secondary title size, with an optional back
+ * control. The scroll blur follows the frozen title bar token, so enabling it in HdsStyle changes
+ * this header's material. Actions arrive as data, which keeps one action style across every page.
  */
 @ComponentV2
 export struct HdsPageHeader {
   @Param title: string = '';
-  /** Secondary pages use the 56 vp bar and the 20 Bold title. */
+  /** Secondary pages use the default bar height and the secondary title size. */
   @Param secondary: boolean = false;
   /** Extra line under a primary title; the trace page shows today's date here. */
   @Param subtitle: string = '';
@@ -27,12 +27,12 @@ export struct HdsPageHeader {
   /** Structured page actions for pushed pages; the label is the item's own text. */
   @Param menuItems: Array<HdsNavigationMenuItemOptions> = [];
 
-  private barHeight(): number {
-    return this.secondary ? 56 : 112;
+  private barHeight(): Length {
+    return this.secondary ? OfficialTokens.size.titleBarSecondary : OfficialTokens.size.titleBarPrimary;
   }
 
-  private titleSize(): number {
-    return this.secondary ? 20 : 30;
+  private titleSize(): Resource {
+    return this.secondary ? OfficialTokens.font.titleSecondary : OfficialTokens.font.titlePrimary;
   }
 
   private barBlur(): BlurStyle {
@@ -43,12 +43,12 @@ export struct HdsPageHeader {
   backControl() {
     Row() {
       SymbolGlyph($r('sys.symbol.chevron_backward'))
-        .fontSize(24)
-        .fontColor([AppTheme.color.inkQuiet])
+        .fontSize(OfficialTokens.size.titleIcon)
+        .fontColor([OfficialTokens.color.titleBarIcon])
     }
     .id(this.backId)
-    .width(AppTheme.spacing.touch)
-    .height(AppTheme.spacing.touch)
+    .width(OfficialTokens.size.touch)
+    .height(OfficialTokens.size.touch)
     .justifyContent(FlexAlign.Center)
     .accessibilityText('返回')
     .onClick(() => {
@@ -58,13 +58,13 @@ export struct HdsPageHeader {
 
   @Builder
   actionControl(id: string, label: string, action: (() => void) | undefined) {
-    Text(label)
-      .id(id)
-      .fontSize(AppTheme.font.body)
-      .fontColor(AppTheme.color.inkQuiet)
-      .height(AppTheme.spacing.touch)
-      .constraintSize({ minWidth: AppTheme.spacing.touchMin })
-      .padding({ left: AppTheme.spacing.s4, right: AppTheme.spacing.s4 })
+      Text(label)
+        .id(id)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.titleBarText)
+      .height(OfficialTokens.size.touch)
+      .constraintSize({ minWidth: OfficialTokens.size.touch })
+      .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
       .textAlign(TextAlign.Center)
       .accessibilityText(label)
       .onClick(() => {
@@ -75,24 +75,25 @@ export struct HdsPageHeader {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       if (this.showBack) {
         this.backControl()
       }
-      Column({ space: 2 }) {
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
         Text(this.title)
           .id('nav.destination.title')
           .fontSize(this.titleSize())
           .fontWeight(FontWeight.Bold)
-          .fontColor(AppTheme.color.ink)
+          .lineHeight(OfficialTokens.metric.lineTitle)
+          .fontColor(OfficialTokens.color.titleBarText)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         if (!this.secondary && this.subtitle.length > 0) {
           Text(this.subtitle)
-            .fontSize(AppTheme.font.caption)
-            .lineHeight(16)
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .maxLines(1)
             .width('100%')
         }
@@ -111,10 +112,10 @@ export struct HdsPageHeader {
     .width('100%')
     .height(this.barHeight())
     .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      top: this.secondary ? 0 : AppTheme.spacing.pageTop,
-      bottom: this.secondary ? 0 : AppTheme.spacing.s12
+      left: OfficialTokens.size.titlePadStart,
+      right: OfficialTokens.size.titlePadEnd,
+      top: this.secondary ? 0 : OfficialTokens.size.titlePadTop,
+      bottom: this.secondary ? 0 : OfficialTokens.size.titlePadBottom
     })
     .alignItems(VerticalAlign.Center)
     .backgroundBlurStyle(this.barBlur())

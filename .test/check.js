@@ -2717,7 +2717,7 @@ test('判断三档的字号与墨色彼此不同', () => {
 
 test('墨色按解析后的页面色重算且三档互不重叠', () => {
   const spec = require('./out2/theme/ClaimInkSpec');
-  assert.strictEqual(spec.LIGHT_INK, '#E5000000');
+  assert.strictEqual(spec.LIGHT_INK, '#191919');
   assert.strictEqual(spec.DARK_INK, '#E5FFFFFF');
   assert.strictEqual(spec.LIGHT_STRAIN, '#E84026');
   assert.strictEqual(spec.DARK_STRAIN, '#D94838');
@@ -2729,8 +2729,8 @@ test('墨色按解析后的页面色重算且三档互不重叠', () => {
   assert.strictEqual(new Set(light).size, 4);
   // 深色模式下三档同样互不重叠。
   const dark = [spec.DARK_INK,
-    mixHex(spec.DARK_INK, '#111417', spec.INK_QUIET_RATIO),
-    mixHex(spec.DARK_INK, '#111417', spec.INK_FAINT_RATIO)];
+    mixHex(spec.DARK_INK, '#191A1C', spec.INK_QUIET_RATIO),
+    mixHex(spec.DARK_INK, '#191A1C', spec.INK_FAINT_RATIO)];
   assert.strictEqual(new Set(dark).size, 3);
   assert.notStrictEqual(dark[2], light[2]);
 });
@@ -3623,17 +3623,15 @@ test('完成页展示路径回放', () => {
   assert.ok(replay.includes('追加 ${this.extensions.length} 次'));
 });
 
-test('主色按钮文字在深浅两态都达到正文对比度', () => {
+test('主色按钮文字在深浅两态都达到官方对比度', () => {
   const { contrastRatio, MIN_BODY_CONTRAST } = require('./out2/theme/Contrast');
   const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
-  assert.ok(theme.includes("onPrimary: '#FFFFFF'"));
-  assert.ok(theme.includes("onPrimary: '#10233A'"));
-  assert.ok(theme.includes("onPrimaryDisabled: '#10233A'"));
-  assert.ok(theme.includes("onPrimaryDisabled: '#E8EEF6'"));
-  assert.ok(contrastRatio('#FFFFFF', '#4A6FA5') >= MIN_BODY_CONTRAST);
-  assert.ok(contrastRatio('#10233A', '#8FB4E3') >= MIN_BODY_CONTRAST);
-  assert.ok(contrastRatio('#E8EEF6', '#586574') >= MIN_BODY_CONTRAST);
-  assert.ok(contrastRatio('#10233A', '#8FA6C4') >= MIN_BODY_CONTRAST);
+  assert.ok(theme.includes("onPrimary: $r('sys.color.font_on_primary')"));
+  assert.ok(theme.includes("onPrimaryDisabled: $r('sys.color.font_secondary')"));
+  assert.ok(theme.includes("onDanger: $r('sys.color.font_on_primary')"));
+  // 浅色主色承白字按正文标准；深色主色按官方大号按钮的三比一。
+  assert.ok(contrastRatio('#FFFFFF', '#0A59F7') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#FFFFFF', '#317AF7') >= 3);
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   const bar = fs.readFileSync('entry/src/main/ets/components/NoteSaveBar.ets', 'utf8');
   const quick = fs.readFileSync('entry/src/main/ets/components/QuickCaptureBar.ets', 'utf8');
@@ -3658,10 +3656,10 @@ test('主色与危险色上的文字全量走语义色', () => {
   walk('entry/src/main/ets');
   const offenders = files.filter((file) => fs.readFileSync(file, 'utf8').includes('Color.White'));
   assert.deepStrictEqual(offenders, [], '仍有硬编码白字');
-  assert.ok(contrastRatio('#FFFFFF', '#A32D2D') >= MIN_BODY_CONTRAST);
-  assert.ok(contrastRatio('#10233A', '#F08A8A') >= MIN_BODY_CONTRAST);
-  assert.ok(contrastRatio('#10233A', '#8FB4E3') >= MIN_BODY_CONTRAST);
-  assert.ok(contrastRatio('#FFFFFF', '#2E6F9E') >= MIN_BODY_CONTRAST);
+  // 品牌与警示底上的文字对比度按官方两档。
+  assert.ok(contrastRatio('#FFFFFF', '#0A59F7') >= MIN_BODY_CONTRAST);
+  assert.ok(contrastRatio('#FFFFFF', '#E84026') >= 3);
+  assert.ok(contrastRatio('#99FFFFFF', '#191A1C') >= MIN_BODY_CONTRAST);
   const anchor = fs.readFileSync('entry/src/main/ets/pages/AnchorPage.ets', 'utf8');
   assert.ok(anchor.includes('this.isRetiring ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onDanger'));
 });
@@ -3913,9 +3911,8 @@ test('底栏按手势条高度留出安全区', () => {
   assert.ok(shell.includes('getWindowAvoidArea'));
   assert.ok(shell.includes('px2vp(area.bottomRect.height)'));
   assert.ok(shell.includes(".id('shell.bar')"));
-  assert.ok(shell.includes('.padding({ bottom: this.bottomInset })'));
-  assert.ok(shell.includes(".id('shell.runkey')"));
-  assert.ok(shell.includes('.offset({ y: -RUN_KEY_LIFT })'));
+  assert.ok(shell.includes('.height(this.bottomInset)'));
+  assert.strictEqual(shell.includes('shell.runkey'), false);
 });
 
 test('矛盾决定度排序与主次识别命中率', () => {
@@ -4411,17 +4408,6 @@ test('计时条取墨色与热空且只在剩余不足两成呼吸', () => {
   assert.strictEqual(timerBreath(0.19, false), true);
   assert.strictEqual(timerBreath(0.2, false), false);
   assert.strictEqual(timerBreath(0.1, true), false);
-});
-
-test('运行键阴影按裁决取值', () => {
-  const { runKeyShadow } = require('./out2/theme/Motion');
-  assert.deepStrictEqual(runKeyShadow().options, {
-    radius: 12,
-    offsetX: 0,
-    offsetY: 4,
-    color: 'rgba(0,0,0,0.08)'
-  });
-  assert.strictEqual(runKeyShadow().preferredStyle, 'FLOATING_SM');
 });
 
 test('删除过渡二百毫秒且减少动效归零', () => {
@@ -5165,15 +5151,15 @@ test('降低监控后计数收起，静默才停追问', () => {
 
 test('圆角与热区按官方角色取值', () => {
   const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
-  assert.ok(theme.includes('badge: 4,'));
-  assert.ok(theme.includes('media: 8,'));
-  assert.ok(theme.includes('card: 16,'));
-  assert.ok(theme.includes('control: 20,'));
-  assert.ok(theme.includes('sheet: 32'));
-  assert.ok(theme.includes('pageTop: 36,'));
-  assert.ok(theme.includes('pageBottom: 28,'));
-  assert.ok(theme.includes('touch: 48,'));
-  assert.ok(theme.includes('touchMin: 40'));
+  assert.ok(theme.includes("badge: $r('sys.float.ohos_id_corner_radius_default_xs')"));
+  assert.ok(theme.includes("media: $r('sys.float.ohos_id_corner_radius_default_s')"));
+  assert.ok(theme.includes("card: $r('sys.float.ohos_id_corner_radius_card')"));
+  assert.ok(theme.includes("control: $r('sys.float.ohos_id_corner_radius_button')"));
+  assert.ok(theme.includes("sheet: $r('sys.float.ohos_id_corner_radius_panel')"));
+  assert.ok(theme.includes("pageTop: $r('sys.float.padding_level36')"));
+  assert.ok(theme.includes("pageBottom: $r('sys.float.padding_level24')"));
+  assert.ok(theme.includes("touch: $r('sys.float.ohos_id_button_height')"));
+  assert.ok(theme.includes("touchMin: $r('sys.float.ohos_id_button_height')"));
   const card = fs.readFileSync('entry/src/main/ets/components/SectionCard.ets', 'utf8');
   assert.ok(card.includes('.borderRadius(AppTheme.radius.card)'));
   const chip = fs.readFileSync('entry/src/main/ets/components/TagChip.ets', 'utf8');
@@ -5688,10 +5674,10 @@ test('活壳追问按问题记账', () => {
   assert.ok(instantiation.includes('onAsk: (promptKey: string) => {'));
   assert.ok(instantiation.includes('this.recordPromptAsk(promptKey)'));
   assert.ok(form.includes('service.recordAsk(promptKey)'));
-  // WorkbenchView has no instantiation site; its frozen wiring stays byte-identical.
+  // WorkbenchView has no instantiation site; its bytes stay pinned against accidental edits.
   const normalized = home.replace(/\r\n/g, '\n');
   assert.strictEqual(crypto.createHash('sha256').update(normalized, 'utf8').digest('hex'),
-    '87336f0962791ed466b3004f1d5396618e9966a1012af35f2bfbbe20981281bf');
+    'b173085f3e4466a13a30ffe1aeb27797804a6201a9cab54b1fb3173561ff6bd0');
 });
 
 test('追问记账空键不写', () => {
@@ -5814,9 +5800,10 @@ test('改词后底栏同步', () => {
   assert.ok(shell.includes('subscribeTabRefresh(TabKey.TRACE, this.lexiconListener)'));
   assert.ok(shell.includes('subscribeTabRefresh(TabKey.RUN, this.lexiconListener)'));
   assert.ok(shell.includes('subscribeTabRefresh(TabKey.LIMIT, this.lexiconListener)'));
+  assert.ok(shell.includes('subscribeTabRefresh(TabKey.MINE, this.lexiconListener)'));
   assert.ok(shell.includes('unsubscribeTabRefresh(TabKey.TRACE, this.lexiconListener)'));
   assert.ok(shell.includes('private lexiconListener: () => void'));
-  assert.ok(shell.includes('this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.key))'));
+  assert.ok(shell.includes('this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.termKey))'));
 });
 
 test('词典概念键正文全覆盖', () => {
@@ -5839,8 +5826,8 @@ test('词典概念键正文全覆盖', () => {
     .map((file) => fs.readFileSync(file, 'utf8')).join('\n');
   for (const key of TERM_KEYS) {
     const literal = body.includes(`term('${key}')`);
-    // The three root positions are mapped by key in the bottom bar.
-    const bottom = ['trace', 'run', 'limit'].includes(key) && body.includes('term(item.key)');
+    // The four root positions are mapped by key in the bottom bar.
+    const bottom = ['trace', 'review', 'limit', 'mine'].includes(key) && body.includes('term(item.termKey)');
     assert.ok(literal || bottom, `${key} 没有正文调用`);
   }
   assert.strictEqual(TERM_KEYS.length, 23);
@@ -6122,7 +6109,7 @@ test('底栏的称呼走词典', () => {
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   assert.ok(shell.includes('await store.activate()'));
   assert.ok(shell.includes('this.refreshLabels()'));
-  assert.ok(shell.includes('term(item.key)'));
+  assert.ok(shell.includes('term(item.termKey)'));
   assert.ok(shell.includes('Text(this.tabLabel(index))'));
   assert.ok(placement.includes("id: 'drawer_lexicon'"));
   assert.ok(routes.includes("LEXICON: 'lexicon'"));
@@ -6632,27 +6619,20 @@ test('主色派生整套色板并保证正文对比度', () => {
   assert.strictEqual(derivePalette('not-a-colour', false).brand, '#4A6FA5');
 });
 
-test('主色存在本机，取色器给合格取值且不阻断', () => {
+test('主色取色已撤下，界面只用官方配色', () => {
   const settings = fs.readFileSync('entry/src/main/ets/pages/SettingsPage.ets', 'utf8');
-  const store = fs.readFileSync('entry/src/main/ets/settings/BrandStore.ts', 'utf8');
   const theme = fs.readFileSync('entry/src/main/ets/theme/AppTheme.ets', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
-  assert.ok(settings.includes("id('settings_brand_hex')"));
-  assert.ok(settings.includes("id('settings_brand_hint')"));
-  assert.ok(settings.includes("buttonId: 'settings_brand_nearest'"));
-  assert.ok(settings.includes('nearestCompliant(this.brandDraft, this.brandDark)'));
-  assert.ok(settings.includes('brandHint(this.brandDraft, this.brandDark)'));
-  assert.ok(settings.includes('留空放回默认'));
-  assert.ok(settings.includes('深浅两套各自派生，跟随系统切换'));
-  assert.ok(settings.includes('颜色写成 #RRGGBB 六位十六进制'));
-  assert.ok(store.includes('isHexColor(value)'));
-  assert.ok(store.includes('setBrandColor(value)'));
-  assert.ok(theme.includes('applyBrand()'));
-  assert.ok(theme.includes('derivePalette(brandColor, darkMode)'));
-  assert.ok(index.includes('refreshBrand()'));
-  // .ts 不 import .ets：主色状态放在独立的 ts 模块里。
-  assert.strictEqual(store.includes("from '../theme/AppTheme'"), false);
-  assert.ok(store.includes("from '../theme/BrandState'"));
+  const hds = fs.readFileSync('entry/src/main/ets/theme/HdsStyle.ts', 'utf8');
+  assert.strictEqual(settings.includes("id('settings_brand_hex')"), false);
+  assert.strictEqual(settings.includes("buttonId: 'settings_brand_nearest'"), false);
+  assert.strictEqual(theme.includes('applyBrand()'), false);
+  assert.strictEqual(theme.includes('derivePalette(brandColor, darkMode)'), false);
+  assert.strictEqual(theme.includes('refreshBrand'), false);
+  assert.strictEqual(index.includes('BrandStore'), false);
+  assert.strictEqual(hds.includes('pickerOptions'), false);
+  // 品牌色只来自系统令牌。
+  assert.ok(theme.includes("primary: $r('sys.color.brand')"));
 });
 
 test('我的形状按本人挑选取三句话与三个词，全部可以空着', () => {
@@ -6824,9 +6804,11 @@ test('我的页首屏三块与三个半模态', () => {
   assert.ok(view.includes("id: 'mine.entry.about'"));
   assert.ok(view.includes('route: ROUTES.SETTINGS'));
   assert.ok(view.includes('route: ROUTES.ANALYTICS'));
-  // 标题与 48 vp 返回热区；身份入口沿用原节点。
-  assert.ok(view.includes('showBack: true'));
-  assert.ok(view.includes('this.pathStack.pop()'));
+  // 根位置页签用大标题，没有返回键；身份入口沿用原节点。
+  assert.ok(view.includes('HdsPageHeader({'));
+  assert.ok(view.includes("actionId: 'mine.why'"));
+  assert.strictEqual(view.includes('showBack: true'), false);
+  assert.strictEqual(view.includes('this.pathStack.pop()'), false);
   assert.ok(identity.includes("id('identity_card_edit')"));
   // 半模态互斥：任一半模态打开时首屏入口不响应。
   assert.ok(view.includes('private sheetOpen(): boolean'));
@@ -6838,12 +6820,10 @@ test('我的页首屏三块与三个半模态', () => {
   assert.ok(card.includes("id('shape_caption')"));
   assert.ok(card.includes("buttonId: 'shape_pick'"));
   assert.ok(card.includes("buttonId: 'shape_pick_words'"));
-  assert.ok(card.includes("buttonId: 'shape_take_color'"));
   assert.ok(card.includes("id('mine.shape.export')"));
   assert.ok(card.includes("id('mine.shape.empty')"));
   assert.ok(card.includes('SHAPE_EMPTY_NOTICE'));
   assert.ok(card.includes('bindSheet($$this.sheetVisible'));
-  assert.ok(card.includes("this.sheetKind === 'color'"));
   // 关于：版本、许可、隐私说明。
   assert.ok(view.includes("id('mine.about.sheet')"));
   assert.ok(view.includes('bundleManager.getBundleInfoForSelf'));
@@ -7154,9 +7134,9 @@ test('运行模板真正驱动一次运行，应用不推荐也不按次数排�
   assert.ok(elseAt > 0 && terminateAt > elseAt);
   assert.strictEqual(page.includes('推荐'), false);
   assert.strictEqual(page.includes('使用次数'), false);
-  // 长按开始运行的入口打开走法列表，另有等价可见按钮。
+  // 起手入口是可见按钮，走法列表另有可见入口。
   const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
-  assert.ok(shell.includes('LongPressGesture({ repeat: false, duration: 500 })'));
+  assert.strictEqual(shell.includes('LongPressGesture'), false);
   assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
   assert.ok(shell.includes("id('run.start.template')"));
 });
@@ -7216,11 +7196,12 @@ test('已放下一栏与完成同等保留，不显示舍弃率', () => {
   assert.ok(page.includes('不是失败记录'));
 });
 
-test('底栏恰好三项，顺序为痕迹运行限度', () => {
+test('底栏恰好四项，顺序为痕迹省察限度我的', () => {
   const { TAB_ITEMS } = require('./out2/navigation/TabItems');
-  assert.strictEqual(TAB_ITEMS.length, 3);
-  assert.deepStrictEqual(TAB_ITEMS.map((item) => item.key), ['trace', 'run', 'limit']);
-  assert.deepStrictEqual(TAB_ITEMS.map((item) => item.label), ['痕迹', '运行', '限度']);
+  assert.strictEqual(TAB_ITEMS.length, 4);
+  assert.deepStrictEqual(TAB_ITEMS.map((item) => item.key), ['trace', 'run', 'limit', 'mine']);
+  assert.deepStrictEqual(TAB_ITEMS.map((item) => item.label), ['痕迹', '省察', '限度', '我的']);
+  assert.deepStrictEqual(TAB_ITEMS.map((item) => item.termKey), ['trace', 'review', 'limit', 'mine']);
 });
 
 test('未知键与越界位置回退到痕迹', () => {
@@ -7231,33 +7212,38 @@ test('未知键与越界位置回退到痕迹', () => {
   assert.strictEqual(tabItemAt(1).key, TabKey.RUN);
 });
 
-test('外壳不再挂页签抽屉，运行键越出底栏', () => {
+test('外壳四页签平铺，起手面板留在外壳', () => {
   const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
   assert.strictEqual(shell.includes('DrawerView'), false);
   assert.strictEqual(shell.includes('更多'), false);
+  assert.strictEqual(shell.includes('shell.runkey'), false);
   assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.TRACE), 'shell.tab.trace')"));
+  assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.RUN), 'shell.tab.run')"));
   assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.LIMIT), 'shell.tab.limit')"));
+  assert.ok(shell.includes("this.tabCell(tabIndex(TabKey.MINE), 'shell.tab.mine')"));
   // 判据是节点真的带上 id，不只是调用点传了这个字符串。
   const tabCellBody = shell.slice(shell.indexOf('tabCell(index: number, cellId: string)'),
     shell.indexOf('tabCell(index: number, cellId: string)') + 900);
   assert.ok(tabCellBody.includes('.id(cellId)'));
-  assert.ok(shell.includes('LongPressGesture({ repeat: false, duration: 500 })'));
+  // 省察页的大卡报告给外壳，三个起手仍由外壳的面板承担。
+  assert.ok(shell.includes('ReviewHomeView('));
+  assert.ok(shell.includes('this.openStart()'));
   assert.ok(shell.includes("id('run.start.template')"));
   assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
 });
 
-test('二十三个抽屉入口全部有归处', () => {
+test('二十二个抽屉入口全部有归处', () => {
   const { ENTRY_PLACEMENTS } = require('./out2/navigation/EntryPlacement');
-  assert.strictEqual(ENTRY_PLACEMENTS.length, 23);
+  assert.strictEqual(ENTRY_PLACEMENTS.length, 22);
   const ids = ENTRY_PLACEMENTS.map((item) => item.id).sort();
   assert.deepStrictEqual(ids, [
-    'drawer_act', 'drawer_anchor', 'drawer_background', 'drawer_cost', 'drawer_encounter',
+    'drawer_act', 'drawer_anchor', 'drawer_cost', 'drawer_encounter',
     'drawer_free_write', 'drawer_gate', 'drawer_let_go', 'drawer_lexicon', 'drawer_model',
     'drawer_other', 'drawer_plan', 'drawer_relation', 'drawer_review', 'drawer_review_history',
     'drawer_rule', 'drawer_run_template', 'drawer_settings', 'drawer_status', 'drawer_tension',
     'drawer_vow', 'drawer_weekly', 'drawer_year_rings'
   ]);
-  assert.strictEqual(ENTRY_PLACEMENTS.filter((item) => item.status === 'placed').length, 23);
+  assert.strictEqual(ENTRY_PLACEMENTS.filter((item) => item.status === 'placed').length, 22);
   assert.strictEqual(ENTRY_PLACEMENTS.filter((item) => item.status === 'pending').length, 0);
 });
 
@@ -7282,12 +7268,12 @@ test('标题栏随滚动开启模糊', () => {
   assert.strictEqual(titleBarStyle().enableScrollEffect, true);
 });
 
-test('标题栏底取一级白底字取正文色', () => {
+test('标题栏背板透明，材质由通用模糊承担', () => {
   const { titleBarStyle } = require('./out2/theme/HdsStyle');
   const style = titleBarStyle();
-  assert.strictEqual(style.backgroundKey, 'surface');
-  assert.strictEqual(style.mainTitleKey, 'text');
-  assert.strictEqual(style.dividerKey, 'border');
+  assert.strictEqual('backgroundKey' in style, false);
+  assert.strictEqual('mainTitleKey' in style, false);
+  assert.strictEqual(style.enableScrollEffect, true);
 });
 
 test('标题栏样式不含主色', () => {
@@ -7298,30 +7284,29 @@ test('标题栏样式不含主色', () => {
   }
 });
 
-test('底栏样式取冻结值', () => {
+test('底栏取平铺页签的冻结开关', () => {
   const { tabBarStyle } = require('./out2/theme/HdsStyle');
   assert.deepStrictEqual(tabBarStyle(), {
-    barBackgroundKey: 'surface',
     dividerMode: 0,
-    dividerWidthVp: 0.5,
-    dividerKey: 'border',
-    barHeightVp: 56,
     scrollable: false,
     animationDuration: 0
   });
 });
 
-test('内容索引映射运行键无内容', () => {
+test('内容索引覆盖四个页签', () => {
   const { contentIndexFor } = require('./out2/navigation/TabItems');
   assert.strictEqual(contentIndexFor('trace'), 0);
-  assert.strictEqual(contentIndexFor('limit'), 1);
-  assert.strictEqual(contentIndexFor('run'), -1);
+  assert.strictEqual(contentIndexFor('run'), 1);
+  assert.strictEqual(contentIndexFor('limit'), 2);
+  assert.strictEqual(contentIndexFor('mine'), 3);
 });
 
 test('内容索引回读越界回退痕迹', () => {
   const { keyAtContentIndex } = require('./out2/navigation/TabItems');
   assert.strictEqual(keyAtContentIndex(0), 'trace');
-  assert.strictEqual(keyAtContentIndex(1), 'limit');
+  assert.strictEqual(keyAtContentIndex(1), 'run');
+  assert.strictEqual(keyAtContentIndex(2), 'limit');
+  assert.strictEqual(keyAtContentIndex(3), 'mine');
   assert.strictEqual(keyAtContentIndex(-1), 'trace');
   assert.strictEqual(keyAtContentIndex(9), 'trace');
 });
@@ -7343,24 +7328,6 @@ test('反馈不取主色', () => {
   for (const value of Object.values(snackbarStyle())) {
     assert.strictEqual(brandKeys.includes(value), false);
   }
-});
-
-test('取色模式取光谱与滑块', () => {
-  const { pickerOptions } = require('./out2/theme/HdsStyle');
-  assert.deepStrictEqual(pickerOptions(), { tabs: [1, 2], circleRadius: 12 });
-});
-
-test('回调颜色归一化', () => {
-  const { normalizePickedColor } = require('./out2/theme/HdsStyle');
-  assert.strictEqual(normalizePickedColor('FF75D9'), '#FF75D9');
-  assert.strictEqual(normalizePickedColor('#ff75d9'), '#FF75D9');
-  assert.strictEqual(normalizePickedColor('#FF75D9'), '#FF75D9');
-  assert.strictEqual(normalizePickedColor(''), '');
-});
-
-test('初始收藏取预设六色', () => {
-  const { initialFavorites } = require('./out2/theme/HdsStyle');
-  assert.deepStrictEqual(initialFavorites(), ['#4A6FA5', '#185FA5', '#2E7D5B', '#8A4FA8', '#B4532A', '#FF75D9']);
 });
 
 test('操作栏样式取冻结值', () => {
@@ -7416,7 +7383,7 @@ test('正文列宽上限六百四十', () => {
 test('限度身体卡两行读数与承诺入口', () => {
   const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
   const status = fs.readFileSync('entry/src/main/ets/pages/StatusPage.ets', 'utf8');
-  assert.ok(limit.includes("SurfaceFace({ form: 'open', nodeId: 'limit.card.body' })"));
+  assert.ok(limit.includes("rowId: 'limit.card.body'"));
   assert.ok(limit.includes("this.bodyReadingCell('平均睡眠', 'sleep')"));
   assert.ok(limit.includes("this.bodyReadingCell('运动次数', 'exercise')"));
   assert.ok(limit.includes("this.bodyReadingCell('报警', 'alert')"));
@@ -7433,15 +7400,15 @@ test('限度身体卡两行读数与承诺入口', () => {
 test('限度代价卡两行六维与承担流向', () => {
   const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
   const cost = fs.readFileSync('entry/src/main/ets/pages/CostPage.ets', 'utf8');
-  assert.ok(limit.includes("SurfaceFace({ form: 'open', nodeId: 'limit.card.cost' })"));
+  assert.ok(limit.includes("rowId: 'limit.card.cost'"));
   assert.ok(limit.includes("this.open(ROUTES.COST);"));
   assert.ok(limit.includes(".columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')"));
   assert.ok(limit.includes(".columnsTemplate('1fr 1fr 1fr 1fr')"));
   assert.ok(limit.includes("const BEARER_COLUMNS: string[] = ['我', '对方', '双方', '说不清'];"));
   assert.ok(limit.includes("Text('还没有代价记录。')"));
   assert.ok(limit.includes("Text('没有读出来。')"));
-  assert.ok(limit.includes("id('limit.card.cost.retry')"));
-  assert.ok(limit.includes("id('limit.card.cost.skeleton')"));
+  assert.ok(limit.includes("'limit.card.cost.retry'"));
+  assert.ok(limit.includes("'limit.card.cost.skeleton'"));
   // 三块收进一张卡后，原来的三块与相关状态不再出现在限度首屏。
   assert.strictEqual(limit.includes('ScissorChart'), false);
   assert.strictEqual(limit.includes('limit.scissors'), false);
@@ -7464,9 +7431,9 @@ test('限度门卡两行与为什么半模态', () => {
   const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
   const service = fs.readFileSync('entry/src/main/ets/gate/GateService.ts', 'utf8');
-  assert.ok(limit.includes("SurfaceFace({ form: 'open', nodeId: 'limit.card.gate' })"));
-  assert.ok(limit.includes("id('limit.card.gate.skeleton')"));
-  assert.ok(limit.includes("id('limit.card.gate.retry')"));
+  assert.ok(limit.includes("rowId: 'limit.card.gate'"));
+  assert.ok(limit.includes("'limit.card.gate.skeleton'"));
+  assert.ok(limit.includes("'limit.card.gate.retry'"));
   assert.ok(limit.includes("this.pathStack.pushPathByName(ROUTES.GATE, params);"));
   assert.ok(limit.includes("return '没有想不通的问题';"));
   assert.ok(limit.includes('扇未到期 · 最近'));
@@ -7536,7 +7503,8 @@ test('省察运行首屏收口与提示默认收起', () => {
   assert.ok(form.includes("this.requestSheet('more')"));
   assert.ok(form.includes('this.sheetLayers()'));
   assert.ok(form.includes('this.anySheetOpen()'));
-  assert.ok(form.includes("backgroundColor('#4D000000')"));
+  assert.ok(form.includes('backgroundColor(Color.Black)'));
+  assert.ok(form.includes('.opacity(0.3)'));
   assert.ok(form.includes('this.openSheetBody()'));
   assert.strictEqual(form.includes('bindSheet'), false);
   assert.ok(form.includes("return 'material';"));

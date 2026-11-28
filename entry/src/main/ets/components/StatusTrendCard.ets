@@ -1,5 +1,6 @@
 import { StatusDayRow } from '../status/StatusListItem';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** Seven-day sleep trend rendered with simple bars, no chart dependency. */
 @ComponentV2
@@ -32,7 +33,7 @@ export struct StatusTrendCard {
           Column({ space: 4 }) {
             Blank()
             Column()
-              .width(16)
+              .width(OfficialTokens.size.tabIcon)
               .height(this.barHeight(row.sleepHours))
               .backgroundColor(row.sleepHours < 6.5 ? AppTheme.color.warning : AppTheme.color.primary)
               .borderRadius(AppTheme.radius.xs)

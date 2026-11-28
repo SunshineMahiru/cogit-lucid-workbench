@@ -1,5 +1,6 @@
 import { NoteFieldKey, NoteTemplateField } from '../note';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** One labelled template field with inline validation feedback. */
 @ComponentV2
@@ -43,7 +44,7 @@ export struct NoteFieldEditor {
       } else {
         TextInput({ text: this.value, placeholder: this.field.placeholder })
           .fontSize(AppTheme.font.bodyStrong)
-          .height(40)
+          .height(OfficialTokens.size.touch)
           .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceTint)
           .borderRadius(AppTheme.radius.md)

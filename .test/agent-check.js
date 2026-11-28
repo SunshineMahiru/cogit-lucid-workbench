@@ -433,9 +433,9 @@ async function test(name, fn) {
     assert.strictEqual(ROUTES.CHAT, 'chat');
   });
 
-  await test('三根位置键不变', () => {
-    assert.strictEqual(TAB_ITEMS.length, 3);
-    assert.deepStrictEqual(TAB_ITEMS.map((item) => item.key), ['trace', 'run', 'limit']);
+  await test('根位置键覆盖四个页签', () => {
+    assert.strictEqual(TAB_ITEMS.length, 4);
+    assert.deepStrictEqual(TAB_ITEMS.map((item) => item.key), ['trace', 'run', 'limit', 'mine']);
   });
 
   if (failures.length > 0) {

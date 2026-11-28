@@ -355,13 +355,13 @@ export struct PredictionCreatePage {
                     .fontColor(AppTheme.color.primary)
                     .layoutWeight(1)
                   SymbolGlyph($r('sys.symbol.chevron_down'))
-                    .fontSize(14)
+                    .fontSize(AppTheme.font.body)
                     .fontColor([AppTheme.color.primary])
                     .rotate({ angle: this.modelCardOpen ? 180 : 0 })
                 }
                 .id('prediction_modelcard_toggle')
                 .width('100%')
-                .height(40)
+                .height(AppTheme.spacing.touch)
                 .onClick(() => {
                   this.modelCardOpen = !this.modelCardOpen;
                 })
@@ -417,13 +417,13 @@ export struct PredictionCreatePage {
                 .fontColor(AppTheme.color.primary)
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_down'))
-                .fontSize(14)
+                .fontSize(AppTheme.font.body)
                 .fontColor([AppTheme.color.primary])
                 .rotate({ angle: this.moreOpen ? 180 : 0 })
             }
             .id('prediction_more_toggle')
             .width('100%')
-            .height(40)
+            .height(AppTheme.spacing.touch)
             .onClick(() => {
               this.moreOpen = !this.moreOpen;
             })
@@ -646,7 +646,7 @@ export struct PredictionCreatePage {
             .textAlign(TextAlign.Center)
             .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
             .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-            .borderRadius(AppTheme.radius.md)
+            .borderRadius(AppTheme.radius.control)
             .accessibilityText(this.isSaving ? '正在保存预测' : (this.sourceId === null ? '保存预测' : '生成新版本预测'))
             .onClick(() => {
               if (!this.isSaving) {

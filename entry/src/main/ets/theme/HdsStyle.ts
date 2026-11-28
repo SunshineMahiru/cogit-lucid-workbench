@@ -1,47 +1,37 @@
-/** Frozen style values for the HDS structural components; keys map to AppTheme colour tokens. */
-import { BRAND_SWATCHES } from './BrandPalette';
+/**
+ * Frozen structural values for the HDS components. Colours are not named here: this module is
+ * plain TypeScript, where the ArkUI resource function does not exist, so the official colour
+ * tokens live in `theme/OfficialTokens.ets` and are resolved by the `.ets` consumers. This file
+ * keeps only the switches each HDS component needs.
+ */
 
-/** Title bar style for HdsNavDestination: opaque neutral surface, never the brand colour. */
+/** Title bar structure for HdsNavDestination: only the scroll material switch remains here. */
 export interface HdsTitleBarStyle {
   /** ScrollEffectType.COMMON_BLUR, the only blur type whose background stays customisable. */
   scrollEffectType: number;
   enableScrollEffect: boolean;
-  backgroundKey: string;
-  mainTitleKey: string;
-  dividerKey: string;
 }
 
-/** Returns the frozen title bar values consumed by the shared destination shell. */
+/** Returns the frozen title bar switches consumed by the shared destination shell. */
 export function titleBarStyle(): HdsTitleBarStyle {
   return {
     scrollEffectType: 0,
-    enableScrollEffect: true,
-    backgroundKey: 'surface',
-    mainTitleKey: 'text',
-    dividerKey: 'border'
+    enableScrollEffect: true
   };
 }
 
-/** Bottom bar style for HdsTabs: opaque surface, hairline divider, no swipe switching. */
+/** Bottom bar structure for HdsTabs: divider mode, no swipe switching, no bar animation. */
 export interface HdsTabBarStyle {
-  barBackgroundKey: string;
   /** DividerMode.VISIBLE keeps the hairline on screen at all times. */
   dividerMode: number;
-  dividerWidthVp: number;
-  dividerKey: string;
-  barHeightVp: number;
   scrollable: boolean;
   animationDuration: number;
 }
 
-/** Returns the frozen bottom bar values consumed by the root shell. */
+/** Returns the frozen bottom bar switches consumed by the root shell. */
 export function tabBarStyle(): HdsTabBarStyle {
   return {
-    barBackgroundKey: 'surface',
     dividerMode: 0,
-    dividerWidthVp: 0.5,
-    dividerKey: 'border',
-    barHeightVp: 56,
     scrollable: false,
     animationDuration: 0
   };
@@ -66,34 +56,6 @@ export function snackbarStyle(): HdsSnackbarStyle {
     durationMs: 5000,
     operationType: 1
   };
-}
-
-/** Colour picker options: spectrum and sliders tabs, default circle radius. */
-export interface HdsPickerOptions {
-  /** HdsColorPickerTabType.SPECTRUM (1) and SLIDERS (2). */
-  tabs: number[];
-  circleRadius: number;
-}
-
-/** Returns the frozen picker options consumed by the settings colour picker. */
-export function pickerOptions(): HdsPickerOptions {
-  return { tabs: [1, 2], circleRadius: 12 };
-}
-
-/** Normalises a picked colour to upper-case #RRGGBB; empty stays empty, ARGB drops its alpha. */
-export function normalizePickedColor(raw: string): string {
-  const trimmed = raw.trim().toUpperCase();
-  if (trimmed.length === 0) {
-    return '';
-  }
-  const hex = trimmed.startsWith('#') ? trimmed.substring(1) : trimmed;
-  const rgb = hex.length === 8 ? hex.substring(2) : hex;
-  return `#${rgb}`;
-}
-
-/** Returns the preset favourites seeded into the picker; favourites are not persisted. */
-export function initialFavorites(): string[] {
-  return BRAND_SWATCHES;
 }
 
 /** Action bar style for HdsActionBar: opaque surface backboard, no blur, horizontal layout. */

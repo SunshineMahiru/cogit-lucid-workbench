@@ -10,9 +10,7 @@ import {
   XAxisPosition
 } from '@ohos/mpchart';
 import { PredictionMonthPoint } from '../prediction';
-import { AppTheme } from '../theme/AppTheme';
-
-const LINE_COLOR = 0xFF185FA5;
+import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
 
 /** Monthly hit-rate line; falls back to a hint until two months exist. */
 @ComponentV2
@@ -31,9 +29,11 @@ export struct PredictionTrendChart {
     for (let index = 0; index < this.points.length; index += 1) {
       values.add(new EntryOhos(index, this.points[index].hitRate));
     }
+    const lineColor = canvasArgb(AppTheme.color.primary, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
     const dataSet = new LineDataSet(values, '命中率');
-    dataSet.setColorByColor(LINE_COLOR);
-    dataSet.setCircleColor(LINE_COLOR);
+    dataSet.setColorByColor(lineColor);
+    dataSet.setCircleColor(lineColor);
     dataSet.setCircleRadius(3.5);
     dataSet.setDrawCircles(true);
     dataSet.setLineWidth(2);

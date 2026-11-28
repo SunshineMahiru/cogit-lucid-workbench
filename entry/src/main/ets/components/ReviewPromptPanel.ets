@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { SectionCard } from './SectionCard';
 import { ReviewPeriod } from '../model/ReviewPeriod';
@@ -141,8 +142,8 @@ export struct ReviewPromptPanel {
         if (this.state === STATE_LOADING) {
           Row({ space: 6 }) {
             LoadingProgress()
-              .width(14)
-              .height(14)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
             Text('正在获取提示…')
               .fontSize(AppTheme.font.body)

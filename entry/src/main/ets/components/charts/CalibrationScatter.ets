@@ -1,5 +1,5 @@
 import { ScatterBucket } from './ChartModels';
-import { AppTheme, offThemeChanged, onThemeChanged } from '../../theme/AppTheme';
+import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
 
 /** Reliability diagram on Canvas: predicted rate against observed rate, with the diagonal as reference. */
 @ComponentV2
@@ -41,8 +41,9 @@ export struct CalibrationScatter {
     const width = Math.max(40, this.canvasWidth - left - 8);
     const height = Math.max(40, this.plotHeight - top - 20);
     this.context.clearRect(0, 0, this.canvasWidth, this.plotHeight);
+    const context = this.getUIContext().getHostContext();
 
-    this.context.strokeStyle = AppTheme.color.heatEmpty;
+    this.context.strokeStyle = canvasHex(AppTheme.color.heatEmpty, context, THEME_FALLBACK.line, THEME_FALLBACK.lineDark);
     this.context.lineWidth = 1;
     this.context.beginPath();
     this.context.moveTo(left, top);
@@ -50,13 +51,14 @@ export struct CalibrationScatter {
     this.context.lineTo(left + width, top + height);
     this.context.stroke();
 
-    this.context.strokeStyle = AppTheme.color.borderSelected;
+    this.context.strokeStyle =
+      canvasHex(AppTheme.color.borderSelected, context, THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
     this.context.beginPath();
     this.context.moveTo(left, top + height);
     this.context.lineTo(left + width, top);
     this.context.stroke();
 
-    this.context.fillStyle = AppTheme.color.ink;
+    this.context.fillStyle = canvasHex(AppTheme.color.ink, context, THEME_FALLBACK.text, THEME_FALLBACK.textDark);
     for (const bucket of this.visible()) {
       const x = left + Math.min(1, Math.max(0, bucket.predicted)) * width;
       const y = top + (1 - Math.min(1, Math.max(0, bucket.actual))) * height;

@@ -252,7 +252,7 @@ export struct PredictionInfoPage {
       .width(width)
       .height(2)
       .backgroundColor(AppTheme.color.border)
-      .borderRadius(1)
+      .borderRadius(AppTheme.radius.xs)
   }
 
   @Builder

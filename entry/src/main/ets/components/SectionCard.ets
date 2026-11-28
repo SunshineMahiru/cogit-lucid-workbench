@@ -6,7 +6,7 @@ import { reduceMotionOn } from '../theme/MotionState';
 @ComponentV2
 export struct SectionCard {
   @BuilderParam content: () => void = this.emptyContent;
-  @Param contentPadding: number = AppTheme.spacing.card;
+  @Param contentPadding: Length = AppTheme.spacing.card;
 
   @Builder
   emptyContent() {

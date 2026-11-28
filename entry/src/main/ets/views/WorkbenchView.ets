@@ -1,4 +1,5 @@
 import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -782,12 +783,12 @@ export struct WorkbenchView {
 
       Stack() {
         SymbolGlyph($r('sys.symbol.chevron_down'))
-          .fontSize(18)
+          .fontSize(OfficialTokens.font.subtitleM)
           .fontColor([AppTheme.color.primary])
       }
       .id('home_menu_button')
-      .width(36)
-      .height(36)
+      .width(OfficialTokens.size.touch)
+      .height(OfficialTokens.size.touch)
       .backgroundColor(AppTheme.color.tint)
       .borderRadius(AppTheme.radius.lg)
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
@@ -917,7 +918,7 @@ export struct WorkbenchView {
           bottom: AppTheme.spacing.s6
         })
         .backgroundColor(AppTheme.color.primary)
-        .borderRadius(AppTheme.radius.sm)
+        .borderRadius(AppTheme.radius.control)
         .onClick(() => {
           this.exitSortMode();
         })
@@ -1053,7 +1054,7 @@ export struct WorkbenchView {
 
   @Builder
   normalList() {
-    List({ space: AppTheme.spacing.s12 }) {
+    List({ space: OfficialTokens.metric.gapMVp }) {
 
       ForEach(this.order, (kind: HomeBlockKind) => {
         ListItem() {
@@ -1076,7 +1077,7 @@ export struct WorkbenchView {
   /** Only this branch enables drag sorting, so long presses in normal mode never reorder. */
   @Builder
   sortList() {
-    List({ space: AppTheme.spacing.s12 }) {
+    List({ space: OfficialTokens.metric.gapMVp }) {
       ForEach(this.order, (kind: HomeBlockKind) => {
         ListItem() {
           this.sortableBlock(kind)
@@ -1183,8 +1184,8 @@ export struct WorkbenchView {
   loadingView() {
     Column({ space: AppTheme.spacing.s12 }) {
       LoadingProgress()
-        .width(36)
-        .height(36)
+        .width(OfficialTokens.size.tabIcon)
+        .height(OfficialTokens.size.tabIcon)
         .color(AppTheme.color.primary)
       Text('加载中...')
         .fontSize(AppTheme.font.subtitle)
@@ -1222,7 +1223,7 @@ export struct WorkbenchView {
         .textAlign(TextAlign.Center)
         .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
         .backgroundColor(AppTheme.color.primary)
-        .borderRadius(AppTheme.radius.lg)
+        .borderRadius(AppTheme.radius.control)
         .onClick(() => {
           this.retryDatabase();
         })

@@ -136,10 +136,11 @@ export struct AbstractionSection {
           .onChange((value: string) => {
             this.statement = value;
           })
-        TextButton({
-          label: '记为变量候选',
-          buttonId: 'abstraction_save',
-          onTap: () => {
+      TextButton({
+        label: '记为变量候选',
+        buttonId: 'abstraction_save',
+        emphasized: true,
+        onTap: () => {
             this.save();
           }
         })

@@ -70,27 +70,6 @@ export function timerBreath(remaining: number, reduceMotion: boolean): boolean {
   return !reduceMotion && remaining < timerBarSpec().breathBelow;
 }
 
-export interface RunKeyShadowOptions {
-  radius: number;
-  offsetX: number;
-  offsetY: number;
-  color: string;
-}
-
-export interface RunKeyShadow {
-  /** System level to prefer when the platform provides it. */
-  preferredStyle: string;
-  /** Frozen fallback, in vp before conversion. */
-  options: RunKeyShadowOptions;
-}
-
-export function runKeyShadow(): RunKeyShadow {
-  return {
-    preferredStyle: 'FLOATING_SM',
-    options: { radius: 12, offsetX: 0, offsetY: 4, color: 'rgba(0,0,0,0.08)' }
-  };
-}
-
 export interface DeleteMotion {
   durationMs: number;
 }

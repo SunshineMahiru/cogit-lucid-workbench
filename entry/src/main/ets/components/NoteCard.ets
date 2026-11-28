@@ -1,10 +1,10 @@
 import { NoteListItem, securityLevelText } from '../note';
 import { SecurityLevel } from '../model/SecurityLevel';
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialListRow } from './OfficialBlocks';
 
 /**
- * One row of a trace list. Every note keeps the same shape: a time and one line of summary;
- * a sealed note keeps only the lock, its level and the time, and never its text.
+ * One row of a trace list. Every note keeps the same official list-item shape: the summary line
+ * over its time; a sealed note keeps only the lock, its level and the time, and never its text.
  */
 @ComponentV2
 export struct NoteCard {
@@ -17,71 +17,44 @@ export struct NoteCard {
   /** How long ago this was written; shown only when the hit is an old one. */
   @Param echo: string = '';
 
-  @Builder
-  sealedRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      SymbolGlyph($r('sys.symbol.lock'))
-        .id('trace.item.sealed.lock')
-        .fontSize(14)
-        .fontColor([AppTheme.color.inkQuiet])
-      Text(securityLevelText(this.note.level))
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FontWeight.Medium)
-        .lineHeight(18)
-        .fontColor(AppTheme.color.inkQuiet)
-      Blank()
-      Text(this.note.timeLabel)
-        .fontSize(AppTheme.font.note)
-        .lineHeight(18)
-        .fontColor(AppTheme.color.inkQuiet)
-    }
-    .id('trace.item.sealed')
-    .width('100%')
-    .height(AppTheme.spacing.touch)
-    .alignItems(VerticalAlign.Center)
+  private isSealed(): boolean {
+    return this.note.level === SecurityLevel.SEALED;
   }
 
-  @Builder
-  openRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Text(this.note.timeLabel)
-        .fontSize(AppTheme.font.note)
-        .lineHeight(18)
-        .fontColor(AppTheme.color.inkQuiet)
-        .width(80)
-        .maxLines(1)
-      if (this.echo.length > 0) {
-        Text(this.echo)
-          .fontSize(AppTheme.font.note)
-          .lineHeight(18)
-          .fontColor(AppTheme.color.inkQuiet)
-      }
-      Text(this.note.summary.length > 0 ? this.note.summary : this.note.title)
-        .fontSize(AppTheme.font.body)
-        .lineHeight(22)
-        .fontColor(AppTheme.color.ink)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .layoutWeight(1)
+  /** Main line: the summary, or the sealed note's level; never the text of a sealed note. */
+  private primaryLine(): string {
+    if (this.isSealed()) {
+      return securityLevelText(this.note.level);
     }
-    .id('trace.item.open')
-    .width('100%')
-    .height(AppTheme.spacing.touch)
-    .alignItems(VerticalAlign.Center)
+    return this.note.summary.length > 0 ? this.note.summary : this.note.title;
+  }
+
+  /** Second line: the written time, with the search echo appended for an old hit. */
+  private secondaryLine(): string {
+    if (this.echo.length > 0) {
+      return `${this.note.timeLabel} · ${this.echo}`;
+    }
+    return this.note.timeLabel;
+  }
+
+  /** Screen readers get the visible sentence of the row, sealed or open. */
+  private rowAccessibility(): string {
+    if (this.isSealed()) {
+      return securityLevelText(this.note.level);
+    }
+    return this.primaryLine();
   }
 
   build() {
-    Column() {
-      if (this.note.level === SecurityLevel.SEALED) {
-        this.sealedRow()
-      } else {
-        this.openRow()
+    OfficialListRow({
+      rowId: this.isSealed() ? 'trace.item.sealed' : 'trace.item.open',
+      primaryText: this.primaryLine(),
+      secondaryText: this.secondaryLine(),
+      symbolIcon: this.isSealed() ? $r('sys.symbol.lock') : undefined,
+      a11yText: this.rowAccessibility(),
+      onTap: () => {
+        this.onTap();
       }
-    }
-    .width('100%')
-    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
-    .onClick(() => {
-      this.onTap();
     })
   }
 }

@@ -97,7 +97,7 @@ export struct TodayReading {
         .fontColor(this.isSelected(kind, step) ? AppTheme.color.primary : AppTheme.color.ink)
       if (this.isSelected(kind, step)) {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(14)
+          .fontSize(AppTheme.font.body)
           .fontColor([AppTheme.color.primary])
       }
     }

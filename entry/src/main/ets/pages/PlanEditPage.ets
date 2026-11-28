@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -274,13 +275,13 @@ export struct PlanEditPage {
                 .fontColor(AppTheme.color.primary)
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_down'))
-                .fontSize(14)
+                .fontSize(AppTheme.font.body)
                 .fontColor([AppTheme.color.primary])
                 .rotate({ angle: this.planMoreOpen ? 180 : 0 })
             }
             .id('plan_more_toggle')
             .width('100%')
-            .height(40)
+            .height(OfficialTokens.size.touch)
             .onClick(() => {
               this.planMoreOpen = !this.planMoreOpen;
             })
@@ -433,7 +434,7 @@ export struct PlanEditPage {
           .textAlign(TextAlign.Center)
           .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
           .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.md)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.save();
           })

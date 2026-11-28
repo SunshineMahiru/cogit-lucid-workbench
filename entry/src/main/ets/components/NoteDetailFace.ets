@@ -1,4 +1,5 @@
 import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { NoteDetail, QuickNoteService, securityLevelText } from '../note';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { SecurityLevel } from '../model/SecurityLevel';
@@ -90,7 +91,7 @@ export struct NoteDetailFace {
           if (material.level === SecurityLevel.SEALED) {
             SurfaceFace({ form: 'sealed', nodeId: `trace.split.right.sealed_${material.id}` }) {
               Row({ space: AppTheme.spacing.s8 }) {
-                SymbolGlyph($r('sys.symbol.lock')).fontSize(16).fontColor([AppTheme.color.inkQuiet])
+                SymbolGlyph($r('sys.symbol.lock')).fontSize(AppTheme.font.bodyStrong).fontColor([AppTheme.color.inkQuiet])
                 Text(securityLevelText(material.level)).fontSize(AppTheme.font.body)
                   .fontColor(AppTheme.color.ink)
               }.width('100%')
@@ -141,7 +142,7 @@ export struct NoteDetailFace {
   sealedFace(detail: NoteDetail) {
     SurfaceFace({ form: 'sealed', nodeId: 'trace.split.right.sealed' }) {
       Row({ space: AppTheme.spacing.s8 }) {
-        SymbolGlyph($r('sys.symbol.lock')).fontSize(16).fontColor([AppTheme.color.inkQuiet])
+        SymbolGlyph($r('sys.symbol.lock')).fontSize(AppTheme.font.bodyStrong).fontColor([AppTheme.color.inkQuiet])
         Text(securityLevelText(detail.level)).fontSize(AppTheme.font.body).fontColor(AppTheme.color.ink)
         Blank()
         Text(detail.timeLabel).fontSize(AppTheme.font.caption).fontColor(AppTheme.color.inkQuiet)
@@ -165,7 +166,7 @@ export struct NoteDetailFace {
         Blank()
       } else if (this.isLoading) {
         Column() {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         }.width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
       } else if (this.missing || this.detail === null) {
         Column() {

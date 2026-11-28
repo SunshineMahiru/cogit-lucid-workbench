@@ -1,7 +1,9 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { Plan } from '../model/Plan';
@@ -399,6 +401,16 @@ export struct PlanNodePage {
     return nodeDays(this.node.startDate, this.node.endDate, todayString());
   }
 
+  /** DataPanel takes raw ARGB numbers; they come from the same official-token bridge as the charts. */
+  private progressColors(): number[] {
+    const context = this.getUIContext().getHostContext();
+    return [
+      canvasArgb(AppTheme.color.success, context, THEME_FALLBACK.success, THEME_FALLBACK.successDark),
+      canvasArgb(AppTheme.color.warning, context, THEME_FALLBACK.warning, THEME_FALLBACK.warningDark),
+      canvasArgb(AppTheme.color.border, context, THEME_FALLBACK.line, THEME_FALLBACK.lineDark)
+    ];
+  }
+
   private openWeekRow(row: WeekAgendaRow): void {
     if (this.navStack === null) {
       return;
@@ -415,7 +427,7 @@ export struct PlanNodePage {
     }
   }
 
-  private toneColor(tone: AgendaTone): string {
+  private toneColor(tone: AgendaTone): ResourceColor {
     if (tone === AgendaTone.TIME) {
       return AppTheme.color.evTime;
     }
@@ -455,7 +467,7 @@ export struct PlanNodePage {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(14)
+        .fontSize(AppTheme.font.body)
         .fontColor([AppTheme.color.textMuted])
     }
     .width('100%')
@@ -625,12 +637,12 @@ export struct PlanNodePage {
         Text('取消')
           .id('node_close_cancel')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontColor(AppTheme.color.text)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(AppTheme.color.chip)
-          .borderRadius(AppTheme.radius.sm)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.closePanelVisible = false;
           })
@@ -642,7 +654,7 @@ export struct PlanNodePage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.confirmClose();
           })
@@ -660,7 +672,7 @@ export struct PlanNodePage {
   nodeBody() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress().width(32).height(32).color(AppTheme.color.primary)
+        LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
       }
       .width('100%')
       .height('100%')
@@ -692,12 +704,11 @@ export struct PlanNodePage {
                   .fontWeight(FontWeight.Bold)
                   .fontColor(AppTheme.color.text)
                   .layoutWeight(1)
-                Text(this.node.status === PlanNodeStatus.OPEN ? '进行中' : '已结束')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(this.node.status === PlanNodeStatus.OPEN ? AppTheme.color.success : AppTheme.color.textMuted)
-                  .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                  .backgroundColor(this.node.status === PlanNodeStatus.OPEN ? AppTheme.color.successSurface : AppTheme.color.chip)
-                  .borderRadius(AppTheme.radius.sm)
+                OfficialStatusPill({
+                  label: this.node.status === PlanNodeStatus.OPEN ? '进行中' : '已结束',
+                  tone: this.node.status === PlanNodeStatus.OPEN ?
+                    OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED
+                })
               }
               .width('100%')
               Text(`${this.node.startDate} 至 ${this.node.endDate}`)
@@ -775,7 +786,7 @@ if (this.plan !== null) {
                 })
                   .height(10)
                   .width('100%')
-                  .valueColors([0xFF2F7D4F, 0xFFE0A85C, 0xFFB9C6D2])
+                  .valueColors(this.progressColors())
                 Text(`完成 ${this.progressRow()!.done} · 延续 ${this.progressRow()!.openCarried} · 新加 ${this.progressRow()!.openNew}`)
                   .fontSize(AppTheme.font.caption)
                   .fontColor(AppTheme.color.textMuted)

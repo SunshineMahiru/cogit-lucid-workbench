@@ -6,10 +6,7 @@ import {
   PieDataSet,
   PieEntry
 } from '@ohos/mpchart';
-import { AppTheme } from '../theme/AppTheme';
-
-const HIT_COLOR = 0xFF185FA5;
-const MISS_COLOR = 0xFFD3D1C7;
+import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
 
 /** Hit versus miss donut with the overall hit rate in the hole. */
 @ComponentV2
@@ -30,8 +27,11 @@ export struct PredictionShareChart {
     entries.add(new PieEntry(this.hits, '命中', undefined, undefined));
     entries.add(new PieEntry(this.misses, '未命中', undefined, undefined));
 
+    const context = this.getUIContext().getHostContext();
+    const hitColor = canvasArgb(AppTheme.color.primary, context, THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
+    const missColor = canvasArgb(AppTheme.color.borderStrong, context, THEME_FALLBACK.line, THEME_FALLBACK.lineDark);
     const dataSet = new PieDataSet(entries, '结果');
-    dataSet.setColorsByArr([HIT_COLOR, MISS_COLOR]);
+    dataSet.setColorsByArr([hitColor, missColor]);
     dataSet.setDrawValues(false);
 
     this.model.setData(new PieData(dataSet));
@@ -39,7 +39,8 @@ export struct PredictionShareChart {
     this.model.setDrawEntryLabels(false);
     this.model.setDrawHoleEnabled(true);
     this.model.setHoleRadius(62);
-    this.model.setHoleColor(0xFFFFFFFF);
+    this.model.setHoleColor(canvasArgb(AppTheme.color.surface, context,
+      THEME_FALLBACK.surface, THEME_FALLBACK.surfaceDark));
     this.model.setDrawCenterText(true);
     this.model.setCenterText(`${this.hitRate}%`);
     this.model.setCenterTextSize(16);
@@ -67,7 +68,7 @@ export struct PredictionShareChart {
               .width(10)
               .height(10)
               .backgroundColor(AppTheme.color.primaryDeep)
-              .borderRadius(0)
+              .borderRadius(AppTheme.radius.none)
             Text(`命中 ${this.hits} 条`)
               .fontSize(AppTheme.font.body)
               .fontColor(AppTheme.color.text)
@@ -77,7 +78,7 @@ export struct PredictionShareChart {
               .width(10)
               .height(10)
               .backgroundColor(AppTheme.color.borderStrong)
-              .borderRadius(0)
+              .borderRadius(AppTheme.radius.none)
             Text(`未命中 ${this.misses} 条`)
               .fontSize(AppTheme.font.body)
               .fontColor(AppTheme.color.text)

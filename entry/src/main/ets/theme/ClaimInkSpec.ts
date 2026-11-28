@@ -1,7 +1,8 @@
 /**
  * Ink states how much evidence a claim carries; brand states what the author can do now.
- * The three levels differ in size, weight and ink, never in brand colour. These values are
- * resolved by the theme at runtime; the pure module only decides which token each level uses.
+ * The three levels differ in size, weight and ink, never in brand colour. The theme resolves
+ * the live values from the official text tiers and warning colour; the hex constants below are
+ * their light and dark fallbacks, used only by the pure contrast rules.
  */
 import { STRENGTH_FULL, STRENGTH_LIMITED } from '../analysis/evidence/StrengthMatrix';
 
@@ -71,11 +72,19 @@ export const INK_FAINT_RATIO = 0.37;
 export const HATCH_RATIO = 0.60;
 /** How far the strain colour is washed toward the sheet to fill the scissor gap. */
 export const STRAIN_WASH_RATIO = 0.88;
-export const LIGHT_INK = '#E5000000';
+/** Light fallback of `sys.color.font_primary`, the strongest claim ink. */
+export const LIGHT_INK = '#191919';
+/** Dark fallback of `sys.color.font_primary`. */
 export const DARK_INK = '#E5FFFFFF';
-export const LIGHT_INK_QUIET = '#99000000';
+/** Light fallback of `sys.color.font_secondary`, the held claim ink. */
+export const LIGHT_INK_QUIET = '#666666';
+/** Dark fallback of `sys.color.font_secondary`. */
 export const DARK_INK_QUIET = '#99FFFFFF';
-export const LIGHT_INK_FAINT = '#66000000';
+/** Light fallback of `sys.color.font_tertiary`, the lead claim ink. */
+export const LIGHT_INK_FAINT = '#999999';
+/** Dark fallback of `sys.color.font_tertiary`. */
 export const DARK_INK_FAINT = '#66FFFFFF';
+/** Light fallback of `sys.color.warning`, the strain colour of the scissor gap. */
 export const LIGHT_STRAIN = '#E84026';
+/** Dark fallback of `sys.color.warning`. */
 export const DARK_STRAIN = '#D94838';

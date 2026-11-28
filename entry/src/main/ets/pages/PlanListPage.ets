@@ -1,8 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { Plan } from '../model/Plan';
@@ -313,7 +316,7 @@ export struct PlanListPage {
                 .fontSize(AppTheme.font.body)
                 .fontColor(AppTheme.color.primary)
               SymbolGlyph($r('sys.symbol.chevron_forward'))
-                .fontSize(14)
+                .fontSize(AppTheme.font.body)
                 .fontColor([AppTheme.color.primary])
             }
             .onClick(() => {
@@ -350,40 +353,49 @@ export struct PlanListPage {
 
   @Builder
   planRow(plan: Plan) {
-    SectionCard() {
-      Column({ space: 5 }) {
-        Row({ space: 8 }) {
+    OfficialListRow({
+      rowId: `plan_row_${plan.id}`,
+      roundTop: true,
+      roundBottom: true,
+      a11yText: plan.title,
+      onTap: () => {
+        this.openDetail(plan.id);
+      }
+    }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Column({ space: AppTheme.spacing.s2 }) {
           Text(plan.title)
-            .fontSize(AppTheme.font.subtitle)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(AppTheme.font.bodyStrong)
             .fontColor(AppTheme.color.text)
-            .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .onClick(() => {
-              this.openDetail(plan.id);
-            })
-
+            .width('100%')
+          Text(plan.goal.length > 0 ? plan.goal : '还没有目标说明')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textSecondary)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
         }
-        .width('100%')
-
-        Text(plan.goal.length > 0 ? plan.goal : '还没有目标说明')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-          .maxLines(2)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+        OfficialStatusPill({ label: '进行中', tone: OfficialStatusTone.ACTIVE })
       }
       .width('100%')
-      .alignItems(HorizontalAlign.Start)
+      .alignItems(VerticalAlign.Top)
     }
   }
 
   @Builder
   archivedRow(plan: Plan) {
-    SectionCard() {
-      Row({ space: 8 }) {
-        Column({ space: 3 }) {
+    OfficialListRow({
+      rowId: `plan_archived_${plan.id}`,
+      roundTop: true,
+      roundBottom: true,
+      a11yText: plan.title
+    }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Column({ space: AppTheme.spacing.s2 }) {
           Text(plan.title)
             .fontSize(AppTheme.font.bodyStrong)
             .fontColor(AppTheme.color.textSecondary)
@@ -397,17 +409,23 @@ export struct PlanListPage {
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-
+        OfficialStatusPill({ label: '已归档', tone: OfficialStatusTone.ENDED })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Top)
     }
   }
 
   @Builder
   pausedRow(plan: Plan) {
-    SectionCard() {
-      Row({ space: 8 }) {
-        Column({ space: 3 }) {
+    OfficialListRow({
+      rowId: `plan_paused_${plan.id}`,
+      roundTop: true,
+      roundBottom: true,
+      a11yText: plan.title
+    }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Column({ space: AppTheme.spacing.s2 }) {
           Text(plan.title)
             .fontSize(AppTheme.font.bodyStrong)
             .fontColor(AppTheme.color.textSecondary)
@@ -422,9 +440,10 @@ export struct PlanListPage {
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-
+        OfficialStatusPill({ label: '已暂停', tone: OfficialStatusTone.ENDED })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Top)
     }
   }
 
@@ -433,8 +452,8 @@ export struct PlanListPage {
     if (this.isLoading) {
       Column() {
         LoadingProgress()
-          .width(32)
-          .height(32)
+          .width(OfficialTokens.size.tabIcon)
+          .height(OfficialTokens.size.tabIcon)
           .color(AppTheme.color.primary)
       }
       .width('100%')
@@ -452,7 +471,7 @@ export struct PlanListPage {
       .width('100%')
       .height('100%')
       .justifyContent(FlexAlign.Center)
-      .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
+      .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.pageEnd })
     } else {
       Scroll() {
         Column({ space: 12 }) {
@@ -481,37 +500,28 @@ export struct PlanListPage {
           }
 
           if (this.otherPlans().length > 0) {
-            Text('其他目标')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
+            OfficialSectionTitle({ title: '其他目标' })
             ForEach(this.otherPlans(), (plan: Plan) => {
               this.planRow(plan)
             }, (plan: Plan) => `${plan.id}_${this.listVersion}`)
           }
 
           if (this.pausedPlans().length > 0) {
-            Text('已暂停')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
+            OfficialSectionTitle({ title: '已暂停' })
             ForEach(this.pausedPlans(), (plan: Plan) => {
               this.pausedRow(plan)
             }, (plan: Plan) => `${plan.id}_${this.listVersion}`)
           }
 
           if (this.archivedPlans().length > 0) {
-            Text('已归档')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
+            OfficialSectionTitle({ title: '已归档' })
             ForEach(this.archivedPlans(), (plan: Plan) => {
               this.archivedRow(plan)
             }, (plan: Plan) => `${plan.id}_${this.listVersion}`)
           }
         }
         .width('100%')
-        .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s24 })
+        .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.pageEnd, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s24 })
       }
       .width('100%')
       .height('100%')

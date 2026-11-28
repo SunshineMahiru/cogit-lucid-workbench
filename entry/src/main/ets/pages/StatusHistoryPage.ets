@@ -1,6 +1,8 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { StatusDayRow } from '../components/StatusDayRow';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -151,8 +153,8 @@ export struct StatusHistoryPage {
         if (this.isLoading) {
           Column() {
             LoadingProgress()
-              .width(32)
-              .height(32)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
           }
           .width('100%')
@@ -176,7 +178,7 @@ export struct StatusHistoryPage {
           .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page })
         } else {
           Scroll() {
-            Column({ space: 8 }) {
+            Column({ space: OfficialTokens.metric.gapMVp }) {
               if (this.undoId.length > 0) {
                 SectionCard() {
                   Row({ space: 8 }) {
@@ -197,7 +199,12 @@ export struct StatusHistoryPage {
               }
 
               ForEach(this.rows, (row: StatusRow) => {
-                SectionCard() {
+                OfficialListRow({
+                  rowId: `status_row_${row.id}`,
+                  roundTop: true,
+                  roundBottom: true,
+                  a11yText: row.date
+                }) {
                   Column({ space: 4 }) {
                     StatusDayRow({ row: row })
                     if (row.revisions.length > 0) {

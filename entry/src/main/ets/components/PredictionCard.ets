@@ -1,6 +1,7 @@
 import { PredictionItem } from '../model/HomeModel';
 import { todayDateString } from '../prediction';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialStatusPill, OfficialStatusTone } from './OfficialStatusPill';
 
 /**
  * 待结算预测卡片。
@@ -22,23 +23,19 @@ export struct PredictionCard {
     return '待结算';
   }
 
-  private dueColor(): string {
-    return this.item.dueDate <= todayDateString() ? AppTheme.color.danger : AppTheme.color.accentGold;
-  }
-
-  private dueSurface(): string {
-    return this.item.dueDate <= todayDateString() ? AppTheme.color.dangerSurface : AppTheme.color.warningSurface;
+  /** A pending prediction is active whatever its due date; the date line keeps the urgency. */
+  private dueTone(): OfficialStatusTone {
+    return OfficialStatusTone.ACTIVE;
   }
 
   build() {
     Column({ space: 10 }) {
       Row() {
-        Text(this.dueLabel())
-          .fontSize(AppTheme.font.caption)
-          .fontColor(this.dueColor())
-          .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-          .backgroundColor(this.dueSurface())
-          .borderRadius(AppTheme.radius.sm)
+        OfficialStatusPill({
+          label: this.dueLabel(),
+          tone: this.dueTone(),
+          pillId: `prediction_due_${this.item.id}`
+        })
           .margin({ right: AppTheme.spacing.s6 })
         Text(this.item.title)
           .fontSize(AppTheme.font.subtitle)

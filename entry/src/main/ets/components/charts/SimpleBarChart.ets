@@ -16,7 +16,8 @@ import { ChartPoint } from './ChartModels';
 @ComponentV2
 export struct SimpleBarChart {
   @Param points: ChartPoint[] = [];
-  @Param color: number = 0xFF185FA5;
+  /** Opaque ARGB from the official palette; every caller supplies it through `canvasArgb`. */
+  @Require @Param color: number;
   @Param maxValue: number = 0;
   @Param horizontal: boolean = false;
   @Param chartHeight: number = 170;

@@ -1,6 +1,5 @@
-import { applyInk, applyTheme, refreshBrand } from '../theme/AppTheme';
+import { applyInk, applyTheme } from '../theme/AppTheme';
 import { HdsNavigation } from '@kit.UIDesignKit';
-import { BrandStore } from '../settings/BrandStore';
 import { FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
 import { SettingsStore } from '../settings';
@@ -80,11 +79,6 @@ struct Index {
         const dark = configuration.colorMode === resourceManager.ColorMode.DARK;
         applyTheme(dark);
         applyInk(context, dark);
-        BrandStore.open(context).then((store: BrandStore) => {
-          store.activate().then(() => {
-            refreshBrand();
-          });
-        });
         PageBackgroundService.recoverLegacyBackgrounds(context).catch(() => {
         });
         // The root page reads the motion switch once; every drawn animation reads this state.

@@ -83,10 +83,11 @@ export struct FreeWritePage {
           .fontColor(AppTheme.color.textMuted)
           .width('100%')
         Row({ space: AppTheme.spacing.s8 }) {
-          TextButton({
-            label: '留下',
-            buttonId: 'free_keep',
-            onTap: () => {
+        TextButton({
+          label: '留下',
+          buttonId: 'free_keep',
+          emphasized: true,
+          onTap: () => {
               this.keep();
             }
           })

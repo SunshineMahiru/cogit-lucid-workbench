@@ -12,7 +12,7 @@ export interface EntryPlacement {
   status: 'placed' | 'pending';
 }
 
-/** All 23 former drawer entries and their ruled destinations, per the 2026-11-23 ruling. */
+/** All former drawer entries and their ruled destinations, per the 2026-11-23 ruling. */
 export const ENTRY_PLACEMENTS: EntryPlacement[] = [
   { id: 'drawer_plan', title: '计划', destination: ROUTES.PLAN, status: 'placed' },
   { id: 'drawer_relation', title: '旧关系', destination: ROUTES.RELATION, status: 'placed' },
@@ -35,6 +35,5 @@ export const ENTRY_PLACEMENTS: EntryPlacement[] = [
   { id: 'drawer_weekly', title: '周结算', destination: 'trace', status: 'placed' },
   { id: 'drawer_lexicon', title: '我的词典', destination: ROUTES.LEXICON, status: 'placed' },
   { id: 'drawer_run_template', title: '我的走法', destination: 'run', status: 'placed' },
-  { id: 'drawer_settings', title: '设置', destination: ROUTES.SETTINGS, status: 'placed' },
-  { id: 'drawer_background', title: '页面背景', destination: ROUTES.BACKGROUND_APPLY, status: 'placed' }
+  { id: 'drawer_settings', title: '设置', destination: ROUTES.SETTINGS, status: 'placed' }
 ];

@@ -1,4 +1,5 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { SectionCard } from './SectionCard';
 import { TextButton } from './TextButton';
 import { QuickNoteService } from '../note/QuickNoteService';
@@ -84,13 +85,13 @@ export struct QuickCaptureBar {
               .id('quick_capture_error')
               .fontSize(AppTheme.font.body)
               .fontWeight(FontWeight.Regular)
-              .lineHeight(22)
+              .lineHeight(LINE_HEIGHT.body)
               .fontColor(AppTheme.color.ink)
               .width('100%')
             Text('再点一次保存。')
               .fontSize(AppTheme.font.note)
               .fontWeight(FontWeight.Regular)
-              .lineHeight(18)
+              .lineHeight(LINE_HEIGHT.note)
               .fontColor(AppTheme.color.inkQuiet)
               .width('100%')
           }
@@ -115,7 +116,7 @@ export struct QuickCaptureBar {
         TextInput({ text: this.captureText, placeholder: this.placeholder })
           .id(this.inputId)
           .fontSize(AppTheme.font.bodyStrong)
-          .height(44)
+          .height(OfficialTokens.size.touch)
           .backgroundColor(Color.Transparent)
           .accessibilityText('快速速记输入框')
           .onChange((value: string) => {
@@ -143,7 +144,7 @@ export struct QuickCaptureBar {
             })
             .backgroundColor(this.captureText.trim().length > 0 && !this.saving ?
               AppTheme.color.primary : AppTheme.color.primaryDisabled)
-            .borderRadius(AppTheme.radius.sm)
+            .borderRadius(AppTheme.radius.control)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
             .accessibilityText('保存这条速记')
             .onClick(() => {

@@ -1,10 +1,13 @@
 import { curves } from '@kit.ArkUI';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { SurfaceForm } from '../theme/SurfaceSpec';
 import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { SectionCard } from '../components/SectionCard';
 import { SurfaceFace, ROLE_LINE_HEIGHT } from '../theme/Surface';
 import { TextButton } from '../components/TextButton';
@@ -207,6 +210,14 @@ export struct GatePage {
     return this.rowStatus(this.selected);
   }
 
+  /** The detail line uses the same tier as the list row, so both faces agree. */
+  private gateDetailTone(): OfficialStatusTone {
+    if (this.selected === null) {
+      return OfficialStatusTone.ENDED;
+    }
+    return this.gateStatusTone(this.selected);
+  }
+
   private rowStatus(item: Gate): string {
     if (item.status === 'answered') {
       return '已结论';
@@ -375,7 +386,7 @@ export struct GatePage {
       const target = utils.getRectangleById(id);
       const offset = this.scroller.currentOffset();
       const delta = target.windowOffset.y - viewport.windowOffset.y;
-      const yOffset = Math.max(0, offset.yOffset + delta - AppTheme.spacing.s16);
+      const yOffset = Math.max(0, offset.yOffset + delta - OfficialTokens.metric.gapLVp);
       this.scroller.scrollTo({ xOffset: 0, yOffset: yOffset });
     } catch (error) {
     }
@@ -542,6 +553,7 @@ export struct GatePage {
         TextButton({
           label: '立门',
           buttonId: 'gate_ask',
+          emphasized: true,
           onTap: () => {
             this.ask();
           }
@@ -552,31 +564,58 @@ export struct GatePage {
     }
   }
 
-  /** One door in the all-gates sheet: the question and the one line of its state. */
+  /** One door in the all-gates sheet: the question, its one-line state and the status tier. */
   @Builder
   allGateRow(item: Gate) {
-    Column({ space: AppTheme.spacing.s2 }) {
-      Text(item.question)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.ink)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%')
-      Text(this.rowStatus(item))
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
+    OfficialListRow({
+      rowId: `gate_all_row_${item.id}`,
+      roundTop: true,
+      roundBottom: true,
+      a11yText: `${item.question}，${this.rowStatus(item)}`,
+      onTap: () => {
+        this.chooseGate(item);
+      }
+    }) {
+      Row({ space: AppTheme.spacing.s8 }) {
+        Column({ space: AppTheme.spacing.s2 }) {
+          Text(item.question)
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.ink)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+          Text(this.rowStatus(item))
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+        OfficialStatusPill({
+          label: this.gateStatusLabel(item),
+          tone: this.gateStatusTone(item),
+          pillId: `gate_status_${item.id}`
+        })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
-    .id(`gate_all_row_${item.id}`)
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
-    .padding(AppTheme.spacing.s10)
-    .backgroundColor(this.selected !== null && this.selected.id === item.id ?
-      AppTheme.color.tint : AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.sm)
-    .onClick(() => {
-      this.chooseGate(item);
-    })
+  }
+
+  /** A concluded gate has passed; a waiting gate is still upcoming on its own clock. */
+  private gateStatusLabel(item: Gate): string {
+    if (item.status === 'answered') {
+      return '已结论';
+    }
+    return daysRemaining(Date.now(), item.earliestConclusionAt) > 0 ? '待到期' : '进行中';
+  }
+
+  private gateStatusTone(item: Gate): OfficialStatusTone {
+    if (item.status === 'answered') {
+      return OfficialStatusTone.PASSED;
+    }
+    return daysRemaining(Date.now(), item.earliestConclusionAt) > 0 ?
+      OfficialStatusTone.UPCOMING : OfficialStatusTone.ACTIVE;
   }
 
   @Builder
@@ -590,8 +629,8 @@ export struct GatePage {
         if (item.sealedAt > 0) {
           Stack()
             .id(`gate_seal_mark_${item.id}`)
-            .width(20)
-            .height(20)
+    .width(OfficialTokens.size.tabIcon)
+    .height(OfficialTokens.size.tabIcon)
             .backgroundColor(AppTheme.color.tint)
             .border({ width: 1, color: AppTheme.color.primary })
             .borderRadius(this.markRadius(item.sealShape))
@@ -622,6 +661,7 @@ export struct GatePage {
           TextButton({
             label: '封口',
             buttonId: `gate_seal_${item.id}`,
+            emphasized: true,
             onTap: () => {
               this.sealLetter(item);
             }
@@ -631,6 +671,7 @@ export struct GatePage {
           TextButton({
             label: '回应',
             buttonId: `gate_reply_${item.id}`,
+            emphasized: true,
             onTap: () => {
               this.replyTarget = item;
               this.letterTitle = `回应：${item.title}`;
@@ -703,7 +744,7 @@ export struct GatePage {
       Row({ space: AppTheme.spacing.s8 }) {
         SymbolGlyph($r('sys.symbol.lock'))
           .id('gate.detail.lock')
-          .fontSize(20)
+          .fontSize(AppTheme.font.subtitle)
           .fontColor([AppTheme.color.inkFaint])
         Text(`最早可结论 ${formatDate(this.selected.earliestConclusionAt)}`)
           .id('gate.detail.date')
@@ -769,10 +810,11 @@ export struct GatePage {
               .onChange((value: string) => {
                 this.conclusionText = value;
               })
-            TextButton({
-              label: '开始结论',
-              buttonId: 'gate.conclusion.submit',
-              onTap: () => {
+        TextButton({
+          label: '开始结论',
+          buttonId: 'gate.conclusion.submit',
+          emphasized: true,
+          onTap: () => {
                 this.tryConclude();
               }
             })
@@ -916,10 +958,11 @@ export struct GatePage {
             .onChange((value: string) => {
               this.unlockDaysText = value;
             })
-          TextButton({
-            label: this.replyTarget === null ? '写下刻字' : '写下回应',
-            buttonId: 'gate_inscribe',
-            onTap: () => {
+        TextButton({
+          label: this.replyTarget === null ? '写下刻字' : '写下回应',
+          buttonId: 'gate_inscribe',
+          emphasized: true,
+          onTap: () => {
               this.addLetter();
             }
           })
@@ -957,15 +1000,15 @@ export struct GatePage {
     Stack() {
       if (kind === 'all') {
         Column({ space: 4 }) {
-          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(1)
-          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(1)
-          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(1)
+          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
+          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
+          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
         }
       } else {
         Row({ space: 5 }) {
-          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(2)
-          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(2)
-          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(2)
+          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
+          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
+          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
         }
       }
     }
@@ -1053,10 +1096,11 @@ export struct GatePage {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
-      TextButton({
-        label: '立一扇门',
-        buttonId: 'gate.create.entry',
-        onTap: () => {
+        TextButton({
+          label: '立一扇门',
+          buttonId: 'gate.create.entry',
+          emphasized: true,
+          onTap: () => {
           if (this.sheetOpen()) {
             return;
           }
@@ -1085,13 +1129,14 @@ export struct GatePage {
           .geometryTransition(`gate_shared_${this.selected.id}`)
         SurfaceFace({ form: this.faceForm(), nodeId: 'gate.detail' }) {
           Column({ space: AppTheme.spacing.s12 }) {
-            Text(this.gateStatusLine())
-              .id('gate.status.line')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.body)
-              .lineHeight(LINE_HEIGHT.body)
-              .fontColor(AppTheme.color.ink)
-              .width('100%')
+            Row() {
+              OfficialStatusPill({
+                label: this.gateStatusLine(),
+                tone: this.gateDetailTone()
+              })
+            }
+            .id('gate.status.line')
+            .width('100%')
             Row({ space: AppTheme.spacing.s8 }) {
               Text(this.letterCountLine())
                 .id('gate.letters.count')
@@ -1182,6 +1227,7 @@ export struct GatePage {
         TextButton({
           label: '立一扇门',
           buttonId: 'gate.create',
+          emphasized: true,
           onTap: () => {
             this.createOpen = !this.createOpen;
           }

@@ -179,6 +179,7 @@ export struct ConversionSection {
       TextButton({
         label: '保存转换',
         buttonId: 'conversion_save',
+        emphasized: true,
         onTap: () => {
           this.save();
         }

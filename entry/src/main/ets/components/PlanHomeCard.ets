@@ -1,4 +1,6 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
+import { OfficialStatusPill, OfficialStatusTone } from './OfficialStatusPill';
 import { SectionCard } from './SectionCard';
 import { Plan } from '../model/Plan';
 import { PlanNode } from '../model/PlanNode';
@@ -119,7 +121,7 @@ export struct PlanHomeCard {
             .fontSize(AppTheme.font.body)
             .fontColor(AppTheme.color.textSecondary)
           SymbolGlyph($r('sys.symbol.chevron_forward'))
-            .fontSize(14)
+            .fontSize(AppTheme.font.body)
             .fontColor([AppTheme.color.textSecondary])
         }
         .id('plan_home_all')
@@ -130,10 +132,10 @@ export struct PlanHomeCard {
         Text('新建')
           .id('plan_home_create')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primaryDeep)
+          .fontColor(AppTheme.color.text)
           .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-          .backgroundColor(AppTheme.color.tint)
-          .borderRadius(AppTheme.radius.lg)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.openPlan();
           })
@@ -148,19 +150,14 @@ export struct PlanHomeCard {
     SectionCard() {
       Column({ space: 5 }) {
         Row({ space: 8 }) {
-          Text('当前计划')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primaryDeep)
-            .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-            .backgroundColor(AppTheme.color.tint)
-            .borderRadius(AppTheme.radius.sm)
+          OfficialStatusPill({ label: '当前计划', tone: OfficialStatusTone.ACTIVE })
           Blank()
           Row({ space: 4 }) {
             Text('查看')
               .fontSize(AppTheme.font.caption)
               .fontColor(AppTheme.color.textMuted)
             SymbolGlyph($r('sys.symbol.chevron_forward'))
-              .fontSize(14)
+              .fontSize(AppTheme.font.body)
               .fontColor([AppTheme.color.textMuted])
           }
         }
@@ -201,7 +198,7 @@ export struct PlanHomeCard {
   build() {
     if (this.isLoading) {
       Row({ space: 6 }) {
-        LoadingProgress().width(14).height(14).color(AppTheme.color.primary)
+        LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         Text('读取计划…').fontSize(AppTheme.font.caption).fontColor(AppTheme.color.textMuted)
       }
       .width('100%')

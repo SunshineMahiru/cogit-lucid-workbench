@@ -1,5 +1,6 @@
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { TextButton } from '../components/TextButton';
@@ -362,7 +363,7 @@ export struct YearRingsPage {
           .fontSize(AppTheme.font.body)
           .fontColor(AppTheme.color.ink)
           .placeholderColor(AppTheme.color.inkQuiet)
-          .height(44)
+          .height(AppTheme.spacing.touch)
           .layoutWeight(1)
           .backgroundColor(AppTheme.color.track)
           .borderRadius(AppTheme.radius.sm)
@@ -385,7 +386,7 @@ export struct YearRingsPage {
           })
           .backgroundColor(this.sentenceText.trim().length > 0 && !this.sentenceSaving ?
             AppTheme.color.primary : AppTheme.color.primaryDisabled)
-          .borderRadius(AppTheme.radius.sm)
+          .borderRadius(AppTheme.radius.control)
           .constraintSize({ minHeight: 44 })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
           .accessibilityText('保存这一年的一句话')
@@ -602,7 +603,7 @@ export struct YearRingsPage {
         .width('100%')
       }
       if (this.picked === null) {
-        List({ space: AppTheme.spacing.s4, initialIndex: this.restingWeek() }) {
+        List({ space: OfficialTokens.metric.gapSVp, initialIndex: this.restingWeek() }) {
           ForEach(this.figureData().rings, (ring: Ring) => {
             ListItem() {
               Column({ space: AppTheme.spacing.s2 }) {

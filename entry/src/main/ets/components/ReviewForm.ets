@@ -633,10 +633,11 @@ export struct ReviewForm {
             .alignItems(HorizontalAlign.Start)
           }, (question: string) => question)
           Row({ space: AppTheme.spacing.s8 }) {
-            TextButton({
-              label: '记下',
-              buttonId: 'review_meta_save',
-              onTap: () => {
+      TextButton({
+        label: '记下',
+        buttonId: 'review_meta_save',
+        emphasized: true,
+        onTap: () => {
                 this.finishMeta(false);
               }
             })
@@ -710,7 +711,7 @@ export struct ReviewForm {
             .textAlign(TextAlign.Center)
             .height(AppTheme.spacing.touch)
             .width('100%')
-            .backgroundColor(AppTheme.color.ink)
+            .backgroundColor(AppTheme.color.primary)
             .borderRadius(AppTheme.radius.control)
             .accessibilityText('保存现有')
             .onClick(() => {
@@ -2158,11 +2159,11 @@ export struct ReviewForm {
           .textAlign(TextAlign.Center)
           .height(AppTheme.spacing.touch)
           .width('100%')
-          .backgroundColor(AppTheme.color.ink)
+          .backgroundColor(this.isSaving || !this.saveAllowed() ?
+            AppTheme.color.primaryDisabled : AppTheme.color.primary)
           .borderRadius(AppTheme.radius.control)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
           .enabled(this.isSaving ? false : this.saveAllowed())
-          .opacity(this.saveAllowed() ? 1 : 0.45)
           .accessibilityText('保存并停')
           .onClick(() => {
             if (this.isSaving) {
@@ -2221,7 +2222,7 @@ export struct ReviewForm {
             .fontSize(AppTheme.font.body)
             .fontColor(AppTheme.color.inkQuiet)
           SymbolGlyph($r('sys.symbol.chevron_forward'))
-            .fontSize(16)
+            .fontSize(AppTheme.font.bodyStrong)
             .fontColor([AppTheme.color.inkQuiet])
         }
         .height(AppTheme.spacing.touch)
@@ -2243,7 +2244,7 @@ export struct ReviewForm {
         .fontColor(AppTheme.color.primary)
         .layoutWeight(1)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(14)
+        .fontSize(AppTheme.font.body)
         .fontColor([AppTheme.color.primary])
     }
     .id(triggerId)
@@ -2753,7 +2754,7 @@ export struct ReviewForm {
         .fontColor(AppTheme.color.primary)
         .layoutWeight(1)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(14)
+        .fontSize(AppTheme.font.body)
         .fontColor([AppTheme.color.primary])
     }
     .id(entryId)
@@ -2784,7 +2785,7 @@ export struct ReviewForm {
         .fontColor(AppTheme.color.primary)
         .layoutWeight(1)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(14)
+        .fontSize(AppTheme.font.body)
         .fontColor([AppTheme.color.primary])
     }
     .id('run.entry.chat')
@@ -3103,7 +3104,7 @@ export struct ReviewForm {
                 .fontColor(AppTheme.color.inkQuiet)
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_forward'))
-                .fontSize(12)
+                .fontSize(AppTheme.font.note)
                 .fontColor([AppTheme.color.inkQuiet])
             }
             .id('run.material.open')
@@ -3921,7 +3922,8 @@ export struct ReviewForm {
       Column()
         .width('100%')
         .height('100%')
-        .backgroundColor('#4D000000')
+        .backgroundColor(Color.Black)
+        .opacity(0.3)
         .onClick(() => {
         })
       if (this.terminateOpen) {

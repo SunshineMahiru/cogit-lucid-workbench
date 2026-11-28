@@ -1,4 +1,4 @@
-import { AppTheme } from '../../theme/AppTheme';
+import { AppTheme, canvasArgb, THEME_FALLBACK } from '../../theme/AppTheme';
 import { SectionCard } from '../../components/SectionCard';
 import { ChartPoint } from '../../components/charts/ChartModels';
 import { SimpleBarChart } from '../../components/charts/SimpleBarChart';
@@ -8,6 +8,11 @@ import { SimpleBarChart } from '../../components/charts/SimpleBarChart';
 export struct LinkCompositionCard {
   @Param points: ChartPoint[] = [];
   @Param total: number = 0;
+
+  private barColor(): number {
+    return canvasArgb(AppTheme.color.primary, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
+  }
 
   build() {
     SectionCard() {
@@ -31,7 +36,7 @@ export struct LinkCompositionCard {
         } else {
           SimpleBarChart({
             points: this.points,
-            color: 0xFF185FA5,
+            color: this.barColor(),
             maxValue: 0,
             horizontal: true,
             chartHeight: 150

@@ -1,6 +1,8 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ChoiceChip } from '../components/ChoiceChip';
@@ -251,10 +253,11 @@ export struct RulePage {
             }, (value: PowerKind) => `${value}_${this.selected?.powerKind === value ? 1 : 0}`)
           }
           .width('100%')
-          TextButton({
-            label: '保存规则',
-            buttonId: 'rule_save',
-            onTap: () => {
+        TextButton({
+          label: '保存规则',
+          buttonId: 'rule_save',
+          emphasized: true,
+          onTap: () => {
               this.save();
             }
           })
@@ -320,10 +323,11 @@ export struct RulePage {
             .onChange((value: string) => {
               this.trialOutcome = value;
             })
-          TextButton({
-            label: '记下这次试用',
-            buttonId: 'rule_trial_add',
-            onTap: () => {
+        TextButton({
+          label: '记下这次试用',
+          buttonId: 'rule_trial_add',
+          emphasized: true,
+          onTap: () => {
               this.addTrial();
             }
           })
@@ -363,6 +367,7 @@ export struct RulePage {
             TextButton({
               label: '建立',
               buttonId: 'rule_create',
+              emphasized: true,
               onTap: () => {
                 this.create();
               }
@@ -377,7 +382,7 @@ export struct RulePage {
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
         } else if (this.rules.length === 0) {
           NoteEmptyState({
             title: '还没有记录规则',
@@ -385,37 +390,26 @@ export struct RulePage {
             dashed: true
           })
         } else {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(this.rules, (item: Rule) => {
-                Column({ space: AppTheme.spacing.s2 }) {
-                  Text(item.statement)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                  Text(`${rulePositionLabel(item.myPosition)} · ${powerKindLabel(item.powerKind)}`)
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                }
-                .id(`rule_row_${item.id}`)
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-                .padding(AppTheme.spacing.s10)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .borderRadius(AppTheme.radius.sm)
-                .onClick(() => {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            ForEach(this.rules, (item: Rule) => {
+              OfficialListRow({
+                rowId: `rule_row_${item.id}`,
+                primaryText: item.statement,
+                secondaryText: `${rulePositionLabel(item.myPosition)} · ${powerKindLabel(item.powerKind)}`,
+                showChevron: true,
+                roundTop: true,
+                roundBottom: true,
+                a11yText: item.statement,
+                onTap: () => {
                   this.selected = item;
                   this.notice = '';
                   this.load();
-                })
-              }, (item: Rule) => `${item.id}_${item.myPosition}`)
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
+                }
+              })
+            }, (item: Rule) => `${item.id}_${item.myPosition}`)
           }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
         }
 
         this.editor()

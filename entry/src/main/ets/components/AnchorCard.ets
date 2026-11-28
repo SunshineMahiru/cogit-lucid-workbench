@@ -1,6 +1,8 @@
 import { Anchor } from '../model/Anchor';
 import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialListRow } from './OfficialBlocks';
 
 /** One anchor row: version tag, plan shortcut and revision actions. */
 @ComponentV2
@@ -14,13 +16,19 @@ export struct AnchorCard {
   @Event onVersions: () => void = () => {};
 
   build() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Row({ space: 12 }) {
+    OfficialListRow({
+      rowId: `anchor_card_${this.anchor.id}`,
+      roundTop: true,
+      roundBottom: true,
+      a11yText: this.anchor.text
+    }) {
+      Column({ space: AppTheme.spacing.s8 }) {
+        Row({ space: 12 }) {
         Text(this.index < 10 ? `0${this.index}` : `${this.index}`)
           .fontSize(AppTheme.font.bodyStrong)
           .fontColor(AppTheme.color.primary)
-          .width(28)
-          .height(28)
+    .width(OfficialTokens.size.titleIcon)
+    .height(OfficialTokens.size.titleIcon)
           .textAlign(TextAlign.Center)
           .lineHeight(LINE_HEIGHT.subtitle)
           .backgroundColor(AppTheme.color.tint)
@@ -91,13 +99,11 @@ export struct AnchorCard {
               this.onVersions();
             })
         }
+        }
+        .width('100%')
       }
       .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .width('100%')
-    .padding(AppTheme.spacing.s16)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(16)
-    .border({ width: 0.5, color: AppTheme.color.border })
   }
 }

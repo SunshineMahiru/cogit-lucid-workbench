@@ -9,7 +9,7 @@ export struct ModuleCard {
   /** Headline count, already formatted */
   @Param value: string = '';
   @Param caption: string = '';
-  @Param tone: string = AppTheme.color.primary;
+  @Param tone: ResourceColor = AppTheme.color.primary;
   @Event onTap: () => void = () => {
   };
 
@@ -19,7 +19,7 @@ export struct ModuleCard {
         Column({ space: AppTheme.spacing.s4 }) {
           Row({ space: AppTheme.spacing.s6 }) {
             SymbolGlyph(this.icon)
-              .fontSize(16)
+              .fontSize(AppTheme.font.bodyStrong)
               .fontColor([this.tone])
             Text(this.title)
               .fontSize(AppTheme.font.body)

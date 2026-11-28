@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { Anchor } from '../model/Anchor';
 import { SecurityLevel, securityRank } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { ContradictionCandidate, ContradictionInput } from '../analysis/contradiction/ContradictionAnalyzer';
 import { AgentAuditMeta, AgentOutcome, ReviewAgent } from '../review';
@@ -301,10 +302,10 @@ export struct ReviewAgentPanel {
 
         Text(this.isLoading ? '生成中…' : '生成提示')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
+          .fontColor(AppTheme.color.text)
           .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-          .backgroundColor(AppTheme.color.tint)
-          .borderRadius(AppTheme.radius.md)
+          .backgroundColor(AppTheme.color.surfaceAlt)
+          .borderRadius(AppTheme.radius.control)
           .onClick(() => {
             this.generate();
           })
@@ -318,13 +319,16 @@ export struct ReviewAgentPanel {
           .width(64)
         Text('可分析')
           .fontSize(AppTheme.font.caption)
-          .fontColor(this.factsLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.onPrimary : AppTheme.color.text)
+          .fontColor(this.canUseLevel(SecurityLevel.ANALYZABLE) ?
+            (this.factsLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.onPrimary : AppTheme.color.text) :
+            AppTheme.color.onPrimaryDisabled)
           .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-          .backgroundColor(this.factsLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.primary : AppTheme.color.chip)
+          .backgroundColor(this.canUseLevel(SecurityLevel.ANALYZABLE) ?
+            (this.factsLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.primary : AppTheme.color.chip) :
+            AppTheme.color.primaryDisabled)
           .borderRadius(AppTheme.radius.sm)
           .id('agent_level_facts_analyzable')
           .enabled(this.canUseLevel(SecurityLevel.ANALYZABLE))
-          .opacity(this.canUseLevel(SecurityLevel.ANALYZABLE) ? 1 : 0.45)
           .onClick(() => {
             if (this.canUseLevel(SecurityLevel.ANALYZABLE)) {
               this.factsLevelValue = SecurityLevel.ANALYZABLE;
@@ -360,13 +364,16 @@ export struct ReviewAgentPanel {
           .width(64)
         Text('可分析')
           .fontSize(AppTheme.font.caption)
-          .fontColor(this.interpretationLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.onPrimary : AppTheme.color.text)
+          .fontColor(this.canUseLevel(SecurityLevel.ANALYZABLE) ?
+            (this.interpretationLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.onPrimary : AppTheme.color.text) :
+            AppTheme.color.onPrimaryDisabled)
           .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-          .backgroundColor(this.interpretationLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.primary : AppTheme.color.chip)
+          .backgroundColor(this.canUseLevel(SecurityLevel.ANALYZABLE) ?
+            (this.interpretationLevelValue === SecurityLevel.ANALYZABLE ? AppTheme.color.primary : AppTheme.color.chip) :
+            AppTheme.color.primaryDisabled)
           .borderRadius(AppTheme.radius.sm)
           .id('agent_level_interpretation_analyzable')
           .enabled(this.canUseLevel(SecurityLevel.ANALYZABLE))
-          .opacity(this.canUseLevel(SecurityLevel.ANALYZABLE) ? 1 : 0.45)
           .onClick(() => {
             if (this.canUseLevel(SecurityLevel.ANALYZABLE)) {
               this.interpretationLevelValue = SecurityLevel.ANALYZABLE;
@@ -466,8 +473,8 @@ export struct ReviewAgentPanel {
       if (this.isLoading) {
         Row({ space: 6 }) {
           LoadingProgress()
-            .width(14)
-            .height(14)
+            .width(OfficialTokens.size.tabIcon)
+            .height(OfficialTokens.size.tabIcon)
             .color(AppTheme.color.primary)
           Text('正在分析事实与解释…')
             .fontSize(AppTheme.font.caption)
@@ -579,12 +586,12 @@ export struct ReviewAgentPanel {
               Row({ space: AppTheme.spacing.s8 }) {
                 Text('取消改写')
                   .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textSecondary)
+                  .fontColor(AppTheme.color.text)
                   .layoutWeight(1)
                   .textAlign(TextAlign.Center)
                   .padding({ top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                  .backgroundColor(AppTheme.color.surface)
-                  .borderRadius(AppTheme.radius.sm)
+                  .backgroundColor(AppTheme.color.surfaceAlt)
+                  .borderRadius(AppTheme.radius.control)
                   .onClick(() => {
                     this.editingKey = '';
                     this.editText = '';
@@ -596,7 +603,7 @@ export struct ReviewAgentPanel {
                   .textAlign(TextAlign.Center)
                   .padding({ top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
                   .backgroundColor(AppTheme.color.primary)
-                  .borderRadius(AppTheme.radius.sm)
+                  .borderRadius(AppTheme.radius.control)
                   .onClick(() => {
                     this.onInsert(this.editText);
                     this.editingKey = '';

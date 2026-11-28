@@ -1,5 +1,6 @@
 import { curves } from '@kit.ArkUI';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { ROLE_LINE_HEIGHT, SurfaceFace } from '../theme/Surface';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { ClaimInkSpec, claimInkSpec } from '../theme/ClaimInkSpec';
@@ -7,6 +8,7 @@ import { STRENGTH_LIMITED } from '../analysis/evidence/StrengthMatrix';
 import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { OtherVoiceSection } from '../components/OtherVoiceSection';
@@ -53,7 +55,7 @@ import { STEP_MODEL } from '../analysis/run/Scheduler';
 
 const TIERS: TrustLevel[] = [TrustLevel.FRIENDLY, TrustLevel.SINCERE, TrustLevel.TRANSPARENT];
 const TIER_LABELS: string[] = ['友好', '真诚', '透明'];
-const ROW_GAP: number = AppTheme.spacing.s12;
+const ROW_GAP: number = OfficialTokens.metric.gapMVp;
 /** The timeline shows at most this many entries; the rest live in the editors below. */
 const MAX_TIMELINE: number = 5;
 const ZONE_NUMERALS: string[] = ['一', '两', '三', '四', '五'];
@@ -382,7 +384,7 @@ export struct OtherPage {
     return roleLineHeight(spec.fontToken === 'subtitle' ? 'claimHeld' : 'claimLead');
   }
 
-  private claimInk(spec: ClaimInkSpec): string {
+  private claimInk(spec: ClaimInkSpec): ResourceColor {
     return spec.inkToken === 'ink' ? AppTheme.color.ink : AppTheme.color.inkQuiet;
   }
 
@@ -637,7 +639,7 @@ export struct OtherPage {
           Row({ space: AppTheme.spacing.s8 }) {
             SymbolGlyph($r('sys.symbol.lock'))
               .id('other.privacy.lock')
-              .fontSize(16)
+              .fontSize(AppTheme.font.bodyStrong)
               .fontColor([AppTheme.color.inkQuiet])
             Text('对方自述正文隐藏，不出本机')
               .id('other.privacy.note')
@@ -1181,10 +1183,10 @@ export struct OtherPage {
           .id('other_reply_save')
           .fontSize(AppTheme.font.body)
           .fontWeight(FontWeight.Medium)
-          .fontColor(sheetHex())
+          .fontColor(AppTheme.color.onPrimary)
           .height(AppTheme.spacing.touch)
           .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-          .backgroundColor(AppTheme.color.ink)
+          .backgroundColor(AppTheme.color.primary)
           .borderRadius(AppTheme.radius.control)
           .textAlign(TextAlign.Center)
           .onClick(() => {
@@ -1217,10 +1219,10 @@ export struct OtherPage {
         .id('other_reply_open')
         .fontSize(AppTheme.font.body)
         .fontWeight(FontWeight.Medium)
-        .fontColor(sheetHex())
+        .fontColor(AppTheme.color.onPrimary)
         .height(AppTheme.spacing.touch)
         .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-        .backgroundColor(AppTheme.color.ink)
+        .backgroundColor(AppTheme.color.primary)
         .borderRadius(AppTheme.radius.control)
         .textAlign(TextAlign.Center)
         .onClick(() => {
@@ -1325,6 +1327,7 @@ export struct OtherPage {
               TextButton({
                 label: '建立',
                 buttonId: 'other_create',
+                emphasized: true,
                 onTap: () => {
                   this.create();
                 }
@@ -1341,7 +1344,7 @@ export struct OtherPage {
 
         ListItem() {
           if (this.isLoading) {
-            LoadingProgress().width(28).height(28).color(AppTheme.color.primary)
+            LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
           } else if (this.others.length === 0) {
             NoteEmptyState({
               title: '还没有记录任何人',
@@ -1349,9 +1352,17 @@ export struct OtherPage {
               dashed: true
             })
           } else {
-            SectionCard() {
-              Column({ space: AppTheme.spacing.s8 }) {
-                ForEach(this.others, (item: Other) => {
+            Column({ space: OfficialTokens.metric.gapMVp }) {
+              ForEach(this.others, (item: Other) => {
+                OfficialListRow({
+                  rowId: `other_row_${item.id}`,
+                  roundTop: true,
+                  roundBottom: true,
+                  a11yText: item.alias,
+                  onTap: () => {
+                    this.selectOther(item);
+                  }
+                }) {
                   Column({ space: AppTheme.spacing.s2 }) {
                     Text(item.alias)
                       .fontSize(AppTheme.font.bodyStrong)
@@ -1363,21 +1374,13 @@ export struct OtherPage {
                       .fontColor(AppTheme.color.textMuted)
                       .width('100%')
                   }
-                  .id(`other_row_${item.id}`)
                   .width('100%')
                   .alignItems(HorizontalAlign.Start)
-                  .padding(AppTheme.spacing.s10)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .borderRadius(AppTheme.radius.sm)
-                  .onClick(() => {
-                    this.selectOther(item);
-                  })
-                }, (item: Other) =>
-                  `${item.id}_${item.disclosure}_${item.noInferenceZones.length}_${item.lookBackAt}`)
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
+                }
+              }, (item: Other) =>
+                `${item.id}_${item.disclosure}_${item.noInferenceZones.length}_${item.lookBackAt}`)
             }
+            .width('100%')
           }
         }
       }

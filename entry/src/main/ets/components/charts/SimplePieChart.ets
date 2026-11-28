@@ -1,5 +1,5 @@
 import { JArrayList, PieChart, PieChartModel, PieData, PieDataSet, PieEntry } from '@ohos/mpchart';
-import { AppTheme } from '../../theme/AppTheme';
+import { AppTheme, canvasArgb, THEME_FALLBACK } from '../../theme/AppTheme';
 import { ChartSlice } from './ChartModels';
 
 /** Donut with a center label and a text legend. */
@@ -49,7 +49,8 @@ export struct SimplePieChart {
     this.model.setDrawEntryLabels(false);
     this.model.setDrawHoleEnabled(true);
     this.model.setHoleRadius(60);
-    this.model.setHoleColor(0xFFFFFFFF);
+    this.model.setHoleColor(canvasArgb(AppTheme.color.surface, this.getUIContext().getHostContext(),
+      THEME_FALLBACK.surface, THEME_FALLBACK.surfaceDark));
     this.model.setDrawCenterText(this.centerText.length > 0);
     this.model.setCenterText(this.centerText);
     this.model.setCenterTextSize(15);
@@ -78,7 +79,7 @@ export struct SimplePieChart {
         Column({ space: 8 }) {
           ForEach(this.slices, (slice: ChartSlice) => {
             Row({ space: 6 }) {
-              Row().width(9).height(9).backgroundColor(slice.color).borderRadius(0)
+              Row().width(9).height(9).backgroundColor(slice.color).borderRadius(AppTheme.radius.none)
               Text(`${slice.label} ${slice.value}`)
                 .fontSize(AppTheme.font.body)
                 .fontColor(AppTheme.color.textMuted)

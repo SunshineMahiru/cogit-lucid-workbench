@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -164,7 +165,7 @@ export struct PlanAttachPage {
   body() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress().width(32).height(32).color(AppTheme.color.primary)
+        LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
       }
       .width('100%')
       .height('100%')

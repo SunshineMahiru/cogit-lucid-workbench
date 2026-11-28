@@ -47,7 +47,7 @@ function lineHeightOf(token: ClaimFontToken): number {
 }
 
 /** Claim text never drops to faint ink; the third level differs by size and weight. */
-function inkOf(token: ClaimInkToken): string {
+function inkOf(token: ClaimInkToken): ResourceColor {
   return token === 'ink' ? AppTheme.color.ink : AppTheme.color.inkQuiet;
 }
 

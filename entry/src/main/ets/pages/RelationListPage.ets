@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
@@ -218,8 +219,8 @@ export struct RelationListPage {
         if (this.isLoading) {
           Column() {
             LoadingProgress()
-              .width(32)
-              .height(32)
+              .width(OfficialTokens.size.tabIcon)
+              .height(OfficialTokens.size.tabIcon)
               .color(AppTheme.color.primary)
           }
           .width('100%')
@@ -239,7 +240,7 @@ export struct RelationListPage {
           .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page })
         } else {
           Scroll() {
-            Column({ space: AppTheme.spacing.gap }) {
+            Column({ space: AppTheme.spacing.s12 }) {
               ForEach(this.items, (item: RelationListItem) => {
                 RelationCard({
                   item: item,

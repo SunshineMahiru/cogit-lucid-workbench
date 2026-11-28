@@ -1,4 +1,4 @@
-import { AppTheme, sheetHex } from '../theme/AppTheme';
+import { AppTheme } from '../theme/AppTheme';
 
 /** One material line shown before an outbound request; carries counts and ids only, never text. */
 export interface ConfirmSheetItem {
@@ -87,12 +87,12 @@ export struct RequestConfirmSheet {
           Text('取消')
             .id('request_confirm_cancel')
             .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textSecondary)
+            .fontColor(AppTheme.color.text)
             .textAlign(TextAlign.Center)
             .layoutWeight(1)
             .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
             .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
+            .borderRadius(AppTheme.radius.control)
             .onClick(() => {
               this.onCancel();
             })
@@ -100,12 +100,12 @@ export struct RequestConfirmSheet {
             .id('request_confirm_send')
             .fontSize(AppTheme.font.body)
             .fontWeight(FontWeight.Medium)
-            .fontColor(sheetHex())
+            .fontColor(AppTheme.color.onPrimary)
             .textAlign(TextAlign.Center)
             .layoutWeight(1)
             .height(AppTheme.spacing.touch)
             .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-            .backgroundColor(AppTheme.color.ink)
+            .backgroundColor(AppTheme.color.primary)
             .borderRadius(AppTheme.radius.control)
             .onClick(() => {
               this.onConfirm();

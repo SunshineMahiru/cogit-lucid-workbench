@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { PageBackground } from './PageBackground';
 import { HdsPageHeader } from './HdsPageHeader';
 import { backgroundKeyForRoute } from '../settings/PageBackgroundService';
@@ -75,11 +75,11 @@ export struct AppDestination {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppTheme.color.page)
+      .backgroundColor(OfficialTokens.color.page)
     }
     .hideTitleBar(true)
     .systemTransition(NavigationSystemTransitionType.DEFAULT)
-    .backgroundColor(AppTheme.color.page)
+    .backgroundColor(OfficialTokens.color.page)
     .onReady((context: NavDestinationContext) => {
       this.navStack = context.pathStack;
       this.onDestinationReady(context);

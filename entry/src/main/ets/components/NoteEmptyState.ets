@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { setPageEmpty } from '../settings/PageBackgroundBus';
 
 /** Shared empty state for filtered or empty note lists. */
@@ -35,7 +35,7 @@ export struct NoteEmptyState {
         Text(this.hint)
           .fontSize(AppTheme.font.body)
           .fontWeight(FontWeight.Regular)
-          .lineHeight(22)
+          .lineHeight(LINE_HEIGHT.body)
           .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
           .textAlign(TextAlign.Center)

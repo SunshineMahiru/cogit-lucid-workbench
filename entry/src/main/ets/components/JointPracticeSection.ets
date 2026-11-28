@@ -214,6 +214,7 @@ export struct JointPracticeSection {
       TextButton({
         label: '保存共同实践',
         buttonId: 'joint_save',
+        emphasized: true,
         onTap: () => {
           this.save();
         }
