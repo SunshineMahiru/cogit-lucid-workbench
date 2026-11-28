@@ -1,15 +1,14 @@
 import { curves } from '@kit.ArkUI';
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { ROLE_LINE_HEIGHT, SurfaceFace } from '../theme/Surface';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { AppTheme } from '../theme/AppTheme';
+import { SurfaceFace } from '../theme/Surface';
 import { ClaimInkSpec, claimInkSpec } from '../theme/ClaimInkSpec';
 import { STRENGTH_LIMITED } from '../analysis/evidence/StrengthMatrix';
 import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { OfficialListRow } from '../components/OfficialBlocks';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { OtherVoiceSection } from '../components/OtherVoiceSection';
 import { MyInferenceSection } from '../components/MyInferenceSection';
@@ -365,9 +364,9 @@ export struct OtherPage {
 
   private claimFont(spec: ClaimInkSpec): Resource {
     if (spec.fontToken === 'title') {
-      return AppTheme.font.title;
+      return OfficialTokens.font.subtitleM;
     }
-    return spec.fontToken === 'subtitle' ? AppTheme.font.subtitle : AppTheme.font.body;
+    return spec.fontToken === 'subtitle' ? OfficialTokens.font.bodyL : OfficialTokens.font.bodyM;
   }
 
   private claimWeight(spec: ClaimInkSpec): FontWeight {
@@ -379,13 +378,13 @@ export struct OtherPage {
 
   private claimLine(spec: ClaimInkSpec): number {
     if (spec.fontToken === 'title') {
-      return roleLineHeight('claimSettled');
+      return OfficialTokens.metric.lineSubtitle;
     }
-    return roleLineHeight(spec.fontToken === 'subtitle' ? 'claimHeld' : 'claimLead');
+    return spec.fontToken === 'subtitle' ? OfficialTokens.metric.lineTitle : OfficialTokens.metric.lineBody;
   }
 
   private claimInk(spec: ClaimInkSpec): ResourceColor {
-    return spec.inkToken === 'ink' ? AppTheme.color.ink : AppTheme.color.inkQuiet;
+    return spec.inkToken === 'ink' ? OfficialTokens.color.textPrimary : OfficialTokens.color.textSecondary;
   }
 
   /** The empty state leads to the record editor: move there and give it the keyboard. */
@@ -547,11 +546,11 @@ export struct OtherPage {
   }
 
   private zoneColor(zone: InferenceZone): ResourceColor {
-    return this.banned(zone) ? AppTheme.color.ink : AppTheme.color.inkQuiet;
+    return this.banned(zone) ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary;
   }
 
-  private zoneBorder(zone: InferenceZone): ResourceColor {
-    return this.banned(zone) ? AppTheme.color.inkQuiet : AppTheme.color.border;
+  private zoneSurface(zone: InferenceZone): ResourceColor {
+    return this.banned(zone) ? OfficialTokens.color.brand : OfficialTokens.color.secondary;
   }
 
   private otherSummary(item: Other): string {
@@ -560,30 +559,26 @@ export struct OtherPage {
     return `${tierLabel(item.disclosure)} · ${zones}`;
   }
 
-  /** One disclosure step as a text tag; selection shows in the text and the outline. */
+  /** One disclosure step as a chip; selection shows in the fill and the label colour. */
   @Builder
   tierChoice(tier: TrustLevel) {
     Text(tierLabel(tier))
       .id(`other_tier_${tier}`)
-      .fontSize(AppTheme.font.caption)
-      .fontWeight(FONT_WEIGHT.caption)
-      .lineHeight(ROLE_LINE_HEIGHT.label)
+      .fontSize(OfficialTokens.font.bodyM)
       .fontColor(this.selected !== null && this.selected.disclosure === tier ?
-        AppTheme.color.ink : AppTheme.color.inkQuiet)
+        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
-        left: AppTheme.spacing.s12,
-        right: AppTheme.spacing.s12,
-        top: AppTheme.spacing.s8,
-        bottom: AppTheme.spacing.s8
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
       })
-      .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
       .textAlign(TextAlign.Center)
-      .borderRadius(AppTheme.radius.badge)
-      .border({
-        width: 1,
-        color: this.selected !== null && this.selected.disclosure === tier ?
-          AppTheme.color.inkQuiet : AppTheme.color.border
-      })
+      .backgroundColor(this.selected !== null && this.selected.disclosure === tier ?
+        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         this.changeTier(tier);
       })
@@ -593,11 +588,12 @@ export struct OtherPage {
   @Builder
   detailHeader() {
     if (this.selected !== null) {
-      Column({ space: AppTheme.spacing.s8 }) {
-        Row({ space: AppTheme.spacing.s8 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           TextButton({
             label: '返回列表',
             buttonId: 'other.back_to_list',
+            muted: true,
             onTap: () => {
               this.backToList();
             }
@@ -605,48 +601,46 @@ export struct OtherPage {
           Blank()
           Text('为什么')
             .id('other.why')
-            .fontSize(AppTheme.font.body)
-            .fontWeight(FONT_WEIGHT.bodyStrong)
-            .lineHeight(roleLineHeight('body'))
-            .fontColor(AppTheme.color.inkQuiet)
-            .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
-            .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               this.whyVisible = true;
             })
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
-        Column({ space: AppTheme.spacing.s8 }) {
-          Column({ space: AppTheme.spacing.s2 }) {
+
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text(this.selected.alias)
               .id('other.detail.alias')
-              .fontSize(AppTheme.font.title)
+              .fontSize(OfficialTokens.font.titleM)
               .fontWeight(FontWeight.Bold)
-              .lineHeight(LINE_HEIGHT.title)
-              .fontColor(AppTheme.color.ink)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
               .geometryTransition(`other_shared_${this.selected.id}`)
             Text('披露层级只描述范围，不产生任何推断许可。')
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .lineHeight(ROLE_LINE_HEIGHT.label)
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-          Row({ space: AppTheme.spacing.s8 }) {
+
+          Row({ space: OfficialTokens.metric.gapVp }) {
             SymbolGlyph($r('sys.symbol.lock'))
               .id('other.privacy.lock')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor([AppTheme.color.inkQuiet])
+              .fontSize(OfficialTokens.size.rowIcon)
+              .fontColor([OfficialTokens.color.textTertiary])
             Text('对方自述正文隐藏，不出本机')
               .id('other.privacy.note')
-              .fontSize(AppTheme.font.note)
-              .fontWeight(FONT_WEIGHT.note)
-              .lineHeight(LINE_HEIGHT.note)
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .layoutWeight(1)
           }
           .width('100%')
@@ -663,32 +657,45 @@ export struct OtherPage {
   /** Block two: how far disclosure reaches, one row of three tags. */
   @Builder
   disclosureBlock() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      ForEach(TIERS, (tier: TrustLevel) => {
-        this.tierChoice(tier)
-      }, (tier: TrustLevel) => `${tier}_${this.selected?.disclosure ?? ''}`)
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Text('披露范围')
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .width('100%')
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        ForEach(TIERS, (tier: TrustLevel) => {
+          this.tierChoice(tier)
+        }, (tier: TrustLevel) => `${tier}_${this.selected?.disclosure ?? ''}`)
+      }
+      .id('other.disclosure.row')
+      .width('100%')
     }
-    .id('other.disclosure.row')
     .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   /** Block three: how many zones are closed to inference; tap opens the one-line rule. */
   @Builder
   zoneBlock() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text(this.zoneSummaryText())
           .id('other.zone.summary')
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.body)
-          .lineHeight(roleLineHeight('body'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(1)
           .layoutWeight(1)
+        SymbolGlyph($r('sys.symbol.chevron_down'))
+          .fontSize(OfficialTokens.size.rowIcon)
+          .fontColor([OfficialTokens.color.iconSecondary])
+          .rotate({ angle: this.zoneOpen ? 180 : 0 })
       }
       .id('other.zone.toggle')
       .width('100%')
-      .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .alignItems(VerticalAlign.Center)
       .onClick(() => {
         this.zoneOpen = !this.zoneOpen;
       })
@@ -697,21 +704,20 @@ export struct OtherPage {
           ForEach(INFERENCE_ZONES, (zone: InferenceZone) => {
             Text(inferenceZoneLabel(zone))
               .id(`other_zone_${zone}`)
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .lineHeight(ROLE_LINE_HEIGHT.label)
+              .fontSize(OfficialTokens.font.bodyM)
               .fontColor(this.zoneColor(zone))
               .padding({
-                left: AppTheme.spacing.s12,
-                right: AppTheme.spacing.s12,
-                top: AppTheme.spacing.s4,
-                bottom: AppTheme.spacing.s4
+                left: OfficialTokens.size.gapM,
+                right: OfficialTokens.size.gapM,
+                top: OfficialTokens.size.gapS,
+                bottom: OfficialTokens.size.gapS
               })
-              .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
               .textAlign(TextAlign.Center)
-              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-              .borderRadius(AppTheme.radius.badge)
-              .border({ width: 1, color: this.zoneBorder(zone) })
+              .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+              .backgroundColor(this.zoneSurface(zone))
+              .borderRadius(OfficialTokens.radius.button)
+              .clickEffect({ level: ClickEffectLevel.LIGHT })
               .onClick(() => {
                 this.toggleZone(zone);
               })
@@ -720,10 +726,9 @@ export struct OtherPage {
         }
         .width('100%')
         Text('选中的分区禁止推断，任何路径不得放宽。')
-          .fontSize(AppTheme.font.note)
-          .fontWeight(FONT_WEIGHT.note)
-          .lineHeight(LINE_HEIGHT.note)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
     }
@@ -734,36 +739,30 @@ export struct OtherPage {
   /** Evidence link and look-back: off the first screen until the author opens them. */
   @Builder
   settingsFold() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Text('更多设置')
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Text(this.settingsOpen ? '收起更多设置' : '更多设置')
         .id('other.settings.toggle')
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .lineHeight(ROLE_LINE_HEIGHT.label)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.brand)
         .width('100%')
-        .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
         .onClick(() => {
           this.settingsOpen = !this.settingsOpen;
         })
       if (this.settingsOpen) {
         TextInput({ text: this.evidenceLink, placeholder: '升级需要链接一次检验事件的 id' })
           .id('other_evidence_link')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .backgroundColor(OfficialTokens.color.secondary)
           .onChange((value: string) => {
             this.evidenceLink = value;
           })
-        Row({ space: AppTheme.spacing.s8 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           TextInput({ text: this.lookBackDaysText, placeholder: '多少天之后回看（可空）' })
             .id('other_look_back_days')
-            .fontSize(AppTheme.font.caption)
+            .fontSize(OfficialTokens.font.bodyM)
             .layoutWeight(1)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
+            .backgroundColor(OfficialTokens.color.secondary)
             .onChange((value: string) => {
               this.lookBackDaysText = value;
             })
@@ -777,15 +776,18 @@ export struct OtherPage {
           })
         }
         .width('100%')
+        .alignItems(VerticalAlign.Center)
         Text('回看日由本人设定，到期只在痕迹里列一行，不发通知。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         if (this.notice.length > 0) {
           Text(this.notice)
             .id('other_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
       }
@@ -797,13 +799,12 @@ export struct OtherPage {
   /** A subject with no records yet: one sentence and the way to write the first one. */
   @Builder
   emptyPersonState() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('这里没有关于这个人的记录。')
         .id('other.empty.note')
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.body)
-        .lineHeight(LINE_HEIGHT.body)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .textAlign(TextAlign.Center)
         .width('100%')
       TextButton({
@@ -816,26 +817,33 @@ export struct OtherPage {
       })
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s16 })
+    .padding({ top: OfficialTokens.size.gapL, bottom: OfficialTokens.size.gapL })
     .alignItems(HorizontalAlign.Center)
   }
 
   /** The model summary folds to one line; opening it lists the claim, its label and its reason. */
   @Builder
   summaryFold(summary: PersonModelSummary) {
-    SurfaceFace({ form: 'held', contentPadding: AppTheme.spacing.s16, nodeId: 'other.model.summary' }) {
-      Column({ space: AppTheme.spacing.s8 }) {
-        Text('模型摘要')
-          .id('other.model.summary.title')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-          .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-          .onClick(() => {
-            this.summaryOpen = !this.summaryOpen;
-          })
+    SurfaceFace({ form: 'held', nodeId: 'other.model.summary' }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          Text('模型摘要')
+            .id('other.model.summary.title')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .layoutWeight(1)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .onClick(() => {
+              this.summaryOpen = !this.summaryOpen;
+            })
+          SymbolGlyph($r('sys.symbol.chevron_down'))
+            .fontSize(OfficialTokens.size.rowIcon)
+            .fontColor([OfficialTokens.color.iconSecondary])
+            .rotate({ angle: this.summaryOpen ? 180 : 0 })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
         if (this.summaryOpen) {
           Text(summary.text)
             .id('other.model.summary.text')
@@ -848,18 +856,16 @@ export struct OtherPage {
             .width('100%')
           Text(claimInkSpec(summary.strength).label)
             .id('other.model.summary.label')
-            .fontSize(AppTheme.font.caption)
-            .fontWeight(FONT_WEIGHT.caption)
-            .lineHeight(ROLE_LINE_HEIGHT.label)
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .maxLines(1)
             .width('100%')
           Text(summary.downgradeReason)
             .id('other.model.summary.reason')
-            .fontSize(AppTheme.font.note)
-            .fontWeight(FONT_WEIGHT.note)
-            .lineHeight(roleLineHeight('note'))
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
@@ -874,39 +880,37 @@ export struct OtherPage {
   dayHeader(date: string) {
     Text(date)
       .id(`other.day_${date}`)
-      .fontSize(AppTheme.font.reading)
-      .fontWeight(FONT_WEIGHT.reading)
-      .lineHeight(roleLineHeight('reading'))
-      .fontColor(AppTheme.color.ink)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textTertiary)
       .width('100%')
-      .padding({ top: AppTheme.spacing.s4 })
+      .padding({ top: OfficialTokens.size.gapS })
   }
 
   @Builder
   voiceRow(item: OtherVoice) {
-    SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s16, nodeId: `voice_face_${item.id}` }) {
-      Column({ space: AppTheme.spacing.s8 }) {
+    SurfaceFace({ form: 'open', nodeId: `voice_face_${item.id}` }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text('对方自述')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
-        Row({ space: AppTheme.spacing.s8 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text(formatDate(item.saidAt))
-            .fontSize(AppTheme.font.note)
-            .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
           Text(securityLevelText(item.level))
-            .fontSize(AppTheme.font.note)
-            .lineHeight(LINE_HEIGHT.note)
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
         }
         .width('100%')
         Text('正文已隐藏')
-          .fontSize(AppTheme.font.note)
-          .lineHeight(LINE_HEIGHT.note)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
       .id(`voice_row_${item.id}`)
@@ -917,30 +921,29 @@ export struct OtherPage {
 
   @Builder
   factRow(item: JointPractice) {
-    SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s16, nodeId: `joint_face_${item.id}` }) {
-      Column({ space: AppTheme.spacing.s8 }) {
+    SurfaceFace({ form: 'open', nodeId: `joint_face_${item.id}` }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text('共同实践')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.task)
-          .fontSize(AppTheme.font.body)
-          .lineHeight(roleLineHeight('body'))
-          .fontColor(AppTheme.color.ink)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(`${modeSourceLabel(item.modeSource)} · ${item.outcome.length === 0 ?
           '还没有实际结果' : '已有实际结果'}`)
-          .fontSize(AppTheme.font.note)
-          .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         if (item.outcome.length > 0) {
           Text(item.outcome)
-            .fontSize(AppTheme.font.body)
-            .lineHeight(roleLineHeight('body'))
-            .fontColor(AppTheme.color.ink)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
         }
       }
@@ -957,13 +960,12 @@ export struct OtherPage {
 
   @Builder
   heldRow(item: MyInference) {
-    SurfaceFace({ form: 'held', contentPadding: AppTheme.spacing.s16, nodeId: `inference_face_${item.id}` }) {
-      Column({ space: AppTheme.spacing.s8 }) {
+    SurfaceFace({ form: 'held', nodeId: `inference_face_${item.id}` }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text('我的推断')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.text)
           .fontSize(this.claimFont(claimInkSpec(this.replyOf(item.id) === null ?
@@ -976,27 +978,26 @@ export struct OtherPage {
             1 : STRENGTH_LIMITED)))
           .width('100%')
         Text(inferenceStateText(item))
-          .fontSize(AppTheme.font.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         if (this.replyOf(item.id) !== null) {
-          Column({ space: AppTheme.spacing.s2 }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text('对方回应')
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .lineHeight(ROLE_LINE_HEIGHT.label)
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
             Text(this.replyMeta(item))
-              .fontSize(AppTheme.font.note)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
             Text(this.replyTextOf(item.id))
-              .fontSize(AppTheme.font.body)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(AppTheme.color.ink)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
           }
           .width('100%')
@@ -1026,17 +1027,17 @@ export struct OtherPage {
 
   @Builder
   timelineSkeletonRecord(height: number) {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Row()
         .width('30%')
-        .height(10)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.xs)
+        .height(OfficialTokens.size.gapM)
+        .backgroundColor(OfficialTokens.color.skeleton)
+        .borderRadius(OfficialTokens.radius.small)
       Row()
         .width('100%')
         .height(height)
-        .backgroundColor(AppTheme.color.track)
-        .borderRadius(AppTheme.radius.lg)
+        .backgroundColor(OfficialTokens.color.skeleton)
+        .borderRadius(OfficialTokens.radius.card)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -1058,19 +1059,18 @@ export struct OtherPage {
 
   @Builder
   timelineErrorRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text('没有读出来。')
         .id('other.timeline.error')
-        .fontSize(AppTheme.font.note)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .layoutWeight(1)
       Text('重试')
         .id('other.timeline.retry')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.inkQuiet)
-        .padding(AppTheme.spacing.s8)
-        .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
         .onClick(() => {
           this.retryTimeline();
         })
@@ -1081,95 +1081,82 @@ export struct OtherPage {
 
   @Builder
   timelineRecovery() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('没有读出来。')
         .id('other.timeline.recovery')
-        .fontSize(AppTheme.font.body)
-        .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .textAlign(TextAlign.Center)
         .width('100%')
       TextButton({
         label: '重试',
         buttonId: 'other.timeline.recovery.retry',
+        muted: true,
         onTap: () => {
           this.retryTimeline();
         }
       })
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s16 })
+    .padding({ top: OfficialTokens.size.gapL, bottom: OfficialTokens.size.gapL })
     .alignItems(HorizontalAlign.Center)
   }
 
   @Builder
   replySheet() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Text('记下回应')
-        .fontSize(AppTheme.font.subtitle)
-        .fontWeight(FontWeight.Medium)
-        .lineHeight(LINE_HEIGHT.subtitle)
-        .fontColor(AppTheme.color.ink)
-        .width('100%')
-      Text('回应接在一条我这一侧的记录下，不引用被隐藏的自述正文。')
-        .fontSize(AppTheme.font.note)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
-      Column({ space: AppTheme.spacing.s6 }) {
-        ForEach(this.inferences, (item: MyInference) => {
-          Row({ space: AppTheme.spacing.s8 }) {
-            Column({ space: AppTheme.spacing.s2 }) {
-              Text(inferenceStateText(item))
-                .fontSize(AppTheme.font.caption)
-                .lineHeight(ROLE_LINE_HEIGHT.label)
-                .fontColor(AppTheme.color.inkQuiet)
-                .width('100%')
-              Text(item.text)
-                .fontSize(AppTheme.font.caption)
-                .lineHeight(ROLE_LINE_HEIGHT.label)
-                .fontColor(this.replyTargetId === item.id ? AppTheme.color.ink : AppTheme.color.inkQuiet)
-                .maxLines(2)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width('100%')
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
-          }
-          .id(`other_reply_target_${item.id}`)
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
+        Text('记下回应')
+          .fontSize(OfficialTokens.font.subtitleM)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
-          .padding(AppTheme.spacing.s8)
-          .borderRadius(AppTheme.radius.sm)
-          .border({
-            width: 1,
-            color: this.replyTargetId === item.id ? AppTheme.color.inkQuiet : AppTheme.color.border
-          })
-          .onClick(() => {
-            this.replyTargetId = item.id;
-            this.replyError = '';
+        Text('回应接在一条我这一侧的记录下，不引用被隐藏的自述正文。')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      OfficialListCard() {
+        ForEach(this.inferences, (item: MyInference) => {
+          OfficialListRow({
+            rowId: `other_reply_target_${item.id}`,
+            inGroup: true,
+            primaryText: item.text,
+            secondaryText: inferenceStateText(item),
+            a11yText: item.text,
+            onTap: () => {
+              this.replyTargetId = item.id;
+              this.replyError = '';
+            }
           })
         }, (item: MyInference) => `${item.id}_${this.replyTargetId}`)
       }
-      .width('100%')
+
       TextArea({ text: this.replyText, placeholder: '对方回应了什么' })
         .id('other_reply_text')
-        .fontSize(AppTheme.font.body)
+        .fontSize(OfficialTokens.font.bodyM)
         .height(120)
-        .padding(AppTheme.spacing.s16)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sheet)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           this.replyText = value;
         })
+
       if (this.replyError.length > 0) {
         Text(this.replyError)
           .id('other_reply_error')
-          .fontSize(AppTheme.font.caption)
-          .lineHeight(ROLE_LINE_HEIGHT.label)
-          .fontColor(AppTheme.color.ink)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }
-      Row({ space: AppTheme.spacing.s8 }) {
+
+      Row({ space: OfficialTokens.metric.gapMVp }) {
         TextButton({
           label: '取消',
           buttonId: 'other_reply_cancel',
@@ -1179,33 +1166,34 @@ export struct OtherPage {
           }
         })
         Blank().layoutWeight(1)
-        Text(this.replySaving ? '保存中…' : '保存回应')
-          .id('other_reply_save')
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.onPrimary)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-          .backgroundColor(AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
+        OfficialPrimaryButton({
+          label: this.replySaving ? '正在保存，请稍候…' : '保存回应',
+          buttonId: 'other_reply_save',
+          allowsTap: !this.replySaving,
+          onTap: () => {
             this.saveReply();
-          })
+          }
+        })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
     .id('other.reply.sheet')
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.s16)
-    .backgroundColor(sheetHex())
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.size.pageEnd
+    })
+    .backgroundColor(AppTheme.color.surface)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   actionsRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapMVp }) {
       TextButton({
         label: '修订模型',
         buttonId: 'other_revise_model',
@@ -1215,19 +1203,13 @@ export struct OtherPage {
         }
       })
       Blank().layoutWeight(1)
-      Text('记下回应')
-        .id('other_reply_open')
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.onPrimary)
-        .height(AppTheme.spacing.touch)
-        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-        .backgroundColor(AppTheme.color.primary)
-        .borderRadius(AppTheme.radius.control)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
+      OfficialPrimaryButton({
+        label: '记下回应',
+        buttonId: 'other_reply_open',
+        onTap: () => {
           this.openReplySheet();
-        })
+        }
+      })
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
@@ -1309,42 +1291,54 @@ export struct OtherPage {
         }
       } else {
         ListItem() {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              Text('记一个人')
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontColor(AppTheme.color.text)
-                .width('100%')
-              TextInput({ text: this.newAlias, placeholder: '代称，不写真实姓名' })
-                .id('other_alias')
-                .fontSize(AppTheme.font.caption)
-                .padding(AppTheme.spacing.s8)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .borderRadius(AppTheme.radius.sm)
-                .onChange((value: string) => {
-                  this.newAlias = value;
-                })
-              TextButton({
-                label: '建立',
-                buttonId: 'other_create',
-                emphasized: true,
-                onTap: () => {
-                  this.create();
-                }
-              })
-              Text('对方是能回应、修正、共同参与的主体，不是我立法的对象。')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            Column() {
+              OfficialSectionTitle({ title: '记一个人' })
             }
             .width('100%')
-            .alignItems(HorizontalAlign.Start)
+
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                TextInput({ text: this.newAlias, placeholder: '代称，不写真实姓名' })
+                  .id('other_alias')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.newAlias = value;
+                  })
+                Row() {
+                  TextButton({
+                    label: '建立',
+                    buttonId: 'other_create',
+                    emphasized: true,
+                    onTap: () => {
+                      this.create();
+                    }
+                  })
+                  Blank()
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+                Text('对方是能回应、修正、共同参与的主体，不是我立法的对象。')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .width('100%')
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
           }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
         }
 
         ListItem() {
           if (this.isLoading) {
-            LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+            OfficialSkeleton({ rowCount: 4, skeletonId: 'other_loading' })
           } else if (this.others.length === 0) {
             NoteEmptyState({
               title: '还没有记录任何人',
@@ -1353,34 +1347,27 @@ export struct OtherPage {
             })
           } else {
             Column({ space: OfficialTokens.metric.gapMVp }) {
-              ForEach(this.others, (item: Other) => {
-                OfficialListRow({
-                  rowId: `other_row_${item.id}`,
-                  roundTop: true,
-                  roundBottom: true,
-                  a11yText: item.alias,
-                  onTap: () => {
-                    this.selectOther(item);
-                  }
-                }) {
-                  Column({ space: AppTheme.spacing.s2 }) {
-                    Text(item.alias)
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.text)
-                      .width('100%')
-                      .geometryTransition(`other_shared_${item.id}`)
-                    Text(this.otherSummary(item))
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-                  }
-                  .width('100%')
-                  .alignItems(HorizontalAlign.Start)
-                }
-              }, (item: Other) =>
-                `${item.id}_${item.disclosure}_${item.noInferenceZones.length}_${item.lookBackAt}`)
+              OfficialSectionTitle({ title: `全部代称 ${this.others.length} 个` })
+              OfficialListCard() {
+                ForEach(this.others, (item: Other, index: number) => {
+                  OfficialListRow({
+                    rowId: `other_row_${item.id}`,
+                    inGroup: true,
+                    dividerTop: index > 0,
+                    primaryText: item.alias,
+                    secondaryText: this.otherSummary(item),
+                    showChevron: true,
+                    a11yText: item.alias,
+                    onTap: () => {
+                      this.selectOther(item);
+                    }
+                  })
+                }, (item: Other) =>
+                  `${item.id}_${item.disclosure}_${item.noInferenceZones.length}_${item.lookBackAt}`)
+              }
             }
             .width('100%')
+            .alignItems(HorizontalAlign.Start)
           }
         }
       }
@@ -1388,18 +1375,23 @@ export struct OtherPage {
     .id('other_page_list')
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.page)
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapM,
+      bottom: OfficialTokens.size.pageEnd
+    })
     .scrollBar(BarState.Off)
     .backgroundColor(Color.Transparent)
     .bindSheet($$this.replySheetVisible, this.replySheet(), {
       height: 560,
       dragBar: false,
-      backgroundColor: sheetHex(),
+      backgroundColor: OfficialTokens.color.sheet,
       radius: {
-        topLeft: AppTheme.radius.sheet,
-        topRight: AppTheme.radius.sheet,
-        bottomLeft: 0,
-        bottomRight: 0
+        topLeft: OfficialTokens.radius.panel,
+        topRight: OfficialTokens.radius.panel,
+        bottomLeft: OfficialTokens.radius.none,
+        bottomRight: OfficialTokens.radius.none
       }
     })
   }
@@ -1421,7 +1413,7 @@ export struct OtherPage {
       detents: [220],
       detentSelection: 220,
       dragBar: true,
-      backgroundColor: sheetHex()
+      backgroundColor: OfficialTokens.color.sheet
     })
   }
 

@@ -1,12 +1,12 @@
 import { ReviewPeriod } from '../model/ReviewPeriod';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import { ReviewForm } from '../components/ReviewForm';
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
+import { ChoiceChip } from '../components/ChoiceChip';
 import { ROUTES } from '../navigation/Routes';
 import { ChatEntryParams, PlanNodeParams, ReviewRouteParams } from '../navigation/RouteParams';
-import { ChoiceChip } from '../components/ChoiceChip';
 import { RunTemplate } from '../model/RunTemplate';
 import { RunTemplateService } from '../run/RunTemplateService';
 import { ReviewEntryParams, compactEntryParams } from '../review/StepEntry';
@@ -123,9 +123,9 @@ export struct ReviewPage {
 
   @Builder
   reviewBody() {
-      Column() {
-        this.templateBar()
-        Tabs({ barPosition: BarPosition.Start, index: this.activeTab }) {
+    Column() {
+      this.templateBar()
+      Tabs({ barPosition: BarPosition.Start, index: this.activeTab }) {
         TabContent() {
           ReviewForm({
             period: ReviewPeriod.WEEK,
@@ -182,26 +182,27 @@ export struct ReviewPage {
       .width('100%')
       .layoutWeight(1)
       .backgroundColor(Color.Transparent)
-      }
-      .width('100%')
-      .height('100%')
+    }
+    .width('100%')
+    .height('100%')
   }
 
   /** The author's own arrangements; picking one is optional and the app never recommends one. */
   @Builder
   templateBar() {
-    Column({ space: AppTheme.spacing.s4 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text('按自己的走法开始')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
         Blank().layoutWeight(1)
         Text('编排走法')
           .id('review_open_templates')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-          .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.brand)
+          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
           .onClick(() => {
             if (this.navStack !== null) {
               this.navStack.pushPathByName(ROUTES.RUN_TEMPLATE, null, () => {
@@ -215,8 +216,9 @@ export struct ReviewPage {
       if (this.templates.length === 0) {
         Text('还没有自己的走法，这次按默认六步。')
           .id('review_no_template')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       } else {
         Flex({ wrap: FlexWrap.Wrap }) {
@@ -243,7 +245,11 @@ export struct ReviewPage {
       }
     }
     .width('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8 })
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapM
+    })
   }
 
   private async loadTemplates(): Promise<void> {

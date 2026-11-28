@@ -1,8 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { TextButton } from '../components/TextButton';
 import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
@@ -104,99 +104,167 @@ export struct LexiconPage {
     return row.current === row.fallback ? row.fallback : `${row.fallback} → ${row.current}`;
   }
 
-  @Builder
-  editor() {
-    if (this.selectedKey.length > 0) {
-      TextInput({ text: this.draftTerm, placeholder: '你愿意用的词（留空放回默认）' })
-        .id('lexicon_term')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
-        .onChange((value: string) => {
-          this.draftTerm = value;
-        })
-      TextInput({ text: this.draftNote, placeholder: '为什么用这个词（可空）' })
-        .id('lexicon_note')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
-        .onChange((value: string) => {
-          this.draftNote = value;
-        })
-      TextButton({
-        label: '记下这个词',
-        buttonId: 'lexicon_save',
-        emphasized: true,
-        onTap: () => {
-          this.save();
-        }
-      })
+  /** The row's second line: the author's own word or the reminder that it is still the default. */
+  private rowNote(row: TermRow): string {
+    if (row.note.length > 0) {
+      return row.note;
     }
+    return row.current === row.fallback ? '默认词' : '你改过这个词';
   }
 
   @Builder
-  body() {
-    Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('应用的语言也属于你')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
+  editor() {
+    if (this.selectedKey.length > 0) {
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text('换成你的说法')
+              .fontSize(OfficialTokens.font.bodyL)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
-            Text('改一个词，界面就换一种称呼。留空放回默认，清空词典后每个概念仍有名字。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-            if (this.isLoading) {
-              LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
-            } else {
-              ForEach(this.rows, (row: TermRow) => {
-                Text(this.rowLabel(row))
-                  .id(`lexicon_row_${row.key}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(row.current === row.fallback ?
-                    AppTheme.color.textSecondary : AppTheme.color.primaryDeep)
-                  .width('100%')
-                  .padding(AppTheme.spacing.s10)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .borderRadius(AppTheme.radius.sm)
-                  .onClick(() => {
-                    this.pick(row);
-                  })
-              }, (row: TermRow) => `${row.key}_${row.current}`)
+            TextInput({ text: this.draftTerm, placeholder: '你愿意用的词（留空放回默认）' })
+              .id('lexicon_term')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.draftTerm = value;
+              })
+            TextInput({ text: this.draftNote, placeholder: '为什么用这个词（可空）' })
+              .id('lexicon_note')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.draftNote = value;
+              })
+            Row({ space: OfficialTokens.metric.gapMVp }) {
+              Blank()
+              OfficialPrimaryButton({
+                label: '记下这个词',
+                buttonId: 'lexicon_save',
+                onTap: () => {
+                  this.save();
+                }
+              })
             }
-            this.editor()
-            TextButton({
-              label: '全部放回默认',
-              buttonId: 'lexicon_clear',
-              muted: true,
-              onTap: () => {
-                this.clearAll();
-              }
-            })
-            if (this.notice.length > 0) {
-              Text(this.notice)
-                .id('lexicon_notice')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
       }
-      .width('100%')
-      .padding(AppTheme.spacing.page)
-      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  body() {
+    Column() {
+      if (this.isLoading) {
+        Column() {
+          OfficialSkeleton({ rowCount: 6, skeletonId: 'lexicon_loading' })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapL
+        })
+        .alignItems(HorizontalAlign.Start)
+      } else {
+        Scroll() {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            Column() {
+              OfficialSectionTitle({ title: '应用的语言也属于你' })
+            }
+            .width('100%')
+
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Text('改一个词，界面就换一种称呼。留空放回默认，清空词典后每个概念仍有名字。')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textSecondary)
+                .width('100%')
+            }
+
+            OfficialListCard() {
+              ForEach(this.rows, (row: TermRow, index: number) => {
+                OfficialListRow({
+                  rowId: `lexicon_row_${row.key}`,
+                  inGroup: true,
+                  dividerTop: index > 0,
+                  primaryText: this.rowLabel(row),
+                  secondaryText: this.rowNote(row),
+                  showChevron: true,
+                  a11yText: this.rowLabel(row),
+                  onTap: () => {
+                    this.pick(row);
+                  }
+                })
+              }, (row: TermRow) => `${row.key}_${row.current}`)
+            }
+
+            this.editor()
+
+            OfficialListCard() {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Row() {
+                  Blank()
+                  TextButton({
+                    label: '全部放回默认',
+                    buttonId: 'lexicon_clear',
+                    muted: true,
+                    onTap: () => {
+                      this.clearAll();
+                    }
+                  })
+                  Blank()
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+              }
+            }
+
+            if (this.notice.length > 0) {
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Text(this.notice)
+                  .id('lexicon_notice')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .width('100%')
+              }
+            }
+          }
+          .width('100%')
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapM,
+            bottom: OfficialTokens.size.pageEnd
+          })
+          .alignItems(HorizontalAlign.Start)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+      }
     }
     .width('100%')
     .height('100%')
-    .scrollBar(BarState.Off)
-    .align(Alignment.Top)
     .backgroundColor(Color.Transparent)
   }
 

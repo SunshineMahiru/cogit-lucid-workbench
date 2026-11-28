@@ -1,10 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { OfficialListRow } from '../components/OfficialBlocks';
-import { OfficialTokens } from '../theme/OfficialTokens';
-import { SectionCard } from '../components/SectionCard';
-import { Skeleton } from '../components/Skeleton';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { VowService } from '../vow/VowService';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
@@ -224,20 +222,6 @@ export struct VowPage {
     }
   }
 
-  private stepColor(step: number): ResourceColor {
-    if (this.selected === null) {
-      return AppTheme.color.textSecondary;
-    }
-    return this.selected.step >= step ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
-  }
-
-  private stepBackground(step: number): ResourceColor {
-    if (this.selected === null) {
-      return AppTheme.color.chip;
-    }
-    return this.selected.step >= step ? AppTheme.color.tint : AppTheme.color.chip;
-  }
-
   private cycleState(cycle: VowCycle): string {
     const parts: string[] = ['建立'];
     if (cycle.realizedAt > 0) {
@@ -256,91 +240,135 @@ export struct VowPage {
   @Builder
   internalizationCard() {
     if (this.inner !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('应用自身的强制程度')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text(`强制步骤数 ${this.inner.mandatorySteps}（趋向 1，只有现场）`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-          Text(`重复追问数 ${this.inner.repeatedPrompts}（近三十天，趋向 0）`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-          Text(this.inner.metaShare === null ? '监控占比：还没有运行时长，留空' :
-            `监控占比 ${Math.round(this.inner.metaShare * 100)}%（趋向下降）`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-          if (this.inner.notice.length > 0) {
+      Column() {
+        OfficialSectionTitle({ title: '应用自身的强制程度' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
+            Text(`强制步骤数 ${this.inner.mandatorySteps}（趋向 1，只有现场）`)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+            Text(`重复追问数 ${this.inner.repeatedPrompts}（近三十天，趋向 0）`)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+            Text(this.inner.metaShare === null ? '监控占比：还没有运行时长，留空' :
+              `监控占比 ${Math.round(this.inner.metaShare * 100)}%（趋向下降）`)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        if (this.inner.notice.length > 0) {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
             Text(this.inner.notice)
               .id('vow_internalization_notice')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.warning)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.warning)
               .width('100%')
           }
-          if (this.trend !== null && this.trend.advice.suggestLower) {
+        }
+
+        if (this.trend !== null && this.trend.advice.suggestLower) {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
             Text('有一个量比上一窗口上升，可以选择降低监控强度。')
               .id('vow_internalization_trend')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.warning)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.warning)
               .width('100%')
           }
-          ForEach(this.inner.cannotSay, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }, (line: string) => line)
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+
+        ForEach(this.inner.cannotSay, (line: string) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Text(`· ${line}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+        }, (line: string) => line)
       }
     }
   }
 
   @Builder
   signalCard() {
-    SectionCard() {
-      Column({ space: AppTheme.spacing.s8 }) {
-        Text('方法自身的消耗')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text(this.meta === null ? '监控强度：完整' :
-          `监控强度：${monitorLevelText(this.meta.monitorLevel)}`)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        Row({ space: AppTheme.spacing.s8 }) {
+    Column() {
+      OfficialSectionTitle({ title: '方法自身的消耗' })
+    }
+    .width('100%')
+
+    OfficialListCard() {
+      OfficialListRow({
+        inGroup: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Text(this.meta === null ? '监控强度：完整' :
+            `监控强度：${monitorLevelText(this.meta.monitorLevel)}`)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .width('100%')
+          Text('无理由模式下记录行动，不询问意义、不要求理由、不显示评分。')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Row({ space: OfficialTokens.metric.gapMVp }) {
           Text('今天不讲道理')
             .id('vow_no_reason_on')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s10)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               this.setNoReason(true);
             })
           Text('恢复完整监控')
             .id('vow_no_reason_off')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textSecondary)
-            .padding(AppTheme.spacing.s10)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               this.setNoReason(false);
             })
+          Blank()
         }
         .width('100%')
-        Text('无理由模式下记录行动，不询问意义、不要求理由、不显示评分。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
+        .alignItems(VerticalAlign.Center)
       }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
     }
   }
 
@@ -348,8 +376,9 @@ export struct VowPage {
   fatigueAction(rowId: string, text: string) {
     Text(text)
       .id(rowId)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(AppTheme.color.textSecondary)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
       .width('100%')
   }
 
@@ -358,127 +387,168 @@ export struct VowPage {
   fatigueCard() {
     if (this.fatigue !== null) {
       Column() {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('疲惫信号')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
+        OfficialSectionTitle({ title: '疲惫信号' })
+      }
+      .width('100%')
 
-            ForEach(this.fatigue.signal.conditions, (item: FatigueCondition) => {
-              Column({ space: AppTheme.spacing.s2 }) {
-                Row({ space: AppTheme.spacing.s8 }) {
+      Column() {
+        OfficialListCard() {
+          ForEach(this.fatigue.signal.conditions, (item: FatigueCondition, index: number) => {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: index > 0
+            }) {
+              Column({ space: OfficialTokens.metric.tightGapVp }) {
+                Row({ space: OfficialTokens.metric.gapVp }) {
                   Text(item.label)
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.text)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .lineHeight(OfficialTokens.metric.lineBody)
+                    .fontColor(OfficialTokens.color.textPrimary)
                     .layoutWeight(1)
                   Text(item.fired ? '命中' : '未命中')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(item.fired ? AppTheme.color.warning : AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .fontColor(item.fired ? OfficialTokens.color.warning : OfficialTokens.color.textTertiary)
                 }
                 .width('100%')
+                .alignItems(VerticalAlign.Center)
                 Text(item.detail)
                   .id(`limit.fatigue.condition.${item.key}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
-            }, (item: FatigueCondition) => item.key)
+            }
+          }, (item: FatigueCondition) => item.key)
 
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
             Text(`命中 ${this.fatigue.signal.firedCount} / ${this.fatigue.thresholds.reduceAt} 条，不显示合成分数。`)
               .id('limit.fatigue.count')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
+          }
 
-            if (this.fatigue.signal.suggestReduction) {
+          if (this.fatigue.signal.suggestReduction) {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
               Text(this.fatigue.decision.notice)
                 .id('limit.fatigue.notice')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.text)
+                .fontSize(OfficialTokens.font.bodyL)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
             }
+          }
 
-            this.fatigueAction('limit.fatigue.action.counts', REDUCTION_ACTIONS[0])
-            this.fatigueAction('limit.fatigue.action.scene', REDUCTION_ACTIONS[1])
-            this.fatigueAction('limit.fatigue.action.noreason', REDUCTION_ACTIONS[2])
-            this.fatigueAction('limit.fatigue.action.strength', REDUCTION_ACTIONS[3])
-            if (this.fatigue.anchor !== null) {
-              Column({ space: AppTheme.spacing.s2 }) {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Column({ space: OfficialTokens.metric.tightGapVp }) {
+              this.fatigueAction('limit.fatigue.action.counts', REDUCTION_ACTIONS[0])
+              this.fatigueAction('limit.fatigue.action.scene', REDUCTION_ACTIONS[1])
+              this.fatigueAction('limit.fatigue.action.noreason', REDUCTION_ACTIONS[2])
+              this.fatigueAction('limit.fatigue.action.strength', REDUCTION_ACTIONS[3])
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          if (this.fatigue.anchor !== null) {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true,
+              a11yText: `阅读锚：${this.fatigue.anchor.text}`,
+              onTap: () => {
+                this.openRoute(ROUTES.ANCHOR);
+              }
+            }) {
+              Column({ space: OfficialTokens.metric.tightGapVp }) {
                 Text(REDUCTION_ACTIONS[4])
                   .id('limit.fatigue.action.anchor')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textSecondary)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
                 Text(this.fatigue.anchor.text)
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.text)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .width('100%')
               }
               .width('100%')
-              .constraintSize({ minHeight: AppTheme.spacing.touch })
               .alignItems(HorizontalAlign.Start)
-              .accessibilityText(`阅读锚：${this.fatigue.anchor.text}`)
-              .onClick(() => {
-                this.openRoute(ROUTES.ANCHOR);
-              })
-            }
-            this.fatigueAction('limit.fatigue.action.quiet', REDUCTION_ACTIONS[5])
-
-            Row({ space: AppTheme.spacing.s4 }) {
-              Text('门槛可改')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.primary)
-                .layoutWeight(1)
-              SymbolGlyph($r('sys.symbol.chevron_forward'))
-                .fontSize(AppTheme.font.body)
-                .fontColor([AppTheme.color.primary])
-            }
-            .id('limit.fatigue.thresholds.entry')
-            .width('100%')
-            .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-            .accessibilityText('门槛可改，进入设置')
-            .onClick(() => {
-              this.openRoute(ROUTES.SETTINGS);
-            })
-
-            ForEach(this.fatigue.decision.cannotSay, (line: string) => {
-              Text(`· ${line}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-            }, (line: string) => line)
-
-            if (this.selfReviewFresh) {
-              Text(SELF_REVIEW_NOTICE)
-                .id('limit.selfreview.notice')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.text)
-                .width('100%')
-              Row({ space: AppTheme.spacing.s4 }) {
-                Text('看这次暂停行动')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primary)
-                  .layoutWeight(1)
-                SymbolGlyph($r('sys.symbol.chevron_forward'))
-                  .fontSize(AppTheme.font.body)
-                  .fontColor([AppTheme.color.primary])
-              }
-              .id('limit.selfreview.trace')
-              .width('100%')
-              .constraintSize({ minHeight: AppTheme.spacing.touchMin })
-              .accessibilityText('看这次暂停行动')
-              .onClick(() => {
-                this.openSelfReviewTrace();
-              })
             }
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
+
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            this.fatigueAction('limit.fatigue.action.quiet', REDUCTION_ACTIONS[5])
+          }
+
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true,
+            rowId: 'limit.fatigue.thresholds.entry',
+            a11yText: '门槛可改，进入设置',
+            primaryText: '门槛可改',
+            showChevron: true,
+            onTap: () => {
+              this.openRoute(ROUTES.SETTINGS);
+            }
+          })
+
+          ForEach(this.fatigue.decision.cannotSay, (line: string) => {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Text(`· ${line}`)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
+                .width('100%')
+            }
+          }, (line: string) => line)
+
+          if (this.selfReviewFresh) {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Text(SELF_REVIEW_NOTICE)
+                .id('limit.selfreview.notice')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textPrimary)
+                .width('100%')
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true,
+              rowId: 'limit.selfreview.trace',
+              a11yText: '看这次暂停行动',
+              primaryText: '看这次暂停行动',
+              showChevron: true,
+              onTap: () => {
+                this.openSelfReviewTrace();
+              }
+            })
+          }
         }
       }
       .id('limit.fatigue')
@@ -489,91 +559,106 @@ export struct VowPage {
   @Builder
   detailCard() {
     if (this.selected !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text(this.selected.text)
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text(`${vowOriginText(this.selected.origin)} · ${vowStatusText(this.selected.status)}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          ForEach(VOW_STEPS, (step: number) => {
-            Column({ space: AppTheme.spacing.s2 }) {
-              Text(`${step}. ${VOW_STEP_LABELS[step - 1]}`)
-                .id(`vow_step_${step}`)
-                .fontSize(AppTheme.font.body)
-                .fontColor(this.stepColor(step))
-                .backgroundColor(this.stepBackground(step))
-                .padding(AppTheme.spacing.s8)
-                .borderRadius(AppTheme.radius.sm)
-                .width('100%')
-                .onClick(() => {
-                  this.advance(step);
-                })
-              Text(VOW_STEP_HINTS[step - 1])
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }, (step: number) => `${step}`)
+      Column() {
+        OfficialSectionTitle({ title: this.selected.text })
+      }
+      .width('100%')
 
-          Text('意义循环')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          ForEach(this.cycles, (item: VowCycle) => {
-            Text(this.cycleState(item))
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
-          }, (item: VowCycle) => item.id)
-          TextInput({ text: this.pleasureText, placeholder: '本轮智识愉悦 0–4（可空）' })
-            .id('vow_pleasure')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.pleasureText = value;
-            })
-          Row({ space: AppTheme.spacing.s6 }) {
-            Text('实现')
-              .id('vow_cycle_realized')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s8)
-              .onClick(() => {
-                this.markCycle('realized');
-              })
-            Text('失去')
-              .id('vow_cycle_lost')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s8)
-              .onClick(() => {
-                this.markCycle('lost');
-              })
-            Text('重建')
-              .id('vow_cycle_rebuilt')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s8)
-              .onClick(() => {
-                this.markCycle('rebuilt');
-              })
-          }
-          .width('100%')
-          Text('重建后自动开下一轮；愉悦未评就是未评，不按零计入。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Text(`${vowOriginText(this.selected.origin)} · ${vowStatusText(this.selected.status)}`)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+
+        ForEach(VOW_STEPS, (step: number) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true,
+            rowId: `vow_step_${step}`,
+            a11yText: `${step}. ${VOW_STEP_LABELS[step - 1]}`,
+            primaryText: `${step}. ${VOW_STEP_LABELS[step - 1]}`,
+            secondaryText: VOW_STEP_HINTS[step - 1],
+            onTap: () => {
+              this.advance(step);
+            }
+          })
+        }, (step: number) => `${step}`)
+      }
+
+      Column() {
+        OfficialSectionTitle({ title: '意义循环' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        ForEach(this.cycles, (item: VowCycle) => {
+          OfficialListRow({
+            inGroup: true
+          }) {
+            Text(this.cycleState(item))
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+          }
+        }, (item: VowCycle) => item.id)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            TextInput({ text: this.pleasureText, placeholder: '本轮智识愉悦 0–4（可空）' })
+              .id('vow_pleasure')
+              .type(InputType.Number)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.pleasureText = value;
+              })
+            Row({ space: OfficialTokens.metric.gapMVp }) {
+              Text('实现')
+                .id('vow_cycle_realized')
+                .fontSize(OfficialTokens.font.bodyM)
+                .fontColor(OfficialTokens.color.brand)
+                .constraintSize({ minHeight: OfficialTokens.size.touch })
+                .onClick(() => {
+                  this.markCycle('realized');
+                })
+              Text('失去')
+                .id('vow_cycle_lost')
+                .fontSize(OfficialTokens.font.bodyM)
+                .fontColor(OfficialTokens.color.brand)
+                .constraintSize({ minHeight: OfficialTokens.size.touch })
+                .onClick(() => {
+                  this.markCycle('lost');
+                })
+              Text('重建')
+                .id('vow_cycle_rebuilt')
+                .fontSize(OfficialTokens.font.bodyM)
+                .fontColor(OfficialTokens.color.brand)
+                .constraintSize({ minHeight: OfficialTokens.size.touch })
+                .onClick(() => {
+                  this.markCycle('rebuilt');
+                })
+              Blank()
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+            Text('重建后自动开下一轮；愉悦未评就是未评，不按零计入。')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
       }
     }
   }
@@ -581,33 +666,51 @@ export struct VowPage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('现成叙事放得下这段经历吗')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column() {
+          OfficialSectionTitle({ title: '现成叙事放得下这段经历吗' })
+        }
+        .width('100%')
+
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(READY_NARRATIVES, (item: string) => {
                 Text(item)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .backgroundColor(AppTheme.color.chip)
-                  .padding(AppTheme.spacing.s8)
-                  .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                  .borderRadius(AppTheme.radius.sm)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .padding({
+                    left: OfficialTokens.size.gapM,
+                    right: OfficialTokens.size.gapM,
+                    top: OfficialTokens.size.gapS,
+                    bottom: OfficialTokens.size.gapS
+                  })
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .borderRadius(OfficialTokens.radius.button)
+                  .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+                  .textAlign(TextAlign.Center)
               }, (item: string) => item)
               Text('都不适用')
                 .id('vow_reject_templates')
-                .fontSize(AppTheme.font.caption)
+                .fontSize(OfficialTokens.font.bodyM)
                 .fontColor(this.rejectedTemplates ?
-                  AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+                  OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+                .padding({
+                  left: OfficialTokens.size.gapM,
+                  right: OfficialTokens.size.gapM,
+                  top: OfficialTokens.size.gapS,
+                  bottom: OfficialTokens.size.gapS
+                })
+                .constraintSize({ minHeight: OfficialTokens.size.touch })
                 .backgroundColor(this.rejectedTemplates ?
-                  AppTheme.color.tint : AppTheme.color.chip)
-                .padding(AppTheme.spacing.s8)
-                .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                .borderRadius(AppTheme.radius.sm)
+                  OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                .borderRadius(OfficialTokens.radius.button)
+                .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+                .textAlign(TextAlign.Center)
                 .onClick(() => {
                   this.rejectedTemplates = true;
                 })
@@ -615,24 +718,26 @@ export struct VowPage {
             .width('100%')
             TextInput({ text: this.newText, placeholder: '一件能够承担的事' })
               .id('vow_new_text')
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.newText = value;
               })
-            Text('作出承诺')
-              .id('vow_create')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
-                this.createVow();
+            Row() {
+              OfficialPrimaryButton({
+                label: '作出承诺',
+                buttonId: 'vow_create',
+                onTap: () => {
+                  this.createVow();
+                }
               })
+              Blank()
+            }
+            .width('100%')
             Text('选「都不适用」才记为叙事真空处启动；系统不提供逆袭或成功模板。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
           }
           .width('100%')
@@ -640,7 +745,11 @@ export struct VowPage {
         }
 
         if (this.isLoading) {
-          Skeleton({ surface: 'list', nodeId: 'vow_loading' })
+          Column() {
+            OfficialSkeleton({ rowCount: 4, skeletonId: 'vow_loading' })
+          }
+          .width('100%')
+          .padding({ top: OfficialTokens.size.gapM })
         } else if (this.vows.length === 0) {
           NoteEmptyState({
             title: '还没有承诺',
@@ -648,15 +757,18 @@ export struct VowPage {
             dashed: true
           })
         } else {
-          Column({ space: OfficialTokens.metric.gapMVp }) {
+          Column() {
+            OfficialSectionTitle({ title: `全部承诺 ${this.vows.length} 条` })
+          }
+          .width('100%')
+          OfficialListCard() {
             ForEach(this.vows, (item: Vow) => {
               OfficialListRow({
                 rowId: `vow_row_${item.id}`,
+                inGroup: true,
                 primaryText: item.text,
                 operateText: `第 ${item.step} 步`,
                 showChevron: true,
-                roundTop: true,
-                roundBottom: true,
                 a11yText: `${item.text}，第 ${item.step} 步`,
                 onTap: () => {
                   this.openVow(item);
@@ -664,8 +776,6 @@ export struct VowPage {
               })
             }, (item: Vow) => `${item.id}_${item.step}`)
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
         }
 
         this.detailCard()
@@ -674,7 +784,12 @@ export struct VowPage {
         this.internalizationCard()
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

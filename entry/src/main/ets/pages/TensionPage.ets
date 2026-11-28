@@ -1,8 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { MetricBar } from '../components/charts/MetricBar';
 import { TensionService } from '../tension/TensionService';
@@ -86,14 +86,6 @@ export struct TensionPage {
 
   private isCandidate(id: string): boolean {
     return id === this.candidateId() && this.scores.length > 0;
-  }
-
-  private rankColor(item: Tension): ResourceColor {
-    return item.rank === 'primary' ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
-  }
-
-  private rankBackground(item: Tension): ResourceColor {
-    return item.rank === 'primary' ? AppTheme.color.tint : AppTheme.color.chip;
   }
 
   private async createTension(): Promise<void> {
@@ -232,187 +224,218 @@ export struct TensionPage {
       `（${Math.round(this.accuracy.rate * 100)}%）`;
   }
 
+  /** One rank or nature chip: brand fill when chosen, grey backboard otherwise. */
   @Builder
-  tensionRow(item: Tension) {
-    Column({ space: AppTheme.spacing.s4 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
+  choiceChip(chipId: string, label: string, chosen: boolean, onPick: () => void) {
+    Text(label)
+      .id(chipId)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(chosen ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        onPick();
+      })
+  }
+
+  @Builder
+  tensionRow(item: Tension, index: number) {
+    OfficialListRow({
+      rowId: `tension_row_${item.id}`,
+      inGroup: true,
+      dividerTop: index > 0,
+      showChevron: true,
+      a11yText: tensionLabel(item),
+      onTap: () => {
+        this.openTension(item);
+      }
+    }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text(tensionLabel(item))
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
-          .layoutWeight(1)
-        Text(tensionRankText(item.rank))
-          .fontSize(AppTheme.font.caption)
-          .fontColor(this.rankColor(item))
-          .backgroundColor(this.rankBackground(item))
-          .padding(AppTheme.spacing.s6)
-          .borderRadius(AppTheme.radius.xs)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+        Column({ space: OfficialTokens.metric.tightGapVp }) {
+          MetricBar({
+            label: '决定度',
+            ratio: this.scoreFor(item.id) / this.maxScore(),
+            caption: this.scoreFor(item.id).toFixed(2)
+          })
+          Text(`${tensionNatureText(item.nature)} · ${tensionStatusText(item.status)}` +
+            (this.isCandidate(item.id) ? ' · 决定度候选' : ''))
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
-      MetricBar({
-        label: '决定度',
-        ratio: this.scoreFor(item.id) / this.maxScore(),
-        caption: this.scoreFor(item.id).toFixed(2)
-      })
-      Text(`${tensionNatureText(item.nature)} · ${tensionStatusText(item.status)}` +
-        (this.isCandidate(item.id) ? ' · 决定度候选' : ''))
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .width('100%')
-    .id(`tension_row_${item.id}`)
-    .padding(AppTheme.spacing.s10)
-    .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.sm)
-    .alignItems(HorizontalAlign.Start)
-    .onClick(() => {
-      this.openTension(item);
-    })
   }
 
   @Builder
   detailCard() {
     if (this.selected !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text(tensionLabel(this.selected))
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text('当前起决定作用的是哪一条，由你判定')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          Row({ space: AppTheme.spacing.s6 }) {
-            Text('主要')
-              .id('tension_rank_primary')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.selected.rank === 'primary' ?
-                AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-              .backgroundColor(this.selected.rank === 'primary' ?
-                AppTheme.color.tint : AppTheme.color.chip)
-              .padding(AppTheme.spacing.s8)
-              .borderRadius(AppTheme.radius.sm)
-              .onClick(() => {
-                this.setRank('primary');
-              })
-            Text('次要')
-              .id('tension_rank_secondary')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.selected.rank === 'secondary' ?
-                AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-              .backgroundColor(this.selected.rank === 'secondary' ?
-                AppTheme.color.tint : AppTheme.color.chip)
-              .padding(AppTheme.spacing.s8)
-              .borderRadius(AppTheme.radius.sm)
-              .onClick(() => {
-                this.setRank('secondary');
-              })
-            Blank().layoutWeight(1)
-            Text('对抗性')
-              .id('tension_nature_toggle')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.selected.nature === 'antagonistic' ?
-                AppTheme.color.warning : AppTheme.color.textSecondary)
-              .padding(AppTheme.spacing.s8)
-              .onClick(() => {
-                this.setNature(this.selected !== null && this.selected.nature === 'antagonistic' ?
-                  'non_antagonistic' : 'antagonistic');
-              })
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text(tensionLabel(this.selected))
+              .fontSize(OfficialTokens.font.subtitleM)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+            Text('当前起决定作用的是哪一条，由你判定')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
           }
           .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
 
-          TextInput({ text: this.basis, placeholder: '判定依据：为什么是这一条' })
-            .id('tension_basis')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.basis = value;
-            })
-
-          Text('转化条件')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          ForEach(this.conditions, (item: TensionCondition) => {
-            Row({ space: AppTheme.spacing.s8 }) {
-              Text(item.text)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.text)
-                .layoutWeight(1)
-              Text(item.firedAt > 0 ? '已出现' : '标为出现')
-                .id(`tension_fire_${item.id}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(item.firedAt > 0 ? AppTheme.color.warning : AppTheme.color.primary)
-                .padding(AppTheme.spacing.s8)
-                .onClick(() => {
-                  this.fireCondition(item);
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Flex({ wrap: FlexWrap.Wrap }) {
+              this.choiceChip('tension_rank_primary', tensionRankText('primary'),
+                this.selected.rank === 'primary', () => {
+                  this.setRank('primary');
+                })
+              this.choiceChip('tension_rank_secondary', tensionRankText('secondary'),
+                this.selected.rank === 'secondary', () => {
+                  this.setRank('secondary');
+                })
+              this.choiceChip('tension_nature_toggle', '对抗性',
+                this.selected.nature === 'antagonistic', () => {
+                  this.setNature(this.selected !== null && this.selected.nature === 'antagonistic' ?
+                    'non_antagonistic' : 'antagonistic');
                 })
             }
             .width('100%')
-          }, (item: TensionCondition) => item.id)
-          TextInput({ text: this.conditionText, placeholder: '什么条件出现时，这条矛盾会转化' })
-            .id('tension_condition_new')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.conditionText = value;
-            })
-          Text('添加条件')
-            .id('tension_condition_add')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s8)
-            .onClick(() => {
-              this.addCondition();
-            })
-
-          Text('事后复核')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(this.tensions, (item: Tension) => {
-              Text(tensionLabel(item))
-                .id(`tension_actual_${item.id}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.actualId === item.id ?
-                  AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                .backgroundColor(this.actualId === item.id ?
-                  AppTheme.color.tint : AppTheme.color.chip)
-                .padding(AppTheme.spacing.s6)
-                .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                .borderRadius(AppTheme.radius.xs)
-                .onClick(() => {
-                  this.actualId = item.id;
-                })
-            }, (item: Tension) => item.id)
+            TextInput({ text: this.basis, placeholder: '判定依据：为什么是这一条' })
+              .id('tension_basis')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.basis = value;
+              })
           }
           .width('100%')
-          TextInput({ text: this.missReason, placeholder: '若认错了，漏掉了什么（可空）' })
-            .id('tension_miss_reason')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.missReason = value;
-            })
-          Text('记下复核')
-            .id('tension_review_save')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s8)
-            .onClick(() => {
-              this.saveReview();
-            })
+          .alignItems(HorizontalAlign.Start)
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text('转化条件')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+            ForEach(this.conditions, (item: TensionCondition) => {
+              Row({ space: OfficialTokens.metric.gapVp }) {
+                Text(item.text)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
+                  .layoutWeight(1)
+                Text(item.firedAt > 0 ? '已出现' : '标为出现')
+                  .id(`tension_fire_${item.id}`)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(item.firedAt > 0 ? OfficialTokens.color.textTertiary : OfficialTokens.color.brand)
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .onClick(() => {
+                    this.fireCondition(item);
+                  })
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+            }, (item: TensionCondition) => item.id)
+            TextInput({ text: this.conditionText, placeholder: '什么条件出现时，这条矛盾会转化' })
+              .id('tension_condition_new')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.conditionText = value;
+              })
+            Text('添加条件')
+              .id('tension_condition_add')
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.brand)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
+              .onClick(() => {
+                this.addCondition();
+              })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text('事后复核')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(this.tensions, (item: Tension) => {
+                this.choiceChip(`tension_actual_${item.id}`, tensionLabel(item),
+                  this.actualId === item.id, () => {
+                    this.actualId = item.id;
+                  })
+              }, (item: Tension) => item.id)
+            }
+            .width('100%')
+            TextInput({ text: this.missReason, placeholder: '若认错了，漏掉了什么（可空）' })
+              .id('tension_miss_reason')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.missReason = value;
+              })
+            Row() {
+              OfficialPrimaryButton({
+                label: '记下复核',
+                buttonId: 'tension_review_save',
+                onTap: () => {
+                  this.saveReview();
+                }
+              })
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
       }
     }
   }
@@ -420,56 +443,64 @@ export struct TensionPage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('矛盾不可消除，只能转化')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column() {
+          OfficialSectionTitle({ title: '矛盾不可消除，只能转化' })
+        }
+        .width('100%')
+
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
             Text(this.accuracyText())
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
             if (tooManyPrimary(this.primaryCount())) {
               Text(`同时有 ${this.primaryCount()} 条被标为主要。把所有矛盾都当成主要矛盾，会让精力分散。`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.warning)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.warning)
                 .width('100%')
             }
             TextInput({ text: this.sideA, placeholder: '一方' })
               .id('tension_side_a')
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.sideA = value;
               })
             TextInput({ text: this.sideB, placeholder: '另一方' })
               .id('tension_side_b')
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.sideB = value;
               })
-            Text('记下这条矛盾')
-              .id('tension_create')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
-                this.createTension();
+            Row() {
+              OfficialPrimaryButton({
+                label: '记下这条矛盾',
+                buttonId: 'tension_create',
+                onTap: () => {
+                  this.createTension();
+                }
               })
+            }
+            .width('100%')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+          Column() {
+            OfficialSkeleton({ rowCount: 3, skeletonId: 'tension_loading' })
+          }
+          .width('100%')
+          .padding({ top: OfficialTokens.size.gapM })
         } else if (this.tensions.length === 0) {
           NoteEmptyState({
             title: '还没有矛盾',
@@ -477,31 +508,46 @@ export struct TensionPage {
             dashed: true
           })
         } else {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              Text('按决定度排序，判定权在你')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-              ForEach(this.scoreLimits, (line: string) => {
-                Text(`· ${line}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-              }, (line: string) => line)
-              ForEach(this.tensions, (item: Tension) => {
-                this.tensionRow(item)
-              }, (item: Tension) => `${item.id}_${item.rank}_${item.status}`)
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
+          Column() {
+            OfficialSectionTitle({ title: '按决定度排序，判定权在你' })
           }
+          .width('100%')
+
+          OfficialListCard() {
+            ForEach(this.scoreLimits, (line: string, index: number) => {
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: index > 0
+              }) {
+                Text(`· ${line}`)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .width('100%')
+              }
+            }, (line: string) => line)
+            ForEach(this.tensions, (item: Tension, index: number) => {
+              this.tensionRow(item, index)
+            }, (item: Tension) => `${item.id}_${item.rank}_${item.status}`)
+          }
+        }
+
+        if (this.selected !== null) {
+          Column() {
+            OfficialSectionTitle({ title: '判定与复核' })
+          }
+          .width('100%')
         }
 
         this.detailCard()
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

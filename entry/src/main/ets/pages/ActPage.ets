@@ -1,8 +1,7 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { BottomLineEditor } from '../components/BottomLineEditor';
 import { ChoiceChip } from '../components/ChoiceChip';
@@ -188,37 +187,51 @@ export struct ActPage {
   }
 
   @Builder
+  fieldLabel(label: string) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
+      .width('100%')
+  }
+
+  @Builder
+  hintLine(hint: string) {
+    Text(hint)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textTertiary)
+      .width('100%')
+  }
+
+  @Builder
   weightsBlock() {
     if (this.selected !== null) {
-      Text('六项权重（0–4）')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
+      this.fieldLabel('六项权重（0–4）')
       ForEach(WEIGHT_KEYS, (key: string) => {
-        Row({ space: AppTheme.spacing.s8 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text(WEIGHT_LABELS[WEIGHT_KEYS.indexOf(key)])
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
             .layoutWeight(1)
           TextInput({ text: `${this.weightValue(key)}` })
             .id(`act_weight_${key}`)
-            .fontSize(AppTheme.font.caption)
-            .width(72)
-            .padding(AppTheme.spacing.s6)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
+            .type(InputType.Number)
+            .fontSize(OfficialTokens.font.bodyM)
+            .width(OfficialTokens.metric.timeColumnVp)
+            .backgroundColor(OfficialTokens.color.secondary)
             .onChange((value: string) => {
               this.setWeight(key, value);
             })
         }
         .width('100%')
+        .alignItems(VerticalAlign.Center)
       }, (key: string) => `${key}_${this.weightValue(key)}`)
       TextInput({ text: this.selected.weightReason, placeholder: '这样分配的理由（权重不等时必填）' })
         .id('act_weight_reason')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.weightReason = value;
@@ -230,10 +243,7 @@ export struct ActPage {
   @Builder
   postureBlock() {
     if (this.selected !== null) {
-      Text('姿态与承担者')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
+      this.fieldLabel('姿态与承担者')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(POSTURES, (value: Posture) => {
           ChoiceChip({
@@ -266,10 +276,8 @@ export struct ActPage {
       .width('100%')
       TextInput({ text: this.selected.beneficiary, placeholder: '这件事服务谁（涉及他者或公开时必填）' })
         .id('act_beneficiary')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.beneficiary = value;
@@ -278,14 +286,12 @@ export struct ActPage {
       if (beneficiaryWarning(this.selected).length > 0) {
         Text(beneficiaryWarning(this.selected))
           .id('act_beneficiary_warning')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.warning)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }
-      Text('动机')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .width('100%')
+      this.fieldLabel('动机')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(MOTIVATIONS, (value: string) => {
           ChoiceChip({
@@ -301,32 +307,31 @@ export struct ActPage {
         }, (value: string) => `${value}_${this.selected?.motivation === value ? 1 : 0}`)
       }
       .width('100%')
-      ChoiceChip({
-        label: this.selected.publicFacing ? '面向公开：是' : '面向公开：否',
-        chipId: 'act_public_facing',
-        selected: this.selected.publicFacing,
-        onTap: () => {
-          if (this.selected !== null) {
-            this.selected.publicFacing = !this.selected.publicFacing;
+      Row() {
+        ChoiceChip({
+          label: this.selected.publicFacing ? '面向公开：是' : '面向公开：否',
+          chipId: 'act_public_facing',
+          selected: this.selected.publicFacing,
+          onTap: () => {
+            if (this.selected !== null) {
+              this.selected.publicFacing = !this.selected.publicFacing;
+            }
           }
-        }
-      })
+        })
+        Blank()
+      }
+      .width('100%')
     }
   }
 
   @Builder
   consequenceBlock() {
     if (this.selected !== null) {
-      Text('谁在何时做什么')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
+      this.fieldLabel('谁在何时做什么')
       TextInput({ text: this.selected.whoWhatWhen, placeholder: '谁在何时做什么' })
         .id('act_who_what_when')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.whoWhatWhen = value;
@@ -334,10 +339,8 @@ export struct ActPage {
         })
       TextInput({ text: this.selected.resolutionEvidence, placeholder: '问题确已解决的证据' })
         .id('act_resolution_evidence')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.resolutionEvidence = value;
@@ -345,11 +348,9 @@ export struct ActPage {
         })
       TextArea({ text: this.selected.expectedConsequence, placeholder: '预期后果' })
         .id('act_expected')
-        .fontSize(AppTheme.font.caption)
+        .fontSize(OfficialTokens.font.bodyM)
         .height(72)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.expectedConsequence = value;
@@ -357,11 +358,9 @@ export struct ActPage {
         })
       TextArea({ text: this.selected.actualConsequence, placeholder: '实际后果' })
         .id('act_actual')
-        .fontSize(AppTheme.font.caption)
+        .fontSize(OfficialTokens.font.bodyM)
         .height(72)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.actualConsequence = value;
@@ -382,26 +381,18 @@ export struct ActPage {
         }, (value: ActOutcome) => `${value}_${this.selected?.outcome === value ? 1 : 0}`)
       }
       .width('100%')
-      Text('实际后果与判定成对保存；只有两者都有的行动才进入姿态统计。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .width('100%')
+      this.hintLine('实际后果与判定成对保存；只有两者都有的行动才进入姿态统计。')
     }
   }
 
   @Builder
   journalBlock() {
     if (this.selected !== null) {
-      Text('决策时留下的四项')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
-        .width('100%')
+      this.fieldLabel('决策时留下的四项')
       TextInput({ text: this.selected.rejectedAlternatives, placeholder: '认真考虑过什么，为什么否决' })
         .id('act_rejected')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.rejectedAlternatives = value;
@@ -409,10 +400,8 @@ export struct ActPage {
         })
       TextInput({ text: this.selected.outcomeRange, placeholder: '结果区间' })
         .id('act_outcome_range')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.outcomeRange = value;
@@ -420,10 +409,8 @@ export struct ActPage {
         })
       TextInput({ text: this.selected.worstCaseAcceptable, placeholder: '最坏情形可否接受' })
         .id('act_worst_case')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.worstCaseAcceptable = value;
@@ -431,10 +418,8 @@ export struct ActPage {
         })
       TextInput({ text: this.selected.opportunityCost, placeholder: '机会成本' })
         .id('act_opportunity_cost')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.opportunityCost = value;
@@ -446,44 +431,73 @@ export struct ActPage {
   @Builder
   reportCard() {
     if (this.report !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('策略实验')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          if (this.report.rows.length === 0) {
+      Column() {
+        OfficialSectionTitle({ title: '策略实验' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        if (this.report.rows.length === 0) {
+          OfficialListRow({
+            inGroup: true
+          }) {
             Text('还没有成对保存的后果，统计留空。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
-          } else {
-            ForEach(this.report.rows, (row: PostureOutcome) => {
-              Text(this.rowText(row))
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-            }, (row: PostureOutcome) => `${row.situation}_${row.posture}_${row.samples}`)
           }
-          Text(`排除 ${this.report.excluded} 条。`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          ForEach(this.report.excludeReasons, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }, (line: string) => line)
-          ForEach(this.report.cannotSay, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }, (line: string) => line)
+        } else {
+          ForEach(this.report.rows, (row: PostureOutcome, index: number) => {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: index > 0
+            }) {
+              Text(this.rowText(row))
+                .fontSize(OfficialTokens.font.bodyM)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textPrimary)
+                .width('100%')
+            }
+          }, (row: PostureOutcome) => `${row.situation}_${row.posture}_${row.samples}`)
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Text(`排除 ${this.report.excluded} 条。`)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .width('100%')
+        }
+
+        ForEach(this.report.excludeReasons, (line: string) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Text(`· ${line}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+        }, (line: string) => line)
+
+        ForEach(this.report.cannotSay, (line: string) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Text(`· ${line}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+        }, (line: string) => line)
       }
     }
   }
@@ -491,13 +505,17 @@ export struct ActPage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('记一次行动')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column() {
+          OfficialSectionTitle({ title: '记一次行动' })
+        }
+        .width('100%')
+
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(ACT_SITUATIONS, (value: ActSituation) => {
                 ChoiceChip({
@@ -511,21 +529,30 @@ export struct ActPage {
               }, (value: ActSituation) => `${value}_${this.newSituation === value ? 1 : 0}`)
             }
             .width('100%')
-            TextButton({
-              label: '建立',
-              buttonId: 'act_create',
-              emphasized: true,
-              onTap: () => {
-                this.create();
-              }
-            })
+            Row() {
+              TextButton({
+                label: '建立',
+                buttonId: 'act_create',
+                emphasized: true,
+                onTap: () => {
+                  this.create();
+                }
+              })
+              Blank()
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+          Column() {
+            OfficialSkeleton({ rowCount: 4, skeletonId: 'act_loading' })
+          }
+          .width('100%')
+          .padding({ top: OfficialTokens.size.gapM })
         } else if (this.acts.length === 0) {
           NoteEmptyState({
             title: '还没有行动',
@@ -533,81 +560,145 @@ export struct ActPage {
             dashed: true
           })
         } else {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(this.acts, (item: Act) => {
-                Column({ space: AppTheme.spacing.s2 }) {
-                  Text(item.whoWhatWhen.length === 0 ? '未写谁在何时做什么' : item.whoWhatWhen)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .width('100%')
-                  Text(this.actSummary(item))
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                }
-                .id(`act_row_${item.id}`)
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-                .padding(AppTheme.spacing.s10)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .borderRadius(AppTheme.radius.sm)
-                .onClick(() => {
+          Column() {
+            OfficialSectionTitle({ title: `全部行动 ${this.acts.length} 条` })
+          }
+          .width('100%')
+          OfficialListCard() {
+            ForEach(this.acts, (item: Act, index: number) => {
+              OfficialListRow({
+                rowId: `act_row_${item.id}`,
+                inGroup: true,
+                dividerTop: index > 0,
+                primaryText: item.whoWhatWhen.length === 0 ? '未写谁在何时做什么' : item.whoWhatWhen,
+                secondaryText: this.actSummary(item),
+                showChevron: true,
+                a11yText: this.actSummary(item),
+                onTap: () => {
                   this.selected = item;
                   this.notice = '';
-                })
-              }, (item: Act) => `${item.id}_${item.posture}_${item.outcome ?? ''}`)
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
+                }
+              })
+            }, (item: Act) => `${item.id}_${item.posture}_${item.outcome ?? ''}`)
           }
         }
 
         if (this.selected !== null) {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              this.weightsBlock()
-              BottomLineEditor({
-                lines: this.selected.bottomLines,
-                required: needsFullChecks(this.selected),
-                onVerdict: (key: BottomLineKey, verdict: BottomLineVerdict) => {
-                  this.setVerdict(key, verdict);
-                },
-                onNote: (key: BottomLineKey, note: string) => {
-                  this.setNote(key, note);
-                }
-              })
-              this.postureBlock()
-              this.consequenceBlock()
-              this.journalBlock()
-              TextButton({
-                label: '保存行动',
-                buttonId: 'act_save',
-                emphasized: true,
-                onTap: () => {
-                  this.save();
-                }
-              })
-              if (this.notice.length > 0) {
+          Column() {
+            OfficialSectionTitle({ title: '这一条行动的细节' })
+          }
+          .width('100%')
+
+          OfficialListCard() {
+            OfficialListRow({
+              inGroup: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.weightsBlock()
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                BottomLineEditor({
+                  lines: this.selected.bottomLines,
+                  required: needsFullChecks(this.selected),
+                  onVerdict: (key: BottomLineKey, verdict: BottomLineVerdict) => {
+                    this.setVerdict(key, verdict);
+                  },
+                  onNote: (key: BottomLineKey, note: string) => {
+                    this.setNote(key, note);
+                  }
+                })
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.postureBlock()
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.consequenceBlock()
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.journalBlock()
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Row({ space: OfficialTokens.metric.gapMVp }) {
+                TextButton({
+                  label: '保存行动',
+                  buttonId: 'act_save',
+                  emphasized: true,
+                  onTap: () => {
+                    this.save();
+                  }
+                })
+                Blank()
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+            }
+
+            if (this.notice.length > 0) {
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: true
+              }) {
                 Text(this.notice)
                   .id('act_notice')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.warning)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.warning)
                   .width('100%')
               }
             }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
           }
+
           TranslationSection({ actId: this.selected.id, act: this.selected })
         }
 
         this.reportCard()
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

@@ -1,6 +1,6 @@
 import { AppDestination } from '../components/AppDestination';
 import { TodayReading } from '../components/TodayReading';
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { ROUTES } from '../navigation/Routes';
 
 /** Today's two readings, reached from the line above the trace timeline. */
@@ -13,9 +13,9 @@ export struct TodayPage {
     }
     .width('100%')
     .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      top: AppTheme.spacing.s8
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapM
     })
     .alignItems(HorizontalAlign.Start)
   }

@@ -1,8 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { NegationGate, CaseOption } from '../components/NegationGate';
 import { CritiqueSection } from '../components/CritiqueSection';
@@ -198,80 +198,112 @@ export struct ModelPage {
     this.selected.variables = next;
   }
 
+  /** One scope chip: brand fill when chosen, grey backboard otherwise. */
+  @Builder
+  scopeChip(scope: ClaimScope) {
+    Text(claimScopeText(scope))
+      .id(`model_scope_${scope}`)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.selected !== null && this.selected.scope === scope ?
+        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.selected !== null && this.selected.scope === scope ?
+        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        if (this.selected !== null) {
+          this.selected.scope = scope;
+        }
+      })
+  }
+
   @Builder
   modelRow(model: ModelVersion) {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Column({ space: AppTheme.spacing.s2 }) {
-        Text(model.title)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text(`v${model.version} · ${modelStatusText(model.status)} · ${claimScopeText(model.scope)}`)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
+    OfficialListRow({
+      rowId: `model_row_${model.id}`,
+      primaryText: model.title,
+      secondaryText: `v${model.version} · ${modelStatusText(model.status)} · ${claimScopeText(model.scope)}`,
+      showChevron: true,
+      roundTop: true,
+      roundBottom: true,
+      a11yText: model.title,
+      onTap: () => {
+        this.openModel(model);
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-      Text('打开')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.primary)
-        .padding(AppTheme.spacing.s8)
-    }
-    .width('100%')
-    .id(`model_row_${model.id}`)
-    .padding(AppTheme.spacing.s10)
-    .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.sm)
-    .onClick(() => {
-      this.openModel(model);
     })
   }
 
   @Builder
   challengeCard() {
     if (this.selected !== null && this.challenges.length > 0) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('三类否决权留下的挑战')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          ForEach(this.challenges, (item: ModelChallenge) => {
-            Column({ space: AppTheme.spacing.s2 }) {
+      Column() {
+        OfficialSectionTitle({ title: '三类否决权留下的挑战' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        ForEach(this.challenges, (item: ModelChallenge, index: number) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: index > 0,
+            rowId: `model_challenge_${item.id}`
+          }) {
+            Column({ space: OfficialTokens.metric.tightGapVp }) {
               Text(vetoSourceLabel(item.source))
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.warning)
+                .fontSize(OfficialTokens.font.bodyM)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.warning)
                 .width('100%')
               Text(item.note)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textSecondary)
                 .width('100%')
             }
-            .id(`model_challenge_${item.id}`)
             .width('100%')
             .alignItems(HorizontalAlign.Start)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-          }, (item: ModelChallenge) => item.id)
-          ForEach(CHALLENGE_CANNOT_SAY, (line: string) => {
+          }
+        }, (item: ModelChallenge) => item.id)
+
+        ForEach(CHALLENGE_CANNOT_SAY, (line: string) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
             Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
-          }, (line: string) => line)
-          Text('去修订')
-            .id('model_start_revision')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .padding(AppTheme.spacing.s10)
-            .onClick(() => {
-              this.startRevision();
-            })
+          }
+        }, (line: string) => line)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Row() {
+            Text('去修订')
+              .id('model_start_revision')
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.brand)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
+              .onClick(() => {
+                this.startRevision();
+              })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
     }
   }
@@ -279,106 +311,123 @@ export struct ModelPage {
   @Builder
   detailCard() {
     if (this.selected !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text(this.selected.title)
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text('它解释什么')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          TextArea({ text: this.selected.statement, placeholder: '这个模型怎样解释经验' })
-            .height(80)
-            .fontSize(AppTheme.font.body)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              if (this.selected !== null) {
-                this.selected.statement = value;
-              }
-            })
-          Text('什么结果会削弱它')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          TextInput({ text: this.selected.falsification, placeholder: '写出可核对的失效条件' })
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              if (this.selected !== null) {
-                this.selected.falsification = value;
-              }
-            })
-          Text('变量清单（用；分隔）')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          TextInput({ text: this.variableText(), placeholder: '例如：对方的评价口径；我的时间压力' })
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.setVariables(value);
-            })
-          Text('主张范围')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(CLAIM_SCOPES, (scope: ClaimScope) => {
-              Text(claimScopeText(scope))
-                .id(`model_scope_${scope}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.selected !== null && this.selected.scope === scope ?
-                  AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                .backgroundColor(this.selected !== null && this.selected.scope === scope ?
-                  AppTheme.color.tint : AppTheme.color.chip)
-                .padding(AppTheme.spacing.s8)
-                .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                .borderRadius(AppTheme.radius.sm)
-                .onClick(() => {
-                  if (this.selected !== null) {
-                    this.selected.scope = scope;
-                  }
-                })
-            }, (scope: ClaimScope) => scope)
+      Column() {
+        OfficialSectionTitle({ title: this.selected.title })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text('它解释什么')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+            TextArea({ text: this.selected.statement, placeholder: '这个模型怎样解释经验' })
+              .fontSize(OfficialTokens.font.bodyM)
+              .height(80)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                if (this.selected !== null) {
+                  this.selected.statement = value;
+                }
+              })
+            Text('什么结果会削弱它')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+            TextInput({ text: this.selected.falsification, placeholder: '写出可核对的失效条件' })
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                if (this.selected !== null) {
+                  this.selected.falsification = value;
+                }
+              })
+            Text('变量清单（用；分隔）')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+            TextInput({ text: this.variableText(), placeholder: '例如：对方的评价口径；我的时间压力' })
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.setVariables(value);
+              })
           }
           .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
 
-          Text(`版本 ${this.versions.length} 个`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          ModelVersionTree({ versions: this.versions, idPrefix: 'model_tree', now: this.treeNow })
-          ForEach(COVERAGE_CANNOT_SAY, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text('主张范围')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
-          }, (line: string) => line)
-          Text('实心节点是正式版本，空心是草稿修订；连线上标的是这次失效来源。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(CLAIM_SCOPES, (scope: ClaimScope) => {
+                this.scopeChip(scope)
+              }, (scope: ClaimScope) => `${scope}_${this.selected?.scope ?? ''}`)
+            }
             .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
 
-          if (!this.revising) {
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text(`版本 ${this.versions.length} 个`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+            ModelVersionTree({ versions: this.versions, idPrefix: 'model_tree', now: this.treeNow })
+            ForEach(COVERAGE_CANNOT_SAY, (line: string) => {
+              Text(`· ${line}`)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
+                .width('100%')
+            }, (line: string) => line)
+            Text('实心节点是正式版本，空心是草稿修订；连线上标的是这次失效来源。')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        if (!this.revising) {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
             Text('写一次修订')
               .id('model_revise_start')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.brand)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
               .onClick(() => {
                 this.startRevision();
               })
           }
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
     }
   }
@@ -386,55 +435,65 @@ export struct ModelPage {
   @Builder
   revisionCard() {
     if (this.revising && this.selected !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('规定性否定')
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          TextInput({ text: this.draft === null ? '' : this.draft.revisionReason,
-            placeholder: '这次为什么要改' })
-            .id('model_revision_reason')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              if (this.draft !== null) {
-                this.draft.revisionReason = value;
+      Column() {
+        OfficialSectionTitle({ title: '规定性否定' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            TextInput({ text: this.draft === null ? '' : this.draft.revisionReason,
+              placeholder: '这次为什么要改' })
+              .id('model_revision_reason')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                if (this.draft !== null) {
+                  this.draft.revisionReason = value;
+                }
+              })
+            NegationGate({
+              value: this.negation,
+              variables: this.selected.variables,
+              caseOptions: this.cases,
+              idPrefix: 'model_negation',
+              onChange: (value: NegationInput) => {
+                this.negation = value;
               }
             })
-          NegationGate({
-            value: this.negation,
-            variables: this.selected.variables,
-            caseOptions: this.cases,
-            idPrefix: 'model_negation',
-            onChange: (value: NegationInput) => {
-              this.negation = value;
-            }
-          })
-          Row({ space: AppTheme.spacing.s10 }) {
-            Text('保存修订')
-              .id('model_revision_save')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Row({ space: OfficialTokens.metric.gapMVp }) {
+            OfficialPrimaryButton({
+              label: '保存修订',
+              buttonId: 'model_revision_save',
+              onTap: () => {
                 this.saveRevision();
-              })
+              }
+            })
             Text('取消')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
-              .padding(AppTheme.spacing.s10)
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
               .onClick(() => {
                 this.revising = false;
                 this.draft = null;
               })
+            Blank()
           }
           .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
     }
   }
@@ -442,41 +501,50 @@ export struct ModelPage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('模型是可失效的假设')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column() {
+          OfficialSectionTitle({ title: '模型是可失效的假设' })
+        }
+        .width('100%')
+
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
             Text('写下它解释什么、预测什么、适用在哪、什么会削弱它。只增加术语不算重建。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
             TextInput({ text: this.newTitle, placeholder: '这个模型叫什么' })
               .id('model_new_title')
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.newTitle = value;
               })
-            Text('新建模型')
-              .id('model_create')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primary)
-              .padding(AppTheme.spacing.s10)
-              .onClick(() => {
-                this.createModel();
+            Row() {
+              OfficialPrimaryButton({
+                label: '新建模型',
+                buttonId: 'model_create',
+                onTap: () => {
+                  this.createModel();
+                }
               })
+            }
+            .width('100%')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+          Column() {
+            OfficialSkeleton({ rowCount: 4, skeletonId: 'model_loading' })
+          }
+          .width('100%')
+          .padding({ top: OfficialTokens.size.gapM })
         } else if (this.models.length === 0) {
           NoteEmptyState({
             title: '还没有模型',
@@ -484,14 +552,14 @@ export struct ModelPage {
             dashed: true
           })
         } else {
-          SectionCard() {
-            Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(this.models, (item: ModelVersion) => {
-                this.modelRow(item)
-              }, (item: ModelVersion) => `${item.id}_${item.status}`)
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
+          Column() {
+            OfficialSectionTitle({ title: `全部模型 ${this.models.length} 个` })
+          }
+          .width('100%')
+          OfficialListCard() {
+            ForEach(this.models, (item: ModelVersion) => {
+              this.modelRow(item)
+            }, (item: ModelVersion) => `${item.id}_${item.status}`)
           }
         }
 
@@ -504,7 +572,12 @@ export struct ModelPage {
         this.revisionCard()
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

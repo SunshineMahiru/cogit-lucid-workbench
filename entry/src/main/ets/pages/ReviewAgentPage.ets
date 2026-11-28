@@ -1,10 +1,9 @@
 import { Anchor } from '../model/Anchor';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { SettingsStore } from '../settings/SettingsStore';
-import { AppTheme } from '../theme/AppTheme';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
 import { ReviewAgentPanel } from '../components/ReviewAgentPanel';
 import { ReviewService } from '../review';
 import { PREVIEW_ANCHORS } from '../preview/PreviewData';
@@ -68,24 +67,39 @@ export struct ReviewAgentPage {
   }
 
   @Builder
-  reviewAgentBody() {
-      Scroll() {
-        Column({ space: 12 }) {
-          Text('先写事实与解释，再让 Agent 找差距；结果只作提示，不替代你的判断。')
-            .fontSize(AppTheme.font.body)
-            .lineHeight(roleLineHeight('body'))
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
+  bodyLabel(label: string) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
+      .width('100%')
+  }
 
-          SectionCard() {
-            Column({ space: 6 }) {
-              Text('事实')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
+  @Builder
+  reviewAgentBody() {
+    Scroll() {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Text('先写事实与解释，再让 Agent 找差距；结果只作提示，不替代你的判断。')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+        }
+
+        OfficialListCard() {
+          OfficialListRow({
+            inGroup: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.bodyLabel('事实')
               TextArea({ text: this.facts, placeholder: '实际发生了什么？只写可核对的部分' })
+                .fontSize(OfficialTokens.font.bodyM)
                 .height(96)
-                .backgroundColor(AppTheme.color.surfaceAlt)
+                .backgroundColor(OfficialTokens.color.secondary)
                 .onChange((value: string) => {
                   this.facts = value;
                 })
@@ -94,15 +108,16 @@ export struct ReviewAgentPage {
             .alignItems(HorizontalAlign.Start)
           }
 
-          SectionCard() {
-            Column({ space: 6 }) {
-              Text('解释')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.bodyLabel('解释')
               TextArea({ text: this.interpretation, placeholder: '我当时怎么解释这些事？' })
+                .fontSize(OfficialTokens.font.bodyM)
                 .height(96)
-                .backgroundColor(AppTheme.color.surfaceAlt)
+                .backgroundColor(OfficialTokens.color.secondary)
                 .onChange((value: string) => {
                   this.interpretation = value;
                 })
@@ -110,67 +125,83 @@ export struct ReviewAgentPage {
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
+        }
 
-          SectionCard() {
-            Column({ space: 6 }) {
-              Text(`参考锚点 ${this.anchors.length} 条`)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              if (this.anchors.length === 0) {
-                Text('暂无锚点，Agent 只会基于事实与解释给提示')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-              } else {
-                ForEach(this.anchors, (anchor: Anchor) => {
-                  Text(`· ${anchor.text}`)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                }, (anchor: Anchor) => anchor.id)
-              }
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-
-          ReviewAgentPanel({
-            facts: this.facts,
-            interpretation: this.interpretation,
-            anchors: this.anchors,
-            factsLevel: this.bodyLevel,
-            interpretationLevel: this.bodyLevel,
-            maxLevel: SecurityLevel.ANALYZABLE,
-            onInsert: (text: string) => {
-              this.appendNotes(text);
-            }
-          })
-
-          SectionCard() {
-            Column({ space: 6 }) {
-              Text('整理结果')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              TextArea({ text: this.notes, placeholder: '填入的提示会追加到这里，可再改写' })
-                .height(140)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .onChange((value: string) => {
-                  this.notes = value;
-                })
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
+        Column() {
+          OfficialSectionTitle({ title: `参考锚点 ${this.anchors.length} 条` })
         }
         .width('100%')
-        .padding(AppTheme.spacing.page)
+
+        OfficialListCard() {
+          if (this.anchors.length === 0) {
+            OfficialListRow({
+              inGroup: true
+            }) {
+              Text('暂无锚点，Agent 只会基于事实与解释给提示')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
+                .width('100%')
+            }
+          } else {
+            ForEach(this.anchors, (anchor: Anchor, index: number) => {
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: index > 0
+              }) {
+                Text(anchor.text)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
+                  .width('100%')
+              }
+            }, (anchor: Anchor) => anchor.id)
+          }
+        }
+
+        ReviewAgentPanel({
+          facts: this.facts,
+          interpretation: this.interpretation,
+          anchors: this.anchors,
+          factsLevel: this.bodyLevel,
+          interpretationLevel: this.bodyLevel,
+          maxLevel: SecurityLevel.ANALYZABLE,
+          onInsert: (text: string) => {
+            this.appendNotes(text);
+          }
+        })
+
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.bodyLabel('整理结果')
+            TextArea({ text: this.notes, placeholder: '填入的提示会追加到这里，可再改写' })
+              .fontSize(OfficialTokens.font.bodyM)
+              .height(140)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.notes = value;
+              })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
       }
       .width('100%')
-      .height('100%')
-      .scrollBar(BarState.Off)
-      .backgroundColor(Color.Transparent)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .height('100%')
+    .scrollBar(BarState.Off)
+    .align(Alignment.Top)
+    .backgroundColor(Color.Transparent)
   }
 }

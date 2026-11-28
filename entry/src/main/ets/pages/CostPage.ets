@@ -1,9 +1,7 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
-import { ChoiceChip } from '../components/ChoiceChip';
-import { TextButton } from '../components/TextButton';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { OtherService } from '../other/OtherService';
 import { Other } from '../model/Other';
 import { ROUTES } from '../navigation/Routes';
@@ -90,7 +88,7 @@ export struct CostPage {
 
   private dimensionColor(item: DimensionTotal): ResourceColor {
     return item.unbearable > 0 || item.irreversible > 0 ?
-      AppTheme.color.warning : AppTheme.color.textMuted;
+      OfficialTokens.color.warning : OfficialTokens.color.textTertiary;
   }
 
   private verdict(): Adjudication {
@@ -104,41 +102,46 @@ export struct CostPage {
     return adjudicate(input);
   }
 
-  private capacityColor(value: Capacity, mine: boolean): ResourceColor {
-    const current = mine ? this.myCapacity : this.otherCapacity;
-    return current === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+  private currentOf(mine: boolean, value: Capacity): boolean {
+    return (mine ? this.myCapacity : this.otherCapacity) === value;
   }
 
-  private capacityBackground(value: Capacity, mine: boolean): ResourceColor {
-    const current = mine ? this.myCapacity : this.otherCapacity;
-    return current === value ? AppTheme.color.tint : AppTheme.color.chip;
-  }
-
-  private toggleColor(on: boolean): ResourceColor {
-    return on ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
-  }
-
-  private toggleBackground(on: boolean): ResourceColor {
-    return on ? AppTheme.color.tint : AppTheme.color.chip;
+  /** One capacity or answer chip: brand fill when chosen, grey backboard otherwise. */
+  @Builder
+  choiceChip(chipId: string, label: string, chosen: boolean, onPick: () => void) {
+    Text(label)
+      .id(chipId)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(chosen ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        onPick();
+      })
   }
 
   @Builder
   capacityRow(label: string, mine: boolean) {
-    Column({ space: AppTheme.spacing.s4 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text(label)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
-      Row({ space: AppTheme.spacing.s6 }) {
+      Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(CAPACITIES, (value: Capacity) => {
-          Text(capacityText(value))
-            .id(`cost_capacity_${mine ? 'me' : 'other'}_${value}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.capacityColor(value, mine))
-            .backgroundColor(this.capacityBackground(value, mine))
-            .padding(AppTheme.spacing.s8)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+          this.choiceChip(`cost_capacity_${mine ? 'me' : 'other'}_${value}`, capacityText(value),
+            this.currentOf(mine, value), () => {
               if (mine) {
                 this.myCapacity = value;
               } else {
@@ -156,91 +159,141 @@ export struct CostPage {
   @Builder
   ledgerCard() {
     if (this.report !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('六维代价')
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text(`共 ${this.report.costSamples} 条代价记录；未标注的不按零计入。`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          ForEach(this.report.dimensions, (item: DimensionTotal) => {
-            Column({ space: AppTheme.spacing.s2 }) {
+      Column() {
+        OfficialSectionTitle({ title: '六维代价' })
+      }
+      .width('100%')
+
+      OfficialListRow({
+        roundTop: true,
+        roundBottom: true
+      }) {
+        Text(`共 ${this.report.costSamples} 条代价记录；未标注的不按零计入。`)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+      }
+
+      OfficialListCard() {
+        ForEach(this.report.dimensions, (item: DimensionTotal, index: number) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: index > 0
+          }) {
+            Column({ space: OfficialTokens.metric.tightGapVp }) {
               MetricBar({
                 label: costDimensionText(item.dimension),
                 ratio: item.total / this.maxTotal(),
                 caption: `计 ${item.total}`
               })
               Text(this.dimensionCaption(item))
-                .fontSize(AppTheme.font.caption)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
                 .fontColor(this.dimensionColor(item))
                 .width('100%')
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
-          }, (item: DimensionTotal) => item.dimension)
+          }
+        }, (item: DimensionTotal) => item.dimension)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
           Text('不可承受与不可逆单独计数，平均数不会把它们抹掉。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
 
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('承担流向')
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text(`${bearerText('me')} ${this.report.flow.value.me} · ${bearerText('other')} ${this.report.flow.value.other}` +
-            ` · ${bearerText('both')} ${this.report.flow.value.both} · ${bearerText('unclear')} ${this.report.flow.value.unclear}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-          MetricBar({
-            label: '已记录的承担偏向',
-            ratio: (this.report.flow.value.imbalance + 1) / 2,
-            caption: this.report.flow.value.imbalance.toFixed(2)
-          })
-          ForEach(this.report.flow.excludeReasons, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+      Column() {
+        OfficialSectionTitle({ title: '承担流向' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text(`${bearerText('me')} ${this.report.flow.value.me} · ${bearerText('other')} ${this.report.flow.value.other}` +
+              ` · ${bearerText('both')} ${this.report.flow.value.both} · ${bearerText('unclear')} ${this.report.flow.value.unclear}`)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
-          }, (line: string) => line)
-          ForEach(this.report.flow.cannotSay, (line: string) => {
+            MetricBar({
+              label: '已记录的承担偏向',
+              ratio: (this.report.flow.value.imbalance + 1) / 2,
+              caption: this.report.flow.value.imbalance.toFixed(2)
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        ForEach(this.report.flow.excludeReasons, (line: string) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
             Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
-          }, (line: string) => line)
+          }
+        }, (line: string) => line)
+
+        ForEach(this.report.flow.cannotSay, (line: string) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Text(`· ${line}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+        }, (line: string) => line)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
           Text('关系走向属于需要更强证据的主张，走判断的强度闸门。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
 
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('功能与愉悦的剪刀差')
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
+      Column() {
+        OfficialSectionTitle({ title: '功能与愉悦的剪刀差' })
+      }
+      .width('100%')
+
+      OfficialListRow({
+        roundTop: true,
+        roundBottom: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
           Text(`平均差值 ${this.report.gap.toFixed(2)}（${this.report.daySamples} 天同时评过两项）`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
           ScissorChart({ points: this.report.scissor })
           Text('功能上升而愉悦下降的那段张口，是高阈值耐受的长期代价。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }
         .width('100%')
@@ -251,117 +304,135 @@ export struct CostPage {
 
   @Builder
   adjudicationCard() {
-    SectionCard() {
-      Column({ space: AppTheme.spacing.s8 }) {
-        Text('冲突不可避免时的三问')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text('我的稳定输出是否只能通过破坏对方稳定来实现')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        Row({ space: AppTheme.spacing.s6 }) {
-          Text('是')
-            .id('cost_break_yes')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.toggleColor(this.onlyByBreaking))
-            .backgroundColor(this.toggleBackground(this.onlyByBreaking))
-            .padding(AppTheme.spacing.s8)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+    Column() {
+      OfficialSectionTitle({ title: '冲突不可避免时的三问' })
+    }
+    .width('100%')
+
+    OfficialListCard() {
+      OfficialListRow({
+        inGroup: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Text('我的稳定输出是否只能通过破坏对方稳定来实现')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+          Flex({ wrap: FlexWrap.Wrap }) {
+            this.choiceChip('cost_break_yes', '是', this.onlyByBreaking, () => {
               this.onlyByBreaking = true;
             })
-          Text('否')
-            .id('cost_break_no')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.toggleColor(!this.onlyByBreaking))
-            .backgroundColor(this.toggleBackground(!this.onlyByBreaking))
-            .padding(AppTheme.spacing.s8)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+            this.choiceChip('cost_break_no', '否', !this.onlyByBreaking, () => {
               this.onlyByBreaking = false;
             })
+          }
+          .width('100%')
         }
         .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
 
-        this.capacityRow('我的承受能力', true)
-        this.capacityRow('对方的承受能力', false)
-        Text('对方承受能力的依据')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        Row({ space: AppTheme.spacing.s6 }) {
-          Text('对方自述或共同确认')
-            .id('cost_from_statement')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.toggleColor(this.fromStatement))
-            .backgroundColor(this.toggleBackground(this.fromStatement))
-            .padding(AppTheme.spacing.s8)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          this.capacityRow('我的承受能力', true)
+          this.capacityRow('对方的承受能力', false)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Text('对方承受能力的依据')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+          Flex({ wrap: FlexWrap.Wrap }) {
+            this.choiceChip('cost_from_statement', '对方自述或共同确认', this.fromStatement, () => {
               this.fromStatement = true;
             })
-          Text('只是我的观察')
-            .id('cost_from_observation')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.toggleColor(!this.fromStatement))
-            .backgroundColor(this.toggleBackground(!this.fromStatement))
-            .padding(AppTheme.spacing.s8)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+            this.choiceChip('cost_from_observation', '只是我的观察', !this.fromStatement, () => {
               this.fromStatement = false;
             })
+          }
+          .width('100%')
         }
         .width('100%')
-        Text('存在双方可接受的交换条件')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
-        Row({ space: AppTheme.spacing.s6 }) {
-          Text('有')
-            .id('cost_exchange_yes')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.toggleColor(this.acceptableExchange))
-            .backgroundColor(this.toggleBackground(this.acceptableExchange))
-            .padding(AppTheme.spacing.s8)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Text('存在双方可接受的交换条件')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+          Flex({ wrap: FlexWrap.Wrap }) {
+            this.choiceChip('cost_exchange_yes', '有', this.acceptableExchange, () => {
               this.acceptableExchange = true;
             })
-          Text('没有')
-            .id('cost_exchange_no')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(this.toggleColor(!this.acceptableExchange))
-            .backgroundColor(this.toggleBackground(!this.acceptableExchange))
-            .padding(AppTheme.spacing.s8)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
+            this.choiceChip('cost_exchange_no', '没有', !this.acceptableExchange, () => {
               this.acceptableExchange = false;
             })
+          }
+          .width('100%')
         }
         .width('100%')
-
-        Text(`建议：${adviceText(this.verdict().advice)}`)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.primaryDeep)
-          .width('100%')
-        ForEach(this.verdict().basis, (line: string) => {
-          Text(`· ${line}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
-            .width('100%')
-        }, (line: string) => line)
-        ForEach(this.verdict().cannotSay, (line: string) => {
-          Text(`· ${line}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-        }, (line: string) => line)
-        this.jointBlock()
+        .alignItems(HorizontalAlign.Start)
       }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Text(`建议：${adviceText(this.verdict().advice)}`)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .width('100%')
+          ForEach(this.verdict().basis, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+          }, (line: string) => line)
+          ForEach(this.verdict().cannotSay, (line: string) => {
+            Text(`· ${line}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }, (line: string) => line)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          this.jointBlock()
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
     }
   }
 
@@ -369,56 +440,55 @@ export struct CostPage {
   jointBlock() {
     if (this.verdict().advice === 'joint') {
       Text('共同承担落到一件一起做的事上')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       if (this.others.length === 0) {
         Text('还没有他者记录，先去他者页记一个代称。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       } else {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.others, (item: Other) => {
-            ChoiceChip({
-              label: item.alias,
-              chipId: `cost_joint_other_${item.id}`,
-              selected: this.jointOtherId === item.id,
-              onTap: () => {
-                this.jointOtherId = item.id;
-                this.jointNotice = '';
-              }
+            this.choiceChip(`cost_joint_other_${item.id}`, item.alias, this.jointOtherId === item.id, () => {
+              this.jointOtherId = item.id;
+              this.jointNotice = '';
             })
           }, (item: Other) => `${item.id}_${this.jointOtherId === item.id ? 1 : 0}`)
         }
         .width('100%')
         TextInput({ text: this.jointTask, placeholder: '一起做什么' })
           .id('cost_joint_task')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .backgroundColor(OfficialTokens.color.secondary)
           .onChange((value: string) => {
             this.jointTask = value;
           })
-        TextButton({
-          label: '建立共同实践',
-          buttonId: 'cost_joint_create',
-          emphasized: true,
-          onTap: () => {
-            this.createJoint();
-          }
-        })
+        Row() {
+          OfficialPrimaryButton({
+            label: '建立共同实践',
+            buttonId: 'cost_joint_create',
+            onTap: () => {
+              this.createJoint();
+            }
+          })
+        }
+        .width('100%')
         Text('参与方式与双方投入在他者页填写，来源只能是对方陈述或双方共同确认。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
       if (this.jointNotice.length > 0) {
         Text(this.jointNotice)
           .id('cost_joint_notice')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.warning)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }
     }
@@ -427,15 +497,24 @@ export struct CostPage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
         if (this.isLoading) {
-          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+          Column() {
+            OfficialSkeleton({ rowCount: 4, skeletonId: 'cost_loading' })
+          }
+          .width('100%')
+          .padding({ top: OfficialTokens.size.gapM })
         }
         this.ledgerCard()
         this.adjudicationCard()
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

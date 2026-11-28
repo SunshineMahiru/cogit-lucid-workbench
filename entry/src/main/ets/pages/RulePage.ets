@@ -1,9 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { OfficialListRow } from '../components/OfficialBlocks';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
@@ -150,33 +149,59 @@ export struct RulePage {
   }
 
   @Builder
+  fieldLabel(label: string) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
+      .width('100%')
+  }
+
+  @Builder
   ladderCard() {
     if (this.ladder !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text('规则阶梯')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          ForEach(this.ladder.rungs, (rung: LadderRung) => {
+      Column() {
+        OfficialSectionTitle({ title: '规则阶梯' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        ForEach(this.ladder.rungs, (rung: LadderRung, index: number) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: index > 0
+          }) {
             Text(this.rungText(rung))
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
-          }, (rung: LadderRung) => `${rung.position}_${rung.count}`)
+          }
+        }, (rung: LadderRung) => `${rung.position}_${rung.count}`)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
           Text(`共 ${this.ladder.total} 条在记录中，其中 ${this.ladder.making} 条参与了制定。`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
-          ForEach(this.ladder.cannotSay, (line: string) => {
-            Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-          }, (line: string) => line)
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+
+        ForEach(this.ladder.cannotSay, (line: string) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Text(`· ${line}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+        }, (line: string) => line)
       }
     }
   }
@@ -184,163 +209,199 @@ export struct RulePage {
   @Builder
   editor() {
     if (this.selected !== null) {
-      SectionCard() {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Text(this.selected.statement)
-            .fontSize(AppTheme.font.subtitle)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          TextInput({ text: this.selected.maker, placeholder: '它是谁定的' })
-            .id('rule_maker')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              if (this.selected !== null) {
-                this.selected.maker = value;
-              }
-            })
-          TextInput({ text: this.selected.serves, placeholder: '它服务谁' })
-            .id('rule_serves')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              if (this.selected !== null) {
-                this.selected.serves = value;
-              }
-            })
-          TextInput({ text: this.selected.effectOnMe, placeholder: '它在我身上起什么作用' })
-            .id('rule_effect_me')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              if (this.selected !== null) {
-                this.selected.effectOnMe = value;
-              }
-            })
-          TextInput({ text: this.selected.effectOnOthers, placeholder: '它在他人身上起什么作用' })
-            .id('rule_effect_others')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              if (this.selected !== null) {
-                this.selected.effectOnOthers = value;
-              }
-            })
-          Text('哪一类权力')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(POWER_KINDS, (value: PowerKind) => {
-              ChoiceChip({
-                label: powerKindLabel(value),
-                chipId: `rule_power_${value}`,
-                selected: this.selected?.powerKind === value,
-                onTap: () => {
-                  if (this.selected !== null) {
-                    this.selected.powerKind = value;
+      Column() {
+        OfficialSectionTitle({ title: this.selected.statement })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            TextInput({ text: this.selected.maker, placeholder: '它是谁定的' })
+              .id('rule_maker')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                if (this.selected !== null) {
+                  this.selected.maker = value;
+                }
+              })
+            TextInput({ text: this.selected.serves, placeholder: '它服务谁' })
+              .id('rule_serves')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                if (this.selected !== null) {
+                  this.selected.serves = value;
+                }
+              })
+            TextInput({ text: this.selected.effectOnMe, placeholder: '它在我身上起什么作用' })
+              .id('rule_effect_me')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                if (this.selected !== null) {
+                  this.selected.effectOnMe = value;
+                }
+              })
+            TextInput({ text: this.selected.effectOnOthers, placeholder: '它在他人身上起什么作用' })
+              .id('rule_effect_others')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                if (this.selected !== null) {
+                  this.selected.effectOnOthers = value;
+                }
+              })
+            this.fieldLabel('哪一类权力')
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(POWER_KINDS, (value: PowerKind) => {
+                ChoiceChip({
+                  label: powerKindLabel(value),
+                  chipId: `rule_power_${value}`,
+                  selected: this.selected?.powerKind === value,
+                  onTap: () => {
+                    if (this.selected !== null) {
+                      this.selected.powerKind = value;
+                    }
                   }
-                }
-              })
-            }, (value: PowerKind) => `${value}_${this.selected?.powerKind === value ? 1 : 0}`)
-          }
-          .width('100%')
-        TextButton({
-          label: '保存规则',
-          buttonId: 'rule_save',
-          emphasized: true,
-          onTap: () => {
-              this.save();
+                })
+              }, (value: PowerKind) => `${value}_${this.selected?.powerKind === value ? 1 : 0}`)
             }
-          })
-
-          Text('我现在停在哪一档')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
             .width('100%')
-          TextInput({ text: this.moveReason, placeholder: '位置为什么变了（移动前必填）' })
-            .id('rule_move_reason')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.moveReason = value;
-            })
-          Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(RULE_POSITIONS, (value: RulePosition) => {
-              ChoiceChip({
-                label: rulePositionLabel(value),
-                chipId: `rule_position_${value}`,
-                selected: this.selected?.myPosition === value,
+            Row() {
+              OfficialPrimaryButton({
+                label: '保存规则',
+                buttonId: 'rule_save',
                 onTap: () => {
-                  this.move(value);
+                  this.save();
                 }
               })
-            }, (value: RulePosition) => `${value}_${this.selected?.myPosition === value ? 1 : 0}`)
+            }
+            .width('100%')
           }
           .width('100%')
-          ForEach(this.timeline, (item: RulePositionChange) => {
-            Text(`${rulePositionLabel(item.from)} → ${rulePositionLabel(item.to)}：${item.reason}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
-          }, (item: RulePositionChange) => item.id)
+          .alignItems(HorizontalAlign.Start)
+        }
+      }
 
-          Text('在这条规则里试过什么')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          ForEach(this.trials, (item: RuleTrial) => {
-            Text(`${item.whatIDid}${item.outcome.length > 0 ? ` → ${item.outcome}` : ''}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
-          }, (item: RuleTrial) => item.id)
-          TextInput({ text: this.trialText, placeholder: '我做了什么' })
-            .id('rule_trial_text')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.trialText = value;
-            })
-          TextInput({ text: this.trialOutcome, placeholder: '结果如何（可空）' })
-            .id('rule_trial_outcome')
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.trialOutcome = value;
-            })
-        TextButton({
-          label: '记下这次试用',
-          buttonId: 'rule_trial_add',
-          emphasized: true,
-          onTap: () => {
-              this.addTrial();
+      Column() {
+        OfficialSectionTitle({ title: '我现在停在哪一档' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        OfficialListRow({
+          inGroup: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            TextInput({ text: this.moveReason, placeholder: '位置为什么变了（移动前必填）' })
+              .id('rule_move_reason')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.moveReason = value;
+              })
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(RULE_POSITIONS, (value: RulePosition) => {
+                ChoiceChip({
+                  label: rulePositionLabel(value),
+                  chipId: `rule_position_${value}`,
+                  selected: this.selected?.myPosition === value,
+                  onTap: () => {
+                    this.move(value);
+                  }
+                })
+              }, (value: RulePosition) => `${value}_${this.selected?.myPosition === value ? 1 : 0}`)
             }
-          })
-          if (this.notice.length > 0) {
+            .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        ForEach(this.timeline, (item: RulePositionChange) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Text(`${rulePositionLabel(item.from)} → ${rulePositionLabel(item.to)}：${item.reason}`)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+          }
+        }, (item: RulePositionChange) => item.id)
+      }
+
+      Column() {
+        OfficialSectionTitle({ title: '在这条规则里试过什么' })
+      }
+      .width('100%')
+
+      OfficialListCard() {
+        ForEach(this.trials, (item: RuleTrial) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Text(`${item.whatIDid}${item.outcome.length > 0 ? ` → ${item.outcome}` : ''}`)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+          }
+        }, (item: RuleTrial) => item.id)
+
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            TextInput({ text: this.trialText, placeholder: '我做了什么' })
+              .id('rule_trial_text')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.trialText = value;
+              })
+            TextInput({ text: this.trialOutcome, placeholder: '结果如何（可空）' })
+              .id('rule_trial_outcome')
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .onChange((value: string) => {
+                this.trialOutcome = value;
+              })
+            Row() {
+              OfficialPrimaryButton({
+                label: '记下这次试用',
+                buttonId: 'rule_trial_add',
+                onTap: () => {
+                  this.addTrial();
+                }
+              })
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+
+        if (this.notice.length > 0) {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
             Text(this.notice)
               .id('rule_notice')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.warning)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.warning)
               .width('100%')
           }
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
     }
   }
@@ -348,33 +409,41 @@ export struct RulePage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
-            Text('记一条规则')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
-              .width('100%')
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column() {
+          OfficialSectionTitle({ title: '记一条规则' })
+        }
+        .width('100%')
+
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
             TextInput({ text: this.newStatement, placeholder: '这条规则是什么' })
               .id('rule_statement')
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.newStatement = value;
               })
-            TextButton({
-              label: '建立',
-              buttonId: 'rule_create',
-              emphasized: true,
-              onTap: () => {
-                this.create();
-              }
-            })
+            Row() {
+              TextButton({
+                label: '建立',
+                buttonId: 'rule_create',
+                emphasized: true,
+                onTap: () => {
+                  this.create();
+                }
+              })
+              Blank()
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
             Text('记录人与规则的关系，不是记录任务。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
           }
           .width('100%')
@@ -382,7 +451,11 @@ export struct RulePage {
         }
 
         if (this.isLoading) {
-          LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+          Column() {
+            OfficialSkeleton({ rowCount: 4, skeletonId: 'rule_loading' })
+          }
+          .width('100%')
+          .padding({ top: OfficialTokens.size.gapM })
         } else if (this.rules.length === 0) {
           NoteEmptyState({
             title: '还没有记录规则',
@@ -390,15 +463,19 @@ export struct RulePage {
             dashed: true
           })
         } else {
-          Column({ space: OfficialTokens.metric.gapMVp }) {
-            ForEach(this.rules, (item: Rule) => {
+          Column() {
+            OfficialSectionTitle({ title: `全部规则 ${this.rules.length} 条` })
+          }
+          .width('100%')
+          OfficialListCard() {
+            ForEach(this.rules, (item: Rule, index: number) => {
               OfficialListRow({
                 rowId: `rule_row_${item.id}`,
+                inGroup: true,
+                dividerTop: index > 0,
                 primaryText: item.statement,
                 secondaryText: `${rulePositionLabel(item.myPosition)} · ${powerKindLabel(item.powerKind)}`,
                 showChevron: true,
-                roundTop: true,
-                roundBottom: true,
                 a11yText: item.statement,
                 onTap: () => {
                   this.selected = item;
@@ -408,15 +485,18 @@ export struct RulePage {
               })
             }, (item: Rule) => `${item.id}_${item.myPosition}`)
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
         }
 
         this.editor()
         this.ladderCard()
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

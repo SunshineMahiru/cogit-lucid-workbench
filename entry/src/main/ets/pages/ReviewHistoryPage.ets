@@ -1,8 +1,7 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { ReviewHistoryItem, ReviewService } from '../review';
 import { RecentDecisionItem } from '../review/ReviewService';
@@ -143,176 +142,203 @@ export struct ReviewHistoryPage {
     })
   }
 
+  /** One filter chip: brand fill when chosen, grey backboard otherwise. */
   @Builder
-  rangeChip(value: string, label: string, chipId: string) {
+  filterChip(chipId: string, label: string, chosen: boolean, onPick: () => void) {
     Text(label)
       .id(chipId)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.range === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.range === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .onClick(() => {
-        this.range = value;
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
       })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(chosen ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        onPick();
+      })
+  }
+
+  @Builder
+  rangeChip(value: string, label: string, chipId: string) {
+    this.filterChip(chipId, label, this.range === value, () => {
+      this.range = value;
+    })
   }
 
   @Builder
   periodChip(value: string, label: string, chipId: string) {
-    Text(label)
-      .id(chipId)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.period === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.period === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .onClick(() => {
-        this.period = value;
-      })
+    this.filterChip(chipId, label, this.period === value, () => {
+      this.period = value;
+    })
   }
 
   @Builder
   decisionChip(value: string, label: string, chipId: string) {
-    Text(label)
-      .id(chipId)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.decisionFilter === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.decisionFilter === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .onClick(() => {
-        this.selectDecision(value);
-      })
+    this.filterChip(chipId, label, this.decisionFilter === value, () => {
+      this.selectDecision(value);
+    })
   }
 
   @Builder
   materialScopeChip(value: string, label: string, chipId: string) {
-    Text(label)
-      .id(chipId)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.materialScope === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.materialScope === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .onClick(() => {
-        this.materialScope = value;
-      })
+    this.filterChip(chipId, label, this.materialScope === value, () => {
+      this.materialScope = value;
+    })
   }
 
   @Builder
   evidenceScopeChip(value: string, label: string, chipId: string) {
-    Text(label)
-      .id(chipId)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.evidenceScope === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.evidenceScope === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .onClick(() => {
-        this.evidenceScope = value;
-      })
+    this.filterChip(chipId, label, this.evidenceScope === value, () => {
+      this.evidenceScope = value;
+    })
   }
 
   @Builder
   reviewHistoryBody() {
-      Column() {
-        if (this.isLoading) {
-          Column() {
-            LoadingProgress()
-              .width(OfficialTokens.size.tabIcon)
-              .height(OfficialTokens.size.tabIcon)
-              .color(AppTheme.color.primary)
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-        } else if (this.items.length === 0 && this.decisionFilter.length === 0) {
-          Column() {
-            NoteEmptyState({
-              title: '还没有复盘记录',
-              hint: '完成一次周复盘或月复盘后，会在这里留下锚点对照',
-              dashed: true
-            })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page })
-        } else {
-          Column() {
-            Text(`共 ${this.filtered().length} 条 · 只含已保存的复盘，草稿与未完成的复盘不计入`)
-              .id('history_scope_note')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-              .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.page })
-
-            Row({ space: 8 }) {
-              this.periodChip('all', '全部周期', 'history_period_all')
-              this.periodChip('week', '周复盘', 'history_period_week')
-              this.periodChip('month', '月复盘', 'history_period_month')
-            }
-            .width('100%')
-            .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8 })
-
-            Row({ space: 8 }) {
-              this.rangeChip('all', '全部', 'history_range_all')
-              this.rangeChip('7d', '近七天', 'history_range_7d')
-              this.rangeChip('30d', '近三十天', 'history_range_30d')
-            }
-            .width('100%')
-            .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8 })
-
-            Row({ space: 6 }) {
-              this.materialScopeChip('all', '全部材料', 'history_material_all')
-              this.materialScopeChip('with', '有材料', 'history_material_with')
-              this.materialScopeChip('without', '无材料', 'history_material_without')
-            }
-            .width('100%')
-            .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8 })
-
-            Row({ space: 6 }) {
-              this.evidenceScopeChip('all', '全部证据', 'history_evidence_all')
-              this.evidenceScopeChip('with', '有证据', 'history_evidence_with')
-              this.evidenceScopeChip('without', '无证据', 'history_evidence_without')
-            }
-            .width('100%')
-            .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8 })
-
-            Scroll() {
-              Row({ space: 6 }) {
-                this.decisionChip('', '全部决定', 'history_decision_all')
-                ForEach(this.decisions, (decision: RecentDecisionItem) => {
-                  this.decisionChip(decision.id, this.decisionLabel(decision.title), `history_decision_${decision.id}`)
-                }, (decision: RecentDecisionItem) => decision.id)
+    Column() {
+      if (this.isLoading) {
+        Column() {
+          OfficialSkeleton({ rowCount: 5, skeletonId: 'history_loading' })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapL
+        })
+        .alignItems(HorizontalAlign.Start)
+      } else if (this.items.length === 0 && this.decisionFilter.length === 0) {
+        Column() {
+          NoteEmptyState({
+            title: '还没有复盘记录',
+            hint: '完成一次周复盘或月复盘后，会在这里留下锚点对照',
+            dashed: true
+          })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd
+        })
+      } else {
+        Column() {
+          Scroll() {
+            Column({ space: OfficialTokens.metric.gapMVp }) {
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Text(`共 ${this.filtered().length} 条 · 只含已保存的复盘，草稿与未完成的复盘不计入`)
+                  .id('history_scope_note')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .width('100%')
               }
-            }
-            .width('100%')
-            .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8 })
-            .scrollable(ScrollDirection.Horizontal)
-            .scrollBar(BarState.Off)
 
-            if (this.filtered().length === 0) {
               Column() {
-                Text('当前条件下没有复盘')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textMuted)
+                OfficialSectionTitle({ title: '周期' })
               }
               .width('100%')
-              .layoutWeight(1)
-              .justifyContent(FlexAlign.Center)
-            } else {
-              Scroll() {
-                Column({ space: OfficialTokens.metric.gapMVp }) {
-                  ForEach(this.filtered(), (item: ReviewHistoryItem) => {
+
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Flex({ wrap: FlexWrap.Wrap }) {
+                  this.periodChip('all', '全部周期', 'history_period_all')
+                  this.periodChip('week', '周复盘', 'history_period_week')
+                  this.periodChip('month', '月复盘', 'history_period_month')
+                  this.rangeChip('all', '全部', 'history_range_all')
+                  this.rangeChip('7d', '近七天', 'history_range_7d')
+                  this.rangeChip('30d', '近三十天', 'history_range_30d')
+                }
+                .width('100%')
+              }
+
+              Column() {
+                OfficialSectionTitle({ title: '材料与证据' })
+              }
+              .width('100%')
+
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  Flex({ wrap: FlexWrap.Wrap }) {
+                    this.materialScopeChip('all', '全部材料', 'history_material_all')
+                    this.materialScopeChip('with', '有材料', 'history_material_with')
+                    this.materialScopeChip('without', '无材料', 'history_material_without')
+                  }
+                  .width('100%')
+                  Flex({ wrap: FlexWrap.Wrap }) {
+                    this.evidenceScopeChip('all', '全部证据', 'history_evidence_all')
+                    this.evidenceScopeChip('with', '有证据', 'history_evidence_with')
+                    this.evidenceScopeChip('without', '无证据', 'history_evidence_without')
+                  }
+                  .width('100%')
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+
+              Column() {
+                OfficialSectionTitle({ title: '按涉及的决定筛选' })
+              }
+              .width('100%')
+
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Scroll() {
+                  Row({ space: OfficialTokens.metric.gapVp }) {
+                    this.decisionChip('', '全部决定', 'history_decision_all')
+                    ForEach(this.decisions, (decision: RecentDecisionItem) => {
+                      this.decisionChip(decision.id, this.decisionLabel(decision.title), `history_decision_${decision.id}`)
+                    }, (decision: RecentDecisionItem) => decision.id)
+                  }
+                  .width('100%')
+                }
+                .width('100%')
+                .scrollable(ScrollDirection.Horizontal)
+                .scrollBar(BarState.Off)
+              }
+
+              if (this.filtered().length === 0) {
+                OfficialListRow({
+                  roundTop: true,
+                  roundBottom: true
+                }) {
+                  Text('当前条件下没有复盘')
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .lineHeight(OfficialTokens.metric.lineBody)
+                    .fontColor(OfficialTokens.color.textTertiary)
+                    .width('100%')
+                    .textAlign(TextAlign.Center)
+                }
+              } else {
+                OfficialListCard() {
+                  ForEach(this.filtered(), (item: ReviewHistoryItem, index: number) => {
                     OfficialListRow({
                       rowId: `history_row_${item.id}`,
+                      inGroup: true,
+                      dividerTop: index > 0,
                       primaryText: item.action.length > 0 ? item.action : '（未填写行动）',
                       secondaryText: `${item.periodLabel} · ${item.rangeLabel} · ${item.createdAtLabel}`,
                       description: item.anchorCount > 0 ? `对照 ${item.anchorCount} 条锚点` : '未选择锚点',
                       showChevron: true,
-                      roundTop: true,
-                      roundBottom: true,
                       a11yText: `${item.periodLabel} ${item.rangeLabel} ${item.action}`,
                       onTap: () => {
                         this.openDetail(item.id);
@@ -320,20 +346,28 @@ export struct ReviewHistoryPage {
                     })
                   }, (item: ReviewHistoryItem) => item.id)
                 }
-                .width('100%')
-                .padding(AppTheme.spacing.page)
               }
-              .layoutWeight(1)
-              .scrollBar(BarState.Off)
-              .align(Alignment.Top)
             }
+            .width('100%')
+            .padding({
+              left: OfficialTokens.size.pageStart,
+              right: OfficialTokens.size.pageEnd,
+              top: OfficialTokens.size.gapM,
+              bottom: OfficialTokens.size.pageEnd
+            })
+            .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
-          .height('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
+          .align(Alignment.Top)
         }
+        .width('100%')
+        .height('100%')
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(Color.Transparent)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.Transparent)
   }
 }

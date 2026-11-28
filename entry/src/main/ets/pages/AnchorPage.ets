@@ -3,13 +3,12 @@ import { showFeedback } from '../components/Feedback';
 import { window } from '@kit.ArkUI';
 import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { AnchorService } from '../anchor';
 import { AnchorCard } from '../components/AnchorCard';
-import { OfficialListRow } from '../components/OfficialBlocks';
-import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { NoteEmptyState } from '../components/NoteEmptyState';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { ROUTES } from '../navigation/Routes';
 import { PlanAttachParams } from '../navigation/RouteParams';
 import { PlanLinkModule } from '../model/PlanLinkModule';
@@ -268,48 +267,45 @@ export struct AnchorPage {
 
   @Builder
   headerCard() {
-    Column({ space: 6 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Row() {
-        Text('北极星句段库')
-          .fontSize(AppTheme.font.title)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-        Blank()
         Text(`${this.anchors.length} 条`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+        Blank()
       }
       .width('100%')
 
       Text('复盘第三步用来对照的稳定句子；新建后只读。')
-        .fontSize(AppTheme.font.bodyStrong)
-        .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
 
-      Row({ space: 8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         TextInput({ text: this.newAnchorText, placeholder: '写一条自己的锚点' })
           .id('anchor_input')
           .maxLength(80)
           .layoutWeight(1)
-          .backgroundColor(AppTheme.color.surfaceAlt)
+          .fontSize(OfficialTokens.font.bodyM)
+          .backgroundColor(OfficialTokens.color.secondary)
           .onChange((value: string) => {
             this.newAnchorText = value;
           })
         Text(this.isAdding ? '保存中' : '添加')
           .id('anchor_add')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.primary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
           .onClick(() => {
             this.addAnchor();
           })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
-    .padding(AppTheme.spacing.s16)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -344,7 +340,7 @@ export struct AnchorPage {
           .fontColor(AppTheme.color.primary)
           .layoutWeight(1)
         SymbolGlyph($r('sys.symbol.chevron_down'))
-          .fontSize(AppTheme.font.body)
+          .fontSize(OfficialTokens.size.rowIcon)
           .fontColor([AppTheme.color.primary])
           .rotate({ angle: this.anchorMoreOpen ? 180 : 0 })
       }
@@ -372,12 +368,12 @@ export struct AnchorPage {
         Text('取消')
           .id('anchor_revise_cancel')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.text)
+          .fontColor(AppTheme.color.textSecondary)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.control)
+          .borderRadius(AppTheme.radius.sm)
           .onClick(() => {
             this.reviseVisible = false;
           })
@@ -389,7 +385,7 @@ export struct AnchorPage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isRevising ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
+          .borderRadius(AppTheme.radius.sm)
           .onClick(() => {
             this.confirmRevise();
           })
@@ -412,19 +408,18 @@ export struct AnchorPage {
         .fontColor(AppTheme.color.text)
       Text('停用后不再出现在新复盘里，历史复盘仍保留这句话。')
         .fontSize(AppTheme.font.body)
-        .lineHeight(roleLineHeight('body'))
         .fontColor(AppTheme.color.textSecondary)
         .width('100%')
       Row({ space: AppTheme.spacing.s8 }) {
         Text('取消')
           .id('anchor_retire_cancel')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.text)
+          .fontColor(AppTheme.color.textSecondary)
           .textAlign(TextAlign.Center)
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.control)
+          .borderRadius(AppTheme.radius.sm)
           .onClick(() => {
             this.retireVisible = false;
           })
@@ -436,7 +431,7 @@ export struct AnchorPage {
           .layoutWeight(1)
           .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
           .backgroundColor(this.isRetiring ? AppTheme.color.primaryDisabled : AppTheme.color.danger)
-          .borderRadius(AppTheme.radius.control)
+          .borderRadius(AppTheme.radius.sm)
           .onClick(() => {
             this.confirmRetire();
           })
@@ -452,45 +447,21 @@ export struct AnchorPage {
   @Builder
   versionList() {
     Column({ space: OfficialTokens.metric.gapMVp }) {
-      Text('历史版本')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.textSecondary)
-        .width('100%')
-      ForEach(this.versions, (item: Anchor) => {
-        OfficialListRow({
-          rowId: `anchor_version_${item.id}`,
-          roundTop: true,
-          roundBottom: true,
-          a11yText: `${item.text}，${item.status === 'retired' ? '已停用' : '在用'}`
-        }) {
-          Row({ space: AppTheme.spacing.s8 }) {
-            Column({ space: AppTheme.spacing.s2 }) {
-              Text(item.text)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.text)
-                .width('100%')
-              Text(`v${item.version ?? 1} · ${item.source}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              if (item.revisionReason !== undefined && item.revisionReason.length > 0) {
-                Text(`原因：${item.revisionReason}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-              }
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
-            OfficialStatusPill({
-              label: item.status === 'retired' ? '已停用' : '在用',
-              tone: item.status === 'retired' ? OfficialStatusTone.ENDED : OfficialStatusTone.ACTIVE
-            })
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Top)
-        }
-      }, (item: Anchor) => item.id)
+      OfficialSectionTitle({ title: '历史版本' })
+      OfficialListCard() {
+        ForEach(this.versions, (item: Anchor, index: number) => {
+          OfficialListRow({
+            rowId: `anchor_version_${item.id}`,
+            inGroup: true,
+            dividerTop: index > 0,
+            primaryText: item.text,
+            secondaryText: `v${item.version ?? 1} · ${item.status === 'retired' ? '已停用' : '在用'} · ${item.source}`,
+            description: item.revisionReason !== undefined && item.revisionReason.length > 0 ?
+              `原因：${item.revisionReason}` : '',
+            a11yText: `${item.text}，${item.status === 'retired' ? '已停用' : '在用'}`
+          })
+        }, (item: Anchor) => item.id)
+      }
     }
     .id('anchor_version_list')
     .width('100%')
@@ -519,106 +490,129 @@ export struct AnchorPage {
 
   @Builder
   anchorBody() {
-      Column() {
+    Column() {
+      if (this.isLoading) {
         Column() {
-          this.headerCard()
+          OfficialSkeleton({ rowCount: 5, skeletonId: 'anchor_loading' })
         }
         .width('100%')
-        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s12 })
-        .bindSheet($$this.retireVisible, this.retireSheet(), {
-          height: 240,
-          dragBar: false,
-          backgroundColor: AppTheme.color.surface
+        .layoutWeight(1)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapL
         })
-
-        if (this.isLoading) {
-          Column() {
-            LoadingProgress()
-              .width(OfficialTokens.size.tabIcon)
-              .height(OfficialTokens.size.tabIcon)
-              .color(AppTheme.color.primary)
+        .alignItems(HorizontalAlign.Start)
+      } else if (this.anchors.length === 0) {
+        Column() {
+          OfficialSectionTitle({ title: '北极星句段库' })
+          NoteEmptyState({
+            title: '锚点库还是空的',
+            hint: '锚点用于复盘时对照；示例数据仅用于演示',
+            actionLabel: this.isSeeding ? '载入中…' : '载入示例锚点',
+            dashed: true,
+            onAction: () => {
+              this.seed();
+            }
+          })
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.headerCard()
           }
           .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-        } else if (this.anchors.length === 0) {
-          Column() {
-            NoteEmptyState({
-              title: '锚点库还是空的',
-              hint: '锚点用于复盘时对照；示例数据仅用于演示',
-              actionLabel: this.isSeeding ? '载入中…' : '载入示例锚点',
-              dashed: true,
-              onAction: () => {
-                this.seed();
-              }
-            })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-        } else {
-          Scroll() {
-            Column({ space: OfficialTokens.metric.gapMVp }) {
-              ForEach(this.anchors, (anchor: Anchor, index: number) => {
-                Column({ space: AppTheme.spacing.s8 }) {
-                  AnchorCard({
-                    anchor: anchor,
-                    index: index + 1,
-                    onAttachPlan: () => {
-                      this.openAttach(anchor);
-                    },
-                    onRevise: () => {
-                      this.openRevise(anchor);
-                    },
-                    onRetire: () => {
-                      this.openRetire(anchor);
-                    },
-                    onVersions: () => {
-                      this.toggleVersions(anchor);
-                    }
-                  })
-                  if (this.versionsAnchorId === anchor.id) {
-                    this.versionList()
-                  }
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-              }, (anchor: Anchor) => anchor.id)
+          .padding({ top: OfficialTokens.size.gapL })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd
+        })
+        .alignItems(HorizontalAlign.Start)
+      } else {
+        Scroll() {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            Column() {
+              OfficialSectionTitle({ title: '北极星句段库' })
             }
             .width('100%')
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .scrollBar(BarState.Off)
-          .align(Alignment.Top)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
 
-          Column() {
-            Text('用它做一次复盘')
-              .fontSize(AppTheme.font.subtitle)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(AppTheme.color.onPrimary)
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              this.headerCard()
+            }
+
+            ForEach(this.anchors, (anchor: Anchor, index: number) => {
+              Column({ space: OfficialTokens.metric.gapMVp }) {
+                AnchorCard({
+                  anchor: anchor,
+                  index: index + 1,
+                  onAttachPlan: () => {
+                    this.openAttach(anchor);
+                  },
+                  onRevise: () => {
+                    this.openRevise(anchor);
+                  },
+                  onRetire: () => {
+                    this.openRetire(anchor);
+                  },
+                  onVersions: () => {
+                    this.toggleVersions(anchor);
+                  }
+                })
+                if (this.versionsAnchorId === anchor.id) {
+                  this.versionList()
+                }
+              }
               .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.control)
-              .onClick(() => {
-                this.openReview();
-              })
+              .alignItems(HorizontalAlign.Start)
+            }, (anchor: Anchor) => anchor.id)
           }
           .width('100%')
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s24, top: AppTheme.spacing.s4 })
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapM,
+            bottom: OfficialTokens.size.pageEnd
+          })
+          .alignItems(HorizontalAlign.Start)
         }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+
+        Column() {
+          OfficialPrimaryButton({
+            label: '用它做一次复盘',
+            onTap: () => {
+              this.openReview();
+            }
+          })
+        }
+        .width('100%')
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
+        })
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(Color.Transparent)
-      .bindSheet($$this.reviseVisible, this.reviseSheet(), {
-        height: 420 + this.keyboardHeight,
-        dragBar: false,
-        backgroundColor: AppTheme.color.surface
-      })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.Transparent)
+    .bindSheet($$this.retireVisible, this.retireSheet(), {
+      height: 240,
+      dragBar: false,
+      backgroundColor: OfficialTokens.color.sheet
+    })
+    .bindSheet($$this.reviseVisible, this.reviseSheet(), {
+      height: 420 + this.keyboardHeight,
+      dragBar: false,
+      backgroundColor: OfficialTokens.color.sheet
+    })
   }
 }
