@@ -396,6 +396,7 @@ export struct LimitView {
     .alignItems(VerticalAlign.Center)
   }
 
+  /** One reading: its name above, its value on the same inner edge, columns share the width. */
   @Builder
   bodyReadingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
     Column({ space: OfficialTokens.metric.tightGapVp }) {
@@ -414,9 +415,8 @@ export struct LimitView {
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
-        .textAlign(TextAlign.End)
     }
-    .width(OfficialTokens.metric.readingColumnVp)
+    .layoutWeight(1)
     .alignItems(HorizontalAlign.Start)
   }
 

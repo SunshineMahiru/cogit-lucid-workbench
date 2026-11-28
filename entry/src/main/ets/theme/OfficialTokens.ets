@@ -130,8 +130,6 @@ export interface OfficialMetricTokens {
   tightGapVp: number;
   /** Fixed time column in a trace row, so the summaries line up down the list. */
   timeColumnVp: number;
-  /** Fixed reading column in a limit card, so labels and numbers stay aligned across rows. */
-  readingColumnVp: number;
   /** Compact half-modal detent for the entry sheets that hold a short list. */
   shortSheetHeight: number;
   /** Medium half-modal detent for the more-entry sheet. */
@@ -250,7 +248,6 @@ export const OfficialTokens: OfficialTokenBundle = {
     gapLVp: 16,
     tightGapVp: 2,
     timeColumnVp: 80,
-    readingColumnVp: 88,
     shortSheetHeight: 220,
     mediumSheetHeight: 320
   }
