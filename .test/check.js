@@ -7736,6 +7736,86 @@ test('门与刻字首屏三块与四层半模态', () => {
   assert.ok(limit.includes('this.pathStack.pushPathByName(ROUTES.GATE, params);'));
 });
 
+test('对话首屏三块、三档与半模态', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/ChatPage.ets', 'utf8');
+  const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
+  const service = fs.readFileSync('entry/src/main/ets/review/ChatService.ts', 'utf8');
+  // 首屏三块按顺序：空态与消息流、上下文条、输入。
+  assert.ok(page.indexOf('this.emptyState()') > 0);
+  assert.ok(page.indexOf('this.emptyState()') < page.indexOf('this.contextBar()'));
+  assert.ok(page.indexOf('this.contextBar()') < page.indexOf('this.inputBar()'));
+  // 空态一句与挑材料按钮，旧两行长说明离开首屏。
+  assert.ok(page.includes("Text('问一句，或者带一段现场进来。')"));
+  assert.ok(page.includes("id('chat.empty.pick')"));
+  assert.ok(page.includes("Text('挑材料带进来')"));
+  assert.strictEqual(page.includes('可以就一条记录问一句'), false);
+  assert.strictEqual(page.includes('带进来的记录会先按密级与关系边界筛选'), false);
+  // 上下文条一行来源与次数，不显示费用。
+  assert.ok(page.includes("id('chat_context_bar')"));
+  assert.ok(page.includes('private barText(): string'));
+  assert.strictEqual(page.includes('¥'), false);
+  assert.strictEqual(page.includes('预算'), false);
+  // 三档标签在输入栏上方一行，当前档加深其余淡墨。
+  assert.ok(page.indexOf('this.providerTabs()') > 0);
+  assert.ok(page.indexOf('this.providerTabs()') < page.indexOf("id('chat_input')"));
+  assert.ok(page.includes('id(`chat.provider.${tab.provider}`)'));
+  assert.ok(page.includes('this.provider === tab.provider ? AppTheme.color.ink : AppTheme.color.inkQuiet'));
+  assert.ok(page.includes("id('chat_send')"));
+  assert.ok(page.includes('HdsActionBar({'));
+  // 骨架与错误都在消息流内；回退时输入文字保留。
+  assert.ok(page.includes("id('chat.skeleton')"));
+  assert.ok(page.indexOf('this.skeletonRow()') > page.indexOf('messageList()'));
+  assert.ok(page.indexOf('this.noticeRow()') > page.indexOf('messageList()'));
+  assert.ok(page.includes("this.notice = outcome.message;"));
+  assert.ok(/this\.notice = '';\r?\n\s*this\.inputText = '';/.test(page));
+  // 候选最多三条，逐条接受、改写、忽略，整组可收起与展开。
+  const { visibleCandidates } = require('./out2/review/ChatCandidates');
+  const candidates = [0, 1, 2, 3, 4].map((index) => ({ gap: `g${index}`, prompt: `p${index}` }));
+  assert.strictEqual(visibleCandidates(candidates, [], false).length, 3);
+  assert.strictEqual(visibleCandidates(candidates, [], true).length, 0);
+  assert.ok(page.includes("id('chat_candidates_close')"));
+  assert.ok(page.includes("id('chat_candidates_expand')"));
+  assert.ok(page.includes('_accept`'));
+  assert.ok(page.includes('_rewrite`'));
+  assert.ok(page.includes('_ignore`'));
+  // 一层半模态互斥：更多、材料、为什么、确认共用一个 bindSheet。
+  assert.ok(page.includes('private sheetOpen(): boolean'));
+  assert.ok(page.includes("this.sheetKind === 'confirm'"));
+  assert.ok(page.includes("this.sheetKind === 'pick'"));
+  assert.ok(page.includes("this.sheetKind === 'why'"));
+  assert.strictEqual(page.split('bindSheet(').length - 1, 1);
+  assert.ok(page.includes("id('chat.more.sheet')"));
+  assert.ok(page.includes("id('chat.materials')"));
+  assert.ok(page.includes('RequestConfirmSheet({'));
+  // 打开半模态时输入栏与候选不响应。
+  assert.ok(page.includes('.enabled(!this.sending && !this.sheetOpen())'));
+  assert.ok(/private acceptCandidate\(index: number\): void {\r?\n\s*if \(this\.sheetOpen\(\)\) {/.test(page));
+  assert.ok(/private selectProvider\(next: LlmProvider\): void {\r?\n\s*if \(this\.sending \|\| this\.sheetOpen\(\)/.test(page));
+  // 三档真的改变回答者，切换后重新要确认。
+  assert.ok(service.includes('providerOverride?: LlmProvider'));
+  assert.ok(service.includes('const provider: LlmProvider = providerOverride ?? this.settings.llmProvider;'));
+  assert.ok(/await service\.send\(text, this\.history, this\.contextInputWith\(items\), Date\.now\(\), confirmed,\r?\n\s*this\.provider\);/
+    .test(page));
+  assert.ok(page.includes('this.confirmedThisSession = false;'));
+  // 账本按月累计次数，模型用过一次就记下。
+  const { countTurn, ledgerLine } = require('./out2/review/ChatLedger');
+  const first = countTurn({ month: '2026-11', turns: 2, usedModel: false }, '2026-11', 'template');
+  assert.deepStrictEqual(first, { month: '2026-11', turns: 3, usedModel: false });
+  assert.strictEqual(ledgerLine(3, false), '本月 3 次 · 未使用模型');
+  const modeled = countTurn(first, '2026-11', 'model');
+  assert.strictEqual(modeled.usedModel, true);
+  assert.strictEqual(ledgerLine(modeled.turns, modeled.usedModel), '本月 4 次 · 使用模型');
+  const nextMonth = countTurn(modeled, '2026-12', 'template');
+  assert.deepStrictEqual(nextMonth, { month: '2026-12', turns: 1, usedModel: false });
+  // 为什么默认用模板：标题栏入口、固定正文、既有半模态节点。
+  assert.ok(page.includes("label: '更多'"));
+  assert.ok(page.includes("label: '为什么'"));
+  assert.ok(page.includes('WhySheet({ body: WHY_CHAT_TEMPLATE })'));
+  assert.ok(why.includes('WHY_CHAT_TEMPLATE'));
+  assert.ok(why.includes('模板档离线可用，不发送任何内容。切到模拟或模型档时，先给你一份清单，逐项确认后才发送。'));
+  assert.ok(why.includes("id('why.sheet')"));
+});
+
 if (failures.length > 0 || asyncPending > 0) {
   // Async cases finish their own accounting; wait for them before reporting.
   syncDone = true;

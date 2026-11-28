@@ -24,6 +24,9 @@ export const WHY_RINGS_WIDTH = '中心是年初，最外是当下。圈宽由那
 /** Why the figure on the mine page grows only from the traces themselves. */
 export const WHY_SHAPE_GROWS = '图只由痕迹的量与分布长成。空着的时候，图仍然成立。它不评价你，也不催你。';
 
+/** Why a conversation starts on the template and asks before any switch. */
+export const WHY_CHAT_TEMPLATE = '模板档离线可用，不发送任何内容。切到模拟或模型档时，先给你一份清单，逐项确认后才发送。';
+
 /** One sheet, one short reason; the body stays under 120 characters. */
 @ComponentV2
 export struct WhySheet {

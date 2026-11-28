@@ -1,13 +1,12 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
-import { SurfaceFace } from '../theme/Surface';
-import { HdsActionBar, ActionBarButton, ActionBarStyle } from '@kit.UIDesignKit';
+import { HdsActionBar, ActionBarStyle, HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
 import { actionBarStyle } from '../theme/HdsStyle';
 import { AppDestination } from '../components/AppDestination';
 import { ConfirmSheetItem, RequestConfirmSheet } from '../components/RequestConfirmSheet';
-import { Skeleton } from '../components/Skeleton';
+import { WhySheet, WHY_CHAT_TEMPLATE } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { term } from '../settings/Terms';
@@ -16,15 +15,15 @@ import {
   buildChatContext, ChatContextInput, ChatContextItem, ChatContextKind, CHAT_CONTEXT_CAP_CHARS
 } from '../security/ChatContext';
 import { ChatHistoryTurn, ChatService } from '../review/ChatService';
-import { formatMonthDayTime } from '../analysis/time/DateTime';
 import { ContradictionCandidate } from '../analysis/contradiction/ContradictionAnalyzer';
 import { VisibleCandidate, visibleCandidates, appendNote } from '../review/ChatCandidates';
+import { ChatLedger, ledgerLine } from '../review/ChatLedger';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
 import { securityLevelText } from '../note/NoteDetail';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { ChatEntryParams } from '../navigation/RouteParams';
-import { LlmSpendStore } from '../settings/LlmSpendStore';
+import { ChatLedgerStore } from '../settings/ChatLedgerStore';
 import { RunService } from '../run/RunService';
 import { MaterialPicker } from '../components/MaterialPicker';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
@@ -37,12 +36,22 @@ interface ChatBubble {
   text: string;
   /** Which provider answered; empty on the author's own turn. */
   label: string;
-  /** When the turn was sent, in memory only; never written to storage. */
-  at: number;
 }
 
 const NOT_READY = '运行环境未就绪';
 const EMPTY_REPLY = '这一轮没有得到回应，文字还在。';
+
+/** One provider choice above the input row; the current one carries the darker ink. */
+interface ProviderTab {
+  provider: LlmProvider;
+  label: string;
+}
+
+const PROVIDER_TABS: ProviderTab[] = [
+  { provider: 'template', label: '模板' },
+  { provider: 'mock', label: '模拟' },
+  { provider: 'model', label: '模型' }
+];
 
 function providerLabelOf(provider: LlmProvider): string {
   if (provider === 'mock') {
@@ -92,9 +101,12 @@ export struct ChatPage {
   @Local turns: ChatBubble[] = [];
   @Local inputText: string = '';
   @Local sending: boolean = false;
-  @Local providerLabel: string = '离线模板';
+  /** The provider this page answers with; the tab row switches it without touching settings. */
+  @Local provider: LlmProvider = 'template';
   @Local notice: string = '';
-  @Local confirmVisible: boolean = false;
+  /** One half-modal at a time; the kind picks the body and the height. */
+  @Local sheetVisible: boolean = false;
+  @Local sheetKind: string = '';
   @Local confirmItems: ConfirmSheetItem[] = [];
   @Local confirmDropped: number = 0;
   @Local confirmProviderLabel: string = '';
@@ -111,9 +123,8 @@ export struct ChatPage {
   @Local contextItems: ChatContextItem[] = [];
   @Local materials: ExperienceMaterial[] = [];
   @Local pickedMaterialIds: string[] = [];
-  @Local pickSheetVisible: boolean = false;
-  @Local spentYuan: number = 0;
-  @Local monthlyBudget: number = 30;
+  @Local chatTurns: number = 0;
+  @Local usedModel: boolean = false;
   @Local truncated: boolean = false;
   @Local retryAvailable: boolean = false;
   @Local settingsLinkAvailable: boolean = false;
@@ -133,8 +144,7 @@ export struct ChatPage {
       return;
     }
     this.readSettings(context).then((settings: AppSettings) => {
-      this.providerLabel = providerLabelOf(settings.llmProvider);
-      this.monthlyBudget = settings.llmMonthlyBudget;
+      this.provider = settings.llmProvider;
     }).catch(() => {
     });
     this.refreshLedger(context);
@@ -142,16 +152,27 @@ export struct ChatPage {
 
   private async refreshLedger(context: common.Context): Promise<void> {
     try {
-      const store = await LlmSpendStore.open(context);
-      const spend = await store.load();
-      this.spentYuan = spend.spentYuan;
+      const store = await ChatLedgerStore.open(context);
+      const ledger: ChatLedger = await store.load();
+      this.chatTurns = ledger.turns;
+      this.usedModel = ledger.usedModel;
     } catch (error) {
     }
   }
 
-  private ledgerText(): string {
-    const base = `本月已记账 ¥${this.spentYuan.toFixed(2)} / 预算 ¥${this.monthlyBudget}`;
-    return this.truncated ? `${base} · 上下文已截断` : base;
+  /** One finished turn counts once, whatever provider answered it. */
+  private async recordTurn(context: common.Context, provider: LlmProvider): Promise<void> {
+    try {
+      const store = await ChatLedgerStore.open(context);
+      const ledger: ChatLedger = await store.record(provider);
+      this.chatTurns = ledger.turns;
+      this.usedModel = ledger.usedModel;
+    } catch (error) {
+    }
+  }
+
+  private barText(): string {
+    return ledgerLine(this.chatTurns, this.usedModel);
   }
 
   /** Loads the object an entry carries; empty ids and missing rows leave the free conversation. */
@@ -230,7 +251,7 @@ export struct ChatPage {
     this.contextItems = mergePickedMaterials(this.entryItems, this.pickedMaterials());
   }
 
-  /** Loads the recent materials once, then opens the sheet even when the load failed. */
+  /** Loads the recent materials once, then opens the picker even when the load failed. */
   private async openMaterialPicker(): Promise<void> {
     if (this.materials.length === 0) {
       const context = this.getUIContext().getHostContext();
@@ -242,7 +263,7 @@ export struct ChatPage {
         }
       }
     }
-    this.pickSheetVisible = true;
+    this.openSheet('pick');
   }
 
   /** One pick changes the context, so the next non-template turn asks for confirmation again. */
@@ -261,6 +282,73 @@ export struct ChatPage {
   private contextBarLabel(): string {
     const picked = this.pickedMaterialIds.length;
     return picked > 0 ? `${this.contextLabel} · 已挑 ${picked} 条材料` : this.contextLabel;
+  }
+
+  /** One sheet at a time: the kind picks the body and the height. */
+  private sheetOpen(): boolean {
+    return this.sheetVisible;
+  }
+
+  private openSheet(kind: string): void {
+    if (this.sheetOpen()) {
+      return;
+    }
+    this.sheetKind = kind;
+    this.sheetVisible = true;
+  }
+
+  private closeSheet(): void {
+    this.sheetVisible = false;
+    this.sheetKind = '';
+  }
+
+  private sheetHeight(): number {
+    if (this.sheetKind === 'why') {
+      return 220;
+    }
+    if (this.sheetKind === 'pick') {
+      return 560;
+    }
+    if (this.sheetKind === 'more') {
+      return 280;
+    }
+    return 420;
+  }
+
+  /** Two page actions: the ledger and materials, then why the template comes first. */
+  private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [
+      {
+        content: {
+          label: '更多',
+          type: TextStyleMode.NORMAL,
+          componentId: 'chat.more',
+          action: () => {
+            this.openSheet('more');
+          }
+        }
+      },
+      {
+        content: {
+          label: '为什么',
+          type: TextStyleMode.NORMAL,
+          componentId: 'chat.why',
+          action: () => {
+            this.openSheet('why');
+          }
+        }
+      }
+    ];
+  }
+
+  /** The tab row switches the answering provider; a switch asks for confirmation again. */
+  private selectProvider(next: LlmProvider): void {
+    if (this.sending || this.sheetOpen() || this.provider === next) {
+      return;
+    }
+    this.provider = next;
+    this.confirmedThisSession = false;
+    this.confirmedContextKey = '';
   }
 
   private async readSettings(context: common.Context): Promise<AppSettings> {
@@ -328,21 +416,20 @@ export struct ChatPage {
     this.notice = '';
     try {
       const settings = await this.readSettings(context);
-      this.providerLabel = providerLabelOf(settings.llmProvider);
-      this.monthlyBudget = settings.llmMonthlyBudget;
-      if (settings.llmProvider !== 'template' && !this.isSessionConfirmed()) {
-        const built = buildChatContext(this.contextInput(), settings.llmProvider, CHAT_CONTEXT_CAP_CHARS);
+      const provider = this.provider;
+      if (provider !== 'template' && !this.isSessionConfirmed()) {
+        const built = buildChatContext(this.contextInput(), provider, CHAT_CONTEXT_CAP_CHARS);
         this.pendingTurn = text;
         this.pendingItems = built.allowed;
         this.confirmItems = this.sheetItems(built.allowed);
         this.confirmDropped = built.dropped.length;
-        this.confirmProviderLabel = providerLabelOf(settings.llmProvider);
+        this.confirmProviderLabel = providerLabelOf(provider);
         this.confirmHost = settings.llmBaseUrl;
-        this.confirmVisible = true;
+        this.openSheet('confirm');
         this.sending = false;
         return;
       }
-      await this.runTurn(context, text, settings.llmProvider !== 'template', this.contextItems, true);
+      await this.runTurn(context, text, provider !== 'template', this.contextItems, true);
     } catch (error) {
       this.sending = false;
       this.notice = EMPTY_REPLY;
@@ -357,20 +444,18 @@ export struct ChatPage {
     this.settingsLinkAvailable = false;
     this.truncated = false;
     if (appendUser) {
-      this.inputText = '';
-      this.turns = this.turns.concat([{ role: 'user', text: text, label: '', at: Date.now() }]);
+      this.turns = this.turns.concat([{ role: 'user', text: text, label: '' }]);
       this.scrollToBottom();
     }
     try {
       const service = await ChatService.create(context);
-      const outcome = await service.send(text, this.history, this.contextInputWith(items), Date.now(), confirmed);
-      this.providerLabel = providerLabelOf(outcome.provider);
+      const outcome = await service.send(text, this.history, this.contextInputWith(items), Date.now(), confirmed,
+        this.provider);
       this.truncated = outcome.truncated;
       this.turns = this.turns.concat([{
         role: 'assistant',
         text: outcome.reply,
-        label: providerLabelOf(outcome.provider),
-        at: Date.now()
+        label: providerLabelOf(outcome.provider)
       }]);
       this.history = this.history.concat([{ user: text, assistant: outcome.reply }]);
       if (outcome.fellBack) {
@@ -379,8 +464,9 @@ export struct ChatPage {
         this.settingsLinkAvailable = outcome.failure === 'auth';
       } else {
         this.notice = '';
+        this.inputText = '';
       }
-      this.refreshLedger(context);
+      await this.recordTurn(context, outcome.provider);
       this.latestCandidates = outcome.candidates;
       this.ignoredCandidateKeys = [];
       this.candidatesClosed = false;
@@ -389,7 +475,7 @@ export struct ChatPage {
       this.noteNotice = '';
       this.scrollToBottom();
     } catch (error) {
-      this.turns = this.turns.concat([{ role: 'assistant', text: EMPTY_REPLY, label: '', at: Date.now() }]);
+      this.turns = this.turns.concat([{ role: 'assistant', text: EMPTY_REPLY, label: '' }]);
       this.notice = EMPTY_REPLY;
     } finally {
       this.sending = false;
@@ -397,15 +483,17 @@ export struct ChatPage {
   }
 
   private scrollToBottom(): void {
-    try {
-      this.scroller.scrollEdge(Edge.Bottom);
-    } catch (error) {
-    }
+    setTimeout(() => {
+      try {
+        this.scroller.scrollEdge(Edge.Bottom);
+      } catch (error) {
+      }
+    }, 50);
   }
 
   private async confirmSend(): Promise<void> {
     const text = this.pendingTurn.trim();
-    this.confirmVisible = false;
+    this.closeSheet();
     this.pendingTurn = '';
     if (text.length === 0) {
       this.sending = false;
@@ -426,7 +514,7 @@ export struct ChatPage {
   }
 
   private cancelSend(): void {
-    this.confirmVisible = false;
+    this.closeSheet();
     this.pendingTurn = '';
     this.pendingItems = [];
     this.sending = false;
@@ -464,15 +552,20 @@ export struct ChatPage {
   }
 
   private acceptCandidate(index: number): void {
+    if (this.sheetOpen()) {
+      return;
+    }
     const candidate = this.candidateAt(index);
     if (candidate !== null) {
       this.notes = appendNote(this.notes, candidate.prompt);
       this.noteNotice = '';
-      this.scrollToBottom();
     }
   }
 
   private startRewrite(index: number): void {
+    if (this.sheetOpen()) {
+      return;
+    }
     const candidate = this.candidateAt(index);
     if (candidate === null) {
       return;
@@ -482,14 +575,19 @@ export struct ChatPage {
   }
 
   private fillRewrite(index: number): void {
+    if (this.sheetOpen()) {
+      return;
+    }
     this.notes = appendNote(this.notes, this.candidateEditText);
     this.editingCandidateKey = '';
     this.candidateEditText = '';
     this.noteNotice = '';
-    this.scrollToBottom();
   }
 
   private ignoreCandidate(index: number): void {
+    if (this.sheetOpen()) {
+      return;
+    }
     const key = `${index}`;
     if (!this.ignoredCandidateKeys.includes(key)) {
       this.ignoredCandidateKeys = this.ignoredCandidateKeys.concat([key]);
@@ -500,8 +598,7 @@ export struct ChatPage {
     }
   }
 
-  private restoreCandidates(): void {
-    this.ignoredCandidateKeys = [];
+  private expandCandidates(): void {
     this.candidatesClosed = false;
   }
 
@@ -543,48 +640,36 @@ export struct ChatPage {
 
   @Builder
   contextBar() {
-    Column({ space: 2 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text(`${this.contextBarLabel()} · ${this.providerLabel}`)
-          .id('chat_context_bar')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
-          .layoutWeight(1)
-        Text(this.pickedMaterialIds.length > 0 ? '已挑材料' : '挑材料')
-          .id('chat.pick.material')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.inkQuiet)
-          .height(AppTheme.spacing.touchMin)
-          .onClick(() => {
-            this.openMaterialPicker();
-          })
-      }
-      .width('100%')
-      Text(this.ledgerText())
-        .id('chat_ledger')
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FontWeight.Medium)
+    Row() {
+      Text(this.barText())
+        .id('chat_context_bar')
+        .fontSize(AppTheme.font.note)
         .fontColor(AppTheme.color.inkQuiet)
-        .lineHeight(roleLineHeight('reading'))
-        .width('100%')
+        .layoutWeight(1)
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-    .alignItems(HorizontalAlign.Start)
+    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s4 })
+    .alignItems(VerticalAlign.Center)
   }
 
   @Builder
   emptyState() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Text('可以就一条记录问一句，也可以直接问。')
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('问一句，或者带一段现场进来。')
         .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
-      Text('带进来的记录会先按密级与关系边界筛选；对方自述不会进入。')
+      Text('挑材料带进来')
+        .id('chat.empty.pick')
         .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
-        .lineHeight(roleLineHeight('note'))
-        .width('100%')
+        .fontColor(AppTheme.color.primary)
+        .height(AppTheme.spacing.touchMin)
+        .onClick(() => {
+          if (this.sheetOpen()) {
+            return;
+          }
+          this.openMaterialPicker();
+        })
     }
     .width('100%')
     .layoutWeight(1)
@@ -592,129 +677,43 @@ export struct ChatPage {
     .alignItems(HorizontalAlign.Start)
   }
 
-  /** The fallback explanation belongs to the latest answer only. */
-  private turnNote(turn: ChatBubble, index: number): string {
-    if (index !== this.turns.length - 1) {
-      return '';
-    }
-    if (this.notice.length === 0 || this.notice === turn.text) {
-      return '';
-    }
-    return this.notice;
-  }
-
-  /** Retry and settings actions sit under the latest answer's fallback note. */
-  private actionsOnTurn(index: number): boolean {
-    return index === this.turns.length - 1 && (this.retryAvailable || this.settingsLinkAvailable);
-  }
-
-  /** True when no answer can carry the notice, so the input bar shows it instead. */
-  private noticeInInputBar(): boolean {
-    if (this.notice.length === 0) {
-      return false;
-    }
-    return this.turns.length === 0 || this.turns[this.turns.length - 1].role !== 'assistant';
-  }
-
   @Builder
   messageList() {
-    List({ space: AppTheme.spacing.s12, scroller: this.scroller }) {
+    List({ space: AppTheme.spacing.s10, scroller: this.scroller }) {
       ForEach(this.turns, (turn: ChatBubble, index: number) => {
         ListItem() {
-          if (turn.role === 'user') {
-            Column({ space: AppTheme.spacing.s2 }) {
-              Text(turn.text)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.ink)
-                .lineHeight(roleLineHeight('body'))
-                .width('100%')
-              Text(formatMonthDayTime(turn.at))
-                .fontSize(AppTheme.font.note)
-                .fontColor(AppTheme.color.inkQuiet)
-                .lineHeight(roleLineHeight('note'))
+          Column({ space: AppTheme.spacing.s4 }) {
+            if (turn.label.length > 0) {
+              Text(turn.label)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textMuted)
                 .width('100%')
             }
-            .id(`chat_turn_${index}`)
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          } else {
-            SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s16, nodeId: `chat_turn_${index}` }) {
-              Column({ space: AppTheme.spacing.s8 }) {
-                Text(turn.text)
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.ink)
-                  .lineHeight(roleLineHeight('body'))
-                  .width('100%')
-                if (turn.label.length > 0 || this.turnNote(turn, index).length > 0 || this.actionsOnTurn(index)) {
-                  Column({ space: AppTheme.spacing.s2 }) {
-                    if (turn.label.length > 0) {
-                      Text(turn.label)
-                        .fontSize(AppTheme.font.note)
-                        .fontColor(AppTheme.color.inkQuiet)
-                        .lineHeight(roleLineHeight('note'))
-                        .width('100%')
-                    }
-                    if (this.turnNote(turn, index).length > 0) {
-                      Text(this.turnNote(turn, index))
-                        .id('chat_notice')
-                        .fontSize(AppTheme.font.note)
-                        .fontColor(AppTheme.color.inkQuiet)
-                        .lineHeight(roleLineHeight('note'))
-                        .width('100%')
-                    }
-                    if (this.actionsOnTurn(index)) {
-                      Row({ space: AppTheme.spacing.s8 }) {
-                        if (this.retryAvailable) {
-                          Text('重试')
-                            .id('chat_retry')
-                            .fontSize(AppTheme.font.body)
-                            .fontColor(AppTheme.color.inkQuiet)
-                            .height(AppTheme.spacing.touchMin)
-                            .onClick(() => {
-                              this.retryLast();
-                            })
-                        }
-                        if (this.settingsLinkAvailable) {
-                          Text('去设置')
-                            .id('chat_settings_link')
-                            .fontSize(AppTheme.font.body)
-                            .fontColor(AppTheme.color.inkQuiet)
-                            .height(AppTheme.spacing.touchMin)
-                            .onClick(() => {
-                              this.openSettings();
-                            })
-                        }
-                      }
-                      .width('100%')
-                    }
-                  }
-                  .width('100%')
-                  .alignItems(HorizontalAlign.Start)
-                }
-              }
+            Text(turn.text)
+              .fontSize(AppTheme.font.body)
+              .fontColor(AppTheme.color.text)
+              .lineHeight(roleLineHeight('body'))
               .width('100%')
-              .alignItems(HorizontalAlign.Start)
+            if (turn.role === 'assistant' && index === this.turns.length - 1) {
+              this.candidatePanel()
             }
           }
+          .id(`chat_turn_${index}`)
+          .width('100%')
+          .padding(AppTheme.spacing.s12)
+          .backgroundColor(turn.role === 'assistant' ? AppTheme.color.surface : AppTheme.color.tint)
+          .borderRadius(AppTheme.radius.md)
+          .alignItems(HorizontalAlign.Start)
         }
-        .width('100%')
       }, (turn: ChatBubble, index: number) => `${index}_${turn.role}`)
       if (this.sending) {
         ListItem() {
-          SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s16, nodeId: 'chat_reply_skeleton' }) {
-            Skeleton({ surface: 'block' })
-          }
-        }
-        .width('100%')
-      }
-      if (this.latestCandidates.length > 0) {
-        ListItem() {
-          this.candidatesBlock()
+          this.skeletonRow()
         }
       }
-      if (this.notes.length > 0) {
+      if (this.notice.length > 0) {
         ListItem() {
-          this.notesArea()
+          this.noticeRow()
         }
       }
     }
@@ -723,296 +722,283 @@ export struct ChatPage {
     .scrollBar(BarState.Auto)
   }
 
-  private candidateHasDetails(candidate: ContradictionCandidate): boolean {
-    return (candidate.basis ?? '').trim().length > 0 ||
-      (candidate.unknowns ?? '').trim().length > 0 ||
-      uncertaintyLabel(candidate.uncertainty ?? '').length > 0;
+  /** Three dots while the turn is out; the author's own words stay above them. */
+  @Builder
+  skeletonRow() {
+    Row({ space: AppTheme.spacing.s6 }) {
+      Circle({ width: 6, height: 6 }).fill(AppTheme.color.inkFaint)
+      Circle({ width: 6, height: 6 }).fill(AppTheme.color.inkFaint)
+      Circle({ width: 6, height: 6 }).fill(AppTheme.color.inkFaint)
+    }
+    .id('chat.skeleton')
+    .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.md)
+  }
+
+  /** A failure names its reason and what answered instead; retry or settings sit on the same row. */
+  @Builder
+  noticeRow() {
+    Column({ space: AppTheme.spacing.s4 }) {
+      Text(this.notice)
+        .id('chat_notice')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.textSecondary)
+        .width('100%')
+      Row({ space: AppTheme.spacing.s8 }) {
+        if (this.retryAvailable) {
+          Text('重试')
+            .id('chat_retry')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.primary)
+            .height(AppTheme.spacing.touchMin)
+            .onClick(() => {
+              this.retryLast();
+            })
+        }
+        if (this.settingsLinkAvailable) {
+          Text('去设置')
+            .id('chat_settings_link')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.primary)
+            .height(AppTheme.spacing.touchMin)
+            .onClick(() => {
+              this.openSettings();
+            })
+        }
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding(AppTheme.spacing.s12)
+    .backgroundColor(AppTheme.color.surfaceAlt)
+    .borderRadius(AppTheme.radius.md)
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
-  candidatesBlock() {
+  candidatePanel() {
     if (this.latestCandidates.length > 0) {
-      SurfaceFace({ form: 'held', contentPadding: AppTheme.spacing.s16, nodeId: 'chat_candidates' }) {
-        Column({ space: AppTheme.spacing.s8 }) {
-          Row({ space: AppTheme.spacing.s8 }) {
-            Text('追问候选')
+      Column({ space: AppTheme.spacing.s6 }) {
+        Row({ space: AppTheme.spacing.s8 }) {
+          Text('追问候选')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .layoutWeight(1)
+          if (this.candidatesClosed) {
+            Text('展开')
+              .id('chat_candidates_expand')
               .fontSize(AppTheme.font.caption)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(AppTheme.color.inkQuiet)
-              .lineHeight(roleLineHeight('label'))
-              .layoutWeight(1)
-            if (this.ignoredCandidateKeys.length > 0 || this.candidatesClosed) {
-              Text('全部恢复')
-                .id('chat_ignored_restore')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.inkQuiet)
-                .height(AppTheme.spacing.touchMin)
-                .onClick(() => {
-                  this.restoreCandidates();
-                })
-            }
-            if (!this.candidatesClosed) {
-              Text('收起')
-                .id('chat_candidates_close')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.inkQuiet)
-                .height(AppTheme.spacing.touchMin)
-                .onClick(() => {
-                  this.candidatesClosed = true;
-                })
-            }
-          }
-          .width('100%')
-
-          if (visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed).length > 0) {
-            Column({ space: AppTheme.spacing.s8 }) {
-              ForEach(visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed),
-                (item: VisibleCandidate) => {
-                  Column({ space: AppTheme.spacing.s2 }) {
-                    Row({ space: AppTheme.spacing.s8 }) {
-                      Text('候选')
-                        .fontSize(AppTheme.font.caption)
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor(AppTheme.color.inkQuiet)
-                        .lineHeight(roleLineHeight('label'))
-                      if ((item.candidate.gap ?? '').length > 0) {
-                        Text(item.candidate.gap)
-                          .fontSize(AppTheme.font.caption)
-                          .fontWeight(FontWeight.Medium)
-                          .fontColor(AppTheme.color.inkQuiet)
-                          .lineHeight(roleLineHeight('label'))
-                          .layoutWeight(1)
-                      }
-                    }
-                    .width('100%')
-                    Text(item.candidate.prompt)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.inkQuiet)
-                      .lineHeight(roleLineHeight('body'))
-                      .width('100%')
-                    if (this.candidateHasDetails(item.candidate)) {
-                      Column({ space: AppTheme.spacing.s2 }) {
-                        if ((item.candidate.basis ?? '').length > 0) {
-                          Text(`依据：${item.candidate.basis}`)
-                            .fontSize(AppTheme.font.note)
-                            .fontColor(AppTheme.color.inkQuiet)
-                            .lineHeight(roleLineHeight('note'))
-                            .width('100%')
-                        }
-                        if ((item.candidate.unknowns ?? '').length > 0) {
-                          Text(`未知：${item.candidate.unknowns}`)
-                            .fontSize(AppTheme.font.note)
-                            .fontColor(AppTheme.color.inkQuiet)
-                            .lineHeight(roleLineHeight('note'))
-                            .width('100%')
-                        }
-                        if (uncertaintyLabel(item.candidate.uncertainty ?? '').length > 0) {
-                          Text(`不确定度：${uncertaintyLabel(item.candidate.uncertainty ?? '')}`)
-                            .fontSize(AppTheme.font.note)
-                            .fontColor(AppTheme.color.inkQuiet)
-                            .lineHeight(roleLineHeight('note'))
-                            .width('100%')
-                        }
-                      }
-                      .width('100%')
-                      .alignItems(HorizontalAlign.Start)
-                      .margin({ top: AppTheme.spacing.s8 })
-                    }
-                    Row({ space: AppTheme.spacing.s8 }) {
-                      Text('接受')
-                        .id(`chat_candidate_${item.index}_accept`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.inkQuiet)
-                        .height(AppTheme.spacing.touchMin)
-                        .onClick(() => {
-                          this.acceptCandidate(item.index);
-                        })
-                      Text('改写')
-                        .id(`chat_candidate_${item.index}_rewrite`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.inkQuiet)
-                        .height(AppTheme.spacing.touchMin)
-                        .onClick(() => {
-                          this.startRewrite(item.index);
-                        })
-                      Text('忽略')
-                        .id(`chat_candidate_${item.index}_ignore`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.inkQuiet)
-                        .height(AppTheme.spacing.touchMin)
-                        .onClick(() => {
-                          this.ignoreCandidate(item.index);
-                        })
-                    }
-                    .width('100%')
-                    if (this.editingCandidateKey === `${item.index}`) {
-                      TextArea({ text: this.candidateEditText, placeholder: '改成自己的问法' })
-                        .id('chat_candidate_edit')
-                        .fontSize(AppTheme.font.caption)
-                        .height(84)
-                        .padding(AppTheme.spacing.s8)
-                        .backgroundColor(AppTheme.color.surfaceAlt)
-                        .borderRadius(AppTheme.radius.sm)
-                        .onChange((value: string) => {
-                          this.candidateEditText = value;
-                        })
-                      Text('填入改写')
-                        .id(`chat_candidate_${item.index}_fill`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.inkQuiet)
-                        .height(AppTheme.spacing.touchMin)
-                        .onClick(() => {
-                          this.fillRewrite(item.index);
-                        })
-                    }
-                  }
-                  .width('100%')
-                  .alignItems(HorizontalAlign.Start)
-                }, (item: VisibleCandidate) => `${item.index}_${item.candidate.prompt}`)
-            }
-            .width('100%')
+              .fontColor(AppTheme.color.primary)
+              .height(AppTheme.spacing.touchMin)
+              .onClick(() => {
+                if (this.sheetOpen()) {
+                  return;
+                }
+                this.expandCandidates();
+              })
           } else {
-            Text('这一轮的候选都收起了。')
-              .fontSize(AppTheme.font.note)
-              .fontColor(AppTheme.color.inkQuiet)
-              .lineHeight(roleLineHeight('note'))
-              .width('100%')
+            Text('收起')
+              .id('chat_candidates_close')
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.primary)
+              .height(AppTheme.spacing.touchMin)
+              .onClick(() => {
+                if (this.sheetOpen()) {
+                  return;
+                }
+                this.candidatesClosed = true;
+              })
           }
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
+
+        ForEach(visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed),
+          (item: VisibleCandidate) => {
+            Column({ space: AppTheme.spacing.s4 }) {
+              Text(item.candidate.gap)
+                .fontSize(AppTheme.font.caption)
+                .fontColor(AppTheme.color.textSecondary)
+                .width('100%')
+              Text(item.candidate.prompt)
+                .fontSize(AppTheme.font.body)
+                .fontColor(AppTheme.color.text)
+                .width('100%')
+              if ((item.candidate.basis ?? '').length > 0) {
+                Text(`依据：${item.candidate.basis}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+              if ((item.candidate.unknowns ?? '').length > 0) {
+                Text(`未知：${item.candidate.unknowns}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+              if (uncertaintyLabel(item.candidate.uncertainty ?? '').length > 0) {
+                Text(`不确定度：${uncertaintyLabel(item.candidate.uncertainty ?? '')}`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .width('100%')
+              }
+              Row({ space: AppTheme.spacing.s8 }) {
+                Text('接受')
+                  .id(`chat_candidate_${item.index}_accept`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.acceptCandidate(item.index);
+                  })
+                Text('改写')
+                  .id(`chat_candidate_${item.index}_rewrite`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.startRewrite(item.index);
+                  })
+                Text('忽略')
+                  .id(`chat_candidate_${item.index}_ignore`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.textMuted)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.ignoreCandidate(item.index);
+                  })
+              }
+              .width('100%')
+              if (this.editingCandidateKey === `${item.index}`) {
+                TextArea({ text: this.candidateEditText, placeholder: '改成自己的问法' })
+                  .id('chat_candidate_edit')
+                  .fontSize(AppTheme.font.caption)
+                  .height(84)
+                  .padding(AppTheme.spacing.s8)
+                  .backgroundColor(AppTheme.color.surfaceAlt)
+                  .borderRadius(AppTheme.radius.sm)
+                  .onChange((value: string) => {
+                    this.candidateEditText = value;
+                  })
+                Text('填入改写')
+                  .id(`chat_candidate_${item.index}_fill`)
+                  .fontSize(AppTheme.font.caption)
+                  .fontColor(AppTheme.color.primary)
+                  .height(AppTheme.spacing.touchMin)
+                  .onClick(() => {
+                    this.fillRewrite(item.index);
+                  })
+              }
+            }
+            .width('100%')
+            .padding(AppTheme.spacing.s8)
+            .backgroundColor(AppTheme.color.surface)
+            .borderRadius(AppTheme.radius.sm)
+            .alignItems(HorizontalAlign.Start)
+          }, (item: VisibleCandidate) => `${item.index}_${item.candidate.prompt}`)
+
+        if (visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed).length === 0) {
+          Text(this.candidatesClosed ? '这一轮的候选都收起了。' : '这一轮的候选都处理过了。')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.textMuted)
+            .width('100%')
+        }
       }
+      .width('100%')
+      .padding(AppTheme.spacing.s10)
+      .backgroundColor(AppTheme.color.surfaceAlt)
+      .borderRadius(AppTheme.radius.md)
+      .alignItems(HorizontalAlign.Start)
     }
   }
 
   @Builder
   notesArea() {
     if (this.notes.length > 0) {
-      SurfaceFace({ form: 'open', contentPadding: AppTheme.spacing.s16, nodeId: 'chat_notes_face' }) {
-        Column() {
-          Text('整理区')
-            .fontSize(AppTheme.font.reading)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(AppTheme.color.ink)
-            .lineHeight(roleLineHeight('reading'))
-            .width('100%')
-          TextArea({ text: this.notes, placeholder: '收下的追问' })
-            .id('chat_notes')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.ink)
-            .lineHeight(roleLineHeight('body'))
-            .height(88)
-            .padding(AppTheme.spacing.s10)
-            .margin({ top: AppTheme.spacing.s2 })
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
-            .onChange((value: string) => {
-              this.notes = value;
-              this.noteNotice = '';
-            })
-          Row({ space: AppTheme.spacing.s8 }) {
-            if (this.noteNotice.length > 0) {
-              Text(this.noteNotice)
-                .fontSize(AppTheme.font.note)
-                .fontColor(AppTheme.color.inkQuiet)
-                .lineHeight(roleLineHeight('note'))
-                .layoutWeight(1)
-            } else {
-              Blank()
-            }
-            Text('存为速记')
-              .id('chat_save_note')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(sheetHex())
-              .height(AppTheme.spacing.touch)
-              .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-              .backgroundColor(AppTheme.color.ink)
-              .borderRadius(AppTheme.radius.control)
-              .textAlign(TextAlign.Center)
-              .onClick(() => {
-                this.saveNotes();
-              })
+      Column({ space: AppTheme.spacing.s6 }) {
+        TextArea({ text: this.notes, placeholder: '收下的追问' })
+          .id('chat_notes')
+          .fontSize(AppTheme.font.body)
+          .height(88)
+          .padding(AppTheme.spacing.s10)
+          .backgroundColor(AppTheme.color.surface)
+          .borderRadius(AppTheme.radius.sm)
+          .onChange((value: string) => {
+            this.notes = value;
+            this.noteNotice = '';
+          })
+        Row({ space: AppTheme.spacing.s8 }) {
+          if (this.noteNotice.length > 0) {
+            Text(this.noteNotice)
+              .fontSize(AppTheme.font.caption)
+              .fontColor(AppTheme.color.textMuted)
+              .layoutWeight(1)
+          } else {
+            Blank()
           }
-          .width('100%')
-          .margin({ top: AppTheme.spacing.s16 })
+          Text('存为速记')
+            .id('chat_save_note')
+            .fontSize(AppTheme.font.caption)
+            .fontColor(AppTheme.color.primary)
+            .height(AppTheme.spacing.touchMin)
+            .onClick(() => {
+              this.saveNotes();
+            })
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
+      .padding({ top: AppTheme.spacing.s6 })
     }
   }
 
   @Builder
   chatSendKey() {
     Stack() {
-      Row()
-        .width(AppTheme.spacing.touch)
-        .height(AppTheme.spacing.touch)
-        .backgroundColor(this.sending ? AppTheme.color.inkFaint : AppTheme.color.ink)
-        .borderRadius(AppTheme.radius.control)
+      Circle({ width: AppTheme.spacing.touch, height: AppTheme.spacing.touch })
+        .fill(this.sending ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
         .fontSize(20)
-        .fontColor([sheetHex()])
+        .fontColor([AppTheme.color.onPrimary])
     }
     .width(AppTheme.spacing.touch)
     .height(AppTheme.spacing.touch)
     .id('chat_send')
     .accessibilityText('发送')
     .onClick(() => {
-      if (!this.sending) {
+      if (!this.sending && !this.sheetOpen()) {
         this.submit();
       }
     })
   }
 
+  /** Three providers on one line; the chosen one is drawn in full ink. */
+  @Builder
+  providerTabs() {
+    Row({ space: AppTheme.spacing.s16 }) {
+      ForEach(PROVIDER_TABS, (tab: ProviderTab) => {
+        Text(tab.label)
+          .id(`chat.provider.${tab.provider}`)
+          .fontSize(AppTheme.font.caption)
+          .fontWeight(this.provider === tab.provider ? FontWeight.Medium : FontWeight.Regular)
+          .fontColor(this.provider === tab.provider ? AppTheme.color.ink : AppTheme.color.inkQuiet)
+          .height(AppTheme.spacing.touchMin)
+          .onClick(() => {
+            this.selectProvider(tab.provider);
+          })
+      }, (tab: ProviderTab) => tab.provider)
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+  }
+
   @Builder
   inputBar() {
     Column({ space: AppTheme.spacing.s6 }) {
-      if (this.sending) {
-        Text('正在回应…')
-          .id('chat_loading')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .lineHeight(roleLineHeight('note'))
-          .width('100%')
-      }
-      if (this.noticeInInputBar()) {
-        Column({ space: AppTheme.spacing.s4 }) {
-          Text(this.notice)
-            .id('chat_notice')
-            .fontSize(AppTheme.font.note)
-            .fontColor(AppTheme.color.inkQuiet)
-            .lineHeight(roleLineHeight('note'))
-            .width('100%')
-          Row({ space: AppTheme.spacing.s8 }) {
-            if (this.retryAvailable) {
-              Text('重试')
-                .id('chat_retry')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.inkQuiet)
-                .height(AppTheme.spacing.touchMin)
-                .onClick(() => {
-                  this.retryLast();
-                })
-            }
-            if (this.settingsLinkAvailable) {
-              Text('去设置')
-                .id('chat_settings_link')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.inkQuiet)
-                .height(AppTheme.spacing.touchMin)
-                .onClick(() => {
-                  this.openSettings();
-                })
-            }
-          }
-          .width('100%')
-        }
-        .width('100%')
-      }
+      this.providerTabs()
       Row({ space: AppTheme.spacing.s8 }) {
-        TextInput({ text: this.inputText, placeholder: '问一句，或者贴一段想不通的事' })
+        TextInput({ text: this.inputText, placeholder: '写一句' })
           .id('chat_input')
           .fontSize(AppTheme.font.body)
           .layoutWeight(1)
@@ -1020,7 +1006,7 @@ export struct ChatPage {
           .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10 })
           .backgroundColor(AppTheme.color.surface)
           .borderRadius(AppTheme.radius.control)
-          .enabled(!this.sending)
+          .enabled(!this.sending && !this.sheetOpen())
           .onChange((value: string) => {
             this.inputText = value;
             this.notice = '';
@@ -1030,16 +1016,6 @@ export struct ChatPage {
             this.chatSendKey()
           },
           primaryButtonBuilderWidth: LengthMetrics.vp(AppTheme.spacing.touch),
-          endButtons: [new ActionBarButton({
-            baseIcon: $r('sys.symbol.plus'),
-            id: 'chat_pick_material_bar',
-            accessibilityText: '附加上下文',
-            backgroundColor: ColorMetrics.resourceColor(AppTheme.color.surfaceAlt),
-            iconFillColor: ColorMetrics.resourceColor(AppTheme.color.text),
-            onClick: () => {
-              this.openMaterialPicker();
-            }
-          })],
           actionBarStyle: new ActionBarStyle({
             backgroundColor: ColorMetrics.resourceColor(AppTheme.color.surface),
             backgroundBlurStyle: BlurStyle.NONE,
@@ -1057,32 +1033,122 @@ export struct ChatPage {
   @Builder
   body() {
     Column() {
-      Column() {
-        this.contextBar()
-        if (this.turns.length === 0) {
-          this.emptyState()
-        } else {
-          this.messageList()
-        }
-        this.inputBar()
+      if (this.turns.length === 0) {
+        this.emptyState()
+      } else {
+        this.messageList()
       }
-      .width('100%')
-      .height('100%')
-      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-      .backgroundColor(AppTheme.color.page)
-      .bindSheet($$this.confirmVisible, this.confirmSheet(), {
-        height: 380,
-        dragBar: false,
-        backgroundColor: AppTheme.color.surface
-      })
+      this.notesArea()
+      this.contextBar()
+      this.inputBar()
     }
     .width('100%')
     .height('100%')
-    .bindSheet($$this.pickSheetVisible, this.pickSheet(), {
-      height: 520,
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .backgroundColor(AppTheme.color.page)
+  }
+
+  @Builder
+  pageBody() {
+    Stack() {
+      this.body()
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet($$this.sheetVisible, this.sheetBody(), {
+      height: this.sheetHeight(),
       dragBar: true,
-      backgroundColor: AppTheme.color.surfaceWarm
+      backgroundColor: sheetHex(),
+      radius: {
+        topLeft: AppTheme.radius.sheet,
+        topRight: AppTheme.radius.sheet,
+        bottomLeft: 0,
+        bottomRight: 0
+      }
     })
+  }
+
+  @Builder
+  sheetBody() {
+    if (this.sheetKind === 'confirm') {
+      this.confirmSheet()
+    } else if (this.sheetKind === 'pick') {
+      this.pickSheet()
+    } else if (this.sheetKind === 'why') {
+      this.whySheet()
+    } else {
+      this.moreSheet()
+    }
+  }
+
+  /** The ledger and the material that rides along, both one sheet away. */
+  @Builder
+  moreSheet() {
+    Column({ space: AppTheme.spacing.s8 }) {
+      Text('账本')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+      Text(this.barText())
+        .id('chat.ledger')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      if (this.truncated) {
+        Text('上下文已截断。')
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+      Text('上下文材料')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+        .margin({ top: AppTheme.spacing.s8 })
+      Column({ space: AppTheme.spacing.s4 }) {
+        if (this.contextItems.length === 0) {
+          Text('自由对话，没有带材料。')
+            .fontSize(AppTheme.font.note)
+            .fontColor(AppTheme.color.inkQuiet)
+            .width('100%')
+        } else {
+          Text(this.contextBarLabel())
+            .fontSize(AppTheme.font.body)
+            .fontColor(AppTheme.color.ink)
+            .width('100%')
+          ForEach(this.contextItems, (item: ChatContextItem) => {
+            Text(`${contextKindLabel(item.kind)} · ${item.id} · ${securityLevelText(item.level)}`)
+              .fontSize(AppTheme.font.note)
+              .fontColor(AppTheme.color.inkQuiet)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+          }, (item: ChatContextItem) => `${item.kind}:${item.id}`)
+        }
+      }
+      .id('chat.materials')
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      Text(this.pickedMaterialIds.length > 0 ? '改挑材料' : '挑材料带进来')
+        .id('chat.more.pick')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.primary)
+        .height(AppTheme.spacing.touchMin)
+        .margin({ top: AppTheme.spacing.s8 })
+        .onClick(() => {
+          this.closeSheet();
+          this.openMaterialPicker();
+        })
+    }
+    .id('chat.more.sheet')
+    .width('100%')
+    .padding(AppTheme.spacing.s16)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  whySheet() {
+    WhySheet({ body: WHY_CHAT_TEMPLATE })
   }
 
   @Builder
@@ -1108,6 +1174,14 @@ export struct ChatPage {
       .width('100%')
       .layoutWeight(1)
       .scrollBar(BarState.Auto)
+      Text('完成')
+        .id('chat.pick.done')
+        .fontSize(AppTheme.font.caption)
+        .fontColor(AppTheme.color.primary)
+        .height(AppTheme.spacing.touchMin)
+        .onClick(() => {
+          this.closeSheet();
+        })
     }
     .id('chat.pick.sheet')
     .width('100%')
@@ -1119,7 +1193,7 @@ export struct ChatPage {
   @Builder
   confirmSheet() {
     RequestConfirmSheet({
-      visible: this.confirmVisible,
+      visible: this.sheetVisible,
       providerLabel: this.confirmProviderLabel,
       host: this.confirmHost,
       items: this.confirmItems,
@@ -1143,8 +1217,9 @@ export struct ChatPage {
       route: ROUTES.CHAT,
       title: term('chat'),
       content: () => {
-        this.body();
+        this.pageBody();
       },
+      menuItems: this.pageMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param !== undefined) {

@@ -93,20 +93,22 @@ export class ChatService {
 
   /** Runs one turn: assemble context, route by provider, record the ledger and always answer. */
   async send(turn: string, history: ChatHistoryTurn[], contextInput: ChatContextInput,
-    now: number = Date.now(), confirmed: boolean = false): Promise<ChatOutcome> {
-    const built = buildChatContext(contextInput, this.settings.llmProvider, CHAT_CONTEXT_CAP_CHARS);
+    now: number = Date.now(), confirmed: boolean = false,
+    providerOverride?: LlmProvider): Promise<ChatOutcome> {
+    const provider: LlmProvider = providerOverride ?? this.settings.llmProvider;
+    const built = buildChatContext(contextInput, provider, CHAT_CONTEXT_CAP_CHARS);
     const offline = await this.template.analyze(this.templateInput(turn, built.allowed), { now: now });
-    if (this.settings.llmProvider === 'template') {
+    if (provider === 'template') {
       return this.asOutcome(chatReplyFallback('template'), offline, 'template', false, '离线模板', built, 'none');
     }
     if (!confirmed) {
-      const chars = this.settings.llmProvider === 'mock' ? 0 : this.inputChars(built, history);
-      await this.audit(this.settings.llmProvider, built.allowed, chars, false, true);
+      const chars = provider === 'mock' ? 0 : this.inputChars(built, history);
+      await this.audit(provider, built.allowed, chars, false, true);
       return this.asOutcome(chatReplyFallback('template'), offline, 'template', true,
         UNCONFIRMED_MESSAGE, built, 'unconfirmed');
     }
     return ChatService.runExclusive(async (): Promise<ChatOutcome> => {
-      if (this.settings.llmProvider === 'model') {
+      if (provider === 'model') {
         const inputChars = this.inputChars(built, history);
         if (this.settings.llmMonthlyBudget <= 0) {
           await this.audit('model', built.allowed, inputChars, true, true);
@@ -131,7 +133,6 @@ export class ChatService {
             BUDGET_MESSAGE, built, 'budget');
         }
       }
-      const provider = this.settings.llmProvider;
       const auditChars = provider === 'mock' ? 0 : this.inputChars(built, history);
       let content = '';
       try {
