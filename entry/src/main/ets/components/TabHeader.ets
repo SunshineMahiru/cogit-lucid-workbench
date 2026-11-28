@@ -8,7 +8,11 @@ export struct TabHeader {
   @Param compact: boolean = false;
   @Param actionLabel: string = '';
   @Param actionId: string = '';
+  @Param showBack: boolean = false;
+  @Param backId: string = 'nav.destination.back';
   @Event onAction: () => void = () => {
+  };
+  @Event onBack: () => void = () => {
   };
 
   build() {
@@ -16,8 +20,13 @@ export struct TabHeader {
       title: this.title,
       actionLabel: this.actionLabel,
       actionId: this.actionId,
+      showBack: this.showBack,
+      backId: this.backId,
       onAction: () => {
         this.onAction();
+      },
+      onBack: () => {
+        this.onBack();
       }
     })
   }

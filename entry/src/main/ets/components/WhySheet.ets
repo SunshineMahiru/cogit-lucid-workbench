@@ -21,6 +21,9 @@ export const WHY_TIME_KEEPS = '有些理解只能由未来的生命完成。把�
 /** Why a ring grows wider for a busier week and never for a better one. */
 export const WHY_RINGS_WIDTH = '中心是年初，最外是当下。圈宽由那一周写了多少长成，纹理由现场与感受的比例决定。空着的时候，图形仍然成立。';
 
+/** Why the figure on the mine page grows only from the traces themselves. */
+export const WHY_SHAPE_GROWS = '图只由痕迹的量与分布长成。空着的时候，图仍然成立。它不评价你，也不催你。';
+
 /** One sheet, one short reason; the body stays under 120 characters. */
 @ComponentV2
 export struct WhySheet {

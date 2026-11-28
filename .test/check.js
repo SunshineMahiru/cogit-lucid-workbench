@@ -4811,9 +4811,9 @@ test('待回应计数读新表，首页入口指向他者页', () => {
   assert.ok(home.includes('route: ROUTES.OTHER'));
   assert.strictEqual(home.includes('value: `${this.agendaReply}`'), false);
   assert.ok(placement.includes("id: 'drawer_other'"));
-  const mine = fs.readFileSync('entry/src/main/ets/views/MineView.ets', 'utf8');
-  assert.ok(mine.includes("'旧关系'"));
-  assert.ok(mine.includes("'只读历史'"));
+  const settings = fs.readFileSync('entry/src/main/ets/pages/SettingsPage.ets', 'utf8');
+  assert.ok(settings.includes("'旧关系'"));
+  assert.ok(settings.includes("'只读历史'"));
   const dao = fs.readFileSync('entry/src/main/ets/db/dao/OtherDao.ts', 'utf8');
   assert.ok(dao.includes('async countAwaitingReply()'));
   assert.ok(dao.includes('predicates.equalTo(MY_INFERENCE_COLS.AWAITING_REPLY, 1)'));
@@ -6739,7 +6739,7 @@ test('我的形状按本人挑选取三句话与三个词，全部可以空着',
   assert.strictEqual(emptyShape.empty, true);
   assert.strictEqual(emptyShape.sentences.length, 0);
   assert.strictEqual(emptyShape.words.length, 0);
-  assert.strictEqual(SHAPE_EMPTY_NOTICE, '空圈。没有痕迹。');
+  assert.strictEqual(SHAPE_EMPTY_NOTICE, '还没有痕迹。');
   const filled = buildShape(buildRings(materials, 2026), materials, ['a'], entries, ['vow']);
   assert.strictEqual(filled.empty, false);
   assert.strictEqual(filled.sentences.length, 1);
@@ -6801,6 +6801,62 @@ test('我的形状挂在「我的」顶部，挑选页可挑可清空', () => {
   assert.ok(page.includes("id('shape_no_word')"));
   assert.ok(page.includes("buttonId: 'shape_open_lexicon'"));
   assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.LEXICON, null)'));
+});
+
+test('我的页首屏三块与三个半模态', () => {
+  const view = fs.readFileSync('entry/src/main/ets/views/MineView.ets', 'utf8');
+  const card = fs.readFileSync('entry/src/main/ets/components/MyShapeCard.ets', 'utf8');
+  const identity = fs.readFileSync('entry/src/main/ets/components/IdentityCard.ets', 'utf8');
+  const settings = fs.readFileSync('entry/src/main/ets/pages/SettingsPage.ets', 'utf8');
+  const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
+  // 首屏只留三块：合成图、三个入口、身份，顺序固定。
+  assert.ok(view.indexOf('this.shapeBlock()') > 0);
+  assert.ok(view.indexOf('this.shapeBlock()') < view.indexOf('this.entriesRow()'));
+  assert.ok(view.indexOf('this.entriesRow()') < view.indexOf('this.identityBlock()'));
+  // 旧七行入口离开首屏。
+  for (const gone of ['mine_entry_identity', 'mine_entry_settings', 'mine_entry_background',
+    'mine_entry_lexicon', 'mine_entry_relation', 'mine_entry_rule', 'mine_entry_encounter']) {
+    assert.strictEqual(view.includes(gone), false);
+  }
+  // 三个入口：设置、数据、关于。
+  assert.ok(view.includes("id: 'mine.entry.settings'"));
+  assert.ok(view.includes("id: 'mine.entry.data'"));
+  assert.ok(view.includes("id: 'mine.entry.about'"));
+  assert.ok(view.includes('route: ROUTES.SETTINGS'));
+  assert.ok(view.includes('route: ROUTES.ANALYTICS'));
+  // 标题与 48 vp 返回热区；身份入口沿用原节点。
+  assert.ok(view.includes('showBack: true'));
+  assert.ok(view.includes('this.pathStack.pop()'));
+  assert.ok(identity.includes("id('identity_card_edit')"));
+  // 半模态互斥：任一半模态打开时首屏入口不响应。
+  assert.ok(view.includes('private sheetOpen(): boolean'));
+  assert.ok(view.includes('return this.sheetVisible || this.shapeSheetOpen;'));
+  assert.ok(view.includes('if (this.sheetOpen()) {'));
+  assert.ok(view.includes('this.shapeSheetOpen = open;'));
+  // 这张图：图可点开，四个动作与空态都在。
+  assert.ok(card.includes('openFigureSheet'));
+  assert.ok(card.includes("id('shape_caption')"));
+  assert.ok(card.includes("buttonId: 'shape_pick'"));
+  assert.ok(card.includes("buttonId: 'shape_pick_words'"));
+  assert.ok(card.includes("buttonId: 'shape_take_color'"));
+  assert.ok(card.includes("id('mine.shape.export')"));
+  assert.ok(card.includes("id('mine.shape.empty')"));
+  assert.ok(card.includes('SHAPE_EMPTY_NOTICE'));
+  assert.ok(card.includes('bindSheet($$this.sheetVisible'));
+  assert.ok(card.includes("this.sheetKind === 'color'"));
+  // 关于：版本、许可、隐私说明。
+  assert.ok(view.includes("id('mine.about.sheet')"));
+  assert.ok(view.includes('bundleManager.getBundleInfoForSelf'));
+  assert.ok(view.includes('AGPL-3.0'));
+  assert.ok(view.includes('所有记录留在本机，导出与备份由你逐次确认。'));
+  // 为什么：标题栏入口与固定正文。
+  assert.ok(view.includes("actionId: 'mine.why'"));
+  assert.ok(view.includes('WhySheet({ body: WHY_SHAPE_GROWS })'));
+  assert.ok(why.includes('图只由痕迹的量与分布长成。空着的时候，图仍然成立。它不评价你，也不催你。'));
+  // 旧入口在设置页保留。
+  assert.ok(settings.includes("'settings_entry_lexicon'"));
+  assert.ok(settings.includes("'settings_entry_relation'"));
+  assert.ok(settings.includes("'settings_entry_rule'"));
 });
 
 test('我的形状合成图取既定布局与字阶', () => {

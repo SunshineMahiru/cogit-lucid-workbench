@@ -27,7 +27,7 @@ export interface MyShape {
   empty: boolean;
 }
 
-export const SHAPE_EMPTY_NOTICE = '空圈。没有痕迹。';
+export const SHAPE_EMPTY_NOTICE = '还没有痕迹。';
 
 export const SHAPE_CANNOT_SAY: string[] = [
   '图只由痕迹的量与分布长成，不反映任何级别',

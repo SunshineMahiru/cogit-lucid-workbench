@@ -874,6 +874,37 @@ export struct SettingsPage {
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s24 })
   }
 
+  /** A secondary page that used to be listed on the mine tab. */
+  @Builder
+  linkRow(rowId: string, label: string, hint: string, route: string) {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Column({ space: 2 }) {
+        Text(label)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.text)
+          .width('100%')
+        Text(hint)
+          .fontSize(AppTheme.font.caption)
+          .fontColor(AppTheme.color.textMuted)
+          .width('100%')
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(16)
+        .fontColor([AppTheme.color.textMuted])
+    }
+    .id(rowId)
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(label)
+    .onClick(() => {
+      this.navStack.pushPathByName(route, null);
+    })
+  }
+
   build() {
     AppDestination({
       route: 'settings',
@@ -1417,6 +1448,21 @@ export struct SettingsPage {
                       .fontColor(AppTheme.color.textMuted)
                   }
                   .width('100%')
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+
+              SectionCard() {
+                Column({ space: 10 }) {
+                  Text('入口')
+                    .fontSize(AppTheme.font.subtitle)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(AppTheme.color.text)
+                    .width('100%')
+                  this.linkRow('settings_entry_lexicon', '我的词典', '改应用里的称呼', ROUTES.LEXICON)
+                  this.linkRow('settings_entry_relation', '旧关系', '只读历史', ROUTES.RELATION)
+                  this.linkRow('settings_entry_rule', '规则', '五档位置与试用', ROUTES.RULE)
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)

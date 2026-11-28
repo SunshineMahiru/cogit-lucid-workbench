@@ -33,7 +33,11 @@ const HUB_ID = 'mine.shape.hub';
 @ComponentV2
 export struct MyShapeCard {
   @Param refreshToken: number = 0;
+  /** True while a half-modal owned by the page is open over this figure. */
+  @Param blocked: boolean = false;
   @Event onPick: (section: string) => void = (_section: string) => {
+  };
+  @Event onSheetChange: (open: boolean) => void = (_open: boolean) => {
   };
   @Local shape: MyShape | null = null;
   @Local sentenceIds: string[] = [];
@@ -44,7 +48,9 @@ export struct MyShapeCard {
   @Local exportResult: string = '';
   /** True where componentSnapshot cannot run, e.g. the DevEco Previewer. */
   @Local snapshotUnsupported: boolean = false;
-  @Local colorSheetOpen: boolean = false;
+  /** One sheet at a time: 'shape' lists the figure's actions, 'color' holds the picker. */
+  @Local sheetKind: string = '';
+  @Local sheetVisible: boolean = false;
   @Local brandDraft: string = '';
   @Local brandDark: boolean = false;
   @Local brandNotice: string = '';
@@ -335,6 +341,29 @@ export struct MyShapeCard {
     }
   }
 
+  private openFigureSheet(): void {
+    if (!this.ready || this.blocked || this.sheetVisible) {
+      return;
+    }
+    this.showSheet('shape');
+  }
+
+  private showSheet(kind: string): void {
+    this.sheetKind = kind;
+    this.sheetVisible = true;
+    this.onSheetChange(true);
+  }
+
+  private closeSheet(): void {
+    this.sheetVisible = false;
+    this.sheetKind = '';
+    this.onSheetChange(false);
+  }
+
+  private sheetHeight(): number {
+    return this.sheetKind === 'color' ? 640 : 320;
+  }
+
   private async openColorSheet(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
@@ -347,7 +376,7 @@ export struct MyShapeCard {
       resourceManager.ColorMode.DARK;
     try {
       this.brandDraft = await (await BrandStore.open(context)).load();
-      this.colorSheetOpen = true;
+      this.showSheet('color');
     } catch (error) {
       this.colorError = '取色没有打开，颜色保持不变。';
     }
@@ -450,6 +479,13 @@ export struct MyShapeCard {
           .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
+      if (this.colorError.length > 0) {
+        Text(this.colorError)
+          .id('mine_color_error')
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+      }
     }
     .width('100%')
     .padding(AppTheme.spacing.s16)
@@ -462,6 +498,110 @@ export struct MyShapeCard {
     return shapeSentenceSpec().lineHeight * shapeSentenceSpec().maxLines
       + layout.sentenceGap + layout.thumbDiameter + layout.sentenceGap
       + shapeWordSpec().lineHeight * 2;
+  }
+
+  @Builder
+  shapeSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('这张图')
+        .fontSize(AppTheme.font.subtitle)
+        .fontWeight(FONT_WEIGHT.subtitle)
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      Text(this.caption())
+        .id('shape_caption')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .width('100%')
+      Row({ space: AppTheme.spacing.s8 }) {
+        TextButton({
+          label: '换句子',
+          buttonId: 'shape_pick',
+          onTap: () => {
+            this.closeSheet();
+            this.onPick('sentences');
+          }
+        })
+        TextButton({
+          label: '换词',
+          buttonId: 'shape_pick_words',
+          onTap: () => {
+            this.closeSheet();
+            this.onPick('words');
+          }
+        })
+        TextButton({
+          label: '取色',
+          buttonId: 'shape_take_color',
+          onTap: () => {
+            this.openColorSheet();
+          }
+        })
+      }
+      .width('100%')
+
+      Text(this.exportLabel())
+        .id('mine.shape.export')
+        .fontSize(AppTheme.font.reading)
+        .fontWeight(FONT_WEIGHT.reading)
+        .fontColor(this.exportEnabled() ? sheetHex() : AppTheme.color.inkFaint)
+        .backgroundColor(this.exportEnabled() ? AppTheme.color.ink : AppTheme.color.page)
+        .height(AppTheme.spacing.touch)
+        .width('100%')
+        .borderRadius(AppTheme.radius.control)
+        .textAlign(TextAlign.Center)
+        .accessibilityText('导出我的图为图片')
+        .margin({ top: AppTheme.spacing.s4 })
+        .onClick(() => {
+          this.runExport();
+        })
+
+      if (this.exportBlockedReason().length > 0) {
+        Text(this.exportBlockedReason())
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+
+      if (this.exportError.length > 0) {
+        Text(this.exportError)
+          .fontSize(AppTheme.font.body)
+          .fontColor(AppTheme.color.ink)
+          .width('100%')
+        TextButton({
+          label: '重试',
+          buttonId: 'mine.shape.export.retry',
+          muted: true,
+          onTap: () => {
+            this.runExport();
+          }
+        })
+      }
+
+      if (this.exportResult.length > 0) {
+        Text(this.exportResult)
+          .fontSize(AppTheme.font.note)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .padding(AppTheme.spacing.s16)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  sheetBody() {
+    Column() {
+      if (this.sheetKind === 'color') {
+        this.colorSheet()
+      } else {
+        this.shapeSheet()
+      }
+    }
+    .width('100%')
+    .backgroundColor(sheetHex())
+    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
   }
 
   build() {
@@ -499,103 +639,32 @@ export struct MyShapeCard {
       .id('mine.shape')
       .width('100%')
       .height(this.figureHeight())
+      .accessibilityText('打开这张图')
+      .onClick(() => {
+        this.openFigureSheet();
+      })
 
-      Text(this.caption())
-        .id('shape_caption')
-        .fontSize(this.figure().empty ? AppTheme.font.body : AppTheme.font.caption)
-        .fontColor(this.figure().empty ? AppTheme.color.inkQuiet : AppTheme.color.textSecondary)
-        .width('100%')
-        .margin({ top: AppTheme.spacing.s12 })
-
-      Row({ space: AppTheme.spacing.s8 }) {
-        TextButton({
-          label: '换句子',
-          buttonId: 'shape_pick',
-          onTap: () => {
-            this.onPick('sentences');
-          }
-        })
-        TextButton({
-          label: '换词',
-          buttonId: 'shape_pick_words',
-          onTap: () => {
-            this.onPick('words');
-          }
-        })
-        TextButton({
-          label: '取色',
-          buttonId: 'shape_take_color',
-          onTap: () => {
-            this.openColorSheet();
-          }
-        })
-      }
-      .width('100%')
-      .margin({ top: AppTheme.spacing.s16 })
-
-      if (this.colorError.length > 0) {
-        Text(this.colorError)
-          .id('mine_color_error')
+      if (this.ready && this.figure().empty) {
+        Text(SHAPE_EMPTY_NOTICE)
+          .id('mine.shape.empty')
           .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.ink)
-          .width('100%')
-          .margin({ top: AppTheme.spacing.s4 })
-      }
-
-      Text(this.exportLabel())
-        .id('mine.shape.export')
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .fontColor(this.exportEnabled() ? sheetHex() : AppTheme.color.inkFaint)
-        .backgroundColor(this.exportEnabled() ? AppTheme.color.ink : AppTheme.color.page)
-        .height(AppTheme.spacing.touch)
-        .width('100%')
-        .borderRadius(AppTheme.radius.control)
-        .textAlign(TextAlign.Center)
-        .accessibilityText('导出我的图为图片')
-        .margin({ top: AppTheme.spacing.s8 })
-        .onClick(() => {
-          this.runExport();
-        })
-
-      if (this.exportBlockedReason().length > 0) {
-        Text(this.exportBlockedReason())
-          .fontSize(AppTheme.font.note)
           .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
-          .margin({ top: AppTheme.spacing.s8 })
-      }
-
-      if (this.exportError.length > 0) {
-        Text(this.exportError)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.ink)
-          .width('100%')
-          .margin({ top: AppTheme.spacing.s8 })
-        TextButton({
-          label: '重试',
-          buttonId: 'mine.shape.export.retry',
-          muted: true,
-          onTap: () => {
-            this.runExport();
-          }
-        })
-      }
-
-      if (this.exportResult.length > 0) {
-        Text(this.exportResult)
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-          .margin({ top: AppTheme.spacing.s8 })
+          .margin({ top: AppTheme.spacing.s12 })
       }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .bindSheet($$this.colorSheetOpen, this.colorSheet(), {
-      height: 640,
-      dragBar: false,
-      backgroundColor: sheetHex()
+    .bindSheet($$this.sheetVisible, this.sheetBody(), {
+      height: this.sheetHeight(),
+      detents: [this.sheetHeight()],
+      detentSelection: this.sheetHeight(),
+      dragBar: true,
+      backgroundColor: sheetHex(),
+      onDisappear: () => {
+        this.sheetKind = '';
+        this.onSheetChange(false);
+      }
     })
   }
 }
