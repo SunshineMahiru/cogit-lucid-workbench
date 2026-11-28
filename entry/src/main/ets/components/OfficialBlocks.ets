@@ -1,13 +1,8 @@
 import {
-  ComposeListItem,
-  ContentItem,
   LengthMetrics,
-  OperateIcon,
-  OperateItem,
   OperationOption,
   OperationType,
-  SubHeader,
-  SymbolGlyphModifier
+  SubHeader
 } from '@kit.ArkUI';
 import { OfficialTokens } from '../theme/OfficialTokens';
 
@@ -65,10 +60,10 @@ export struct OfficialSectionTitle {
 }
 
 /**
- * One row of a list card. When text fields are given the row renders the platform
- * ComposeListItem (icon, primary and secondary text, description, arrow and action text); a
- * caller with a richer body passes the `content` builder instead. Rows never draw a divider:
- * adjacent cards are separated by the page background between them.
+ * One row of a list card. Text rows draw a leading symbol, the primary line, an optional
+ * secondary line and description, then the right side (action text, arrow). A caller with a
+ * richer body passes the `content` builder instead. Rows never draw a divider: the group card
+ * separates neighbours, so one hairline belongs to the group rather than to a row.
  */
 @ComponentV2
 export struct OfficialListRow {
@@ -80,12 +75,11 @@ export struct OfficialListRow {
   @Param roundBottom: boolean = false;
   @Param flush: boolean = false;
   @Param a11yText: string = '';
-  /** ComposeListItem form: leading symbol, main line, secondary line and description. */
   @Param primaryText: string = '';
   @Param secondaryText: string = '';
   @Param description: string = '';
   @Param symbolIcon: Resource | undefined = undefined;
-  /** ComposeListItem form: right-side action text before the arrow. */
+  /** Right-side action text before the arrow. */
   @Param operateText: string = '';
   @Event onTap: () => void = () => {
   };
@@ -114,49 +108,69 @@ export struct OfficialListRow {
     return OfficialTokens.size.gapM;
   }
 
-  /** The official list item carries the icon, both text lines and the description. */
-  private composeContent(): ContentItem {
-    const item: ContentItem = new ContentItem();
-    item.primaryText = this.primaryText;
-    if (this.secondaryText.length > 0) {
-      item.secondaryText = this.secondaryText;
-    }
-    if (this.description.length > 0) {
-      item.description = this.description;
-    }
-    if (this.symbolIcon !== undefined) {
-      const glyph: SymbolGlyphModifier = new SymbolGlyphModifier(this.symbolIcon);
-      glyph.fontColor([OfficialTokens.color.iconSecondary]);
-      item.symbolStyle = glyph;
-    }
-    return item;
-  }
+  /** Text form: symbol, two text lines and the description, then the right side. */
+  @Builder
+  textContent() {
+    Row({ space: OfficialTokens.metric.gapMVp }) {
+      if (this.symbolIcon !== undefined) {
+        SymbolGlyph(this.symbolIcon)
+          .fontSize(OfficialTokens.size.rowIcon)
+          .fontColor([OfficialTokens.color.iconSecondary])
+      }
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
+        Text(this.primaryText)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+        if (this.secondaryText.length > 0) {
+          Text(this.secondaryText)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+        if (this.description.length > 0) {
+          Text(this.description)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
 
-  /** Right side: optional action text and the official forward arrow. */
-  private composeOperate(): OperateItem | undefined {
-    if (!this.showChevron && this.operateText.length === 0) {
-      return undefined;
+      if (this.operateText.length > 0) {
+        Text(this.operateText)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .maxLines(1)
+      }
+
+      if (this.showChevron) {
+        SymbolGlyph($r('sys.symbol.chevron_forward'))
+          .fontSize(OfficialTokens.size.rowIcon)
+          .fontColor([OfficialTokens.color.iconSecondary])
+      }
     }
-    const operate: OperateItem = new OperateItem();
-    if (this.operateText.length > 0) {
-      operate.text = this.operateText;
-    }
-    if (this.showChevron) {
-      const glyph: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.chevron_forward'));
-      glyph.fontColor([OfficialTokens.color.iconSecondary]);
-      const arrow: OperateIcon = { value: '', symbolStyle: glyph };
-      operate.arrow = arrow;
-    }
-    return operate;
+    .width('100%')
+    .constraintSize({ minHeight: OfficialTokens.size.touch })
+    .alignItems(VerticalAlign.Center)
   }
 
   build() {
     Column() {
       if (this.hasTextMode()) {
-        ComposeListItem({
-          contentItem: this.composeContent(),
-          operateItem: this.composeOperate()
-        })
+        this.textContent()
       } else {
         Row({ space: OfficialTokens.metric.gapVp }) {
           Column() {
@@ -173,16 +187,16 @@ export struct OfficialListRow {
         }
         .width('100%')
         .constraintSize({ minHeight: OfficialTokens.size.touch })
-        .padding({
-          left: this.inset(),
-          right: this.inset(),
-          top: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM,
-          bottom: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM
-        })
         .alignItems(VerticalAlign.Center)
       }
     }
     .width('100%')
+    .padding({
+      left: this.inset(),
+      right: this.inset(),
+      top: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM,
+      bottom: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM
+    })
     .backgroundColor(OfficialTokens.color.listCard)
     .borderRadius(this.rowRadius())
     .clip(true)

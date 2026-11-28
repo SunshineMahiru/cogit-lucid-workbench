@@ -112,8 +112,8 @@ export struct HdsPageHeader {
     .width('100%')
     .height(this.barHeight())
     .padding({
-      left: OfficialTokens.size.titlePadStart,
-      right: OfficialTokens.size.titlePadEnd,
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
       top: this.secondary ? 0 : OfficialTokens.size.titlePadTop,
       bottom: this.secondary ? 0 : OfficialTokens.size.titlePadBottom
     })

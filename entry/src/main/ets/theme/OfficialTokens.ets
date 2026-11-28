@@ -55,8 +55,6 @@ export interface OfficialSizeTokens {
   titleIcon: Resource;
   titleBarPrimary: Resource;
   titleBarSecondary: Resource;
-  titlePadStart: Resource;
-  titlePadEnd: Resource;
   titlePadTop: Resource;
   titlePadBottom: Resource;
   sectionTitleHeight: Resource;
@@ -195,8 +193,6 @@ export const OfficialTokens: OfficialTokenBundle = {
     titleIcon: $r('sys.float.titlebar_icon_width'),
     titleBarPrimary: $r('sys.float.titlebar_emphasize_height'),
     titleBarSecondary: $r('sys.float.titlebar_default_height'),
-    titlePadStart: $r('sys.float.titlebar_padding_left'),
-    titlePadEnd: $r('sys.float.titlebar_padding_right'),
     titlePadTop: $r('sys.float.titlebar_padding_top'),
     titlePadBottom: $r('sys.float.titlebar_padding_bottom'),
     sectionTitleHeight: $r('sys.float.subheader_single_title_height'),
