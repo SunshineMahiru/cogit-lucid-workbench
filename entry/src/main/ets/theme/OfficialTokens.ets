@@ -242,7 +242,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     startCandidateHeight: 56,
     startRowsHeight: 394,
     startCheck: 20,
-    contentFadeMs: 250,
+    contentFadeMs: 150,
     hairlineVp: 0.5,
     gapSVp: 4,
     gapVp: 8,
