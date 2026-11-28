@@ -1,4 +1,3 @@
-import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { NoteListItem, QuickNoteService } from '../note';
@@ -7,7 +6,8 @@ import { ROUTES } from '../navigation/Routes';
 import { NoteCard } from '../components/NoteCard';
 import { echoSuffix } from '../analysis/note/DailyLine';
 import { NoteEmptyState } from '../components/NoteEmptyState';
-import { Skeleton } from '../components/Skeleton';
+import { OfficialSkeleton } from '../components/OfficialBlocks';
+import { TextButton } from '../components/TextButton';
 import { previewStore } from '../preview/PreviewStore';
 
 const PAGE_SIZE = 20;
@@ -208,16 +208,18 @@ export struct NoteListView {
   @Builder
   filterChip(label: string, type: string) {
     Text(label)
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.filter === type ? AppTheme.color.onPrimary : AppTheme.color.textStrong)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.filter === type ? OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
       .padding({
-        left: AppTheme.spacing.s12,
-        right: AppTheme.spacing.s12,
-        top: AppTheme.spacing.s6,
-        bottom: AppTheme.spacing.s6
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
       })
-      .backgroundColor(this.filter === type ? AppTheme.color.primary : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.filter === type ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .onClick(() => {
         this.selectFilter(type);
       })
@@ -225,45 +227,40 @@ export struct NoteListView {
 
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
-      Column({ space: 10 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
         if (this.showRefresh) {
           Row() {
             Blank()
-            Text('刷新')
-              .id('trace.list.refresh')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.inkQuiet)
-              .height(AppTheme.spacing.touch)
-              .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-              .textAlign(TextAlign.Center)
-              .accessibilityText('刷新痕迹列表')
-              .onClick(() => {
+            TextButton({
+              label: '刷新',
+              buttonId: 'trace.list.refresh',
+              muted: true,
+              onTap: () => {
                 this.refresh();
-              })
+              }
+            })
           }
           .width('100%')
 
           if (this.refreshFailed) {
-            Row({ space: AppTheme.spacing.s8 }) {
+            Row({ space: OfficialTokens.metric.gapVp }) {
               Text('刷新没有成功，已显示的内容还在。')
                 .id('trace.list.refresh_error')
-                .fontSize(AppTheme.font.note)
-                .lineHeight(LINE_HEIGHT.note)
-                .fontColor(AppTheme.color.inkQuiet)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textSecondary)
                 .layoutWeight(1)
-              Text('重试')
-                .id('trace.list.refresh_retry')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.inkQuiet)
-                .height(AppTheme.spacing.touch)
-                .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
-                .textAlign(TextAlign.Center)
-                .accessibilityText('重试刷新痕迹列表')
-                .onClick(() => {
+              TextButton({
+                label: '重试',
+                buttonId: 'trace.list.refresh_retry',
+                muted: true,
+                onTap: () => {
                   this.refresh();
-                })
+                }
+              })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
           }
         }
 
@@ -274,7 +271,7 @@ export struct NoteListView {
           })
 
         Scroll() {
-          Row({ space: 8 }) {
+          Row({ space: OfficialTokens.metric.gapVp }) {
             this.filterChip('全部', '')
             this.filterChip('决策', '决策')
             this.filterChip('人际', '人际')
@@ -289,12 +286,12 @@ export struct NoteListView {
 
         if (this.isLoading && !this.hasLoaded) {
           Column() {
-            Skeleton({ surface: 'list', nodeId: 'trace.list.skeleton' })
+            OfficialSkeleton({ rowCount: 3, skeletonId: 'trace.list.skeleton' })
           }
           .width('100%')
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
-          .padding(AppTheme.spacing.s12)
+          .padding(OfficialTokens.size.gapM)
         } else if (this.visibleItems().length === 0) {
           Column() {
             if (this.bareEmptyLine.length > 0 && this.search.trim().length === 0 && this.filter.length === 0) {
@@ -320,23 +317,29 @@ export struct NoteListView {
           List({ space: OfficialTokens.metric.gapMVp }) {
             ForEach(this.visibleItems(), (item: NoteListItem) => {
               ListItem() {
-                NoteCard({
-                  note: item,
-                  echo: this.echoFor(item),
-                  onTap: () => {
-                    this.openDetail(item.id);
-                  }
-                })
+                Column() {
+                  NoteCard({
+                    note: item,
+                    echo: this.echoFor(item),
+                    onTap: () => {
+                      this.openDetail(item.id);
+                    }
+                  })
+                }
+                .width('100%')
+                .borderRadius(OfficialTokens.radius.card)
+                .clip(true)
               }
             }, (item: NoteListItem) => `${item.id}_${this.listVersion}`)
             if (this.hasMore) {
               ListItem() {
-                Text(this.isLoadingMore ? '加载中…' : '加载更多')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.primary)
+                Text(this.isLoadingMore ? '正在加载，请稍候…' : '加载更多')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.brand)
                   .width('100%')
                   .textAlign(TextAlign.Center)
-                  .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .padding({ top: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapM })
                   .onClick(() => {
                     this.loadMore();
                   })
@@ -353,28 +356,30 @@ export struct NoteListView {
       .width('100%')
       .height('100%')
       .padding({
-        left: AppTheme.spacing.page,
-        right: AppTheme.spacing.pageEnd,
-        top: AppTheme.spacing.s12,
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
         // The 80 vp bottom inset reserves room for the floating action button, so it stays off the scale.
-        bottom: this.showFab ? 80 : AppTheme.spacing.s12
+        bottom: this.showFab ? OfficialTokens.metric.gapLVp * 5 : OfficialTokens.size.gapM
       })
 
       if (this.showFab) {
-        Text('＋')
-          .fontSize(AppTheme.font.headline)
-          .fontColor(AppTheme.color.onPrimary)
-          .width(48)
-          .height(48)
-          .lineHeight(LINE_HEIGHT.display)
-          .textAlign(TextAlign.Center)
-          .backgroundColor(AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .margin({ right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s24 })
-          .accessibilityText('新建速记')
-          .onClick(() => {
-            this.openEditor();
-          })
+        Column() {
+          Text('＋')
+            .fontSize(OfficialTokens.font.titleM)
+            .fontColor(OfficialTokens.color.onBrand)
+            .textAlign(TextAlign.Center)
+        }
+        .width(OfficialTokens.size.touch)
+        .height(OfficialTokens.size.touch)
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor(OfficialTokens.color.brand)
+        .borderRadius(OfficialTokens.radius.button)
+        .margin({ right: OfficialTokens.size.gapL, bottom: OfficialTokens.size.pageEnd })
+        .accessibilityText('新建速记')
+        .onClick(() => {
+          this.openEditor();
+        })
       }
     }
     .width('100%')

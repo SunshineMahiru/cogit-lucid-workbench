@@ -1,11 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsActionBar, ActionBarStyle, HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
 import { actionBarStyle } from '../theme/HdsStyle';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialSkeleton } from '../components/OfficialBlocks';
 import { ConfirmSheetItem, RequestConfirmSheet } from '../components/RequestConfirmSheet';
 import { WhySheet, WHY_CHAT_TEMPLATE } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
@@ -644,27 +644,29 @@ export struct ChatPage {
     Row() {
       Text(this.barText())
         .id('chat_context_bar')
-        .fontSize(AppTheme.font.note)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .layoutWeight(1)
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s4 })
+    .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
     .alignItems(VerticalAlign.Center)
   }
 
   @Builder
   emptyState() {
-    Column({ space: AppTheme.spacing.s12 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('问一句，或者带一段现场进来。')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       Text('挑材料带进来')
         .id('chat.empty.pick')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.primary)
-        .height(AppTheme.spacing.touchMin)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
         .onClick(() => {
           if (this.sheetOpen()) {
             return;
@@ -683,17 +685,18 @@ export struct ChatPage {
     List({ space: OfficialTokens.metric.gapMVp, scroller: this.scroller }) {
       ForEach(this.turns, (turn: ChatBubble, index: number) => {
         ListItem() {
-          Column({ space: AppTheme.spacing.s4 }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             if (turn.label.length > 0) {
               Text(turn.label)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(OfficialTokens.font.captionL)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
             }
             Text(turn.text)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.text)
-              .lineHeight(roleLineHeight('body'))
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .lineHeight(OfficialTokens.metric.lineBody)
               .width('100%')
             if (turn.role === 'assistant' && index === this.turns.length - 1) {
               this.candidatePanel()
@@ -701,9 +704,10 @@ export struct ChatPage {
           }
           .id(`chat_turn_${index}`)
           .width('100%')
-          .padding(AppTheme.spacing.s12)
-          .backgroundColor(turn.role === 'assistant' ? AppTheme.color.surface : AppTheme.color.tint)
-          .borderRadius(AppTheme.radius.md)
+          .padding(OfficialTokens.size.gapM)
+          .backgroundColor(turn.role === 'assistant' ? OfficialTokens.color.listCard :
+            OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.card)
           .alignItems(HorizontalAlign.Start)
         }
       }, (turn: ChatBubble, index: number) => `${index}_${turn.role}`)
@@ -723,37 +727,42 @@ export struct ChatPage {
     .scrollBar(BarState.Auto)
   }
 
-  /** Three dots while the turn is out; the author's own words stay above them. */
+  /** Official bars while the turn is out; the author's own words stay above them. */
   @Builder
   skeletonRow() {
-    Row({ space: AppTheme.spacing.s6 }) {
-      Circle({ width: 6, height: 6 }).fill(AppTheme.color.inkFaint)
-      Circle({ width: 6, height: 6 }).fill(AppTheme.color.inkFaint)
-      Circle({ width: 6, height: 6 }).fill(AppTheme.color.inkFaint)
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      OfficialSkeleton({ rowCount: 2 })
+      Text('正在加载，请稍候…')
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
+        .width('100%')
     }
     .id('chat.skeleton')
     .width('100%')
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
+    .padding(OfficialTokens.size.gapM)
+    .backgroundColor(OfficialTokens.color.listCard)
+    .borderRadius(OfficialTokens.radius.card)
+    .alignItems(HorizontalAlign.Start)
   }
 
   /** A failure names its reason and what answered instead; retry or settings sit on the same row. */
   @Builder
   noticeRow() {
-    Column({ space: AppTheme.spacing.s4 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(this.notice)
         .id('chat_notice')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         if (this.retryAvailable) {
           Text('重试')
             .id('chat_retry')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primary)
-            .height(AppTheme.spacing.touchMin)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               this.retryLast();
             })
@@ -761,9 +770,9 @@ export struct ChatPage {
         if (this.settingsLinkAvailable) {
           Text('去设置')
             .id('chat_settings_link')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primary)
-            .height(AppTheme.spacing.touchMin)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               this.openSettings();
             })
@@ -772,27 +781,28 @@ export struct ChatPage {
       .width('100%')
     }
     .width('100%')
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.md)
+    .padding(OfficialTokens.size.gapM)
+    .backgroundColor(OfficialTokens.color.secondary)
+    .borderRadius(OfficialTokens.radius.card)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   candidatePanel() {
     if (this.latestCandidates.length > 0) {
-      Column({ space: AppTheme.spacing.s6 }) {
-        Row({ space: AppTheme.spacing.s8 }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text('追问候选')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.captionL)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .layoutWeight(1)
           if (this.candidatesClosed) {
             Text('展开')
               .id('chat_candidates_expand')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
-              .height(AppTheme.spacing.touchMin)
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.brand)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
               .onClick(() => {
                 if (this.sheetOpen()) {
                   return;
@@ -802,9 +812,9 @@ export struct ChatPage {
           } else {
             Text('收起')
               .id('chat_candidates_close')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.primary)
-              .height(AppTheme.spacing.touchMin)
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.brand)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
               .onClick(() => {
                 if (this.sheetOpen()) {
                   return;
@@ -817,55 +827,60 @@ export struct ChatPage {
 
         ForEach(visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed),
           (item: VisibleCandidate) => {
-            Column({ space: AppTheme.spacing.s4 }) {
+            Column({ space: OfficialTokens.metric.tightGapVp }) {
               Text(item.candidate.gap)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textSecondary)
                 .width('100%')
               Text(item.candidate.prompt)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.text)
+                .fontSize(OfficialTokens.font.bodyM)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
               if ((item.candidate.basis ?? '').length > 0) {
                 Text(`依据：${item.candidate.basis}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
               }
               if ((item.candidate.unknowns ?? '').length > 0) {
                 Text(`未知：${item.candidate.unknowns}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
               }
               if (uncertaintyLabel(item.candidate.uncertainty ?? '').length > 0) {
                 Text(`不确定度：${uncertaintyLabel(item.candidate.uncertainty ?? '')}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
               }
-              Row({ space: AppTheme.spacing.s8 }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 Text('接受')
                   .id(`chat_candidate_${item.index}_accept`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primary)
-                  .height(AppTheme.spacing.touchMin)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.brand)
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .onClick(() => {
                     this.acceptCandidate(item.index);
                   })
                 Text('改写')
                   .id(`chat_candidate_${item.index}_rewrite`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primary)
-                  .height(AppTheme.spacing.touchMin)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.brand)
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .onClick(() => {
                     this.startRewrite(item.index);
                   })
                 Text('忽略')
                   .id(`chat_candidate_${item.index}_ignore`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .height(AppTheme.spacing.touchMin)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .onClick(() => {
                     this.ignoreCandidate(item.index);
                   })
@@ -874,42 +889,43 @@ export struct ChatPage {
               if (this.editingCandidateKey === `${item.index}`) {
                 TextArea({ text: this.candidateEditText, placeholder: '改成自己的问法' })
                   .id('chat_candidate_edit')
-                  .fontSize(AppTheme.font.caption)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .height(84)
-                  .padding(AppTheme.spacing.s8)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .borderRadius(AppTheme.radius.sm)
+                  .padding(OfficialTokens.size.gapS)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .borderRadius(OfficialTokens.radius.small)
                   .onChange((value: string) => {
                     this.candidateEditText = value;
                   })
                 Text('填入改写')
                   .id(`chat_candidate_${item.index}_fill`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primary)
-                  .height(AppTheme.spacing.touchMin)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.brand)
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .onClick(() => {
                     this.fillRewrite(item.index);
                   })
               }
             }
             .width('100%')
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surface)
-            .borderRadius(AppTheme.radius.sm)
+            .padding(OfficialTokens.size.gapS)
+            .backgroundColor(OfficialTokens.color.listCard)
+            .borderRadius(OfficialTokens.radius.small)
             .alignItems(HorizontalAlign.Start)
           }, (item: VisibleCandidate) => `${item.index}_${item.candidate.prompt}`)
 
         if (visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed).length === 0) {
           Text(this.candidatesClosed ? '这一轮的候选都收起了。' : '这一轮的候选都处理过了。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }
       }
       .width('100%')
-      .padding(AppTheme.spacing.s10)
-      .backgroundColor(AppTheme.color.surfaceAlt)
-      .borderRadius(AppTheme.radius.md)
+      .padding(OfficialTokens.size.gapS)
+      .backgroundColor(OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.small)
       .alignItems(HorizontalAlign.Start)
     }
   }
@@ -917,32 +933,33 @@ export struct ChatPage {
   @Builder
   notesArea() {
     if (this.notes.length > 0) {
-      Column({ space: AppTheme.spacing.s6 }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
         TextArea({ text: this.notes, placeholder: '收下的追问' })
           .id('chat_notes')
-          .fontSize(AppTheme.font.body)
+          .fontSize(OfficialTokens.font.bodyM)
           .height(88)
-          .padding(AppTheme.spacing.s10)
-          .backgroundColor(AppTheme.color.surface)
-          .borderRadius(AppTheme.radius.sm)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.listCard)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             this.notes = value;
             this.noteNotice = '';
           })
-        Row({ space: AppTheme.spacing.s8 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           if (this.noteNotice.length > 0) {
             Text(this.noteNotice)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .layoutWeight(1)
           } else {
             Blank()
           }
           Text('存为速记')
             .id('chat_save_note')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primary)
-            .height(AppTheme.spacing.touchMin)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               this.saveNotes();
             })
@@ -950,21 +967,21 @@ export struct ChatPage {
         .width('100%')
       }
       .width('100%')
-      .padding({ top: AppTheme.spacing.s6 })
+      .padding({ top: OfficialTokens.size.gapS })
     }
   }
 
   @Builder
   chatSendKey() {
     Stack() {
-      Circle({ width: AppTheme.spacing.touch, height: AppTheme.spacing.touch })
-        .fill(this.sending ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
+      Circle({ width: OfficialTokens.size.touch, height: OfficialTokens.size.touch })
+        .fill(this.sending ? OfficialTokens.color.skeleton : OfficialTokens.color.brand)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor([this.sending ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary])
+        .fontSize(OfficialTokens.size.titleIcon)
+        .fontColor([this.sending ? OfficialTokens.color.textFourth : OfficialTokens.color.onBrand])
     }
-    .width(AppTheme.spacing.touch)
-    .height(AppTheme.spacing.touch)
+    .width(OfficialTokens.size.touch)
+    .height(OfficialTokens.size.touch)
     .id('chat_send')
     .accessibilityText('发送')
     .onClick(() => {
@@ -977,14 +994,14 @@ export struct ChatPage {
   /** Three providers on one line; the chosen one is drawn in full ink. */
   @Builder
   providerTabs() {
-    Row({ space: AppTheme.spacing.s16 }) {
+    Row({ space: OfficialTokens.metric.gapLVp }) {
       ForEach(PROVIDER_TABS, (tab: ProviderTab) => {
         Text(tab.label)
           .id(`chat.provider.${tab.provider}`)
-          .fontSize(AppTheme.font.caption)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontWeight(this.provider === tab.provider ? FontWeight.Medium : FontWeight.Regular)
           .fontColor(this.provider === tab.provider ? AppTheme.color.ink : AppTheme.color.inkQuiet)
-          .height(AppTheme.spacing.touchMin)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
           .onClick(() => {
             this.selectProvider(tab.provider);
           })
@@ -996,17 +1013,17 @@ export struct ChatPage {
 
   @Builder
   inputBar() {
-    Column({ space: AppTheme.spacing.s6 }) {
+    Column({ space: OfficialTokens.metric.gapSVp }) {
       this.providerTabs()
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         TextInput({ text: this.inputText, placeholder: '写一句' })
           .id('chat_input')
-          .fontSize(AppTheme.font.body)
+          .fontSize(OfficialTokens.font.bodyM)
           .layoutWeight(1)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10 })
-          .backgroundColor(AppTheme.color.surface)
-          .borderRadius(AppTheme.radius.control)
+          .height(OfficialTokens.size.touch)
+          .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+          .backgroundColor(OfficialTokens.color.listCard)
+          .borderRadius(OfficialTokens.radius.button)
           .enabled(!this.sending && !this.sheetOpen())
           .onChange((value: string) => {
             this.inputText = value;
@@ -1016,9 +1033,9 @@ export struct ChatPage {
           primaryButtonBuilder: () => {
             this.chatSendKey()
           },
-          primaryButtonBuilderWidth: LengthMetrics.resource(AppTheme.spacing.touch),
+          primaryButtonBuilderWidth: LengthMetrics.resource(OfficialTokens.size.touch),
           actionBarStyle: new ActionBarStyle({
-            backgroundColor: ColorMetrics.resourceColor(AppTheme.color.surface),
+            backgroundColor: ColorMetrics.resourceColor(OfficialTokens.color.page),
             backgroundBlurStyle: BlurStyle.NONE,
             isHorizontal: actionBarStyle().isHorizontal
           }),
@@ -1028,7 +1045,7 @@ export struct ChatPage {
       .width('100%')
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s16 })
+    .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapL })
   }
 
   @Builder
@@ -1045,8 +1062,7 @@ export struct ChatPage {
     }
     .width('100%')
     .height('100%')
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-    .backgroundColor(AppTheme.color.page)
+    .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
   }
 
   @Builder
@@ -1085,42 +1101,49 @@ export struct ChatPage {
   /** The ledger and the material that rides along, both one sheet away. */
   @Builder
   moreSheet() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('账本')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.captionL)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       Text(this.barText())
         .id('chat.ledger')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       if (this.truncated) {
         Text('上下文已截断。')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
       Text('上下文材料')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.captionL)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
-        .margin({ top: AppTheme.spacing.s8 })
-      Column({ space: AppTheme.spacing.s4 }) {
+        .margin({ top: OfficialTokens.size.gapS })
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
         if (this.contextItems.length === 0) {
           Text('自由对话，没有带材料。')
-            .fontSize(AppTheme.font.note)
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
         } else {
           Text(this.contextBarLabel())
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.ink)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
           ForEach(this.contextItems, (item: ChatContextItem) => {
             Text(`${contextKindLabel(item.kind)} · ${item.id} · ${securityLevelText(item.level)}`)
-              .fontSize(AppTheme.font.note)
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
@@ -1132,10 +1155,10 @@ export struct ChatPage {
       .alignItems(HorizontalAlign.Start)
       Text(this.pickedMaterialIds.length > 0 ? '改挑材料' : '挑材料带进来')
         .id('chat.more.pick')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.primary)
-        .height(AppTheme.spacing.touchMin)
-        .margin({ top: AppTheme.spacing.s8 })
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
+        .margin({ top: OfficialTokens.size.gapS })
         .onClick(() => {
           this.closeSheet();
           this.openMaterialPicker();
@@ -1143,7 +1166,7 @@ export struct ChatPage {
     }
     .id('chat.more.sheet')
     .width('100%')
-    .padding(AppTheme.spacing.s16)
+    .padding(OfficialTokens.size.gapL)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1154,14 +1177,17 @@ export struct ChatPage {
 
   @Builder
   pickSheet() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('挑要带上的材料')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       Text('勾选的材料会先按密级与关系边界筛选；对方自述不会进入。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       Scroll() {
         MaterialPicker({
@@ -1177,9 +1203,9 @@ export struct ChatPage {
       .scrollBar(BarState.Auto)
       Text('完成')
         .id('chat.pick.done')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.primary)
-        .height(AppTheme.spacing.touchMin)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
         .onClick(() => {
           this.closeSheet();
         })
@@ -1187,7 +1213,7 @@ export struct ChatPage {
     .id('chat.pick.sheet')
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.s16)
+    .padding(OfficialTokens.size.gapL)
     .alignItems(HorizontalAlign.Start)
   }
 

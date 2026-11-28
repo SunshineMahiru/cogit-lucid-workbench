@@ -1,6 +1,8 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
 import { TextButton } from '../components/TextButton';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ROUTES } from '../navigation/Routes';
 import { ReviewRouteParams } from '../navigation/RouteParams';
@@ -12,7 +14,6 @@ import { PrivacyCell, PrivacyMatrix, privacyMatrix, termExplanation, whatLines }
 
 const LEVELS: string[] = ['local', 'analyzable', 'public'];
 const PROVIDERS: string[] = ['template', 'mock', 'model'];
-const LABEL_LINE = 16;
 
 /** First-run guide: what the app is, one walked run, and what leaves the device. */
 @ComponentV2
@@ -150,22 +151,29 @@ export struct OnboardingPage {
 
   @Builder
   whatScreen() {
-    Column({ space: AppTheme.spacing.s12 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('这是什么')
         .id('onboard.what.title')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FONT_WEIGHT.title)
-        .fontColor(AppTheme.color.ink)
-        .lineHeight(LINE_HEIGHT.title)
+        .fontSize(OfficialTokens.font.titleM)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .lineHeight(OfficialTokens.metric.lineTitle)
         .width('100%')
-      ForEach(whatLines(), (line: string, index: number) => {
-        Text(line)
-          .id(`onboard.what.line.${index}`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.ink)
-          .lineHeight(LINE_HEIGHT.body)
-          .width('100%')
-      }, (line: string) => line)
+      OfficialListCard() {
+        ForEach(whatLines(), (line: string, index: number) => {
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: index > 0
+          }) {
+            Text(line)
+              .id(`onboard.what.line.${index}`)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .width('100%')
+          }
+        }, (line: string) => line)
+      }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -173,64 +181,57 @@ export struct OnboardingPage {
 
   @Builder
   walkScreen() {
-    Column({ space: AppTheme.spacing.s12 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('走一次')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FONT_WEIGHT.title)
-        .fontColor(AppTheme.color.ink)
-        .lineHeight(LINE_HEIGHT.title)
+        .fontSize(OfficialTokens.font.titleM)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .lineHeight(OfficialTokens.metric.lineTitle)
         .width('100%')
       Text('用一组合成示例走一遍，看看一次检查从哪里开始、在哪里停。')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.ink)
-        .lineHeight(LINE_HEIGHT.body)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       Text(termExplanation('review'))
         .id('onboard.term.review')
-        .fontSize(AppTheme.font.note)
-        .fontColor(AppTheme.color.inkQuiet)
-        .lineHeight(LINE_HEIGHT.note)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       if (this.walkReady) {
         Text('合成示例：这一组材料只用于演示，可以直接改成你自己的现场。')
           .id('onboard.walk.sample')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .lineHeight(LINE_HEIGHT.note)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
       if (this.walkSeedFailed) {
         Text('示例没有载入，可以直接写一句现场。')
           .id('onboard.walk.seedFailed')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .lineHeight(LINE_HEIGHT.note)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
       if (this.dbBlocked) {
         Text(this.dbReason)
           .id('onboard.walk.blocked')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .lineHeight(LINE_HEIGHT.note)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
-      Text(this.dbBlocked ? '走一次暂不可用' :
-        (this.walkRunning ? '正在载入示例…' : (this.returnedFromWalk ? '再走一次' : '走一次')))
-        .id('onboard.walk.start')
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.body)
-        .fontColor(this.dbBlocked || this.walkRunning ? AppTheme.color.inkFaint : AppTheme.color.surface)
-        .backgroundColor(this.dbBlocked || this.walkRunning ? AppTheme.color.page : AppTheme.color.ink)
-        .height(AppTheme.spacing.touch)
-        .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
-        .borderRadius(AppTheme.radius.control)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          if (!this.dbBlocked && !this.walkRunning) {
-            this.startWalk();
-          }
-        })
+      OfficialPrimaryButton({
+        label: this.dbBlocked ? '走一次暂不可用' :
+          (this.walkRunning ? '正在载入，请稍候…' : (this.returnedFromWalk ? '再走一次' : '走一次')),
+        buttonId: 'onboard.walk.start',
+        allowsTap: !this.dbBlocked && !this.walkRunning,
+        onTap: () => {
+          this.startWalk();
+        }
+      })
       if (this.returnedFromWalk) {
         TextButton({
           label: '重新走一次',
@@ -256,67 +257,79 @@ export struct OnboardingPage {
 
   @Builder
   privacyScreen() {
-    Column({ space: AppTheme.spacing.s12 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('什么会离开本机')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FONT_WEIGHT.title)
-        .fontColor(AppTheme.color.ink)
-        .lineHeight(LINE_HEIGHT.title)
+        .fontSize(OfficialTokens.font.titleM)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .lineHeight(OfficialTokens.metric.lineTitle)
         .width('100%')
       Text(termExplanation('security'))
         .id('onboard.term.security')
-        .fontSize(AppTheme.font.note)
-        .fontColor(AppTheme.color.inkQuiet)
-        .lineHeight(LINE_HEIGHT.note)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       Text(termExplanation('provider'))
         .id('onboard.term.provider')
-        .fontSize(AppTheme.font.note)
-        .fontColor(AppTheme.color.inkQuiet)
-        .lineHeight(LINE_HEIGHT.note)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
-      Column({ space: AppTheme.spacing.s10 }) {
-        ForEach(LEVELS, (level: string) => {
-          Column({ space: AppTheme.spacing.s6 }) {
-            Text(this.levelLabel(level))
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .fontColor(AppTheme.color.inkQuiet)
-              .lineHeight(LABEL_LINE)
+      Column({ space: OfficialTokens.metric.gapVp }) {
+        Column() {
+          ForEach(LEVELS, (level: string) => {
+            OfficialSectionTitle({ title: this.levelLabel(level) })
+            OfficialListCard() {
+              ForEach(PROVIDERS, (provider: string, index: number) => {
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: index > 0
+                }) {
+                  Column({ space: OfficialTokens.metric.tightGapVp }) {
+                    Text(this.cellFor(level, provider).label)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
+                      .width('100%')
+                    Text(this.cellFor(level, provider).scope)
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textSecondary)
+                      .width('100%')
+                  }
+                  .id(`onboard.privacy.cell.${level}.${provider}`)
+                  .width('100%')
+                  .alignItems(HorizontalAlign.Start)
+                }
+              }, (provider: string) => provider)
+            }
+          }, (level: string) => level)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Text('封存记录不进入矩阵：封存内容不参与聚合与导出。')
+              .id('onboard.privacy.sealed')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
-            ForEach(PROVIDERS, (provider: string) => {
-              Row({ space: AppTheme.spacing.s8 }) {
-                Text(this.cellFor(level, provider).label)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.inkQuiet)
-                  .lineHeight(LABEL_LINE)
-                  .width(112)
-                Text(this.cellFor(level, provider).scope)
-                  .fontSize(AppTheme.font.note)
-                  .fontColor(AppTheme.color.inkQuiet)
-                  .lineHeight(LINE_HEIGHT.note)
-                  .layoutWeight(1)
-              }
-              .id(`onboard.privacy.cell.${level}.${provider}`)
+            Text(this.matrix.voice)
+              .id('onboard.privacy.voice')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
-              .alignItems(VerticalAlign.Top)
-            }, (provider: string) => provider)
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-        }, (level: string) => level)
-        Text('封存记录不进入矩阵：封存内容不参与聚合与导出。')
-          .id('onboard.privacy.sealed')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .lineHeight(LINE_HEIGHT.note)
-          .width('100%')
-        Text(this.matrix.voice)
-          .id('onboard.privacy.voice')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .lineHeight(LINE_HEIGHT.note)
-          .width('100%')
+        }
       }
       .id('onboard.privacy.matrix')
       .width('100%')
@@ -328,7 +341,7 @@ export struct OnboardingPage {
 
   @Builder
   navBar() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       TextButton({
         label: '跳过',
         buttonId: 'onboard.skip',
@@ -349,37 +362,30 @@ export struct OnboardingPage {
         })
       }
       if (this.screen === 'privacy') {
-        Text('开始使用')
-          .id('onboard.done')
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.body)
-          .fontColor(AppTheme.color.onPrimary)
-          .backgroundColor(AppTheme.color.primary)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
-          .borderRadius(AppTheme.radius.control)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
+        OfficialPrimaryButton({
+          label: '开始使用',
+          buttonId: 'onboard.done',
+          onTap: () => {
             this.finish(false);
-          })
+          }
+        })
       } else {
-        Text('下一步')
-          .id('onboard.next')
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.body)
-          .fontColor(AppTheme.color.onPrimary)
-          .backgroundColor(AppTheme.color.primary)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20 })
-          .borderRadius(AppTheme.radius.control)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
+        OfficialPrimaryButton({
+          label: '下一步',
+          buttonId: 'onboard.next',
+          onTap: () => {
             this.next();
-          })
+          }
+        })
       }
     }
     .width('100%')
-    .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s20 })
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapS,
+      bottom: OfficialTokens.size.gapL
+    })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -387,7 +393,7 @@ export struct OnboardingPage {
   body() {
     Column() {
       Scroll() {
-        Column({ space: AppTheme.spacing.s12 }) {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
           if (this.screen === 'what') {
             this.whatScreen()
           } else if (this.screen === 'walk') {
@@ -397,9 +403,9 @@ export struct OnboardingPage {
           }
           if (this.seenError.length > 0) {
             Text(this.seenError)
-              .fontSize(AppTheme.font.note)
-              .fontColor(AppTheme.color.ink)
-              .lineHeight(LINE_HEIGHT.note)
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .lineHeight(OfficialTokens.metric.lineNote)
               .width('100%')
             TextButton({
               label: '重试',
@@ -413,10 +419,10 @@ export struct OnboardingPage {
         }
         .width('100%')
         .padding({
-          left: AppTheme.spacing.s20,
-          right: AppTheme.spacing.s20,
-          top: AppTheme.spacing.s24,
-          bottom: AppTheme.spacing.s16
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapL,
+          bottom: OfficialTokens.size.gapL
         })
         .alignItems(HorizontalAlign.Start)
       }

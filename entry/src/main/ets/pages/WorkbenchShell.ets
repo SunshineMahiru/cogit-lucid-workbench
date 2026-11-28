@@ -441,7 +441,7 @@ export struct WorkbenchShell {
       bottom: OfficialTokens.size.gapS
     })
     .backgroundColor(!this.startLoading && this.hasCandidate(entry) ?
-      OfficialTokens.color.emphasize : Color.Transparent)
+      OfficialTokens.color.selected : Color.Transparent)
     .borderRadius(OfficialTokens.radius.small)
     .alignItems(VerticalAlign.Center)
     .accessibilityText(runEntryLabel(entry))

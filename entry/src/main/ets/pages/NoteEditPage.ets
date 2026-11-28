@@ -1,6 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -36,6 +34,9 @@ import { NoteFieldEditor } from '../components/NoteFieldEditor';
 import { NoteSaveBar } from '../components/NoteSaveBar';
 import { NoteTagEditor } from '../components/NoteTagEditor';
 import { NoteTemplatePicker } from '../components/NoteTemplatePicker';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
+import { TextButton } from '../components/TextButton';
 import { RelationListItem, RelationService } from '../relation';
 import { PREVIEW_RELATION_ITEMS } from '../preview/PreviewData';
 import { previewStore } from '../preview/PreviewStore';
@@ -534,11 +535,18 @@ export struct NoteEditPage {
   @Builder
   levelChip(level: SecurityLevel) {
     Text(securityLevelText(level))
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.draft.level === level ? AppTheme.color.primaryDeep : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.draft.level === level ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.draft.level === level ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.draft.level === level ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .id(recordLevelChipId(level))
       .onClick(() => {
         this.setLevel(level);
@@ -548,11 +556,18 @@ export struct NoteEditPage {
   @Builder
   depthChip(depth: NoteDepth, id: string, label: string) {
     Text(label)
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.currentDepth() === depth ? AppTheme.color.primaryDeep : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.currentDepth() === depth ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.currentDepth() === depth ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapL,
+        right: OfficialTokens.size.gapL,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.currentDepth() === depth ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .id(id)
       .onClick(() => {
         this.setDepth(depth);
@@ -562,12 +577,19 @@ export struct NoteEditPage {
   @Builder
   quickKindChip(kind: string, label: string, id: string) {
     Text(label)
-      .fontSize(AppTheme.font.body)
-      .fontColor(this.quickKind === kind ? AppTheme.color.primaryDeep : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.quickKind === kind ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.md)
-      .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.quickKind === kind ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.quickKind === kind ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
       .id(id)
       .onClick(() => {
         this.setQuickKind(kind);
@@ -577,12 +599,19 @@ export struct NoteEditPage {
   @Builder
   quickSourceChip(option: MetaOption) {
     Text(option.label)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.quickSource === option.value ? AppTheme.color.primaryDeep : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: 2, bottom: 2 })
-      .backgroundColor(this.quickSource === option.value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .margin({ right: AppTheme.spacing.s4, bottom: AppTheme.spacing.s2 })
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontColor(this.quickSource === option.value ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.quickSource === option.value ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.small)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
       .id(`quick_source_${option.value}`)
       .onClick(() => {
         this.setQuickSource(option.value as MaterialSource);
@@ -592,12 +621,19 @@ export struct NoteEditPage {
   @Builder
   quickFormChip(option: MetaOption) {
     Text(option.label)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.quickForm === option.value ? AppTheme.color.primaryDeep : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: 2, bottom: 2 })
-      .backgroundColor(this.quickForm === option.value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
-      .margin({ right: AppTheme.spacing.s4, bottom: AppTheme.spacing.s2 })
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontColor(this.quickForm === option.value ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.quickForm === option.value ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.small)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
       .id(`quick_form_${formKey(option.value)}`)
       .onClick(() => {
         this.setQuickForm(option.value as MaterialForm);
@@ -605,20 +641,42 @@ export struct NoteEditPage {
   }
 
   @Builder
+  metaChip(label: string, selected: boolean, chipId: string, onPick: () => void) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontColor(selected ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(selected ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.small)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
+      .id(chipId)
+      .onClick(() => {
+        onPick();
+      })
+  }
+
+  @Builder
   materialRow(label: string, hint: string, value: string, kind: string) {
-    Column({ space: 4 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text(label)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width(48)
         TextInput({ text: value, placeholder: hint })
           .id(`material_${kind}`)
-          .fontSize(AppTheme.font.body)
+          .fontSize(OfficialTokens.font.bodyM)
           .height(OfficialTokens.size.touch)
           .layoutWeight(1)
-          .backgroundColor(AppTheme.color.surfaceTint)
-          .borderRadius(AppTheme.radius.md)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((next: string) => {
             this.setMaterial(kind, next);
           })
@@ -631,17 +689,8 @@ export struct NoteEditPage {
       if (value.trim().length > 0) {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(SOURCE_OPTIONS, (option: MetaOption) => {
-            Text(option.label)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.metaFor(kind).source === option.value ?
-                AppTheme.color.primaryDeep : AppTheme.color.text)
-              .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: 2, bottom: 2 })
-              .backgroundColor(this.metaFor(kind).source === option.value ?
-                AppTheme.color.tint : AppTheme.color.chip)
-              .borderRadius(AppTheme.radius.sm)
-              .margin({ right: AppTheme.spacing.s4, bottom: AppTheme.spacing.s2 })
-              .id(`material_source_${kind}_${option.value}`)
-              .onClick(() => {
+            this.metaChip(option.label, this.metaFor(kind).source === option.value,
+              `material_source_${kind}_${option.value}`, () => {
                 this.setSource(kind, option.value as MaterialSource);
               })
           }, (option: MetaOption) => option.value)
@@ -651,17 +700,8 @@ export struct NoteEditPage {
         if (this.metaFor(kind).source === 'reading') {
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(STANCE_OPTIONS, (option: MetaOption) => {
-              Text(option.label)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.metaFor(kind).stance === option.value ?
-                  AppTheme.color.primaryDeep : AppTheme.color.text)
-                .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: 2, bottom: 2 })
-                .backgroundColor(this.metaFor(kind).stance === option.value ?
-                  AppTheme.color.tint : AppTheme.color.chip)
-                .borderRadius(AppTheme.radius.sm)
-                .margin({ right: AppTheme.spacing.s4, bottom: AppTheme.spacing.s2 })
-                .id(`material_stance_${kind}_${option.value}`)
-                .onClick(() => {
+              this.metaChip(option.label, this.metaFor(kind).stance === option.value,
+                `material_stance_${kind}_${option.value}`, () => {
                   this.setStance(kind, option.value as MaterialStance);
                 })
             }, (option: MetaOption) => option.value)
@@ -671,17 +711,8 @@ export struct NoteEditPage {
 
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(FORM_OPTIONS, (option: MetaOption) => {
-            Text(option.label)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.metaFor(kind).form === option.value ?
-                AppTheme.color.primaryDeep : AppTheme.color.text)
-              .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: 2, bottom: 2 })
-              .backgroundColor(this.metaFor(kind).form === option.value ?
-                AppTheme.color.tint : AppTheme.color.chip)
-              .borderRadius(AppTheme.radius.sm)
-              .margin({ right: AppTheme.spacing.s4, bottom: AppTheme.spacing.s2 })
-              .id(`material_form_${kind}_${formKey(option.value)}`)
-              .onClick(() => {
+            this.metaChip(option.label, this.metaFor(kind).form === option.value,
+              `material_form_${kind}_${formKey(option.value)}`, () => {
                 this.setForm(kind, option.value as MaterialForm);
               })
           }, (option: MetaOption) => formKey(option.value))
@@ -690,17 +721,8 @@ export struct NoteEditPage {
 
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.materialLevelOptions(), (option: LevelOption) => {
-            Text(option.label)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.levelPicked(kind, option.level) ?
-                AppTheme.color.primaryDeep : AppTheme.color.text)
-              .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: 2, bottom: 2 })
-              .backgroundColor(this.levelPicked(kind, option.level) ?
-                AppTheme.color.tint : AppTheme.color.chip)
-              .borderRadius(AppTheme.radius.sm)
-              .margin({ right: AppTheme.spacing.s4, bottom: AppTheme.spacing.s2 })
-              .id(`material_level_${kind}_${levelKey(option.level)}`)
-              .onClick(() => {
+            this.metaChip(option.label, this.levelPicked(kind, option.level),
+              `material_level_${kind}_${levelKey(option.level)}`, () => {
                 this.setMaterialLevel(kind, option.level);
               })
           }, (option: LevelOption) => levelKey(option.level))
@@ -1214,81 +1236,84 @@ export struct NoteEditPage {
   noteEditBody() {
       Column() {
         if (this.isDeleted) {
-          Column({ space: 12 }) {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
             Text(DELETED_NOTE_TITLE)
-              .fontSize(AppTheme.font.headline)
+              .fontSize(OfficialTokens.font.titleM)
               .fontWeight(FontWeight.Bold)
-              .fontColor(AppTheme.color.text)
+              .lineHeight(OfficialTokens.metric.lineTitle)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             Text(formatNoteTime(this.deletedAt))
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
           }
           .width('100%')
           .height('100%')
-          .padding(AppTheme.spacing.s20)
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapL
+          })
           .alignItems(HorizontalAlign.Start)
         } else if (this.isDraftPending() && this.pendingDraft !== null) {
           this.draftResumePanel();
         } else {
         Scroll() {
-          Column({ space: 16 }) {
-            Column({ space: 8 }) {
-              Text('记录深度')
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              Row({ space: AppTheme.spacing.s6 }) {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            Column() {
+              OfficialSectionTitle({ title: '记录深度' })
+            }
+            .width('100%')
+            .margin({ top: OfficialTokens.size.gapS })
+
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 this.depthChip(NoteDepth.QUICK, 'note_depth_quick', '快速')
                 this.depthChip(NoteDepth.NORMAL, 'note_depth_normal', '普通')
                 this.depthChip(NoteDepth.DEEP, 'note_depth_deep', '深入')
               }
               .width('100%')
             }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
 
             if (!this.isQuick()) {
-              Column({ space: 6 }) {
-                Text('类别')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                NoteTemplatePicker({
-                  selected: this.draft.templateId,
-                  onSelect: (templateId: NoteTemplateId | null) => {
-                    this.applyTemplate(templateId);
-                  }
-                })
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
+              OfficialSectionTitle({ title: '类别' })
+              NoteTemplatePicker({
+                selected: this.draft.templateId,
+                onSelect: (templateId: NoteTemplateId | null) => {
+                  this.applyTemplate(templateId);
+                }
+              })
             }
 
-            Column({ space: 6 }) {
-              Row({ space: 4 }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 Text(this.isQuick() ? '现场 *' : (!this.isQuick() && this.draft.templateId !== null ? '正文（可选）' : '正文 *'))
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondaryStrong)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontColor(OfficialTokens.color.textSecondary)
               }
               .width('100%')
 
               TextArea({ text: this.draft.content, placeholder: this.isQuick() ? '此刻发生了什么' : '先记一句…' })
-                .fontSize(AppTheme.font.bodyStrong)
+                .fontSize(OfficialTokens.font.bodyL)
                 .height(88)
-                .padding(AppTheme.spacing.s10)
-                .backgroundColor(AppTheme.color.surfaceTint)
-                .borderRadius(AppTheme.radius.md)
-                .border({ width: 0.5, color: this.errorFor(null).length > 0 ? AppTheme.color.danger : AppTheme.color.border })
+                .padding(OfficialTokens.size.gapM)
+                .backgroundColor(OfficialTokens.color.secondary)
+                .borderRadius(OfficialTokens.radius.small)
+                .border({ width: OfficialTokens.metric.hairlineVp,
+                  color: this.errorFor(null).length > 0 ? OfficialTokens.color.warning : OfficialTokens.color.divider })
                 .onChange((value: string) => {
                   this.updateContent(value);
                 })
 
               if (this.errorFor(null).length > 0) {
                 Text(this.errorFor(null))
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.danger)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.warning)
                   .width('100%')
               }
             }
@@ -1296,19 +1321,19 @@ export struct NoteEditPage {
             .alignItems(HorizontalAlign.Start)
 
 if (this.isQuick()) {
-              Column({ space: 6 }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('感受（可选）')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
                 TextArea({ text: this.quickFeeling, placeholder: '当时的情绪与体验（可空）' })
                   .id('note_quick_feeling')
-                  .fontSize(AppTheme.font.bodyStrong)
+                  .fontSize(OfficialTokens.font.bodyL)
                   .height(56)
-                  .padding(AppTheme.spacing.s10)
-                  .backgroundColor(AppTheme.color.surfaceTint)
-                  .borderRadius(AppTheme.radius.md)
-                  .border({ width: 0.5, color: AppTheme.color.border })
+                  .padding(OfficialTokens.size.gapM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .borderRadius(OfficialTokens.radius.small)
+                  .border({ width: OfficialTokens.metric.hairlineVp, color: OfficialTokens.color.divider })
                   .onChange((value: string) => {
                     this.quickFeeling = value;
                   })
@@ -1316,32 +1341,33 @@ if (this.isQuick()) {
               .width('100%')
               .alignItems(HorizontalAlign.Start)
 
-              Column({ space: 6 }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Row() {
                   Text(this.quickInterpOpen ? '解释（收起）' : '解释（可选，展开）')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.primary)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .fontColor(OfficialTokens.color.brand)
                     .layoutWeight(1)
                   SymbolGlyph($r('sys.symbol.chevron_down'))
-                    .fontSize(AppTheme.font.body)
-                    .fontColor([AppTheme.color.primary])
+                    .fontSize(OfficialTokens.size.rowIcon)
+                    .fontColor([OfficialTokens.color.brand])
                     .rotate({ angle: this.quickInterpOpen ? 180 : 0 })
                 }
                 .id('note_quick_interp_toggle')
                 .width('100%')
-                .height(OfficialTokens.size.touch)
+                .constraintSize({ minHeight: OfficialTokens.size.touch })
+                .alignItems(VerticalAlign.Center)
                 .onClick(() => {
                   this.quickInterpOpen = !this.quickInterpOpen;
                 })
                 if (this.quickInterpOpen) {
                   TextArea({ text: this.quickInterpretation, placeholder: '我怎样理解这件事（可空）' })
                     .id('note_quick_interpretation')
-                    .fontSize(AppTheme.font.bodyStrong)
+                    .fontSize(OfficialTokens.font.bodyL)
                     .height(56)
-                    .padding(AppTheme.spacing.s10)
-                    .backgroundColor(AppTheme.color.surfaceTint)
-                    .borderRadius(AppTheme.radius.md)
-                    .border({ width: 0.5, color: AppTheme.color.border })
+                    .padding(OfficialTokens.size.gapM)
+                    .backgroundColor(OfficialTokens.color.secondary)
+                    .borderRadius(OfficialTokens.radius.small)
+                    .border({ width: OfficialTokens.metric.hairlineVp, color: OfficialTokens.color.divider })
                     .onChange((value: string) => {
                       this.quickInterpretation = value;
                     })
@@ -1352,10 +1378,11 @@ if (this.isQuick()) {
             }
 
             if (this.isQuick()) {
-              Column({ space: 6 }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text(`${quickSourceLabel(this.quickSource)} · ${quickFormLabel(this.quickForm)} · 改`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.primaryDeep)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .fontColor(OfficialTokens.color.brand)
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .width('100%')
                   .id('quick_meta_summary')
                   .onClick(() => {
@@ -1363,8 +1390,8 @@ if (this.isQuick()) {
                   })
                 if (this.quickMetaOpen) {
                   Text('来源')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.captionL)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
                   Flex({ wrap: FlexWrap.Wrap }) {
                     ForEach(QUICK_SOURCE_OPTIONS, (option: MetaOption) => {
@@ -1373,8 +1400,8 @@ if (this.isQuick()) {
                   }
                   .width('100%')
                   Text('文体')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.captionL)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
                   Flex({ wrap: FlexWrap.Wrap }) {
                     ForEach(QUICK_FORM_OPTIONS, (option: MetaOption) => {
@@ -1384,16 +1411,16 @@ if (this.isQuick()) {
                   .width('100%')
                   if (this.quickForm === 'public_claim') {
                     Text('公共主张需要超出私人经验的资料；可留空，不阻塞保存')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.warning)
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .fontColor(OfficialTokens.color.warning)
                       .width('100%')
                     TextInput({ text: this.quickClaimEvidence, placeholder: '支撑这条主张的资料或证据（可空）' })
                       .id('note_claim_evidence')
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .padding(AppTheme.spacing.s10)
-                      .backgroundColor(AppTheme.color.surface)
-                      .borderRadius(AppTheme.radius.sm)
-                      .border({ width: 0.5, color: AppTheme.color.border })
+                      .fontSize(OfficialTokens.font.bodyL)
+                      .padding(OfficialTokens.size.gapM)
+                      .backgroundColor(OfficialTokens.color.listCard)
+                      .borderRadius(OfficialTokens.radius.small)
+                      .border({ width: OfficialTokens.metric.hairlineVp, color: OfficialTokens.color.divider })
                       .onChange((value: string) => {
                         this.quickClaimEvidence = value;
                       })
@@ -1418,22 +1445,29 @@ if (this.isQuick()) {
             }
 
             if (!this.isQuick() && this.showsInteractionSource()) {
-              Column({ space: 4 }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('互动来源（可选）')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textSecondary)
+                  .fontSize(OfficialTokens.font.captionL)
+                  .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
                 Flex({ wrap: FlexWrap.Wrap }) {
                   ForEach(INTERACTION_SOURCE_OPTIONS, (option: MetaOption) => {
                     Text(option.label)
-                      .fontSize(AppTheme.font.body)
+                      .fontSize(OfficialTokens.font.bodyM)
                       .fontColor(this.interactionSource === option.value ?
-                        AppTheme.color.primaryDeep : AppTheme.color.text)
-                      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+                        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+                      .padding({
+                        left: OfficialTokens.size.gapM,
+                        right: OfficialTokens.size.gapM,
+                        top: OfficialTokens.size.gapS,
+                        bottom: OfficialTokens.size.gapS
+                      })
+                      .constraintSize({ minHeight: OfficialTokens.size.touch })
                       .backgroundColor(this.interactionSource === option.value ?
-                        AppTheme.color.tint : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.md)
-                      .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.button)
+                      .textAlign(TextAlign.Center)
+                      .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
                       .id(`interaction_source_${option.value}`)
                       .onClick(() => {
                         this.setInteractionSource(option.value as InteractionSource);
@@ -1463,26 +1497,35 @@ if (this.isQuick()) {
             }
 
             if (this.isDeep()) {
-              Column({ space: 8 }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('关联关系（可选）')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
                 if (this.relations.length === 0) {
                   Text('关系层还没有记录，可先去载入示例关系')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
                 } else {
                   Flex({ wrap: FlexWrap.Wrap }) {
                     ForEach(this.relations, (relation: RelationListItem) => {
                       Text(relation.name)
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(this.draft.relatedRelationIds.includes(relation.id) ? AppTheme.color.primaryDeep : AppTheme.color.text)
-                        .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-                        .backgroundColor(this.draft.relatedRelationIds.includes(relation.id) ? AppTheme.color.tint : AppTheme.color.chip)
-                        .borderRadius(AppTheme.radius.md)
-                        .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontColor(this.draft.relatedRelationIds.includes(relation.id) ?
+                          OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+                        .padding({
+                          left: OfficialTokens.size.gapM,
+                          right: OfficialTokens.size.gapM,
+                          top: OfficialTokens.size.gapS,
+                          bottom: OfficialTokens.size.gapS
+                        })
+                        .constraintSize({ minHeight: OfficialTokens.size.touch })
+                        .backgroundColor(this.draft.relatedRelationIds.includes(relation.id) ?
+                          OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                        .borderRadius(OfficialTokens.radius.button)
+                        .textAlign(TextAlign.Center)
+                        .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
                         .onClick(() => {
                           this.toggleRelation(relation.id);
                         })
@@ -1497,9 +1540,10 @@ if (this.isQuick()) {
 
             if (this.isDeep()) {
               Text('新建一条可检验预测')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.primary)
+                .fontSize(OfficialTokens.font.bodyM)
+                .fontColor(OfficialTokens.color.brand)
                 .width('100%')
+                .constraintSize({ minHeight: OfficialTokens.size.touch })
                 .id('note_prediction_create')
                 .onClick(() => {
                   this.openPrediction();
@@ -1507,29 +1551,54 @@ if (this.isQuick()) {
             }
 
             if (!this.isQuick()) {
-              Column({ space: 6 }) {
-                Text('分类补充（可选）')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondaryStrong)
-                  .width('100%')
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                OfficialSectionTitle({ title: '分类补充（可选）' })
                 Text('分开写现场、感受、身体、已经做过的事和当时的解释；不填也能保存，正文会作为未分类材料留档。')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
-                this.materialRow('现场', '看到、听到、发生了什么', this.materialScene, 'scene')
-                this.materialRow('感受', '当时的情绪', this.materialFeeling, 'feeling')
-                this.materialRow('身体', '睡眠、疼痛、疲劳等', this.materialBody, 'body')
-                this.materialRow('已做', '解释之前已经采取了什么行动', this.materialAction, 'existing_action')
-                if (this.isDeep() || this.showInterpretation) {
-                  this.materialRow('解释', '我当时的解释是什么？（可留空）', this.materialInterpretation, 'interpretation')
-                } else {
-                  Text('写解释（可留空）')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.primary)
-                    .id('material_interpretation_toggle')
-                    .onClick(() => {
-                      this.showInterpretation = true;
-                    })
+                OfficialListCard() {
+                  OfficialListRow({
+                    inGroup: true
+                  }) {
+                    this.materialRow('现场', '看到、听到、发生了什么', this.materialScene, 'scene')
+                  }
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    this.materialRow('感受', '当时的情绪', this.materialFeeling, 'feeling')
+                  }
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    this.materialRow('身体', '睡眠、疼痛、疲劳等', this.materialBody, 'body')
+                  }
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    this.materialRow('已做', '解释之前已经采取了什么行动', this.materialAction, 'existing_action')
+                  }
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    if (this.isDeep() || this.showInterpretation) {
+                      this.materialRow('解释', '我当时的解释是什么？（可留空）', this.materialInterpretation, 'interpretation')
+                    } else {
+                      Text('写解释（可留空）')
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontColor(OfficialTokens.color.brand)
+                        .constraintSize({ minHeight: OfficialTokens.size.touch })
+                        .id('material_interpretation_toggle')
+                        .onClick(() => {
+                          this.showInterpretation = true;
+                        })
+                    }
+                  }
                 }
               }
               .width('100%')
@@ -1537,15 +1606,15 @@ if (this.isQuick()) {
             }
 
             if (!this.isQuick()) {
-              Column({ space: 8 }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Row() {
                   Text('密级')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.bodyL)
+                    .fontColor(OfficialTokens.color.textSecondary)
                   Blank()
                   Text(this.draft.level === this.defaultLevel ? '跟随设置' : '本条独立指定')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .fontColor(OfficialTokens.color.textTertiary)
                 }
                 .width('100%')
 
@@ -1557,18 +1626,23 @@ if (this.isQuick()) {
                 .width('100%')
 
                 Text(this.levelImpact())
-                  .fontSize(AppTheme.font.caption)
-                  .lineHeight(roleLineHeight('note'))
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
-              .padding({ top: AppTheme.spacing.s4 })
+              .padding({ top: OfficialTokens.size.gapS })
             }
           }
           .width('100%')
-          .padding(AppTheme.spacing.s16)
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapM,
+            bottom: OfficialTokens.size.gapL
+          })
         }
         .layoutWeight(1)
         .scrollBar(BarState.Off)
@@ -1583,7 +1657,12 @@ if (this.isQuick()) {
           })
         }
         .width('100%')
-        .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s24 })
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapS,
+          bottom: OfficialTokens.size.gapL
+        })
         }
       }
       .width('100%')
@@ -1594,40 +1673,41 @@ if (this.isQuick()) {
   /** The only thing a note with an unanswered stored draft shows until the author chooses. */
   @Builder
   draftResumePanel() {
-    Column({ space: 6 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('上次没写完的草稿还在')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.textSecondaryStrong)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text('继续上次草稿')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primaryDeep)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-          .backgroundColor(AppTheme.color.tint)
-          .borderRadius(AppTheme.radius.sm)
-          .id('note_draft_resume')
-          .onClick(() => {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        OfficialPrimaryButton({
+          label: '继续上次草稿',
+          buttonId: 'note_draft_resume',
+          onTap: () => {
             const pending = this.pendingDraft;
             if (pending !== null) {
               this.resumeDraft(pending);
             }
-          })
-        Text('重新开始')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.text)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-          .backgroundColor(AppTheme.color.chip)
-          .borderRadius(AppTheme.radius.sm)
-          .id('note_draft_discard')
-          .onClick(() => {
+          }
+        })
+        TextButton({
+          label: '重新开始',
+          buttonId: 'note_draft_discard',
+          muted: true,
+          onTap: () => {
             this.discardDraft();
-          })
+          }
+        })
       }
       .width('100%')
     }
     .width('100%')
-    .padding(AppTheme.spacing.s16)
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL
+    })
     .alignItems(HorizontalAlign.Start)
   }
 }

@@ -1,4 +1,5 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { AppTheme, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
@@ -22,7 +23,7 @@ import { WHY_TRACKS_SEPARATE, WhySheet } from '../components/WhySheet';
 import { ActionReasonService } from '../note/ActionReasonService';
 import { ACTION_REASON_NOTICE, actionReasonGap } from '../analysis/note/ActionReason';
 import { TextButton } from '../components/TextButton';
-import { OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialListCard, OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
 import { TrackRatio } from '../analysis/note/TrackRatio';
 import { previewStore } from '../preview/PreviewStore';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
@@ -305,29 +306,32 @@ export struct NoteDetailPage {
     if (actionReasonGap(material).length > 0) {
       Text(actionReasonGap(material))
         .id(`note_action_gap_${material.id}`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
     }
     if ((material.reasonText ?? '').trim().length > 0) {
       Text(material.reasonText ?? '')
         .id(`note_action_reason_${material.id}`)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
     } else {
       Text(ACTION_REASON_NOTICE)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
     }
     if (this.reasonFor === material.id) {
       TextInput({ text: this.reasonDraft, placeholder: '当时为什么这么做' })
         .id('note_action_reason_input')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           this.reasonDraft = value;
         })
@@ -373,27 +377,27 @@ export struct NoteDetailPage {
   @Builder
   trackBlock(kind: MaterialKind, title: string) {
     if (this.trackMaterials(kind).length > 0) {
-      Column({ space: AppTheme.spacing.s6 }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
         Text(title)
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         ForEach(this.trackMaterials(kind), (material: ExperienceMaterial) => {
-          Column({ space: AppTheme.spacing.s4 }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             if (kind === 'scene') {
               // A fact leads with its time; the hairline closes the block without a second colour.
-              Row({ space: AppTheme.spacing.s8 }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 Text(formatMonthDayTime(material.observedAt))
                   .id('trace.detail.fact.stamp')
-                  .fontSize(AppTheme.font.caption)
-                  .fontWeight(FONT_WEIGHT.caption)
-                  .fontColor(AppTheme.color.inkQuiet)
+                  .fontSize(OfficialTokens.font.captionL)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(OfficialTokens.color.textTertiary)
                 if (this.trackGap(material).length > 0) {
                   Text(this.trackGap(material))
-                    .fontSize(AppTheme.font.caption)
-                    .fontWeight(FONT_WEIGHT.caption)
-                    .fontColor(AppTheme.color.inkQuiet)
+                    .fontSize(OfficialTokens.font.captionL)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(OfficialTokens.color.textTertiary)
                 }
               }
               .width('100%')
@@ -401,27 +405,26 @@ export struct NoteDetailPage {
             if (kind === 'scene') {
               Text(material.text)
                 .id('trace.detail.fact.body')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.body)
+                .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(this.trackLineHeight(kind))
-                .fontColor(AppTheme.color.ink)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
             } else if (kind === 'feeling') {
               Text(material.text)
                 .id('trace.detail.feeling')
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .fontSize(OfficialTokens.font.bodyL)
+                .fontWeight(FontWeight.Medium)
                 .lineHeight(this.trackLineHeight(kind))
-                .fontColor(AppTheme.color.ink)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
             } else if (kind === 'body') {
               Row() {
                 Text(material.text)
                   .id('trace.detail.body.reading')
-                  .fontSize(AppTheme.font.reading)
-                  .fontWeight(FONT_WEIGHT.reading)
+                  .fontSize(OfficialTokens.font.subtitleS)
+                  .fontWeight(FontWeight.Medium)
                   .lineHeight(LINE_HEIGHT.reading)
-                  .fontColor(AppTheme.color.ink)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .width(200)
                   .textAlign(TextAlign.End)
               }
@@ -429,10 +432,10 @@ export struct NoteDetailPage {
               .justifyContent(FlexAlign.End)
             } else {
               Text(material.text)
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontWeight(FONT_WEIGHT.bodyStrong)
+                .fontSize(OfficialTokens.font.bodyL)
+                .fontWeight(FontWeight.Medium)
                 .lineHeight(this.trackLineHeight(kind))
-                .fontColor(AppTheme.color.ink)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
             }
             if (kind === 'existing_action') {
@@ -442,7 +445,7 @@ export struct NoteDetailPage {
           .id(`note_track_${material.id}`)
           .width('100%')
           .padding(this.trackPadding(kind))
-          .borderRadius(AppTheme.radius.md)
+          .borderRadius(OfficialTokens.radius.small)
           .alignItems(HorizontalAlign.Start)
           if (kind === 'scene') {
             ScalePanel({ sceneId: material.id })
@@ -486,42 +489,37 @@ export struct NoteDetailPage {
   @Builder
   undoBar() {
     Column() {
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text('已删除')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
         Blank()
-        Text('撤销')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.primary)
-          .padding({
-            left: AppTheme.spacing.s12,
-            right: AppTheme.spacing.s12,
-            top: AppTheme.spacing.s6,
-            bottom: AppTheme.spacing.s6
-          })
-          .accessibilityText('撤销删除速记')
-          .id('note_undo_action')
-          .onClick(() => {
+        TextButton({
+          label: '撤销',
+          buttonId: 'note_undo_action',
+          onTap: () => {
             this.undoPendingDelete();
-          })
+          }
+        })
       }
       .id('note_undo_bar')
       .width('100%')
       .padding({
-        left: AppTheme.spacing.s16,
-        right: AppTheme.spacing.s12,
-        top: AppTheme.spacing.s10,
-        bottom: AppTheme.spacing.s10
+        left: OfficialTokens.size.gapL,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.gapM
       })
-      .backgroundColor(AppTheme.color.surface)
-      .borderRadius(AppTheme.radius.md)
+      .backgroundColor(OfficialTokens.color.listCard)
+      .borderRadius(OfficialTokens.radius.card)
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
     .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      bottom: AppTheme.spacing.s16
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      bottom: OfficialTokens.size.gapL
     })
     .alignItems(HorizontalAlign.Center)
   }
@@ -544,34 +542,27 @@ export struct NoteDetailPage {
   }
 
   @Builder
-  skeletonLine(width: string) {
-    Row()
-      .width(width)
-      .height(2)
-      .backgroundColor(AppTheme.color.border)
-      .borderRadius(AppTheme.radius.xs)
-  }
-
-  @Builder
   loadingBody() {
-    Column({ space: AppTheme.spacing.s16 }) {
-      this.skeletonLine('60%')
-      this.skeletonLine('40%')
-      this.skeletonLine('72%')
+    Column() {
+      OfficialSkeleton({ rowCount: 3, skeletonId: 'trace.detail.skeleton' })
     }
     .width('100%')
-    .padding(AppTheme.spacing.s16)
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL
+    })
     .alignItems(HorizontalAlign.Start)
   }
 
   /** One open face holds the four tracks; the line under them is the only evidence remark. */
   @Builder
   trackSummary() {
-    SurfaceFace({ form: 'open', nodeId: 'trace.tracks', contentPadding: AppTheme.spacing.s12 }) {
-      Column({ space: AppTheme.spacing.s10 }) {
+    SurfaceFace({ form: 'open', nodeId: 'trace.tracks', contentPadding: OfficialTokens.size.gapM }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         GridRow({
           columns: 12,
-          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s12 },
+          gutter: { x: OfficialTokens.size.gapM, y: OfficialTokens.size.gapM },
           breakpoints: { value: GRID_BREAKPOINTS }
         }) {
           if (this.trackMaterials('scene').length > 0) {
@@ -599,23 +590,25 @@ export struct NoteDetailPage {
 
         if (!this.hasAnyTrack()) {
           Text(this.detail !== null ? this.detail.content : '')
-            .fontSize(AppTheme.font.body)
-            .lineHeight(LINE_HEIGHT.body)
-            .fontColor(AppTheme.color.ink)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
         }
 
         if (this.hasMoves()) {
           Text(this.ratioText())
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
         }
         if (this.ratio !== null && this.ratio.notice.length > 0) {
           Text(this.ratio.notice)
             .id('note_track_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
 
@@ -641,40 +634,40 @@ export struct NoteDetailPage {
   /** Source and level in one line; the evidence page carries what each of them means. */
   @Builder
   sourceRow(level: SecurityLevel) {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.sourceText())
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.captionL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textTertiary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
       Text(securityLevelText(level))
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.captionL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textTertiary)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor([AppTheme.color.inkQuiet])
+        .fontSize(OfficialTokens.size.rowIcon)
+        .fontColor([OfficialTokens.color.iconSecondary])
     }
     .id('trace.info.entry')
     .width('100%')
-    .height(AppTheme.spacing.touch)
+    .constraintSize({ minHeight: OfficialTokens.size.touch })
     .alignItems(VerticalAlign.Center)
   }
 
   @Builder
   versionRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(`v${this.currentVersion()}`)
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.captionL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textTertiary)
       if (this.isRevision()) {
         Text(`基于 v${this.baseVersion()}`)
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.textTertiary)
       }
       Blank()
       TextButton({
@@ -687,7 +680,7 @@ export struct NoteDetailPage {
       })
     }
     .width('100%')
-    .height(AppTheme.spacing.touch)
+    .constraintSize({ minHeight: OfficialTokens.size.touch })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -728,10 +721,11 @@ export struct NoteDetailPage {
       this.loadingBody()
     } else if (this.missing || this.detail === null) {
       Column() {
-        Row({ space: AppTheme.spacing.s8 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text('这条记录不存在。')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.ink)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
             .layoutWeight(1)
           TextButton({
             label: '返回',
@@ -743,7 +737,7 @@ export struct NoteDetailPage {
           })
         }
         .width('100%')
-        .padding(AppTheme.spacing.s16)
+        .padding(OfficialTokens.size.gapL)
         .alignItems(VerticalAlign.Center)
       }
       .width('100%')
@@ -751,53 +745,60 @@ export struct NoteDetailPage {
       .justifyContent(FlexAlign.Center)
       .backgroundColor(Color.Transparent)
     } else if (this.isDeleted) {
-      Column({ space: AppTheme.spacing.s12 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
         Text(DELETED_NOTE_TITLE)
-          .fontSize(AppTheme.font.headline)
+          .fontSize(OfficialTokens.font.titleM)
           .fontWeight(FontWeight.Bold)
-          .fontColor(AppTheme.color.text)
+          .lineHeight(OfficialTokens.metric.lineTitle)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(this.detail.timeLabel)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
       .width('100%')
       .height('100%')
-      .padding(AppTheme.spacing.s20)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
       .alignItems(HorizontalAlign.Start)
       .backgroundColor(Color.Transparent)
       .transition(this.deletedTransition())
     } else {
       Scroll() {
-        Column({ space: AppTheme.spacing.s12 }) {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
           this.trackSummary()
-          OfficialListRow({
-            roundTop: true,
-            roundBottom: true,
-            a11yText: '来源与密级',
-            onTap: () => {
-              this.openInfo();
+          OfficialListCard({ cardId: 'trace.detail.meta' }) {
+            OfficialListRow({
+              inGroup: true,
+              a11yText: '来源与密级',
+              onTap: () => {
+                this.openInfo();
+              }
+            }) {
+              this.sourceRow(this.detail.level)
             }
-          }) {
-            this.sourceRow(this.detail.level)
-          }
-          OfficialListRow({
-            roundTop: true,
-            roundBottom: true,
-            a11yText: '版本与编辑'
-          }) {
-            this.versionRow()
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true,
+              a11yText: '版本与编辑'
+            }) {
+              this.versionRow()
+            }
           }
         }
         .id('trace.detail')
         .width('100%')
         .constraintSize({ maxWidth: contentMaxWidth() })
         .padding({
-          left: AppTheme.spacing.s16,
-          right: AppTheme.spacing.s16,
-          top: AppTheme.spacing.s12,
-          bottom: AppTheme.spacing.s24
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.gapL
         })
         .alignItems(HorizontalAlign.Start)
       }

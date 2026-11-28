@@ -1,11 +1,9 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
-import { Skeleton } from '../components/Skeleton';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { notifyProfileRefresh } from '../app/ProfileRefreshBus';
 import { requestTabRefresh } from '../app/TabRefreshBus';
@@ -710,11 +708,20 @@ export struct SettingsPage {
   providerChip(label: string, provider: LlmProvider) {
     Text(label)
       .id(`settings_provider_${provider}`)
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.settings.llmProvider === provider ? AppTheme.color.onPrimary : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.settings.llmProvider === provider ? AppTheme.color.primary : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.settings.llmProvider === provider ?
+        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.settings.llmProvider === provider ?
+        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .onClick(() => {
         this.withProvider(provider);
       })
@@ -723,11 +730,21 @@ export struct SettingsPage {
   @Builder
   modelChip(option: ModelOption) {
     Text(option.label)
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.settings.llmModel === option.id ? AppTheme.color.onPrimary : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.settings.llmModel === option.id ? AppTheme.color.primary : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.settings.llmModel === option.id ?
+        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.settings.llmModel === option.id ?
+        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
       .onClick(() => {
         this.withModel(option.id);
       })
@@ -736,11 +753,21 @@ export struct SettingsPage {
   @Builder
   levelChip(level: SecurityLevel) {
     Text(securityLevelText(level))
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.settings.defaultLevel === level ? AppTheme.color.onPrimary : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.settings.defaultLevel === level ? AppTheme.color.primary : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.settings.defaultLevel === level ?
+        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.settings.defaultLevel === level ?
+        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
       .onClick(() => {
         this.withLevel(level);
       })
@@ -748,80 +775,64 @@ export struct SettingsPage {
 
   @Builder
   demoConfirmSheet() {
-    Column({ space: AppTheme.spacing.s12 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('载入演示数据')
-        .fontSize(AppTheme.font.subtitle)
+        .fontSize(OfficialTokens.font.subtitleM)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .lineHeight(OfficialTokens.metric.lineSubtitle)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       Text('全部是合成数据，只写在本机，不会上传。载入后可以像普通记录一样阅读、修改与删除。对方的自述与封存正文仍只显示来源、日期与密级。')
-        .fontSize(AppTheme.font.body)
-        .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
-      Row({ space: AppTheme.spacing.s12 }) {
-        Text('取消')
-          .id('settings_demo_cancel')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.inkQuiet)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-          .textAlign(TextAlign.Center)
-          .accessibilityText('取消载入演示数据')
-          .onClick(() => {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
+        TextButton({
+          label: '取消',
+          buttonId: 'settings_demo_cancel',
+          muted: true,
+          onTap: () => {
             this.demoConfirmVisible = false;
-          })
+          }
+        })
         Blank()
-        Text(this.demoBusy ? '载入中…' : '载入')
-          .id('settings_demo_confirm')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.onPrimary)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s24, right: AppTheme.spacing.s24 })
-          .backgroundColor(AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('确认载入演示数据，全部为合成记录，只写入本机')
-          .onClick(() => {
+        OfficialPrimaryButton({
+          label: this.demoBusy ? '正在载入，请稍候…' : '载入',
+          buttonId: 'settings_demo_confirm',
+          allowsTap: !this.demoBusy,
+          onTap: () => {
             this.seedDemoData();
-          })
+          }
+        })
       }
       .width('100%')
-      .margin({ top: AppTheme.spacing.s8 })
+      .margin({ top: OfficialTokens.size.gapS })
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16, bottom: AppTheme.spacing.s24 })
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.size.gapL
+    })
   }
 
   /** A secondary page that used to be listed on the mine tab. */
   @Builder
   linkRow(rowId: string, label: string, hint: string, route: string) {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Column({ space: 2 }) {
-        Text(label)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text(hint)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
-          .width('100%')
+    OfficialListRow({
+      rowId: rowId,
+      primaryText: label,
+      secondaryText: hint,
+      showChevron: true,
+      inGroup: true,
+      a11yText: label,
+      onTap: () => {
+        this.navStack.pushPathByName(route, null);
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-
-      SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor([AppTheme.color.textMuted])
-    }
-    .id(rowId)
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .alignItems(VerticalAlign.Center)
-    .accessibilityText(label)
-    .onClick(() => {
-      this.navStack.pushPathByName(route, null);
     })
   }
 
@@ -847,140 +858,192 @@ export struct SettingsPage {
   settingsBody() {
       if (this.isLoading) {
         Column() {
-          Skeleton({ surface: 'list', nodeId: 'settings_loading' })
+          OfficialSkeleton({ rowCount: 4, skeletonId: 'settings_loading' })
         }
         .width('100%')
         .height('100%')
-        .padding(AppTheme.spacing.page)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapL
+        })
         .backgroundColor(Color.Transparent)
       } else {
         Column() {
           Scroll() {
             Column({ space: OfficialTokens.metric.gapMVp }) {
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Row() {
-                    Column({ space: 2 }) {
-                      Text('复盘 Agent 模式')
-                        .fontSize(AppTheme.font.subtitle)
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor(AppTheme.color.text)
-                      Text('模板离线可用；本地模拟走 mock-server；模型端点走 OpenAI 兼容接口')
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(AppTheme.color.textSecondary)
+              Column() {
+                OfficialSectionTitle({ title: '复盘 Agent 模式' })
+              }
+              .width('100%')
+              .margin({ top: OfficialTokens.size.gapS })
+
+              OfficialListCard() {
+                OfficialListRow({
+                  inGroup: true
+                }) {
+                  Column({ space: OfficialTokens.metric.gapVp }) {
+                    Text('模板离线可用；本地模拟走 mock-server；模型端点走 OpenAI 兼容接口')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textSecondary)
+                      .width('100%')
+                    Row({ space: OfficialTokens.metric.gapVp }) {
+                      this.providerChip('模板', 'template')
+                      this.providerChip('本地模拟', 'mock')
+                      this.providerChip('模型', 'model')
                     }
-                    .layoutWeight(1)
-                    .alignItems(HorizontalAlign.Start)
+                    .width('100%')
                   }
                   .width('100%')
+                  .alignItems(HorizontalAlign.Start)
+                }
 
-                  Row({ space: 6 }) {
-                    this.providerChip('模板', 'template')
-                    this.providerChip('本地模拟', 'mock')
-                    this.providerChip('模型', 'model')
-                  }
-
-                  if (this.settings.llmProvider !== 'template') {
-                    Text('模型')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
+                if (this.settings.llmProvider !== 'template') {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    Column({ space: OfficialTokens.metric.gapVp }) {
+                      Text('模型')
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontColor(OfficialTokens.color.textSecondary)
+                        .width('100%')
+                      Flex({ wrap: FlexWrap.Wrap }) {
+                        ForEach(MODEL_OPTIONS, (option: ModelOption) => {
+                          this.modelChip(option)
+                        }, (option: ModelOption) =>
+                          `${option.id}_${this.settings.llmModel === option.id ? 1 : 0}`)
+                      }
                       .width('100%')
-                    Flex({ wrap: FlexWrap.Wrap }) {
-                      ForEach(MODEL_OPTIONS, (option: ModelOption) => {
-                        this.modelChip(option)
-                      }, (option: ModelOption) =>
-                        `${option.id}_${this.settings.llmModel === option.id ? 1 : 0}`)
                     }
                     .width('100%')
+                    .alignItems(HorizontalAlign.Start)
+                  }
 
-                    Row() {
-                      Text('月预算')
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(AppTheme.color.textSecondary)
-                      Blank()
-                      Text(`¥${this.settings.llmMonthlyBudget}`)
-                        .fontSize(AppTheme.font.bodyStrong)
-                        .fontColor(AppTheme.color.primary)
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    Column({ space: OfficialTokens.metric.gapVp }) {
+                      Row() {
+                        Text('月预算')
+                          .fontSize(OfficialTokens.font.bodyM)
+                          .fontColor(OfficialTokens.color.textSecondary)
+                        Blank()
+                        Text(`¥${this.settings.llmMonthlyBudget}`)
+                          .fontSize(OfficialTokens.font.bodyL)
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor(OfficialTokens.color.brand)
+                      }
+                      .width('100%')
+
+                      Slider({
+                        value: this.settings.llmMonthlyBudget,
+                        min: 0,
+                        max: MAX_MONTHLY_BUDGET,
+                        step: 10
+                      })
+                        .width('100%')
+                        .selectedColor(OfficialTokens.color.brand)
+                        .onChange((value: number) => {
+                          this.withBudget(value);
+                        })
+
+                      Text('上限 500 元；0 表示不进行付费调用；模型调用按字符估算并记账')
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.textTertiary)
+                        .width('100%')
+
+                      Text(`本月已记账 ¥${this.spentYuan.toFixed(2)} / 预算 ¥${this.settings.llmMonthlyBudget}`)
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.textTertiary)
+                        .width('100%')
                     }
                     .width('100%')
+                    .alignItems(HorizontalAlign.Start)
+                  }
+                }
 
-                    Slider({
-                      value: this.settings.llmMonthlyBudget,
-                      min: 0,
-                      max: MAX_MONTHLY_BUDGET,
-                      step: 10
-                    })
-                      .width('100%')
-                      .selectedColor(AppTheme.color.primary)
-                      .onChange((value: number) => {
-                        this.withBudget(value);
-                      })
-
-                    Text('上限 500 元；0 表示不进行付费调用；模型调用按字符估算并记账')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-
-                    Text(`本月已记账 ¥${this.spentYuan.toFixed(2)} / 预算 ¥${this.settings.llmMonthlyBudget}`)
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
+                if (this.settings.llmProvider === 'model') {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    Column({ space: OfficialTokens.metric.gapVp }) {
+                      Text('接口地址')
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontColor(OfficialTokens.color.textSecondary)
+                        .width('100%')
+                      TextInput({ text: this.settings.llmBaseUrl, placeholder: 'http://localhost:4523/v1' })
+                        .backgroundColor(OfficialTokens.color.secondary)
+                        .onChange((value: string) => {
+                          this.withBaseUrl(value);
+                        })
+                      Text('真机请填写宿主机局域网地址；Mock 提示与模型请求共用此主机。')
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.textTertiary)
+                        .width('100%')
+                    }
+                    .width('100%')
+                    .alignItems(HorizontalAlign.Start)
                   }
 
-                  if (this.settings.llmProvider === 'model') {
-                    Text('接口地址')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                    TextInput({ text: this.settings.llmBaseUrl, placeholder: 'http://localhost:4523/v1' })
-                      .backgroundColor(AppTheme.color.surfaceAlt)
-                      .onChange((value: string) => {
-                        this.withBaseUrl(value);
-                      })
-                    Text('真机请填写宿主机局域网地址；Mock 提示与模型请求共用此主机。')
-                      .fontSize(AppTheme.font.caption)
-                      .lineHeight(roleLineHeight('note'))
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-
-                    Text('API Key（可空，仅存本机）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                    TextInput({ text: this.settings.llmApiKey, placeholder: 'sk-...' })
-                      .type(InputType.Password)
-                      .backgroundColor(AppTheme.color.surfaceAlt)
-                      .onChange((value: string) => {
-                        this.withApiKey(value);
-                      })
-
-                    Text('开启模型模式后，事实、解释与锚点会发往该地址；Key 只保存在本机，不进导出。')
-                      .fontSize(AppTheme.font.caption)
-                      .lineHeight(roleLineHeight('note'))
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    Column({ space: OfficialTokens.metric.gapVp }) {
+                      Text('API Key（可空，仅存本机）')
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontColor(OfficialTokens.color.textSecondary)
+                        .width('100%')
+                      TextInput({ text: this.settings.llmApiKey, placeholder: 'sk-...' })
+                        .type(InputType.Password)
+                        .backgroundColor(OfficialTokens.color.secondary)
+                        .onChange((value: string) => {
+                          this.withApiKey(value);
+                        })
+                      Text('开启模型模式后，事实、解释与锚点会发往该地址；Key 只保存在本机，不进导出。')
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.textTertiary)
+                        .width('100%')
+                    }
+                    .width('100%')
+                    .alignItems(HorizontalAlign.Start)
                   }
+                }
 
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('小艺接入需要 HarmonyOS 7 与已发布智能体，当前 SDK 不提供，暂不开放。')
-                    .fontSize(AppTheme.font.caption)
-                    .lineHeight(roleLineHeight('note'))
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
                 }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
               }
 
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Text('新速记默认密级')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
+              Column() {
+                OfficialSectionTitle({ title: '新速记默认密级' })
+              }
+              .width('100%')
+
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
                   Text('仅影响新建记录；已有记录保持原密级')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
                   Flex({ wrap: FlexWrap.Wrap }) {
                     this.levelChip(SecurityLevel.ANALYZABLE)
@@ -993,198 +1056,304 @@ export struct SettingsPage {
                 .alignItems(HorizontalAlign.Start)
               }
 
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Text('导出')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                  Text('先选要写进文件的内容，再另存到你选择的位置。')
-                    .fontSize(AppTheme.font.body)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
-
-                  ForEach(describeExportOptions(), (line: string) => {
-                    Text(line)
-                      .fontSize(AppTheme.font.caption)
-                      .lineHeight(roleLineHeight('note'))
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-                  }, (line: string) => line)
-
-                  Row() {
-                    Text('仅本地内容')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
-                    Blank()
-                    Text(this.exportLocalOnly ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(this.exportLocalOnly ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                      .backgroundColor(this.exportLocalOnly ? AppTheme.color.tint : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.sm)
-                      .id('settings_export_local')
-                  }
-                  .width('100%')
-                  .height(AppTheme.spacing.touch)
-                  .onClick(() => {
-                    this.exportLocalOnly = !this.exportLocalOnly;
-                  })
-
-                  Row() {
-                    Text('对方陈述原文')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
-                    Blank()
-                    Text(this.exportStatements ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(this.exportStatements ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                      .backgroundColor(this.exportStatements ? AppTheme.color.tint : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.sm)
-                      .id('settings_export_statement')
-                  }
-                  .width('100%')
-                  .height(AppTheme.spacing.touch)
-                  .onClick(() => {
-                    this.exportStatements = !this.exportStatements;
-                  })
-
-                  Row() {
-                    Text('示例数据')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
-                    Blank()
-                    Text(this.exportDemo ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(this.exportDemo ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                      .backgroundColor(this.exportDemo ? AppTheme.color.tint : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.sm)
-                      .id('settings_export_demo')
-                  }
-                  .width('100%')
-                  .height(AppTheme.spacing.touch)
-                  .onClick(() => {
-                    this.exportDemo = !this.exportDemo;
-                  })
-
-                  Row() {
-                    Text('包含历史版本')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
-                    Blank()
-                    Text(this.exportHistory ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(this.exportHistory ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                      .backgroundColor(this.exportHistory ? AppTheme.color.tint : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.sm)
-                      .id('settings_export_history')
-                  }
-                  .width('100%')
-                  .height(AppTheme.spacing.touch)
-                  .onClick(() => {
-                    this.exportHistory = !this.exportHistory;
-                  })
-
-                  Text(this.isExporting ? '导出中…' : '导出并另存为')
-                    .id('settings_export_button')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(this.isExporting ? AppTheme.color.textMuted : AppTheme.color.primary)
-                    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-                    .backgroundColor(AppTheme.color.tint)
-                    .borderRadius(AppTheme.radius.md)
-                    .accessibilityText('导出记录并另存为 Markdown')
-                    .onClick(() => {
-                      this.requestExport();
-                    })
-
-                  Text('分享公共副本')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.primary)
-                    .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-                    .onClick(() => {
-                      this.shareExport();
-                    })
-
-                  if (this.lastExportName.length > 0) {
-                    Text(`已写入 ${this.lastExportName}`)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
-                      .width('100%')
-                    Text(`${this.lastExportChars} 字符 · 共 ${this.lastExportTotal} 条记录`)
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-                  }
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
+              Column() {
+                OfficialSectionTitle({ title: '导出' })
               }
+              .width('100%')
 
-              if (this.schemaIssueCount > 0) {
-                SectionCard() {
-                  Column() {
-                    Text(`数据结构未就绪：${this.schemaIssueCount} 项，请先备份再升级`)
-                      .id('settings_schema_issue')
-                      .fontSize(AppTheme.font.body)
-                      .lineHeight(roleLineHeight('body'))
-                      .fontColor(AppTheme.color.danger)
+              OfficialListCard() {
+                OfficialListRow({
+                  inGroup: true
+                }) {
+                  Column({ space: OfficialTokens.metric.gapVp }) {
+                    Text('先选要写进文件的内容，再另存到你选择的位置。')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textSecondary)
                       .width('100%')
+                    ForEach(describeExportOptions(), (line: string) => {
+                      Text(line)
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.textTertiary)
+                        .width('100%')
+                    }, (line: string) => line)
                   }
                   .width('100%')
                   .alignItems(HorizontalAlign.Start)
                 }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  Row() {
+                    Text('仅本地内容')
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
+                    Blank()
+                    Text(this.exportLocalOnly ? '纳入 · 已开启' : '不纳入')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .fontColor(this.exportLocalOnly ?
+                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
+                      .padding({
+                        left: OfficialTokens.size.gapS,
+                        right: OfficialTokens.size.gapS,
+                        top: OfficialTokens.metric.gapSVp,
+                        bottom: OfficialTokens.metric.gapSVp
+                      })
+                      .backgroundColor(this.exportLocalOnly ?
+                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
+                      .id('settings_export_local')
+                  }
+                  .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                  .onClick(() => {
+                    this.exportLocalOnly = !this.exportLocalOnly;
+                  })
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  Row() {
+                    Text('对方陈述原文')
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
+                    Blank()
+                    Text(this.exportStatements ? '纳入 · 已开启' : '不纳入')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .fontColor(this.exportStatements ?
+                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
+                      .padding({
+                        left: OfficialTokens.size.gapS,
+                        right: OfficialTokens.size.gapS,
+                        top: OfficialTokens.metric.gapSVp,
+                        bottom: OfficialTokens.metric.gapSVp
+                      })
+                      .backgroundColor(this.exportStatements ?
+                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
+                      .id('settings_export_statement')
+                  }
+                  .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                  .onClick(() => {
+                    this.exportStatements = !this.exportStatements;
+                  })
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  Row() {
+                    Text('示例数据')
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
+                    Blank()
+                    Text(this.exportDemo ? '纳入 · 已开启' : '不纳入')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .fontColor(this.exportDemo ?
+                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
+                      .padding({
+                        left: OfficialTokens.size.gapS,
+                        right: OfficialTokens.size.gapS,
+                        top: OfficialTokens.metric.gapSVp,
+                        bottom: OfficialTokens.metric.gapSVp
+                      })
+                      .backgroundColor(this.exportDemo ?
+                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
+                      .id('settings_export_demo')
+                  }
+                  .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                  .onClick(() => {
+                    this.exportDemo = !this.exportDemo;
+                  })
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  Row() {
+                    Text('包含历史版本')
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
+                    Blank()
+                    Text(this.exportHistory ? '纳入 · 已开启' : '不纳入')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .fontColor(this.exportHistory ?
+                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
+                      .padding({
+                        left: OfficialTokens.size.gapS,
+                        right: OfficialTokens.size.gapS,
+                        top: OfficialTokens.metric.gapSVp,
+                        bottom: OfficialTokens.metric.gapSVp
+                      })
+                      .backgroundColor(this.exportHistory ?
+                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
+                      .id('settings_export_history')
+                  }
+                  .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                  .onClick(() => {
+                    this.exportHistory = !this.exportHistory;
+                  })
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  Row({ space: OfficialTokens.metric.gapMVp }) {
+                    OfficialPrimaryButton({
+                      label: this.isExporting ? '正在导出，请稍候…' : '导出并另存为',
+                      buttonId: 'settings_export_button',
+                      allowsTap: !this.isExporting,
+                      onTap: () => {
+                        this.requestExport();
+                      }
+                    })
+                    Text('分享公共副本')
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .fontColor(OfficialTokens.color.brand)
+                      .constraintSize({ minHeight: OfficialTokens.size.touch })
+                      .onClick(() => {
+                        this.shareExport();
+                      })
+                    Blank()
+                  }
+                  .width('100%')
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                if (this.lastExportName.length > 0) {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    Column({ space: OfficialTokens.metric.tightGapVp }) {
+                      Text(`已写入 ${this.lastExportName}`)
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .lineHeight(OfficialTokens.metric.lineBody)
+                        .fontColor(OfficialTokens.color.textPrimary)
+                        .width('100%')
+                      Text(`${this.lastExportChars} 字符 · 共 ${this.lastExportTotal} 条记录`)
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.textTertiary)
+                        .width('100%')
+                    }
+                    .width('100%')
+                    .alignItems(HorizontalAlign.Start)
+                  }
+                }
               }
 
-              SectionCard() {
-                Column({ space: 8 }) {
-                  Text('备份范围')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
+              if (this.schemaIssueCount > 0) {
+                OfficialListRow({
+                  roundTop: true,
+                  roundBottom: true
+                }) {
+                  Text(`数据结构未就绪：${this.schemaIssueCount} 项，请先备份再升级`)
+                    .id('settings_schema_issue')
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .lineHeight(OfficialTokens.metric.lineBody)
+                    .fontColor(OfficialTokens.color.warning)
                     .width('100%')
+                }
+              }
+
+              Column() {
+                OfficialSectionTitle({ title: '备份范围' })
+              }
+              .width('100%')
+
+              OfficialListCard() {
+                OfficialListRow({
+                  inGroup: true
+                }) {
                   Text('记录、身份与设置始终写入备份；封存内容只留本机，不进备份，也不支持随备份迁移。')
-                    .fontSize(AppTheme.font.body)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('备份包含背景图片')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                     Blank()
                     Text(this.backupIncludeBackgrounds ? '包含 · 已开启' : '不包含')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(this.backupIncludeBackgrounds ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                      .backgroundColor(this.backupIncludeBackgrounds ? AppTheme.color.tint : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.sm)
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .fontColor(this.backupIncludeBackgrounds ?
+                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
+                      .padding({
+                        left: OfficialTokens.size.gapS,
+                        right: OfficialTokens.size.gapS,
+                        top: OfficialTokens.metric.gapSVp,
+                        bottom: OfficialTokens.metric.gapSVp
+                      })
+                      .backgroundColor(this.backupIncludeBackgrounds ?
+                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
                       .id('settings_export_backup_background')
                   }
                   .width('100%')
-                  .height(AppTheme.spacing.touch)
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
                   .onClick(() => {
                     this.toggleBackupBackgrounds();
                   })
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('背景图片默认只留在本机；开启后才会写进备份文件。')
-                    .fontSize(AppTheme.font.caption)
-                    .lineHeight(roleLineHeight('note'))
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text(this.safetyCount === 0 ? '本机安全副本：暂无' :
                       `本机安全副本：${this.safetyCount} 份 · 最近 ${this.safetyLatest}`)
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textTertiary)
                       .layoutWeight(1)
                     if (this.safetyCount > 0) {
                       Text('清理')
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(AppTheme.color.danger)
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontColor(OfficialTokens.color.warning)
+                        .constraintSize({ minHeight: OfficialTokens.size.touch })
                         .id('settings_backup_clean')
                         .onClick(() => {
                           this.confirmClearSafetyCopies();
@@ -1192,42 +1361,54 @@ export struct SettingsPage {
                     }
                   }
                   .width('100%')
-                  if (this.safetyCopies.length > 0) {
-                    Column({ space: AppTheme.spacing.s4 }) {
-                      ForEach(this.safetyCopies.slice(0, 5), (copy: BackupCopy) => {
-                        Row({ space: AppTheme.spacing.s8 }) {
-                          Column({ space: 1 }) {
-                            Text(formatCopyTime(copy.createdAt))
-                              .fontSize(AppTheme.font.caption)
-                              .fontColor(AppTheme.color.textSecondary)
-                            Text(`${Math.max(1, Math.round(copy.bytes / 1024))} KB · ${copy.name}`)
-                              .fontSize(AppTheme.font.caption)
-                              .fontColor(AppTheme.color.textMuted)
-                              .maxLines(1)
-                              .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          }
-                          .layoutWeight(1)
-                          .alignItems(HorizontalAlign.Start)
-                          Text('删除')
-                            .fontSize(AppTheme.font.caption)
-                            .fontColor(AppTheme.color.danger)
-                            .onClick(() => {
-                              this.confirmDeleteCopy(copy);
-                            })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                if (this.safetyCopies.length > 0) {
+                  ForEach(this.safetyCopies.slice(0, 5), (copy: BackupCopy) => {
+                    OfficialListRow({
+                      inGroup: true,
+                      dividerTop: true
+                    }) {
+                      Row({ space: OfficialTokens.metric.gapVp }) {
+                        Column({ space: OfficialTokens.metric.tightGapVp }) {
+                          Text(formatCopyTime(copy.createdAt))
+                            .fontSize(OfficialTokens.font.bodyS)
+                            .lineHeight(OfficialTokens.metric.lineNote)
+                            .fontColor(OfficialTokens.color.textSecondary)
+                          Text(`${Math.max(1, Math.round(copy.bytes / 1024))} KB · ${copy.name}`)
+                            .fontSize(OfficialTokens.font.bodyS)
+                            .lineHeight(OfficialTokens.metric.lineNote)
+                            .fontColor(OfficialTokens.color.textTertiary)
+                            .maxLines(1)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
                         }
-                        .width('100%')
-                      }, (copy: BackupCopy) => copy.name)
+                        .layoutWeight(1)
+                        .alignItems(HorizontalAlign.Start)
+                        Text('删除')
+                          .fontSize(OfficialTokens.font.bodyM)
+                          .fontColor(OfficialTokens.color.warning)
+                          .constraintSize({ minHeight: OfficialTokens.size.touch })
+                          .onClick(() => {
+                            this.confirmDeleteCopy(copy);
+                          })
+                      }
+                      .width('100%')
+                      .alignItems(VerticalAlign.Center)
                     }
-                    .width('100%')
-                  }
+                  }, (copy: BackupCopy) => copy.name)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('每次恢复前都会先保留一份当前数据库副本；清理后无法再从这些副本回退。')
-                    .fontSize(AppTheme.font.caption)
-                    .lineHeight(roleLineHeight('note'))
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
                 }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
               }
 
               DataManagementCard({
@@ -1251,77 +1432,98 @@ export struct SettingsPage {
                 }
               })
 
-              SectionCard() {
-                Column({ space: 8 }) {
-                  Text('演示数据')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
+              Column() {
+                OfficialSectionTitle({ title: '演示数据' })
+              }
+              .width('100%')
+
+              OfficialListCard() {
+                OfficialListRow({
+                  inGroup: true
+                }) {
                   Text('载入一组合成记录：按周分布的痕迹、一扇等待中的门、一扇到期的门、一位他者、一条完整省察与十二次结算判断。全部写在编号以 demo_ 开头的行里，可以像普通记录一样阅读与删除。')
-                    .fontSize(AppTheme.font.body)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
-                  Row({ space: AppTheme.spacing.s12 }) {
-                    Text(this.demoBusy ? '载入中…' : '载入演示数据')
-                      .id('settings_demo_seed')
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(this.demoCanLoad() ? AppTheme.color.onPrimary : AppTheme.color.textMuted)
-                      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-                      .backgroundColor(this.demoCanLoad() ? AppTheme.color.primary : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.sm)
-                      .accessibilityText(this.demoCanLoad() ?
-                        '载入演示数据，全部为合成记录，只写入本机' :
-                        `载入演示数据不可用：${this.demoBlockedReason()}`)
-                      .onClick(() => {
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  Row({ space: OfficialTokens.metric.gapMVp }) {
+                    OfficialPrimaryButton({
+                      label: this.demoBusy ? '正在载入，请稍候…' : '载入演示数据',
+                      buttonId: 'settings_demo_seed',
+                      allowsTap: this.demoCanLoad(),
+                      onTap: () => {
                         this.requestDemoSeed();
-                      })
+                      }
+                    })
                     Blank()
                     Text(this.demoTraceCount === 0 ? '库里还没有痕迹' : `库里已有 ${this.demoTraceCount} 条痕迹`)
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textTertiary)
                   }
                   .width('100%')
-                  if (this.demoBlockedReason().length > 0) {
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                if (this.demoBlockedReason().length > 0) {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
                     Text(this.demoBlockedReason())
                       .id('settings_demo_blocked')
-                      .fontSize(AppTheme.font.caption)
-                      .lineHeight(roleLineHeight('note'))
-                      .fontColor(AppTheme.color.textMuted)
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textTertiary)
                       .width('100%')
-                  }
-                  if (this.demoNotice.length > 0) {
-                    Text(this.demoNotice)
-                      .id('settings_demo_notice')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                  }
-                  if (this.demoError.length > 0) {
-                    Text(this.demoError)
-                      .id('settings_demo_error')
-                      .fontSize(AppTheme.font.caption)
-                      .lineHeight(roleLineHeight('note'))
-                      .fontColor(AppTheme.color.text)
-                      .width('100%')
-                    Text('重试')
-                      .id('settings_demo_retry')
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.ink)
-                      .height(AppTheme.spacing.touch)
-                      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-                      .border({ width: 1, color: AppTheme.color.ink })
-                      .borderRadius(AppTheme.radius.sm)
-                      .textAlign(TextAlign.Center)
-                      .accessibilityText('重试载入演示数据，已写入的记录不会重复')
-                      .onClick(() => {
-                        this.seedDemoData();
-                      })
                   }
                 }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
+
+                if (this.demoNotice.length > 0) {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    Text(this.demoNotice)
+                      .id('settings_demo_notice')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textSecondary)
+                      .width('100%')
+                  }
+                }
+
+                if (this.demoError.length > 0) {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
+                    Row({ space: OfficialTokens.metric.gapVp }) {
+                      Text(this.demoError)
+                        .id('settings_demo_error')
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.textPrimary)
+                        .layoutWeight(1)
+                      TextButton({
+                        label: '重试',
+                        buttonId: 'settings_demo_retry',
+                        muted: true,
+                        onTap: () => {
+                          this.seedDemoData();
+                        }
+                      })
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  }
+                }
               }
 
               if (BuildProfile.DEBUG) {
@@ -1338,32 +1540,31 @@ export struct SettingsPage {
                 })
               }
 
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Text('入口')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                  this.linkRow('settings_entry_lexicon', '我的词典', '改应用里的称呼', ROUTES.LEXICON)
-                  this.linkRow('settings_entry_relation', '旧关系', '只读历史', ROUTES.RELATION)
-                  this.linkRow('settings_entry_rule', '规则', '五档位置与试用', ROUTES.RULE)
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
+              Column() {
+                OfficialSectionTitle({ title: '入口' })
+              }
+              .width('100%')
+
+              OfficialListCard() {
+                this.linkRow('settings_entry_lexicon', '我的词典', '改应用里的称呼', ROUTES.LEXICON)
+                this.linkRow('settings_entry_relation', '旧关系', '只读历史', ROUTES.RELATION)
+                this.linkRow('settings_entry_rule', '规则', '五档位置与试用', ROUTES.RULE)
               }
 
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Text('监控与减法')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
+              Column() {
+                OfficialSectionTitle({ title: '监控与减法' })
+              }
+              .width('100%')
+
+              OfficialListCard() {
+                OfficialListRow({
+                  inGroup: true
+                }) {
                   Row() {
                     Text('暂停元监控提问')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.monitorPaused })
                       .id('settings_monitor_paused')
@@ -1373,10 +1574,19 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('允许减法模式（自动减少要求）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.subtractionEnabled })
                       .id('settings_subtraction_enabled')
@@ -1386,10 +1596,19 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('答辩演示：强制减法模式')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.subtractionDemo })
                       .id('settings_subtraction_demo')
@@ -1399,14 +1618,30 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('减法模式默认隐藏状态；写入一条现场或感受即自然退出。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('今日一签（首屏显示自己写过的一句）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.dailyLineEnabled })
                       .id('settings_daily_line')
@@ -1416,14 +1651,30 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('默认开。只取本人的现场与感受，优先一百八十天以前；同一天多次打开是同一条。关掉之后首屏少一行，其余不变。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('减少动效（仪式保留状态变化，去掉动效与触感）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.reduceMotion })
                       .id('settings_reduce_motion')
@@ -1433,130 +1684,200 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('默认关。开启后封蜡、收束等仪式仍然发生，只是不再播放动效，也不触发振动。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
-                  Text('疲惫条件门槛')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                  Text('阈值全部可改；改完立即生效，下一次评估按新值。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  Column({ space: OfficialTokens.metric.gapVp }) {
+                    Text('疲惫条件门槛')
+                      .fontSize(OfficialTokens.font.bodyL)
+                      .fontWeight(FontWeight.Medium)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
+                      .width('100%')
+                    Text('阈值全部可改；改完立即生效，下一次评估按新值。')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textTertiary)
+                      .width('100%')
+                  }
+                  .width('100%')
+                  .alignItems(HorizontalAlign.Start)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('完整轮次门槛（1–50）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textSecondary)
                       .layoutWeight(1)
                     TextInput({ text: this.thresholdCycles })
                       .id('settings_fatigue_min_cycles')
                       .type(InputType.Number)
-                      .width(76)
-                      .fontSize(AppTheme.font.body)
-                      .backgroundColor(AppTheme.color.surfaceAlt)
-                      .borderRadius(AppTheme.radius.sm)
+                      .width(OfficialTokens.metric.timeColumnVp)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .backgroundColor(OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
                       .onChange((value: string) => {
                         this.thresholdCycles = value;
                         this.writeThresholds();
                       })
                   }
                   .width('100%')
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('内部命令占比 %（5–100）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textSecondary)
                       .layoutWeight(1)
                     TextInput({ text: this.thresholdShare })
                       .id('settings_fatigue_command_share')
                       .type(InputType.Number)
-                      .width(76)
-                      .fontSize(AppTheme.font.body)
-                      .backgroundColor(AppTheme.color.surfaceAlt)
-                      .borderRadius(AppTheme.radius.sm)
+                      .width(OfficialTokens.metric.timeColumnVp)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .backgroundColor(OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
                       .onChange((value: string) => {
                         this.thresholdShare = value;
                         this.writeThresholds();
                       })
                   }
                   .width('100%')
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('报警天数门槛（1–7）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textSecondary)
                       .layoutWeight(1)
                     TextInput({ text: this.thresholdAlertDays })
                       .id('settings_fatigue_alert_days')
                       .type(InputType.Number)
-                      .width(76)
-                      .fontSize(AppTheme.font.body)
-                      .backgroundColor(AppTheme.color.surfaceAlt)
-                      .borderRadius(AppTheme.radius.sm)
+                      .width(OfficialTokens.metric.timeColumnVp)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .backgroundColor(OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
                       .onChange((value: string) => {
                         this.thresholdAlertDays = value;
                         this.writeThresholds();
                       })
                   }
                   .width('100%')
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('触发门槛：命中几条（1–5）')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textSecondary)
                       .layoutWeight(1)
                     TextInput({ text: this.thresholdReduceAt })
                       .id('settings_fatigue_reduce_at')
                       .type(InputType.Number)
-                      .width(76)
-                      .fontSize(AppTheme.font.body)
-                      .backgroundColor(AppTheme.color.surfaceAlt)
-                      .borderRadius(AppTheme.radius.sm)
+                      .width(OfficialTokens.metric.timeColumnVp)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .backgroundColor(OfficialTokens.color.secondary)
+                      .borderRadius(OfficialTokens.radius.small)
                       .onChange((value: string) => {
                         this.thresholdReduceAt = value;
                         this.writeThresholds();
                       })
                   }
                   .width('100%')
-                  Text('恢复默认')
-                    .id('settings_fatigue_reset')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.primary)
-                    .padding({
-                      left: AppTheme.spacing.s8,
-                      right: AppTheme.spacing.s8,
-                      top: AppTheme.spacing.s6,
-                      bottom: AppTheme.spacing.s6
-                    })
-                    .onClick(() => {
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
+                  TextButton({
+                    label: '恢复默认',
+                    buttonId: 'settings_fatigue_reset',
+                    muted: true,
+                    onTap: () => {
                       this.resetThresholds();
-                    })
-                  if (this.thresholdNotice.length > 0) {
+                    }
+                  })
+                }
+
+                if (this.thresholdNotice.length > 0) {
+                  OfficialListRow({
+                    inGroup: true,
+                    dividerTop: true
+                  }) {
                     Text(this.thresholdNotice)
                       .id('settings_fatigue_notice')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.warning)
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.warning)
                       .width('100%')
                   }
                 }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
               }
 
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Text('装饰')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
+              Column() {
+                OfficialSectionTitle({ title: '装饰' })
+              }
+              .width('100%')
+
+              OfficialListCard() {
+                OfficialListRow({
+                  inGroup: true
+                }) {
                   Text('所有装饰可关，默认克制。关掉之后应用完整可用。')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('年轮')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.ringsEnabled })
                       .id('settings_deco_rings')
@@ -1566,14 +1887,30 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('关掉之后痕迹页只有时间线与年历；按日计数照常累计，其余不变。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('偶然相遇')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.encounterEnabled })
                       .id('settings_deco_encounter')
@@ -1583,14 +1920,30 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('关掉之后「我的」页少这一行；旧痕迹照常保留，其余不变。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('随便想想')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.freeThinkEnabled })
                       .id('settings_deco_free_think')
@@ -1600,14 +1953,30 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('关掉之后输入条回到普通现场；写下的痕迹照常保存，其余不变。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('安静房间')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.quietRoomEnabled })
                       .id('settings_deco_quiet_room')
@@ -1617,14 +1986,30 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('关掉之后「今天不讲道理」只设模式不进入房间页；无理由模式照常可用，其余不变。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Row() {
                     Text('我的图')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                       .layoutWeight(1)
                     Toggle({ type: ToggleType.Switch, isOn: this.settings.shapeEnabled })
                       .id('settings_deco_shape')
@@ -1634,30 +2019,41 @@ export struct SettingsPage {
                       })
                   }
                   .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .alignItems(VerticalAlign.Center)
+                }
+
+                OfficialListRow({
+                  inGroup: true,
+                  dividerTop: true
+                }) {
                   Text('关掉之后「我的」页少这张卡与挑句入口；身份与设置照常可达，其余不变。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
                 }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
               }
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Text('数据与隐私')
-                    .fontSize(AppTheme.font.subtitle)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
+
+              Column() {
+                OfficialSectionTitle({ title: '数据与隐私' })
+              }
+              .width('100%')
+
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
                   Text('业务数据只保存在本机；LLM 默认关闭，开启后仅发送复盘所需文本。')
-                    .fontSize(AppTheme.font.body)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
                   Text('密级为「已封存」的记录不会进入导出、备份与模型上下文。')
-                    .fontSize(AppTheme.font.body)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.textSecondary)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textSecondary)
                     .width('100%')
                 }
                 .width('100%')
@@ -1665,40 +2061,51 @@ export struct SettingsPage {
               }
             }
             .width('100%')
-            .padding(AppTheme.spacing.page)
+            .padding({
+              left: OfficialTokens.size.pageStart,
+              right: OfficialTokens.size.pageEnd,
+              top: OfficialTokens.size.gapM,
+              bottom: OfficialTokens.size.gapL
+            })
           }
           .layoutWeight(1)
           .scrollBar(BarState.Off)
           .align(Alignment.Top)
 
-          Column() {
-            Text(this.isSaving ? '保存中…' : '保存设置')
-              .fontSize(AppTheme.font.subtitle)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.isDirty && !this.isSaving ?
-                AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
-              .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(this.isDirty && !this.isSaving ? AppTheme.color.primary : AppTheme.color.primaryDisabled)
-              .borderRadius(AppTheme.radius.control)
-              .accessibilityText(this.isSaving ? '正在保存设置' : '保存设置')
-              .onClick(() => {
-                if (!this.isSaving && this.isDirty) {
-                  this.save();
-                }
-              })
+          Row() {
+            Blank()
+            OfficialPrimaryButton({
+              label: this.isSaving ? '正在保存，请稍候…' : '保存设置',
+              allowsTap: this.isDirty && !this.isSaving,
+              onTap: () => {
+                this.save();
+              }
+            })
+            Blank()
           }
           .width('100%')
-          .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s24 })
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapS,
+            bottom: OfficialTokens.size.gapL
+          })
         }
         .width('100%')
         .height('100%')
         .backgroundColor(Color.Transparent)
         .bindSheet($$this.demoConfirmVisible, this.demoConfirmSheet(), {
-          height: 360,
-          dragBar: false,
-          backgroundColor: AppTheme.color.surface
+          height: OfficialTokens.metric.mediumSheetHeight,
+          detents: [OfficialTokens.metric.mediumSheetHeight],
+          detentSelection: OfficialTokens.metric.mediumSheetHeight,
+          dragBar: true,
+          backgroundColor: OfficialTokens.color.sheet,
+          radius: {
+            topLeft: OfficialTokens.radius.panel,
+            topRight: OfficialTokens.radius.panel,
+            bottomLeft: OfficialTokens.radius.none,
+            bottomRight: OfficialTokens.radius.none
+          }
         })
       }
   }
