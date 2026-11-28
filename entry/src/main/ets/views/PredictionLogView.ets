@@ -1,4 +1,3 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import {
@@ -14,11 +13,12 @@ import { formatHitRate, hitRateCaption } from '../model/HomeModel';
 import { PredictionDetailParams, PredictionCreateParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
 import { PredictionListCard } from '../components/PredictionListCard';
-import { TagChip } from '../components/TagChip';
 import { AnalyticsView } from './AnalyticsView';
 import { previewStore } from '../preview/PreviewStore';
 import { MetaStateStore, MonitorLevel } from '../settings/MetaStateStore';
 import { reviewCalibrationNodeId } from '../analysis/meta/CalibrationNode';
+import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { TextButton } from '../components/TextButton';
 
 const PAGE_SIZE = 20;
 const QUICK_PAGE_SIZE = 1000;
@@ -310,112 +310,111 @@ export struct PredictionLogView {
     return '还没有判断记录。';
   }
 
+  /** Filter chip: the brand capsule when selected, the quiet grey one otherwise. */
   @Builder
-  statusChip(label: string, status: PredictionStatus | null) {
-    TagChip({
-      label: label,
-      tone: AppTheme.color.primary,
-      surface: AppTheme.color.evPracticeSurface,
-      selected: this.filter === status && this.quick === 'all',
-      onTap: () => {
-        this.selectFilter(status);
-      }
-    })
-  }
-
-  @Builder
-  quickChip(label: string, quick: PredictionQuickFilter, tone: ResourceColor, surface: ResourceColor) {
-    TagChip({
-      label: label,
-      tone: tone,
-      surface: surface,
-      selected: this.quick === quick,
-      onTap: () => {
-        this.selectQuick(quick);
-      }
-    })
+  filterChip(label: string, selected: boolean, action: () => void) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(selected ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(selected ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        action();
+      })
   }
 
   /** A failed read reports itself above the rows it could not replace. */
   @Builder
   readErrorRow() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Text('判断记录没有读出来，原因可能是存储暂时不可用。')
-        .id('prediction.list.error')
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.body)
-        .lineHeight(LINE_HEIGHT.body)
-        .fontColor(AppTheme.color.ink)
-        .layoutWeight(1)
-      Text('重试')
-        .id('prediction.list.retry')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.inkQuiet)
-        .height(AppTheme.spacing.touch)
-        .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
-        .textAlign(TextAlign.Center)
-        .accessibilityText('重新读取判断记录')
-        .onClick(() => {
-          this.retryRead();
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Text('判断记录没有读出来，原因可能是存储暂时不可用。')
+          .id('prediction.list.error')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .layoutWeight(1)
+        TextButton({
+          label: '重试',
+          buttonId: 'prediction.list.retry',
+          muted: true,
+          onTap: () => {
+            this.retryRead();
+          }
         })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
-    .width('100%')
+  }
+
+  @Builder
+  summaryCell(value: string, label: string, brandValue: boolean) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
+      Text(value)
+        .fontSize(OfficialTokens.font.titleM)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(brandValue ? OfficialTokens.color.brand : OfficialTokens.color.textPrimary)
+        .maxLines(1)
+      Text(label)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .maxLines(1)
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Center)
   }
 
   @Builder
   summaryCard() {
-    Row() {
-      Column({ space: 4 }) {
-        Text(formatHitRate(this.summary.hitRate, this.summary.settled))
-          .fontSize(AppTheme.font.title)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.primary)
-        Text(hitRateCaption(this.summary.settled))
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Row() {
+        this.summaryCell(formatHitRate(this.summary.hitRate, this.summary.settled),
+          hitRateCaption(this.summary.settled), true)
+        this.summaryCell(String(this.summary.pending), '待结算', false)
+        this.summaryCell(String(this.summary.settled), '已结算', false)
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
-
-      Column({ space: 4 }) {
-        Text(String(this.summary.pending))
-          .fontSize(AppTheme.font.title)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-        Text('待结算')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
-
-      Column({ space: 4 }) {
-        Text(String(this.summary.settled))
-          .fontSize(AppTheme.font.title)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
-        Text('已结算')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
+      .width('100%')
+      .alignItems(VerticalAlign.Top)
     }
-    .width('100%')
-    .padding(AppTheme.spacing.s16)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.lg)
   }
 
   @Builder
   filterRow() {
     Scroll() {
-      Row({ space: AppTheme.spacing.s8 }) {
-        this.statusChip('全部', null)
-        this.statusChip('待结算', PredictionStatus.PENDING)
-        this.statusChip('已结算', PredictionStatus.SETTLED)
-        this.quickChip('到期待结算', 'due', AppTheme.color.warning, AppTheme.color.warningSurface)
-        this.quickChip('待修订', 'revised', AppTheme.color.accentPurple, AppTheme.color.evOtherSurface)
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        this.filterChip('全部', this.filter === null && this.quick === 'all', () => {
+          this.selectFilter(null);
+        })
+        this.filterChip('待结算', this.filter === PredictionStatus.PENDING && this.quick === 'all', () => {
+          this.selectFilter(PredictionStatus.PENDING);
+        })
+        this.filterChip('已结算', this.filter === PredictionStatus.SETTLED && this.quick === 'all', () => {
+          this.selectFilter(PredictionStatus.SETTLED);
+        })
+        this.filterChip('到期待结算', this.quick === 'due', () => {
+          this.selectQuick('due');
+        })
+        this.filterChip('待修订', this.quick === 'revised', () => {
+          this.selectQuick('revised');
+        })
       }
     }
     .scrollable(ScrollDirection.Horizontal)
@@ -426,90 +425,76 @@ export struct PredictionLogView {
   /** One sentence and one secondary action; the filter row above still says what was filtered. */
   @Builder
   listEmpty() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Text(this.emptyTitle())
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.body)
-        .lineHeight(LINE_HEIGHT.body)
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
-        .textAlign(TextAlign.Center)
-      Text('写一条')
-        .id('prediction.list.empty_create')
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.bodyStrong)
-        .fontColor(AppTheme.color.ink)
-        .height(AppTheme.spacing.touch)
-        .padding({ left: AppTheme.spacing.s24, right: AppTheme.spacing.s24 })
-        .textAlign(TextAlign.Center)
-        .border({ width: 0.5, color: AppTheme.color.inkQuiet })
-        .borderRadius(AppTheme.radius.lg)
-        .accessibilityText('新建一条判断')
-        .onClick(() => {
-          this.openCreate();
-        })
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Text(this.emptyTitle())
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+          .textAlign(TextAlign.Center)
+        Text('写一条')
+          .id('prediction.list.empty_create')
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+          .textAlign(TextAlign.Center)
+          .accessibilityText('新建一条判断')
+          .onClick(() => {
+            this.openCreate();
+          })
+      }
+      .width('100%')
+      .padding({ top: OfficialTokens.size.gapL, bottom: OfficialTokens.size.gapL })
+      .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
     }
-    .width('100%')
-    .constraintSize({ minHeight: 200 })
-    .justifyContent(FlexAlign.Center)
   }
 
   @Builder
   dashboardHeading() {
-    Column({ space: AppTheme.spacing.s4 }) {
-      Row({ space: AppTheme.spacing.s8 }) {
-        Column({ space: AppTheme.spacing.s2 }) {
-          Text('数据看板')
-            .fontSize(AppTheme.font.subtitle)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(AppTheme.color.text)
-            .width('100%')
-          Text('看板说明默认收起，点卡片里的「说明」展开')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
-            .width('100%')
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      OfficialSectionTitle({
+        title: '数据看板',
+        actionLabel: '刷新',
+        actionId: 'prediction.dashboard.refresh',
+        onAction: () => {
+          this.refreshDashboard();
         }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-
-        Text('刷新')
-          .id('prediction.dashboard.refresh')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.inkQuiet)
-          .height(AppTheme.spacing.touch)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
-          .textAlign(TextAlign.Center)
-          .accessibilityText('刷新数据看板')
-          .onClick(() => {
-            this.refreshDashboard();
-          })
-      }
-      .width('100%')
+      })
+      Text('看板说明默认收起，点卡片里的「说明」展开')
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
+        .width('100%')
 
       if (this.refreshFailed) {
-        Row({ space: AppTheme.spacing.s8 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text('刷新没有成功，已显示的内容还在。')
             .id('prediction.dashboard.refresh_error')
-            .fontSize(AppTheme.font.note)
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .layoutWeight(1)
-          Text('重试')
-            .id('prediction.dashboard.retry')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.inkQuiet)
-            .height(AppTheme.spacing.touch)
-            .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
-            .textAlign(TextAlign.Center)
-            .accessibilityText('重试刷新数据看板')
-            .onClick(() => {
+          TextButton({
+            label: '重试',
+            buttonId: 'prediction.dashboard.retry',
+            muted: true,
+            onTap: () => {
               this.refreshDashboard();
-            })
+            }
+          })
         }
         .width('100%')
+        .alignItems(VerticalAlign.Center)
       }
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s8 })
   }
 
   build() {
@@ -531,14 +516,11 @@ export struct PredictionLogView {
       if (this.isLoading && !this.hasLoaded) {
         ListItem() {
           Column() {
-            LoadingProgress()
-              .width(OfficialTokens.size.tabIcon)
-              .height(OfficialTokens.size.tabIcon)
-              .color(AppTheme.color.primary)
+            OfficialSkeleton({ rowCount: 4, skeletonId: 'prediction.list.skeleton' })
           }
           .width('100%')
-          .constraintSize({ minHeight: 200 })
-          .justifyContent(FlexAlign.Center)
+          .padding(OfficialTokens.size.gapM)
+          .alignItems(HorizontalAlign.Start)
         }
       } else if (this.items.length === 0) {
         if (!this.refreshFailed) {
@@ -561,12 +543,13 @@ export struct PredictionLogView {
 
       if (this.hasMore) {
         ListItem() {
-          Text(this.isLoadingMore ? '加载中…' : '加载更多')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.primary)
+          Text(this.isLoadingMore ? '正在加载，请稍候…' : '加载更多')
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
             .width('100%')
             .textAlign(TextAlign.Center)
-            .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .padding({ top: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapM })
             .onClick(() => {
               this.loadMore();
             })
@@ -595,10 +578,10 @@ export struct PredictionLogView {
     .scrollBar(BarState.Off)
     .align(Alignment.Top)
     .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      top: AppTheme.spacing.s12,
-      bottom: AppTheme.spacing.s24
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapM,
+      bottom: OfficialTokens.size.pageEnd
     })
   }
 }

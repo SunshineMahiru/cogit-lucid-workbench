@@ -1,10 +1,10 @@
-import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
+import { TextButton } from '../components/TextButton';
 import { StatusDayRow } from '../components/StatusDayRow';
 import { StatusTrendCard } from '../components/StatusTrendCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
@@ -201,95 +201,112 @@ export struct StatusPage {
 
   @Builder
   ruleSheet() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('观察规则')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.titleS)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
       Text(OBSERVATION_RULE_NOTE)
-        .fontSize(AppTheme.font.caption)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text('睡眠下限（小时）')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
           .layoutWeight(1)
         TextInput({ text: this.ruleSleep, placeholder: '6.5' })
           .id('status_rule_sleep')
           .type(InputType.NUMBER_DECIMAL)
-          .width(96)
-          .backgroundColor(AppTheme.color.surfaceAlt)
+          .width(OfficialTokens.metric.timeColumnVp)
+          .fontSize(OfficialTokens.font.bodyM)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             this.ruleSleep = value;
             this.ruleError = '';
           })
       }
       .width('100%')
-      Row({ space: AppTheme.spacing.s8 }) {
+      .alignItems(VerticalAlign.Center)
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text('报警次数起算')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
           .layoutWeight(1)
         TextInput({ text: this.ruleAlert, placeholder: '1' })
           .id('status_rule_alert')
           .type(InputType.Number)
-          .width(96)
-          .backgroundColor(AppTheme.color.surfaceAlt)
+          .width(OfficialTokens.metric.timeColumnVp)
+          .fontSize(OfficialTokens.font.bodyM)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             this.ruleAlert = value;
             this.ruleError = '';
           })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
       Text(this.ruleHints ? '观察提示 · 已开启' : '观察提示 · 已关闭')
         .id('status_rule_hints')
-        .fontSize(AppTheme.font.body)
-        .fontColor(this.ruleHints ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-        .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-        .backgroundColor(this.ruleHints ? AppTheme.color.tint : AppTheme.color.chip)
-        .borderRadius(AppTheme.radius.md)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(this.ruleHints ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+        .padding({
+          left: OfficialTokens.size.gapM,
+          right: OfficialTokens.size.gapM,
+          top: OfficialTokens.size.gapS,
+          bottom: OfficialTokens.size.gapS
+        })
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
+        .backgroundColor(this.ruleHints ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.button)
+        .textAlign(TextAlign.Center)
         .onClick(() => {
           this.ruleHints = !this.ruleHints;
         })
       if (this.ruleError.length > 0) {
         Text(this.ruleError)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.danger)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text('恢复默认')
-          .id('status_rule_reset')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.text)
-          .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.control)
-          .onClick(() => {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Blank()
+        TextButton({
+          label: '恢复默认',
+          buttonId: 'status_rule_reset',
+          muted: true,
+          onTap: () => {
             this.restoreRule();
-          })
-        Text(this.isSavingRule ? '保存中…' : '保存规则')
-          .id('status_rule_save')
-          .fontSize(AppTheme.font.body)
-          .fontColor(this.isSavingRule ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
-          .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(this.isSavingRule ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .onClick(() => {
+          }
+        })
+        OfficialPrimaryButton({
+          label: this.isSavingRule ? '正在保存，请稍候…' : '保存规则',
+          buttonId: 'status_rule_save',
+          allowsTap: !this.isSavingRule,
+          onTap: () => {
             this.saveRule();
-          })
+          }
+        })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
     .id('status_rule_panel')
     .width('100%')
-    .padding(AppTheme.spacing.s16)
+    .height('100%')
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.size.gapL
+    })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -308,14 +325,16 @@ export struct StatusPage {
 
   @Builder
   statItem(value: string, label: string) {
-    Column({ space: 2 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(value)
-        .fontSize(AppTheme.font.title)
+        .fontSize(OfficialTokens.font.titleM)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
       Text(label)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Center)
@@ -344,276 +363,326 @@ export struct StatusPage {
 
   @Builder
   vowEntry() {
-    Row({ space: AppTheme.spacing.s12 }) {
-      Column({ space: AppTheme.spacing.s2 }) {
-        Text('承诺')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontWeight(FONT_WEIGHT.bodyStrong)
-          .fontColor(AppTheme.color.text)
-          .width('100%')
-        Text('六步与疲惫信号，承诺没有做到时看得到')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
+    OfficialListRow({
+      rowId: 'limit.body.vow',
+      roundTop: true,
+      roundBottom: true,
+      primaryText: '承诺',
+      secondaryText: '六步与疲惫信号，承诺没有做到时看得到',
+      showChevron: true,
+      a11yText: '承诺，六步与疲惫信号',
+      onTap: () => {
+        this.openVow();
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-      SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(AppTheme.font.subtitle)
-        .fontColor([AppTheme.color.inkQuiet])
-    }
-    .id('limit.body.vow')
-    .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
-    .padding(AppTheme.spacing.s16)
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
-    .accessibilityText('承诺，六步与疲惫信号')
-    .onClick(() => {
-      this.openVow();
     })
   }
 
   @Builder
-  statusBody() {
-      Column() {
-        if (this.isLoading) {
-          Column() {
-            LoadingProgress()
-              .width(OfficialTokens.size.tabIcon)
-              .height(OfficialTokens.size.tabIcon)
-              .color(AppTheme.color.primary)
+  latestReadingCard() {
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Row() {
+          Text('最近一次读数')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+          Blank()
+          Text(this.overview.latest!.date)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textTertiary)
+        }
+        .width('100%')
+
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          if (this.overview.latest!.unknownReadings.indexOf('sleep') >= 0) {
+            Text('睡眠未记录')
+              .fontSize(OfficialTokens.font.titleS)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineTitle)
+              .fontColor(OfficialTokens.color.textTertiary)
+          } else {
+            Text(`${this.overview.latest!.sleepHours}`)
+              .fontSize(OfficialTokens.font.titleM)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineReading)
+              .fontColor(this.overview.latest!.flags.length > 0 ?
+                OfficialTokens.color.warning : OfficialTokens.color.textPrimary)
+            Text('小时睡眠')
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(OfficialTokens.color.textSecondary)
           }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-        } else if (this.overview.latest === null) {
-          Column({ space: AppTheme.spacing.s16 }) {
-            NoteEmptyState({
-              title: '还没有状态读数',
-              hint: '状态面板优先展示睡眠、运动与凌晨报警；示例数据仅用于演示',
-              actionLabel: this.isSeeding ? '载入中…' : '载入示例读数',
-              dashed: true,
-              onAction: () => {
-                this.seed();
-              }
-            })
-            this.vowEntry()
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page })
-        } else {
-          Scroll() {
-            Column({ space: 12 }) {
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Row() {
-                    Text('最近一次读数')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                    Blank()
-                    Text(this.overview.latest.date)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textMuted)
-                  }
-                  .width('100%')
+          Blank()
+          Text(`运动 ${this.overview.latest!.unknownReadings.indexOf('exercise') >= 0 ? '未记录' : `${this.overview.latest!.exerciseCount} 次`} · 报警 ${this.overview.latest!.unknownReadings.indexOf('alert') >= 0 ? '未记录' : `${this.overview.latest!.alertCount} 次`}`)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textSecondary)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
 
-                  Row({ space: 6 }) {
-                    if (this.overview.latest.unknownReadings.indexOf('sleep') >= 0) {
-                      Text('睡眠未记录')
-                        .fontSize(AppTheme.font.title)
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor(AppTheme.color.textMuted)
-                    } else {
-                      Text(`${this.overview.latest.sleepHours}`)
-                        .fontSize(AppTheme.font.reading)
-                        .fontWeight(FONT_WEIGHT.reading)
-                        .lineHeight(roleLineHeight('reading'))
-                        .fontColor(this.overview.latest.flags.length > 0 ? AppTheme.color.strain : AppTheme.color.ink)
-                      Text('小时睡眠')
-                        .fontSize(AppTheme.font.caption)
-                        .fontWeight(FONT_WEIGHT.caption)
-                        .lineHeight(roleLineHeight('label'))
-                        .fontColor(AppTheme.color.inkQuiet)
-                    }
-                    Blank()
-                    Text(`运动 ${this.overview.latest.unknownReadings.indexOf('exercise') >= 0 ? '未记录' : `${this.overview.latest.exerciseCount} 次`} · 报警 ${this.overview.latest.unknownReadings.indexOf('alert') >= 0 ? '未记录' : `${this.overview.latest.alertCount} 次`}`)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                  }
-                  .width('100%')
+        if (this.overview.latest!.unknownReadings.indexOf('sleep') < 0) {
+          Progress({ value: this.overview.latest!.sleepHours, total: 10, type: ProgressType.Linear })
+            .height(8)
+            .color(this.overview.latest!.flags.length > 0 ?
+              OfficialTokens.color.warning : OfficialTokens.color.brand)
+            .backgroundColor(OfficialTokens.color.secondary)
+        }
 
-                  if (this.overview.latest.unknownReadings.indexOf('sleep') < 0) {
-                    Progress({ value: this.overview.latest.sleepHours, total: 10, type: ProgressType.Linear })
-                      .height(8)
-                      .color(this.overview.latest.flags.length > 0 ? AppTheme.color.strain : AppTheme.color.ink)
-                      .backgroundColor(AppTheme.color.track)
-                  }
-
-                  if (this.overview.latest.flags.length > 0) {
-                    Text('观察提示（只描述数据条件）')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-                    Flex({ wrap: FlexWrap.Wrap }) {
-                      ForEach(this.overview.latest.flags, (flag: ReadingFlag) => {
-                        Text(flag.message)
-                          .fontSize(AppTheme.font.caption)
-                          .fontColor(AppTheme.color.danger)
-                          .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                          .backgroundColor(AppTheme.color.dangerSurface)
-                          .borderRadius(AppTheme.radius.sm)
-                          .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s4 })
-                      }, (flag: ReadingFlag) => `${flag.code}_${flag.message}`)
-                    }
-                    .width('100%')
-                  }
-
-                  if (this.overview.latest.capacity.length > 0) {
-                    Text(`我的判断：${capacityText(this.overview.latest.capacity)}`)
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.primaryDeep)
-                      .width('100%')
-                  }
-
-                  if (this.overview.latest.bodySignals.length > 0) {
-                    Text(`身体信号：${this.overview.latest.bodySignals}`)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                  }
-
-                  if (this.overview.latest.functionState.length > 0) {
-                    Text(`当下功能：${this.overview.latest.functionState}`)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                  }
-
-                  if (this.overview.latest.functionGain.length > 0 || this.overview.latest.costPaid.length > 0) {
-                    Text(`功能：${this.overview.latest.functionGain.length > 0 ? this.overview.latest.functionGain : '未填写'}`)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                    Text(`成本：${this.overview.latest.costPaid.length > 0 ? this.overview.latest.costPaid : '未填写'}`)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                      .width('100%')
-                  }
-
-                  if (this.overview.latest.note.length > 0) {
-                    Text(this.overview.latest.note)
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textMuted)
-                      .width('100%')
-                  }
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-              }
-
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Row() {
-                    Text('观察规则')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                    Blank()
-                    Row({ space: 4 }) {
-                      Text('设置')
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(AppTheme.color.primary)
-                      SymbolGlyph($r('sys.symbol.chevron_forward'))
-                        .fontSize(AppTheme.font.body)
-                        .fontColor([AppTheme.color.primary])
-                    }
-                    .id('status_rule_entry')
-                    .onClick(() => {
-                      this.openRule();
-                    })
-                  }
-                  .width('100%')
-                  Text(`睡眠低于 ${this.rule.sleepMinHours} 小时、报警达到 ${this.rule.alertWarnCount} 次时给提示；${this.rule.hintsEnabled ? '提示已开启' : '提示已关闭'}`)
-                    .fontSize(AppTheme.font.caption)
-                    .lineHeight(roleLineHeight('note'))
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                  Text(OBSERVATION_RULE_NOTE)
-                    .fontSize(AppTheme.font.caption)
-                    .lineHeight(roleLineHeight('note'))
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-              }
-
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Row() {
-                    this.statItem(`${this.overview.summary.averageSleep}`, '平均睡眠')
-                    this.statItem(`${this.overview.summary.totalExercise}`, '运动合计')
-                    this.statItem(`${this.overview.summary.totalAlerts}`, '凌晨报警')
-                  }
-                  .width('100%')
-                  Text(`最近 ${this.overview.summary.days} 天 · 睡眠有读数 ${this.overview.summary.sleepDays} 天 · 有未记录项 ${this.overview.summary.unknownDays} 天 · 观察提示 ${this.overview.summary.flaggedDays} 天`)
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                    .textAlign(TextAlign.Center)
-                }
-                .width('100%')
-              }
-
-              StatusTrendCard({ rows: this.overview.recent })
-
-              SectionCard() {
-                Column({ space: 10 }) {
-                  Row() {
-                    Text('最近记录')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
-                    Blank()
-                    Row({ space: 4 }) {
-                      Text('全部记录')
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(AppTheme.color.primary)
-                      SymbolGlyph($r('sys.symbol.chevron_forward'))
-                        .fontSize(AppTheme.font.body)
-                        .fontColor([AppTheme.color.primary])
-                    }
-                    .onClick(() => {
-                      this.openHistory();
-                    })
-                  }
-                  .width('100%')
-
-                  ForEach(this.overview.recent.slice(0, 3), (row: StatusRow) => {
-                    StatusDayRow({ row: row, compact: true })
-                  }, (row: StatusRow) => `${row.id}_${this.listVersion}`)
-                }
-                .width('100%')
-              }
-
-              this.vowEntry()
-            }
+        if (this.overview.latest!.flags.length > 0) {
+          Text('观察提示（只描述数据条件）')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
-            .padding(AppTheme.spacing.page)
+          Flex({ wrap: FlexWrap.Wrap }) {
+            ForEach(this.overview.latest!.flags, (flag: ReadingFlag) => {
+              Text(flag.message)
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(OfficialTokens.color.warning)
+                .padding({
+                  left: OfficialTokens.size.gapS,
+                  right: OfficialTokens.size.gapS,
+                  top: OfficialTokens.metric.gapSVp,
+                  bottom: OfficialTokens.metric.gapSVp
+                })
+                .backgroundColor(OfficialTokens.color.secondary)
+                .borderRadius(OfficialTokens.radius.small)
+                .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+            }, (flag: ReadingFlag) => `${flag.code}_${flag.message}`)
           }
-          .layoutWeight(1)
-          .scrollBar(BarState.Off)
-          .align(Alignment.Top)
-          .bindSheet($$this.ruleVisible, this.ruleSheet(), {
-            height: 420,
-            dragBar: false,
-            backgroundColor: AppTheme.color.surface
-          })
+          .width('100%')
+        }
+
+        if (this.overview.latest!.capacity.length > 0) {
+          Text(`我的判断：${capacityText(this.overview.latest!.capacity)}`)
+            .fontSize(OfficialTokens.font.bodyL)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.brand)
+            .width('100%')
+        }
+
+        if (this.overview.latest!.bodySignals.length > 0) {
+          Text(`身体信号：${this.overview.latest!.bodySignals}`)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+        }
+
+        if (this.overview.latest!.functionState.length > 0) {
+          Text(`当下功能：${this.overview.latest!.functionState}`)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+        }
+
+        if (this.overview.latest!.functionGain.length > 0 || this.overview.latest!.costPaid.length > 0) {
+          Text(`功能：${this.overview.latest!.functionGain.length > 0 ? this.overview.latest!.functionGain : '未填写'}`)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+          Text(`成本：${this.overview.latest!.costPaid.length > 0 ? this.overview.latest!.costPaid : '未填写'}`)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+        }
+
+        if (this.overview.latest!.note.length > 0) {
+          Text(this.overview.latest!.note)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .width('100%')
         }
       }
       .width('100%')
-      .height('100%')
-      .backgroundColor(Color.Transparent)
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  ruleCard() {
+    OfficialListCard() {
+      OfficialListRow({
+        inGroup: true
+      }) {
+        Row() {
+          Text('观察规则')
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+          Blank()
+          Text('设置')
+            .id('status_rule_entry')
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .onClick(() => {
+              this.openRule();
+            })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+
+      OfficialListRow({
+        inGroup: true,
+        dividerTop: true
+      }) {
+        Column({ space: OfficialTokens.metric.tightGapVp }) {
+          Text(`睡眠低于 ${this.rule.sleepMinHours} 小时、报警达到 ${this.rule.alertWarnCount} 次时给提示；${this.rule.hintsEnabled ? '提示已开启' : '提示已关闭'}`)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+          Text(OBSERVATION_RULE_NOTE)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .width('100%')
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+  }
+
+  @Builder
+  summaryCard() {
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        Row() {
+          this.statItem(`${this.overview.summary.averageSleep}`, '平均睡眠')
+          this.statItem(`${this.overview.summary.totalExercise}`, '运动合计')
+          this.statItem(`${this.overview.summary.totalAlerts}`, '凌晨报警')
+        }
+        .width('100%')
+        Text(`最近 ${this.overview.summary.days} 天 · 睡眠有读数 ${this.overview.summary.sleepDays} 天 · 有未记录项 ${this.overview.summary.unknownDays} 天 · 观察提示 ${this.overview.summary.flaggedDays} 天`)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .width('100%')
+          .textAlign(TextAlign.Center)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  recentCard() {
+    OfficialListCard() {
+      OfficialListRow({
+        inGroup: true
+      }) {
+        Row() {
+          Text('最近记录')
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+          Blank()
+          Text('全部记录')
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .onClick(() => {
+              this.openHistory();
+            })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+
+      ForEach(this.overview.recent.slice(0, 3), (row: StatusRow) => {
+        OfficialListRow({
+          inGroup: true,
+          dividerTop: true
+        }) {
+          StatusDayRow({ row: row, compact: true })
+        }
+      }, (row: StatusRow) => `${row.id}_${this.listVersion}`)
+    }
+  }
+
+  @Builder
+  statusBody() {
+    Column() {
+      if (this.isLoading) {
+        Column() {
+          OfficialSkeleton({ rowCount: 5, skeletonId: 'status.skeleton' })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .padding(OfficialTokens.size.gapM)
+        .alignItems(HorizontalAlign.Start)
+      } else if (this.overview.latest === null) {
+        Column({ space: OfficialTokens.metric.gapLVp }) {
+          NoteEmptyState({
+            title: '还没有状态读数',
+            hint: '状态面板优先展示睡眠、运动与凌晨报警；示例数据仅用于演示',
+            actionLabel: this.isSeeding ? '正在载入，请稍候…' : '载入示例读数',
+            dashed: true,
+            onAction: () => {
+              this.seed();
+            }
+          })
+          this.vowEntry()
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd
+        })
+      } else {
+        Scroll() {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            this.latestReadingCard()
+            this.ruleCard()
+            this.summaryCard()
+            StatusTrendCard({ rows: this.overview.recent })
+            this.recentCard()
+            this.vowEntry()
+          }
+          .width('100%')
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapM,
+            bottom: OfficialTokens.size.pageEnd
+          })
+        }
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+        .bindSheet($$this.ruleVisible, this.ruleSheet(), {
+          height: OfficialTokens.metric.mediumSheetHeight,
+          detents: [OfficialTokens.metric.mediumSheetHeight],
+          detentSelection: OfficialTokens.metric.mediumSheetHeight,
+          dragBar: false,
+          backgroundColor: OfficialTokens.color.sheet,
+          radius: {
+            topLeft: OfficialTokens.radius.panel,
+            topRight: OfficialTokens.radius.panel,
+            bottomLeft: OfficialTokens.radius.none,
+            bottomRight: OfficialTokens.radius.none
+          }
+        })
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.Transparent)
   }
 }

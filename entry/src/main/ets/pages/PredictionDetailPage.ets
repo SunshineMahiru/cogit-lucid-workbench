@@ -9,12 +9,12 @@ import { outcomeFromLegacy, PredictionOutcome } from '../model/PredictionOutcome
 import { PredictionDetailParams, PredictionSettleParams, PredictionCreateParams, PlanAttachParams } from '../navigation/RouteParams';
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
-import { AppTheme, FONT_WEIGHT, sheetHex } from '../theme/AppTheme';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { SurfaceFace } from '../theme/Surface';
 import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { previewStore } from '../preview/PreviewStore';
 import { StrengthMeter } from '../components/StrengthMeter';
 import { ClaimScope } from '../model/ClaimScope';
@@ -228,33 +228,33 @@ export struct PredictionDetailPage {
   skeletonLine(width: string) {
     Row()
       .width(width)
-      .height(2)
-      .backgroundColor(AppTheme.color.border)
-      .borderRadius(AppTheme.radius.xs)
+      .height(OfficialTokens.size.gapL)
+      .backgroundColor(OfficialTokens.color.skeleton)
+      .borderRadius(OfficialTokens.radius.small)
   }
 
   /** The judgment is the visual centre: size, weight and ink all follow the evidence cap. */
   @Builder
   claimBlock() {
     Column() {
-      SurfaceFace({ form: this.claimForm(), nodeId: 'claim_face', contentPadding: AppTheme.spacing.s16 }) {
-        Column({ space: AppTheme.spacing.s6 }) {
-          Row({ space: AppTheme.spacing.s8 }) {
+      SurfaceFace({ form: this.claimForm(), nodeId: 'claim_face', contentPadding: OfficialTokens.size.gapL }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Row({ space: OfficialTokens.metric.gapVp }) {
             Text(this.detail.target)
               .id('claim_target')
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .lineHeight(roleLineHeight('label'))
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.captionL)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineCaption)
+              .fontColor(OfficialTokens.color.textSecondary)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1)
             if (this.strengthCap() < STRENGTH_LIMITED) {
               Text('线索')
-                .fontSize(AppTheme.font.caption)
-                .fontWeight(FONT_WEIGHT.caption)
-                .lineHeight(roleLineHeight('label'))
-                .fontColor(AppTheme.color.inkQuiet)
+                .fontSize(OfficialTokens.font.captionL)
+                .fontWeight(FontWeight.Medium)
+                .lineHeight(OfficialTokens.metric.lineCaption)
+                .fontColor(OfficialTokens.color.textSecondary)
             }
           }
           .width('100%')
@@ -278,8 +278,8 @@ export struct PredictionDetailPage {
   /** One three-step scale and one tier word; everything longer waits on the evidence page. */
   @Builder
   strengthCard() {
-    Row({ space: AppTheme.spacing.s12 }) {
-      Column({ space: AppTheme.spacing.s6 }) {
+    Row({ space: OfficialTokens.metric.gapMVp }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         StrengthMeter({
           cap: this.strengthCap(),
           meterId: `claim_scale_${this.detail.id}`,
@@ -291,10 +291,10 @@ export struct PredictionDetailPage {
         })
         Text(this.strengthTierLabel())
           .id('claim_strength_label')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(roleLineHeight('label'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineCaption)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
       .layoutWeight(1)
@@ -302,40 +302,41 @@ export struct PredictionDetailPage {
 
       Text('证据')
         .id('prediction.info.entry')
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.bodyStrong)
-        .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.ink)
-        .height(AppTheme.spacing.touchMin)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
+        .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+        .textAlign(TextAlign.Center)
         .onClick(() => {
           this.openInfo();
         })
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
-    .margin({ top: AppTheme.spacing.s16 })
+    .margin({ top: OfficialTokens.size.gapL })
   }
 
   @Builder
   versionSettlementBlock() {
-    Column({ space: AppTheme.spacing.s12 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Divider()
-        .color(AppTheme.color.border)
+        .strokeWidth(OfficialTokens.metric.hairlineVp)
+        .color(OfficialTokens.color.divider)
         .width('100%')
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text(`v${this.detail.version}`)
           .id('claim_version')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(roleLineHeight('label'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineCaption)
+          .fontColor(OfficialTokens.color.textSecondary)
         Text(this.settlementText())
           .id('claim_settlement_date')
-          .fontSize(AppTheme.font.caption)
-          .fontWeight(FONT_WEIGHT.caption)
-          .lineHeight(roleLineHeight('label'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineCaption)
+          .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         Row() {
           OfficialStatusPill({
@@ -346,49 +347,47 @@ export struct PredictionDetailPage {
         .id('claim_status')
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
 
       this.actionsBlock()
     }
     .width('100%')
-    .margin({ top: AppTheme.spacing.s20 })
+    .margin({ top: OfficialTokens.size.gapL })
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   actionsBlock() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       if (this.detail.status === PredictionStatus.PENDING) {
         if (this.settlementDue()) {
-          Text('结算这条预测')
-            .id('claim_settle')
-            .fontSize(AppTheme.font.body)
-            .fontWeight(FONT_WEIGHT.bodyStrong)
-            .fontColor(AppTheme.color.onPrimary)
-            .width('100%')
-            .height(AppTheme.spacing.touch)
-            .textAlign(TextAlign.Center)
-            .backgroundColor(AppTheme.color.primary)
-            .borderRadius(AppTheme.radius.control)
-            .onClick(() => {
-              this.openSettle();
+          Row() {
+            Blank()
+            OfficialPrimaryButton({
+              label: '结算这条预测',
+              onTap: () => {
+                this.openSettle();
+              }
             })
+            Blank()
+          }
+          .id('claim_settle')
+          .width('100%')
         } else {
           Text(`到期后可结算 · ${this.detail.settlementDate}`)
             .id('claim_not_due')
-            .fontSize(AppTheme.font.note)
-            .fontWeight(FONT_WEIGHT.note)
-            .lineHeight(roleLineHeight('note'))
-            .fontColor(AppTheme.color.inkQuiet)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
             .textAlign(TextAlign.Center)
         }
       } else {
         Text('已结算，结果不可修改。')
           .id('claim_settled')
-          .fontSize(AppTheme.font.note)
-          .fontWeight(FONT_WEIGHT.note)
-          .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
       }
@@ -406,55 +405,59 @@ export struct PredictionDetailPage {
   predictionDetailBody() {
     Stack({ alignContent: Alignment.Bottom }) {
       if (this.isLoading) {
-        Column({ space: AppTheme.spacing.s16 }) {
+        Column({ space: OfficialTokens.metric.gapLVp }) {
           this.skeletonLine('60%')
           this.skeletonLine('40%')
           this.skeletonLine('72%')
         }
         .width('100%')
         .height('100%')
-        .padding(AppTheme.spacing.s16)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapL
+        })
         .alignItems(HorizontalAlign.Start)
         .backgroundColor(Color.Transparent)
       } else if (this.missing || this.loadError.length > 0) {
-        Column({ space: AppTheme.spacing.s16 }) {
+        Column({ space: OfficialTokens.metric.gapLVp }) {
           if (this.missing) {
             Text('这条判断不存在。')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.body)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
               .textAlign(TextAlign.Center)
           } else {
             Text(this.loadError)
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.body)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
               .textAlign(TextAlign.Center)
           }
-          Row({ space: AppTheme.spacing.s16 }) {
+          Row({ space: OfficialTokens.metric.gapMVp }) {
             if (this.loadError.length > 0) {
               Text('重试')
                 .id('prediction_retry')
-                .fontSize(AppTheme.font.body)
-                .fontWeight(FONT_WEIGHT.bodyStrong)
-                .fontColor(AppTheme.color.ink)
-                .height(AppTheme.spacing.touch)
-                .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+                .fontSize(OfficialTokens.font.bodyM)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(OfficialTokens.color.brand)
+                .constraintSize({ minHeight: OfficialTokens.size.touch })
+                .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+                .textAlign(TextAlign.Center)
                 .onClick(() => {
                   this.retryLoad();
                 })
             }
             Text('返回')
               .id('prediction_missing_back')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.bodyStrong)
-              .fontColor(AppTheme.color.ink)
-              .height(AppTheme.spacing.touch)
-              .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(OfficialTokens.color.brand)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
+              .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+              .textAlign(TextAlign.Center)
               .onClick(() => {
                 if (this.navStack !== null) {
                   this.navStack.pop();
@@ -466,7 +469,10 @@ export struct PredictionDetailPage {
         }
         .width('100%')
         .height('100%')
-        .padding(AppTheme.spacing.s16)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd
+        })
         .justifyContent(FlexAlign.Center)
         .backgroundColor(Color.Transparent)
       } else {
@@ -478,10 +484,10 @@ export struct PredictionDetailPage {
           }
           .width('100%')
           .padding({
-            left: AppTheme.spacing.s16,
-            right: AppTheme.spacing.s16,
-            top: AppTheme.spacing.s12,
-            bottom: AppTheme.spacing.s24
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapM,
+            bottom: OfficialTokens.size.pageEnd
           })
           .alignItems(HorizontalAlign.Start)
         }
@@ -495,11 +501,17 @@ export struct PredictionDetailPage {
     .width('100%')
     .height('100%')
     .bindSheet($$this.whyVisible, this.whySheet(), {
-      height: 200,
-      detents: [200],
-      detentSelection: 200,
+      height: OfficialTokens.metric.shortSheetHeight,
+      detents: [OfficialTokens.metric.shortSheetHeight],
+      detentSelection: OfficialTokens.metric.shortSheetHeight,
       dragBar: true,
-      backgroundColor: sheetHex()
+      backgroundColor: OfficialTokens.color.sheet,
+      radius: {
+        topLeft: OfficialTokens.radius.panel,
+        topRight: OfficialTokens.radius.panel,
+        bottomLeft: OfficialTokens.radius.none,
+        bottomRight: OfficialTokens.radius.none
+      }
     })
   }
 }

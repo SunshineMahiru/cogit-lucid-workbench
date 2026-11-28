@@ -1,11 +1,10 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { Plan } from '../model/Plan';
 import { PlanService } from '../plan';
 import { formatPlanDate, mondayOf } from '../plan/PlanFactory';
@@ -188,16 +187,41 @@ export struct PlanEditPage {
   depthChip(value: WorkDepth) {
     Text(workDepthText(value))
       .id(`plan_depth_${value}`)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(this.depth === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(this.depth === value ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.sm)
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontColor(this.depth === value ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+      .backgroundColor(this.depth === value ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .onClick(() => {
         this.depth = value;
         this.isDirty = true;
       })
+  }
+
+  @Builder
+  fieldLabel(label: string) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
+      .width('100%')
+  }
+
+  @Builder
+  fieldHint(hint: string) {
+    Text(hint)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textTertiary)
+      .width('100%')
   }
 
   private saveMenuItems(): Array<HdsNavigationMenuItemOptions> {
@@ -217,34 +241,39 @@ export struct PlanEditPage {
   @Builder
   editBody() {
     Scroll() {
-      Column({ space: 12 }) {
-        SectionCard() {
-          Column({ space: 4 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text('先写目标，再排周期')
-              .fontSize(AppTheme.font.bodyStrong)
+              .fontSize(OfficialTokens.font.bodyL)
               .fontWeight(FontWeight.Medium)
-              .fontColor(AppTheme.color.text)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             Text('目标名称要能一眼看出这段时期要推进什么；起始日期会自动归到所在周的周一。')
-              .fontSize(AppTheme.font.body)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(AppTheme.color.textSecondary)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
 
-        SectionCard() {
-          Column({ space: 6 }) {
-            Text('目标名称')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.fieldLabel('目标名称')
             TextInput({ text: this.title, placeholder: '例如：把计划模块接入首页' })
               .id('plan_title')
               .maxLength(40)
-              .backgroundColor(AppTheme.color.surfaceAlt)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.title = value;
                 this.isDirty = true;
@@ -254,193 +283,227 @@ export struct PlanEditPage {
           .alignItems(HorizontalAlign.Start)
         }
 
-        SectionCard() {
-          Column({ space: 6 }) {
-            Text('目标说明')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
+        OfficialListCard() {
+          OfficialListRow({
+            inGroup: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.fieldLabel('目标说明')
+              TextArea({ text: this.goal, placeholder: '这段时间要推进什么' })
+                .id('plan_goal')
+                .height(100)
+                .maxLength(300)
+                .fontSize(OfficialTokens.font.bodyM)
+                .backgroundColor(OfficialTokens.color.secondary)
+                .onChange((value: string) => {
+                  this.goal = value;
+                  this.isDirty = true;
+                })
+              Row({ space: OfficialTokens.metric.gapVp }) {
+                Text(this.planMoreOpen ? '收起完成标准与影响对象' : '完成标准与影响对象（可选）')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.brand)
+                  .layoutWeight(1)
+                SymbolGlyph($r('sys.symbol.chevron_down'))
+                  .fontSize(OfficialTokens.size.rowIcon)
+                  .fontColor([OfficialTokens.color.iconSecondary])
+                  .rotate({ angle: this.planMoreOpen ? 180 : 0 })
+              }
+              .id('plan_more_toggle')
               .width('100%')
-            TextArea({ text: this.goal, placeholder: '这段时间要推进什么' })
-              .id('plan_goal')
-              .height(100)
-              .maxLength(300)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .onChange((value: string) => {
-                this.goal = value;
-                this.isDirty = true;
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                this.planMoreOpen = !this.planMoreOpen;
               })
-            Row() {
-              Text(this.planMoreOpen ? '收起完成标准与影响对象' : '完成标准与影响对象（可选）')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.primary)
-                .layoutWeight(1)
-              SymbolGlyph($r('sys.symbol.chevron_down'))
-                .fontSize(AppTheme.font.body)
-                .fontColor([AppTheme.color.primary])
-                .rotate({ angle: this.planMoreOpen ? 180 : 0 })
             }
-            .id('plan_more_toggle')
             .width('100%')
-            .height(OfficialTokens.size.touch)
-            .onClick(() => {
-              this.planMoreOpen = !this.planMoreOpen;
-            })
-            if (this.planMoreOpen) {
-              Text('完成标准')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              TextArea({ text: this.doneStandard, placeholder: '看到什么就算完成（可空）' })
-                .id('plan_done_standard')
-                .height(72)
-                .maxLength(200)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .onChange((value: string) => {
-                  this.doneStandard = value;
-                  this.isDirty = true;
-                })
-              Text('影响对象')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              TextInput({ text: this.impact, placeholder: '这件事影响谁或什么（可空）' })
-                .id('plan_impact')
-                .maxLength(120)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .onChange((value: string) => {
-                  this.impact = value;
-                  this.isDirty = true;
-                })
-              Text('服务谁')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              TextInput({ text: this.beneficiary, placeholder: '这个目标服务谁（可空）' })
-                .id('plan_beneficiary')
-                .maxLength(120)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .onChange((value: string) => {
-                  this.beneficiary = value;
-                  this.isDirty = true;
-                })
-              Text('成本由谁承担')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.textSecondary)
-                .width('100%')
-              TextInput({ text: this.costBearer, placeholder: '代价落在谁身上（可空）' })
-                .id('plan_cost_bearer')
-                .maxLength(120)
-                .backgroundColor(AppTheme.color.surfaceAlt)
-                .onChange((value: string) => {
-                  this.costBearer = value;
-                  this.isDirty = true;
-                })
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          if (this.planMoreOpen) {
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.fieldLabel('完成标准')
+                TextArea({ text: this.doneStandard, placeholder: '看到什么就算完成（可空）' })
+                  .id('plan_done_standard')
+                  .height(72)
+                  .maxLength(200)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.doneStandard = value;
+                    this.isDirty = true;
+                  })
+                this.fieldLabel('影响对象')
+                TextInput({ text: this.impact, placeholder: '这件事影响谁或什么（可空）' })
+                  .id('plan_impact')
+                  .maxLength(120)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.impact = value;
+                    this.isDirty = true;
+                  })
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.fieldLabel('服务谁')
+                TextInput({ text: this.beneficiary, placeholder: '这个目标服务谁（可空）' })
+                  .id('plan_beneficiary')
+                  .maxLength(120)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.beneficiary = value;
+                    this.isDirty = true;
+                  })
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListRow({
+              inGroup: true,
+              dividerTop: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.fieldLabel('成本由谁承担')
+                TextInput({ text: this.costBearer, placeholder: '代价落在谁身上（可空）' })
+                  .id('plan_cost_bearer')
+                  .maxLength(120)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.costBearer = value;
+                    this.isDirty = true;
+                  })
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
             }
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
         }
 
-        SectionCard() {
-          Column({ space: 6 }) {
-            Text('起始日期')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.fieldLabel('起始日期')
             TextInput({ text: this.startDate, placeholder: 'YYYY-MM-DD' })
               .id('plan_start')
               .maxLength(10)
-              .backgroundColor(AppTheme.color.surfaceAlt)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.startDate = value;
                 this.isDirty = true;
               })
-            Text('保存后按周一至周日生成第一个七日节点。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
+            this.fieldHint('保存后按周一至周日生成第一个七日节点。')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
 
-        SectionCard() {
-          Column({ space: 6 }) {
-            Text('结束日期（可选）')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
+        OfficialListRow({
+          roundTop: true,
+          roundBottom: true
+        }) {
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            this.fieldLabel('结束日期（可选）')
             TextInput({ text: this.targetDate, placeholder: '留空表示不设结束日' })
               .id('plan_target')
               .maxLength(10)
-              .backgroundColor(AppTheme.color.surfaceAlt)
+              .fontSize(OfficialTokens.font.bodyM)
+              .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 this.targetDate = value;
                 this.isDirty = true;
               })
-            Text('设了结束日，目标详情才会显示剩余天数与完成百分比。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
+            this.fieldHint('设了结束日，目标详情才会显示剩余天数与完成百分比。')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
 
-        SectionCard() {
-          Column({ space: 6 }) {
-            Text('本次深度')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
+        OfficialListCard() {
+          OfficialListRow({
+            inGroup: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.fieldLabel('本次深度')
+              Flex({ wrap: FlexWrap.Wrap }) {
+                ForEach(WORK_DEPTHS, (value: WorkDepth) => {
+                  this.depthChip(value)
+                }, (value: WorkDepth) => value)
+              }
               .width('100%')
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(WORK_DEPTHS, (value: WorkDepth) => {
-                this.depthChip(value)
-              }, (value: WorkDepth) => value)
             }
             .width('100%')
-            Text('时间预算（分钟，可空）')
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
-            TextInput({ text: this.timeBudgetText, placeholder: '例如 30；留空表示不设预算' })
-              .id('plan_budget')
-              .type(InputType.Number)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .onChange((value: string) => {
-                this.timeBudgetText = value;
-                this.isDirty = true;
-              })
-            Text('预算只作提示，不参与评分。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
+            .alignItems(HorizontalAlign.Start)
           }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
+
+          OfficialListRow({
+            inGroup: true,
+            dividerTop: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.fieldLabel('时间预算（分钟，可空）')
+              TextInput({ text: this.timeBudgetText, placeholder: '例如 30；留空表示不设预算' })
+                .id('plan_budget')
+                .type(InputType.Number)
+                .fontSize(OfficialTokens.font.bodyM)
+                .backgroundColor(OfficialTokens.color.secondary)
+                .onChange((value: string) => {
+                  this.timeBudgetText = value;
+                  this.isDirty = true;
+                })
+              this.fieldHint('预算只作提示，不参与评分。')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
         }
 
         if (this.errorText.length > 0) {
           Text(this.errorText)
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.danger)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
 
-        Text(this.isSaving ? '保存中…' : '保存计划')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
-          .width('100%')
-          .textAlign(TextAlign.Center)
-          .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-          .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .onClick(() => {
-            this.save();
+        Row() {
+          Blank()
+          OfficialPrimaryButton({
+            label: this.isSaving ? '正在保存，请稍候…' : '保存计划',
+            allowsTap: !this.isSaving,
+            onTap: () => {
+              this.save();
+            }
           })
+          Blank()
+        }
+        .width('100%')
       }
       .width('100%')
-      .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s24 })
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
     }
     .width('100%')
     .height('100%')

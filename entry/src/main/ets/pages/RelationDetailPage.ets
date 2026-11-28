@@ -1,10 +1,7 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
-import { OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { RelationTrustBadge } from '../components/RelationTrustBadge';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import {
@@ -144,19 +141,29 @@ export struct RelationDetailPage {
   }
 
   @Builder
-  infoRow(label: string, value: string) {
-    Row({ space: 12 }) {
-      Text(label)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.textSecondary)
-      Text(value)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
-        .layoutWeight(1)
-        .textAlign(TextAlign.End)
+  infoRow(label: string, value: string, dividerTop: boolean) {
+    OfficialListRow({
+      inGroup: true,
+      dividerTop: dividerTop
+    }) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
+        Text(label)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+        Text(value)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .layoutWeight(1)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .textAlign(TextAlign.End)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
-    .width('100%')
-    .padding({ top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
   }
 
   build() {
@@ -191,261 +198,326 @@ export struct RelationDetailPage {
 
   @Builder
   relationDetailBody() {
-      if (this.isLoading) {
-        Column() {
-          LoadingProgress()
-            .width(OfficialTokens.size.tabIcon)
-            .height(OfficialTokens.size.tabIcon)
-            .color(AppTheme.color.primary)
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(Color.Transparent)
-      } else if (this.missing) {
-        Column() {
-          NoteEmptyState({
-            title: '关系记录不存在',
-            hint: '可能已经被删除',
-            actionLabel: '返回',
-            onAction: () => {
-              if (this.navStack !== null) {
-                this.navStack.pop();
-              }
+    if (this.isLoading) {
+      Column() {
+        OfficialSkeleton({ rowCount: 5, skeletonId: 'relation.detail.skeleton' })
+      }
+      .width('100%')
+      .height('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
+      .alignItems(HorizontalAlign.Start)
+      .backgroundColor(Color.Transparent)
+    } else if (this.missing) {
+      Column() {
+        NoteEmptyState({
+          title: '关系记录不存在',
+          hint: '可能已经被删除',
+          actionLabel: '返回',
+          onAction: () => {
+            if (this.navStack !== null) {
+              this.navStack.pop();
             }
-          })
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(Color.Transparent)
-      } else {
-        Scroll() {
-          Column({ space: 12 }) {
-            SectionCard() {
-              Column({ space: AppTheme.spacing.s6 }) {
-                Text('旧关系记录，只读')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.text)
-                  .width('100%')
-                Text('对方自述、我的记录与对方回应现在分三张表存放，新的内容记在他者页。')
-                  .fontSize(AppTheme.font.caption)
-                  .lineHeight(roleLineHeight('note'))
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            SectionCard() {
-              Column({ space: 8 }) {
-                Row({ space: 8 }) {
-                  Text(this.detail.name)
-                    .fontSize(AppTheme.font.headline)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(AppTheme.color.text)
-                    .layoutWeight(1)
-                  RelationTrustBadge({ level: this.detail.trustLevel })
-                }
+          }
+        })
+      }
+      .width('100%')
+      .height('100%')
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(Color.Transparent)
+    } else {
+      Scroll() {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.tightGapVp }) {
+              Text('旧关系记录，只读')
+                .fontSize(OfficialTokens.font.bodyL)
+                .fontWeight(FontWeight.Medium)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
-
-                Row({ space: 6 }) {
-                  if (this.detail.forbidAnalysis) {
-                    Text('禁分析')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(AppTheme.color.danger)
-                      .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                      .backgroundColor(AppTheme.color.dangerSurface)
-                      .borderRadius(AppTheme.radius.sm)
-                  }
-                  Blank()
-                  Text(this.detail.lastInteractionLabel)
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textMuted)
-                }
+              Text('对方自述、我的记录与对方回应现在分三张表存放，新的内容记在他者页。')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            SectionCard() {
-              Column() {
-                this.infoRow('披露层级', trustLevelText(this.detail.trustLevel))
-                this.infoRow('密级', securityLevelText(this.detail.level))
-                this.infoRow('互动次数', `${this.detail.interactionCount} 次`)
-                this.infoRow('最近互动', this.detail.lastInteractionLabel)
-              }
-              .width('100%')
-            }
-
-            SectionCard() {
-              Column({ space: 5 }) {
-                Text('披露与引用边界')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                Text(this.boundaryShare)
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontWeight(FontWeight.Medium)
-                  .lineHeight(roleLineHeight('body'))
-                  .fontColor(AppTheme.color.text)
-                  .width('100%')
-                Text(this.boundaryRule)
-                  .fontSize(AppTheme.font.body)
-                  .lineHeight(roleLineHeight('body'))
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            if (this.detail.correction.length > 0) {
-              SectionCard() {
-                Column({ space: AppTheme.spacing.s6 }) {
-                  Text('对方怎样纠正了我的理解')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
-                  Text(this.detail.correction)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                  Text('这条纠正已作为对方自述投影到他者页，回应写在那里。')
-                    .fontSize(AppTheme.font.caption)
-                    .lineHeight(roleLineHeight('note'))
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-              }
-            }
-
-            Column({ space: AppTheme.spacing.s12 }) {
-              OfficialSectionTitle({ title: '关联记录' })
-              if (this.detail.linkedRecords.length === 0) {
-                OfficialListRow({
-                  primaryText: '暂无速记、决策或复盘引用这条关系',
-                  roundTop: true,
-                  roundBottom: true
-                })
-              } else {
-                ForEach(this.detail.linkedRecords, (record: LinkedRecord, index: number) => {
-                  OfficialListRow({
-                    rowId: `relation_linked_${index}_${record.kind}_${record.id}`,
-                    primaryText: `${record.label} · ${record.title}`,
-                    showChevron: record.id.length > 0,
-                    roundTop: true,
-                    roundBottom: true,
-                    a11yText: record.title,
-                    onTap: () => {
-                      this.openLinkedRecord(record);
-                    }
-                  })
-                }, (record: LinkedRecord, index: number) => `lr_${index}_${record.kind}_${record.id}`)
-              }
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-
-            if (this.detail.notes.length > 0) {
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Text('备注')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
-                  Text(this.detail.notes)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .lineHeight(roleLineHeight('body'))
-                    .fontColor(AppTheme.color.text)
-                    .width('100%')
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
-              }
-            }
-
-            Column({ space: AppTheme.spacing.s12 }) {
-              OfficialSectionTitle({ title: '互动记录' })
-              Text('每条都标着它属于谁：自己的观察、对方明确说过的话、共同做的事，还是自己的推测。')
-                .fontSize(AppTheme.font.caption)
-                .lineHeight(roleLineHeight('note'))
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-              if (this.detail.interactionLog.length === 0) {
-                OfficialListRow({
-                  primaryText: '暂无互动记录',
-                  roundTop: true,
-                  roundBottom: true
-                })
-              } else {
-                ForEach(this.detail.interactionLog, (log: InteractionLog, index: number) => {
-                  OfficialListRow({
-                    rowId: `relation_log_${index}_${log.timestamp}`,
-                    roundTop: true,
-                    roundBottom: true,
-                    a11yText: log.content
-                  }) {
-                    Column({ space: 3 }) {
-                      Row({ space: 6 }) {
-                        Text(sourceText(toInteractionSource(log.source ?? '')))
-                          .fontSize(AppTheme.font.caption)
-                          .fontColor(isOtherStatement(log) ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                          .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                          .backgroundColor(isOtherStatement(log) ? AppTheme.color.tint : AppTheme.color.chip)
-                          .borderRadius(AppTheme.radius.sm)
-                        Blank()
-                        Text(formatInteractionTime(log.timestamp))
-                          .fontSize(AppTheme.font.caption)
-                          .fontColor(AppTheme.color.textMuted)
-                      }
-                      .width('100%')
-                      Text(log.content)
-                        .fontSize(AppTheme.font.bodyStrong)
-                        .lineHeight(roleLineHeight('body'))
-                        .fontColor(AppTheme.color.text)
-                        .width('100%')
-                      if (isOtherStatement(log)) {
-                        Row({ space: 6 }) {
-                          Text(citationText(toCitationScope(log.citation ?? '')))
-                            .fontSize(AppTheme.font.caption)
-                            .fontColor(AppTheme.color.primary)
-                            .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                            .backgroundColor(AppTheme.color.surfaceAlt)
-                            .borderRadius(AppTheme.radius.sm)
-                          Text(log.allowContext === true ? '可进上下文' : '不进上下文')
-                            .fontSize(AppTheme.font.caption)
-                            .fontColor(log.allowContext === true ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-                            .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-                            .backgroundColor(log.allowContext === true ? AppTheme.color.tint : AppTheme.color.chip)
-                            .borderRadius(AppTheme.radius.sm)
-                        }
-                        .width('100%')
-                      }
-                    }
-                    .width('100%')
-                  }
-                }, (log: InteractionLog, index: number) =>
-                  `${log.timestamp}_${index}_${log.citation ?? ''}_${log.allowContext === true ? 1 : 0}`)
-              }
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
+
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
+                Text(this.detail.name)
+                  .fontSize(OfficialTokens.font.titleS)
+                  .fontWeight(FontWeight.Bold)
+                  .lineHeight(OfficialTokens.metric.lineTitle)
+                  .fontColor(OfficialTokens.color.textPrimary)
+                  .layoutWeight(1)
+                RelationTrustBadge({ level: this.detail.trustLevel })
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+
+              Row({ space: OfficialTokens.metric.gapVp }) {
+                if (this.detail.forbidAnalysis) {
+                  Text('禁分析')
+                    .fontSize(OfficialTokens.font.captionL)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(OfficialTokens.color.warning)
+                    .padding({
+                      left: OfficialTokens.size.gapS,
+                      right: OfficialTokens.size.gapS,
+                      top: OfficialTokens.metric.gapSVp,
+                      bottom: OfficialTokens.metric.gapSVp
+                    })
+                    .backgroundColor(OfficialTokens.color.secondary)
+                    .borderRadius(OfficialTokens.radius.small)
+                }
+                Blank()
+                Text(this.detail.lastInteractionLabel)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .fontColor(OfficialTokens.color.textTertiary)
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          OfficialListCard() {
+            this.infoRow('披露层级', trustLevelText(this.detail.trustLevel), false)
+            this.infoRow('密级', securityLevelText(this.detail.level), true)
+            this.infoRow('互动次数', `${this.detail.interactionCount} 次`, true)
+            this.infoRow('最近互动', this.detail.lastInteractionLabel, true)
+          }
+
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              Text('披露与引用边界')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textSecondary)
+                .width('100%')
+              Text(this.boundaryShare)
+                .fontSize(OfficialTokens.font.bodyL)
+                .fontWeight(FontWeight.Medium)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textPrimary)
+                .width('100%')
+              Text(this.boundaryRule)
+                .fontSize(OfficialTokens.font.bodyM)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textTertiary)
+                .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          if (this.detail.correction.length > 0) {
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Column({ space: OfficialTokens.metric.tightGapVp }) {
+                Text('对方怎样纠正了我的理解')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .width('100%')
+                Text(this.detail.correction)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
+                  .width('100%')
+                Text('这条纠正已作为对方自述投影到他者页，回应写在那里。')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .width('100%')
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+          }
+
+          Column() {
+            OfficialSectionTitle({ title: '关联记录' })
+          }
           .width('100%')
-          .padding(AppTheme.spacing.page)
+
+          OfficialListCard() {
+            if (this.detail.linkedRecords.length === 0) {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Text('暂无速记、决策或复盘引用这条关系')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .width('100%')
+              }
+            } else {
+              ForEach(this.detail.linkedRecords, (record: LinkedRecord, index: number) => {
+                OfficialListRow({
+                  rowId: `relation_linked_${index}_${record.kind}_${record.id}`,
+                  inGroup: true,
+                  dividerTop: index > 0,
+                  primaryText: `${record.label} · ${record.title}`,
+                  showChevron: record.id.length > 0,
+                  a11yText: record.title,
+                  onTap: () => {
+                    this.openLinkedRecord(record);
+                  }
+                })
+              }, (record: LinkedRecord, index: number) => `lr_${index}_${record.kind}_${record.id}`)
+            }
+          }
+
+          if (this.detail.notes.length > 0) {
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Column({ space: OfficialTokens.metric.tightGapVp }) {
+                Text('备注')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .width('100%')
+                Text(this.detail.notes)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
+                  .width('100%')
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+          }
+
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            OfficialSectionTitle({ title: '互动记录' })
+            Text('每条都标着它属于谁：自己的观察、对方明确说过的话、共同做的事，还是自己的推测。')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+          .width('100%')
           .alignItems(HorizontalAlign.Start)
+
+          OfficialListCard() {
+            if (this.detail.interactionLog.length === 0) {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Text('暂无互动记录')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .width('100%')
+              }
+            } else {
+              ForEach(this.detail.interactionLog, (log: InteractionLog, index: number) => {
+                OfficialListRow({
+                  rowId: `relation_log_${index}_${log.timestamp}`,
+                  inGroup: true,
+                  dividerTop: index > 0,
+                  a11yText: log.content
+                }) {
+                  Column({ space: OfficialTokens.metric.gapVp }) {
+                    Row({ space: OfficialTokens.metric.gapVp }) {
+                      Text(sourceText(toInteractionSource(log.source ?? '')))
+                        .fontSize(OfficialTokens.font.captionL)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(OfficialTokens.color.textSecondary)
+                        .padding({
+                          left: OfficialTokens.size.gapS,
+                          right: OfficialTokens.size.gapS,
+                          top: OfficialTokens.metric.gapSVp,
+                          bottom: OfficialTokens.metric.gapSVp
+                        })
+                        .backgroundColor(OfficialTokens.color.secondary)
+                        .borderRadius(OfficialTokens.radius.small)
+                      Blank()
+                      Text(formatInteractionTime(log.timestamp))
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .fontColor(OfficialTokens.color.textTertiary)
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                    Text(log.content)
+                      .fontSize(OfficialTokens.font.bodyL)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
+                      .width('100%')
+                    if (isOtherStatement(log)) {
+                      Row({ space: OfficialTokens.metric.gapVp }) {
+                        Text(citationText(toCitationScope(log.citation ?? '')))
+                          .fontSize(OfficialTokens.font.captionL)
+                          .fontColor(OfficialTokens.color.textSecondary)
+                          .padding({
+                            left: OfficialTokens.size.gapS,
+                            right: OfficialTokens.size.gapS,
+                            top: OfficialTokens.metric.gapSVp,
+                            bottom: OfficialTokens.metric.gapSVp
+                          })
+                          .backgroundColor(OfficialTokens.color.secondary)
+                          .borderRadius(OfficialTokens.radius.small)
+                        Text(log.allowContext === true ? '可进上下文' : '不进上下文')
+                          .fontSize(OfficialTokens.font.captionL)
+                          .fontColor(log.allowContext === true ?
+                            OfficialTokens.color.textPrimary : OfficialTokens.color.textTertiary)
+                          .padding({
+                            left: OfficialTokens.size.gapS,
+                            right: OfficialTokens.size.gapS,
+                            top: OfficialTokens.metric.gapSVp,
+                            bottom: OfficialTokens.metric.gapSVp
+                          })
+                          .backgroundColor(OfficialTokens.color.secondary)
+                          .borderRadius(OfficialTokens.radius.small)
+                      }
+                      .width('100%')
+                    }
+                  }
+                  .width('100%')
+                  .alignItems(HorizontalAlign.Start)
+                }
+              }, (log: InteractionLog, index: number) =>
+                `${log.timestamp}_${index}_${log.citation ?? ''}_${log.allowContext === true ? 1 : 0}`)
+            }
+          }
         }
         .width('100%')
-        .height('100%')
-        .scrollBar(BarState.Off)
-        .align(Alignment.Top)
-        .backgroundColor(Color.Transparent)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
+        })
+        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
+      .height('100%')
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+      .backgroundColor(Color.Transparent)
+    }
   }
 }

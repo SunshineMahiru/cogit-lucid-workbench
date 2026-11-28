@@ -1,9 +1,7 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { OfficialListRow } from '../components/OfficialBlocks';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
 import { StatusDayRow } from '../components/StatusDayRow';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { StatusDayRow as StatusRow, StatusService } from '../status';
@@ -149,126 +147,148 @@ export struct StatusHistoryPage {
 
   @Builder
   statusHistoryBody() {
-      Column() {
-        if (this.isLoading) {
-          Column() {
-            LoadingProgress()
-              .width(OfficialTokens.size.tabIcon)
-              .height(OfficialTokens.size.tabIcon)
-              .color(AppTheme.color.primary)
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-        } else if (this.rows.length === 0) {
-          Column() {
-            NoteEmptyState({
-              title: '还没有历史读数',
-              hint: '示例数据仅用于演示，可在状态面板或这里载入',
-              actionLabel: this.isSeeding ? '载入中…' : '载入示例读数',
-              dashed: true,
-              onAction: () => {
-                this.seed();
-              }
-            })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page })
-        } else {
-          Scroll() {
-            Column({ space: OfficialTokens.metric.gapMVp }) {
-              if (this.undoId.length > 0) {
-                SectionCard() {
-                  Row({ space: 8 }) {
-                    Text(`已删除 ${this.undoDate}`)
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.textSecondary)
-                    Blank()
-                    Text('撤销')
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.primary)
-                      .accessibilityText('撤销删除状态读数')
-                      .onClick(() => {
-                        this.undoDelete();
-                      })
-                  }
-                  .width('100%')
+    Column() {
+      if (this.isLoading) {
+        Column() {
+          OfficialSkeleton({ rowCount: 5, skeletonId: 'status_history.skeleton' })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .padding(OfficialTokens.size.gapM)
+        .alignItems(HorizontalAlign.Start)
+      } else if (this.rows.length === 0) {
+        Column() {
+          NoteEmptyState({
+            title: '还没有历史读数',
+            hint: '示例数据仅用于演示，可在状态面板或这里载入',
+            actionLabel: this.isSeeding ? '正在载入，请稍候…' : '载入示例读数',
+            dashed: true,
+            onAction: () => {
+              this.seed();
+            }
+          })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd
+        })
+      } else {
+        Scroll() {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
+            if (this.undoId.length > 0) {
+              OfficialListRow({
+                roundTop: true,
+                roundBottom: true
+              }) {
+                Row({ space: OfficialTokens.metric.gapVp }) {
+                  Text(`已删除 ${this.undoDate}`)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .lineHeight(OfficialTokens.metric.lineBody)
+                    .fontColor(OfficialTokens.color.textSecondary)
+                  Blank()
+                  Text('撤销')
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(OfficialTokens.color.brand)
+                    .constraintSize({ minHeight: OfficialTokens.size.touch })
+                    .accessibilityText('撤销删除状态读数')
+                    .onClick(() => {
+                      this.undoDelete();
+                    })
                 }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
               }
+            }
 
-              ForEach(this.rows, (row: StatusRow) => {
+            OfficialListCard() {
+              ForEach(this.rows, (row: StatusRow, index: number) => {
                 OfficialListRow({
                   rowId: `status_row_${row.id}`,
-                  roundTop: true,
-                  roundBottom: true,
+                  inGroup: true,
+                  dividerTop: index > 0,
                   a11yText: row.date
                 }) {
-                  Column({ space: 4 }) {
+                  Column({ space: OfficialTokens.metric.gapVp }) {
                     StatusDayRow({ row: row })
                     if (row.revisions.length > 0) {
                       Text(this.expandedId === row.id ?
                         `更正 ${row.revisions.length} 次 · 收起原读数` :
                         `更正 ${row.revisions.length} 次 · 看原读数`)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(AppTheme.color.primary)
-                        .padding({ top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
+                        .fontSize(OfficialTokens.font.bodyS)
+                        .lineHeight(OfficialTokens.metric.lineNote)
+                        .fontColor(OfficialTokens.color.brand)
+                        .constraintSize({ minHeight: OfficialTokens.size.touch })
                         .onClick(() => {
                           this.expandedId = this.expandedId === row.id ? '' : row.id;
                         })
                       if (this.expandedId === row.id) {
                         ForEach(row.revisions, (revision: StatusRevision) => {
-                          Column({ space: 2 }) {
+                          Column({ space: OfficialTokens.metric.tightGapVp }) {
                             Text(`${formatDateTime(revision.at)} 的原读数`)
-                              .fontSize(AppTheme.font.caption)
-                              .fontColor(AppTheme.color.textMuted)
+                              .fontSize(OfficialTokens.font.bodyS)
+                              .lineHeight(OfficialTokens.metric.lineNote)
+                              .fontColor(OfficialTokens.color.textTertiary)
                               .width('100%')
                             Text(`睡眠 ${revision.sleepHours} 小时 · 运动 ${revision.exerciseCount} 次 · 报警 ${revision.alertCount} 次 · 判断 ${capacityText(revision.capacity)}`)
-                              .fontSize(AppTheme.font.body)
-                              .fontColor(AppTheme.color.textSecondary)
+                              .fontSize(OfficialTokens.font.bodyM)
+                              .lineHeight(OfficialTokens.metric.lineBody)
+                              .fontColor(OfficialTokens.color.textSecondary)
                               .width('100%')
                             if (revision.note.length > 0) {
                               Text(revision.note)
-                                .fontSize(AppTheme.font.body)
-                                .fontColor(AppTheme.color.textMuted)
+                                .fontSize(OfficialTokens.font.bodyM)
+                                .lineHeight(OfficialTokens.metric.lineBody)
+                                .fontColor(OfficialTokens.color.textTertiary)
                                 .width('100%')
                             }
                           }
                           .width('100%')
-                          .padding(AppTheme.spacing.s8)
-                          .backgroundColor(AppTheme.color.surfaceAlt)
-                          .borderRadius(AppTheme.radius.sm)
+                          .padding(OfficialTokens.size.gapS)
+                          .backgroundColor(OfficialTokens.color.secondary)
+                          .borderRadius(OfficialTokens.radius.small)
+                          .alignItems(HorizontalAlign.Start)
                         }, (revision: StatusRevision) => `${row.id}_${revision.at}`)
                       }
                     }
                     Row() {
                       Blank()
                       Text('删除')
-                        .fontSize(AppTheme.font.body)
-                        .fontColor(AppTheme.color.danger)
-                        .padding({ top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
+                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontColor(OfficialTokens.color.warning)
+                        .constraintSize({ minHeight: OfficialTokens.size.touch })
                         .accessibilityText(`删除 ${row.date} 的状态读数，可撤销`)
                         .onClick(() => {
                           this.deleteRow(row);
                         })
                     }
                     .width('100%')
+                    .alignItems(VerticalAlign.Center)
                   }
                   .width('100%')
+                  .alignItems(HorizontalAlign.Start)
                 }
               }, (row: StatusRow) => `${row.id}_${this.listVersion}`)
             }
-            .width('100%')
-            .padding(AppTheme.spacing.page)
           }
-          .layoutWeight(1)
-          .scrollBar(BarState.Off)
-          .align(Alignment.Top)
+          .width('100%')
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapM,
+            bottom: OfficialTokens.size.pageEnd
+          })
         }
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(Color.Transparent)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.Transparent)
   }
 }

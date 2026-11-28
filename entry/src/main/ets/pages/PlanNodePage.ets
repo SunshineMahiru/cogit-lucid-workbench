@@ -3,8 +3,10 @@ import { showFeedback } from '../components/Feedback';
 import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
-import { SectionCard } from '../components/SectionCard';
+import { TextButton } from '../components/TextButton';
 import { NoteEmptyState } from '../components/NoteEmptyState';
 import { Plan } from '../model/Plan';
 import { PlanNode } from '../model/PlanNode';
@@ -19,7 +21,6 @@ import { buildPlanReviewFacts, writePlanReviewDraft } from '../plan/PlanReviewDr
 import { planLinkModuleLabel } from '../plan/PlanLinkCatalog';
 import { NodeDays, NodeProgress, buildNodeProgress, nodeDays } from '../plan/PlanInsights';
 import { WeekAgendaGroup, WeekAgendaRow, buildWeekAgenda } from '../plan/WeekAgendaMapper';
-import { AgendaTone } from '../home/AgendaMapper';
 import { PredictionListItem, PredictionService } from '../prediction';
 import { PREVIEW_RELATION_ITEMS } from '../preview/PreviewData';
 import { previewStore } from '../preview/PreviewStore';
@@ -427,39 +428,22 @@ export struct PlanNodePage {
     }
   }
 
-  private toneColor(tone: AgendaTone): ResourceColor {
-    if (tone === AgendaTone.TIME) {
-      return AppTheme.color.evTime;
-    }
-    if (tone === AgendaTone.BOOK) {
-      return AppTheme.color.evBook;
-    }
-    if (tone === AgendaTone.PUBLIC) {
-      return AppTheme.color.evPublic;
-    }
-    if (tone === AgendaTone.PRACTICE) {
-      return AppTheme.color.evPractice;
-    }
-    return AppTheme.color.evOther;
-  }
-
   @Builder
   agendaRow(row: WeekAgendaRow) {
-    Row({ space: AppTheme.spacing.s10 }) {
-      Circle()
-        .width(6)
-        .height(6)
-        .fill(this.toneColor(row.tone))
-      Column({ space: 2 }) {
+    Row({ space: OfficialTokens.metric.gapMVp }) {
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
         Text(row.title)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         Text(row.detail)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
@@ -467,11 +451,13 @@ export struct PlanNodePage {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(AppTheme.font.body)
-        .fontColor([AppTheme.color.textMuted])
+        .fontSize(OfficialTokens.size.rowIcon)
+        .fontColor([OfficialTokens.color.iconSecondary])
     }
     .width('100%')
-    .constraintSize({ minHeight: 46 })
+    .constraintSize({ minHeight: OfficialTokens.size.touch })
+    .alignItems(VerticalAlign.Center)
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
       this.openWeekRow(row);
     })
@@ -479,18 +465,19 @@ export struct PlanNodePage {
 
   @Builder
   agendaGroup(title: string, rows: WeekAgendaRow[], emptyText: string) {
-    Column({ space: 2 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text(title)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.captionL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineCaption)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
-        .padding({ top: AppTheme.spacing.s2 })
       if (rows.length === 0) {
         Text(emptyText)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
-          .padding({ top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
       } else {
         ForEach(rows, (row: WeekAgendaRow) => {
           this.agendaRow(row)
@@ -503,23 +490,24 @@ export struct PlanNodePage {
 
   @Builder
   itemRow(item: PlanItem) {
-    Row({ space: 8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(item.done ? '✓' : '○')
-        .fontSize(AppTheme.font.title)
-        .fontColor(item.done ? AppTheme.color.success : AppTheme.color.textMuted)
-        .width(26)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontColor(item.done ? OfficialTokens.color.confirm : OfficialTokens.color.textTertiary)
+        .constraintSize({ minWidth: OfficialTokens.size.touch })
         .textAlign(TextAlign.Center)
 
-      Column({ space: 2 }) {
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
         Text(item.text)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(item.done ? AppTheme.color.textMuted : AppTheme.color.text)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontColor(item.done ? OfficialTokens.color.textTertiary : OfficialTokens.color.textPrimary)
           .decoration({ type: item.done ? TextDecorationType.LineThrough : TextDecorationType.None })
           .width('100%')
         if (item.carriedFrom !== undefined) {
           Text('上周延续')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
       }
@@ -528,17 +516,24 @@ export struct PlanNodePage {
 
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+    .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
   }
 
   @Builder
   closeActionChip(label: string, action: CloseAction, row: CloseDecisionRow) {
     Text(label)
-      .fontSize(AppTheme.font.caption)
-      .fontColor(row.action === action ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-      .backgroundColor(row.action === action ? AppTheme.color.primary : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.md)
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontColor(row.action === action ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(row.action === action ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .onClick(() => {
         this.setRowAction(row, action);
       })
@@ -546,65 +541,63 @@ export struct PlanNodePage {
 
   @Builder
   closePanel() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('结束本周')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.titleS)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
       Text('逐项选择延续、暂停或舍弃；没有列出的未完成项默认延续。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
 
-      Row({ space: AppTheme.spacing.s6 }) {
-        Text('全部延续')
-          .id('node_close_all_carry')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-          .backgroundColor(AppTheme.color.tint)
-          .borderRadius(AppTheme.radius.md)
-          .onClick(() => {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        TextButton({
+          label: '全部延续',
+          buttonId: 'node_close_all_carry',
+          muted: true,
+          onTap: () => {
             this.setAllActions('carry');
-          })
-        Text('全部暂停')
-          .id('node_close_all_pause')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-          .backgroundColor(AppTheme.color.tint)
-          .borderRadius(AppTheme.radius.md)
-          .onClick(() => {
+          }
+        })
+        TextButton({
+          label: '全部暂停',
+          buttonId: 'node_close_all_pause',
+          muted: true,
+          onTap: () => {
             this.setAllActions('pause');
-          })
-        Text('全部舍弃')
-          .id('node_close_all_discard')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.danger)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-          .backgroundColor(AppTheme.color.dangerSurface)
-          .borderRadius(AppTheme.radius.md)
-          .onClick(() => {
+          }
+        })
+        TextButton({
+          label: '全部舍弃',
+          buttonId: 'node_close_all_discard',
+          muted: true,
+          onTap: () => {
             this.setAllActions('discard');
-          })
+          }
+        })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
-        Column({ space: AppTheme.spacing.s6 }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
           if (this.closeRows.length === 0) {
             Text('本周没有未完成项，确认后直接结束。')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
           } else {
             ForEach(this.closeRows, (row: CloseDecisionRow) => {
-              Column({ space: AppTheme.spacing.s4 }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text(row.text)
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.text)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .width('100%')
-                Row({ space: AppTheme.spacing.s6 }) {
+                Row({ space: OfficialTokens.metric.gapVp }) {
                   this.closeActionChip('延续', 'carry', row)
                   this.closeActionChip('暂停', 'pause', row)
                   this.closeActionChip('舍弃', 'discard', row)
@@ -613,16 +606,17 @@ export struct PlanNodePage {
                 if (row.action === 'discard') {
                   TextInput({ text: row.reason, placeholder: '舍弃原因（可空）' })
                     .id(`node_close_reason_${row.itemId}`)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
                     .onChange((value: string) => {
                       this.setRowReason(row, value);
                     })
                 }
               }
               .width('100%')
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
+              .padding(OfficialTokens.size.gapM)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .borderRadius(OfficialTokens.radius.small)
               .alignItems(HorizontalAlign.Start)
             }, (row: CloseDecisionRow) => row.itemId)
           }
@@ -633,50 +627,71 @@ export struct PlanNodePage {
       .scrollBar(BarState.Off)
       .align(Alignment.Top)
 
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text('取消')
-          .id('node_close_cancel')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.text)
-          .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.control)
-          .onClick(() => {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Blank()
+        TextButton({
+          label: '取消',
+          buttonId: 'node_close_cancel',
+          muted: true,
+          onTap: () => {
             this.closePanelVisible = false;
-          })
-        Text(this.isSaving ? '处理中…' : '确认结束本周')
-          .id('node_close_confirm')
-          .fontSize(AppTheme.font.body)
-          .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
-          .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .onClick(() => {
+          }
+        })
+        OfficialPrimaryButton({
+          label: this.isSaving ? '正在处理，请稍候…' : '确认结束本周',
+          buttonId: 'node_close_confirm',
+          allowsTap: !this.isSaving,
+          onTap: () => {
             this.confirmClose();
-          })
+          }
+        })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
     .id('node_close_panel')
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.s16)
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.size.gapL
+    })
     .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  projectChip(label: string, selected: boolean) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontColor(selected ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(selected ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
   }
 
   @Builder
   nodeBody() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+        OfficialSkeleton({ rowCount: 5, skeletonId: 'plan_node_skeleton' })
       }
       .width('100%')
       .height('100%')
-      .justifyContent(FlexAlign.Center)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
+      .alignItems(HorizontalAlign.Start)
     } else if (this.node === null) {
       Column() {
         NoteEmptyState({
@@ -695,14 +710,18 @@ export struct PlanNodePage {
       .justifyContent(FlexAlign.Center)
     } else {
       Scroll() {
-        Column({ space: 12 }) {
-          SectionCard() {
-            Column({ space: 5 }) {
-              Row() {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 Text(`第 ${this.node.weekIndex} 周`)
-                  .fontSize(AppTheme.font.headline)
+                  .fontSize(OfficialTokens.font.titleS)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(AppTheme.color.text)
+                  .lineHeight(OfficialTokens.metric.lineTitle)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .layoutWeight(1)
                 OfficialStatusPill({
                   label: this.node.status === PlanNodeStatus.OPEN ? '进行中' : '已结束',
@@ -711,37 +730,32 @@ export struct PlanNodePage {
                 })
               }
               .width('100%')
+              .alignItems(VerticalAlign.Center)
+
               Text(`${this.node.startDate} 至 ${this.node.endDate}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
-if (this.plan !== null) {
+              if (this.plan !== null) {
                 Text(this.plan.title)
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
               }
               if (this.node.status === PlanNodeStatus.OPEN && this.projects.length > 0) {
                 Text('所属项目')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.captionL)
+                  .fontWeight(FontWeight.Medium)
+                  .lineHeight(OfficialTokens.metric.lineCaption)
+                  .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
-                  .padding({ top: AppTheme.spacing.s2 })
                 Scroll() {
-                  Row({ space: 6 }) {
-                    Text('不分组')
-                      .fontSize(AppTheme.font.caption)
-                      .fontColor(this.selectedProjectId.length === 0 ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
-                      .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                      .backgroundColor(this.selectedProjectId.length === 0 ? AppTheme.color.primary : AppTheme.color.chip)
-                      .borderRadius(AppTheme.radius.md)
+                  Row({ space: OfficialTokens.metric.gapVp }) {
+                    this.projectChip('不分组', this.selectedProjectId.length === 0)
                     ForEach(this.projects, (project: PlanProject) => {
-                      Text(project.name)
-                        .fontSize(AppTheme.font.caption)
-                        .fontColor(this.selectedProjectId === project.id ? AppTheme.color.onPrimary : AppTheme.color.textSecondary)
-                        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                        .backgroundColor(this.selectedProjectId === project.id ? AppTheme.color.primary : AppTheme.color.chip)
-                        .borderRadius(AppTheme.radius.md)
+                      this.projectChip(project.name, this.selectedProjectId === project.id)
                     }, (project: PlanProject) =>
                       `${project.id}_${project.name}_${this.selectedProjectId === project.id ? 1 : 0}`)
                   }
@@ -755,24 +769,36 @@ if (this.plan !== null) {
             .alignItems(HorizontalAlign.Start)
           }
 
+          Column() {
+            OfficialSectionTitle({ title: '本周剩余' })
+          }
+          .width('100%')
 
-          SectionCard() {
-            Column({ space: 8 }) {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
               Row() {
-                Text('本周剩余')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.textSecondary)
-                Blank()
                 Text(`${this.remainingDays().left} 天 / ${this.remainingDays().total} 天`)
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(this.remainingDays().left <= 1 ? AppTheme.color.warning : AppTheme.color.text)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(this.remainingDays().left <= 1 ?
+                    OfficialTokens.color.warning : OfficialTokens.color.textPrimary)
+                Blank()
+                Text(this.progressRow() !== null && this.progressRow()!.total > 0 ?
+                  `完成 ${this.progressRow()!.done} · 延续 ${this.progressRow()!.openCarried} · 新加 ${this.progressRow()!.openNew}` :
+                  '清单为空，还没有可统计的完成度。')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
               }
               .width('100%')
+              .alignItems(VerticalAlign.Center)
 
               Progress({ value: this.remainingDays().percent, total: 100, type: ProgressType.Linear })
                 .height(6)
-                .color(this.remainingDays().left <= 1 ? AppTheme.color.warning : AppTheme.color.primary)
-                .backgroundColor(AppTheme.color.track)
+                .color(this.remainingDays().left <= 1 ? OfficialTokens.color.warning : OfficialTokens.color.brand)
+                .backgroundColor(OfficialTokens.color.secondary)
 
               if (this.progressRow() !== null && this.progressRow()!.total > 0) {
                 DataPanel({
@@ -787,63 +813,65 @@ if (this.plan !== null) {
                   .height(10)
                   .width('100%')
                   .valueColors(this.progressColors())
-                Text(`完成 ${this.progressRow()!.done} · 延续 ${this.progressRow()!.openCarried} · 新加 ${this.progressRow()!.openNew}`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-              } else {
-                Text('清单为空，还没有可统计的完成度。')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
               }
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
 
-          SectionCard() {
-            Column({ space: 6 }) {
+          Column() {
+            OfficialSectionTitle({ title: '本周串联' })
+          }
+          .width('100%')
+
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
               Row() {
-                Text('本周串联')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(AppTheme.color.text)
-                Blank()
+                Text('把这一周要结算的判断、要回应的人和要写下的复盘放在同一段时间里。')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
+                  .layoutWeight(1)
                 Text(`共 ${this.weekPredictions.length + this.weekRelations.length + this.weekReviews.length} 条`)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .fontColor(OfficialTokens.color.textTertiary)
               }
               .width('100%')
 
-              Text('把这一周要结算的判断、要回应的人和要写下的复盘放在同一段时间里。')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .width('100%')
-
               this.agendaGroup('要结算的预测', this.weekPredictions, '本周没有待结算的预测')
-              Divider().color(AppTheme.color.track)
+              Divider()
+                .strokeWidth(OfficialTokens.metric.hairlineVp)
+                .color(OfficialTokens.color.divider)
               this.agendaGroup('要回应的人', this.weekRelations, '本周没有待回应的人')
-              Divider().color(AppTheme.color.track)
+              Divider()
+                .strokeWidth(OfficialTokens.metric.hairlineVp)
+                .color(OfficialTokens.color.divider)
               this.agendaGroup('要复盘的记录', this.weekReviews, '本周没有要复盘的记录')
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
 
-          SectionCard() {
-            Column({ space: 4 }) {
-              Text('本周清单')
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(AppTheme.color.text)
-                .width('100%')
+          Column() {
+            OfficialSectionTitle({ title: '本周清单' })
+          }
+          .width('100%')
+
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
               if (this.items.length === 0) {
                 Text('还没有清单项。')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
-                  .padding({ top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+                  .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
               } else {
                 ForEach(this.items, (item: PlanItem) => {
                   this.itemRow(item)
@@ -854,86 +882,113 @@ if (this.plan !== null) {
             .alignItems(HorizontalAlign.Start)
           }
 
-          SectionCard() {
-            Column({ space: 5 }) {
-              Row({ space: 8 }) {
-                Text('关联记录')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(AppTheme.color.text)
-                  .layoutWeight(1)
+          Column() {
+            OfficialSectionTitle({ title: '关联记录' })
+          }
+          .width('100%')
 
-              }
-              .width('100%')
-              if (this.links.length === 0) {
+          OfficialListCard() {
+            if (this.links.length === 0) {
+              OfficialListRow({
+                inGroup: true
+              }) {
                 Text('还没有关联速记、预测、复盘、锚点、关系或状态')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
-              } else {
-                ForEach(this.links, (link: PlanLink) => {
-                  Text(`${planLinkModuleLabel(link.module)} · ${link.label}`)
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.primary)
-                    .width('100%')
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .onClick(() => {
-                      this.openLinkedRecord(link);
-                    })
-                }, (link: PlanLink) => `${link.id}_${link.label}`)
               }
+            } else {
+              ForEach(this.links, (link: PlanLink, index: number) => {
+                OfficialListRow({
+                  rowId: `plan_node_link_${link.id}`,
+                  inGroup: true,
+                  dividerTop: index > 0,
+                  showChevron: true,
+                  primaryText: planLinkModuleLabel(link.module),
+                  secondaryText: link.label,
+                  onTap: () => {
+                    this.openLinkedRecord(link);
+                  }
+                })
+              }, (link: PlanLink) => `${link.id}_${link.label}`)
             }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
           }
 
           Text('旧计划层只读保留：清单只可查看，新的写入在行动与方向里。')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
+
           if (this.node.status === PlanNodeStatus.OPEN) {
-            Text('本周尚未结束（只读）')
-              .fontSize(AppTheme.font.subtitle)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.md)
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Text('本周尚未结束（只读）')
+                .fontSize(OfficialTokens.font.bodyL)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textSecondary)
+                .width('100%')
+                .textAlign(TextAlign.Center)
+            }
           } else {
-            Text(this.isPreview ? '本周已结束' : '本周已结束，清单已写入周复盘草稿')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.textMuted)
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                Text(this.isPreview ? '本周已结束' : '本周已结束，清单已写入周复盘草稿')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .width('100%')
+                  .textAlign(TextAlign.Center)
+                Text('去复盘')
+                  .id('plan_node_review')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(OfficialTokens.color.brand)
+                  .width('100%')
+                  .constraintSize({ minHeight: OfficialTokens.size.touch })
+                  .textAlign(TextAlign.Center)
+                  .onClick(() => {
+                    if (this.navStack !== null && this.node !== null) {
+                      const params: PlanReviewParams = { planId: this.node.planId, nodeId: this.node.id };
+                      this.navStack.pushPathByName(ROUTES.REVIEW, params);
+                    }
+                  })
+              }
               .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s6 })
-            Text('去复盘')
-              .id('plan_node_review')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.primary)
-              .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s10 })
-              .onClick(() => {
-                if (this.navStack !== null && this.node !== null) {
-                  const params: PlanReviewParams = { planId: this.node.planId, nodeId: this.node.id };
-                  this.navStack.pushPathByName(ROUTES.REVIEW, params);
-                }
-              })
+              .alignItems(HorizontalAlign.Start)
+            }
           }
         }
         .width('100%')
-        .padding({ left: AppTheme.spacing.s20, right: AppTheme.spacing.s20, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s24 })
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
+        })
       }
       .width('100%')
       .height('100%')
       .align(Alignment.TopStart)
       .scrollBar(BarState.Off)
       .bindSheet($$this.closePanelVisible, this.closePanel(), {
-        height: 560,
+        height: OfficialTokens.metric.startSheetHeight,
+        detents: [OfficialTokens.metric.startSheetHeight],
+        detentSelection: OfficialTokens.metric.startSheetHeight,
         dragBar: false,
-        backgroundColor: AppTheme.color.surface
+        backgroundColor: OfficialTokens.color.sheet,
+        radius: {
+          topLeft: OfficialTokens.radius.panel,
+          topRight: OfficialTokens.radius.panel,
+          bottomLeft: OfficialTokens.radius.none,
+          bottomRight: OfficialTokens.radius.none
+        }
       })
     }
   }

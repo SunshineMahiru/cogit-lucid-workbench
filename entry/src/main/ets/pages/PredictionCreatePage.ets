@@ -1,8 +1,8 @@
-import { AppTheme } from '../theme/AppTheme';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard, OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import {
   MAX_JUDGMENT_LENGTH,
   MAX_REASON_LENGTH,
@@ -206,20 +206,46 @@ export struct PredictionCreatePage {
   fieldError(message: string) {
     if (message.length > 0) {
       Text(message)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.danger)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.warning)
         .width('100%')
     }
   }
 
   @Builder
+  fieldLabel(label: string) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textSecondary)
+      .width('100%')
+  }
+
+  @Builder
+  fieldHint(hint: string) {
+    Text(hint)
+      .fontSize(OfficialTokens.font.bodyS)
+      .lineHeight(OfficialTokens.metric.lineNote)
+      .fontColor(OfficialTokens.color.textTertiary)
+      .width('100%')
+  }
+
+  @Builder
   deadlineChip(label: string, days: number) {
     Text(label)
-      .fontSize(AppTheme.font.body)
-      .fontColor(AppTheme.color.primaryDeep)
-      .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(AppTheme.color.tint)
-      .borderRadius(AppTheme.radius.md)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .onClick(() => {
         this.useDeadline(days);
       })
@@ -229,11 +255,18 @@ export struct PredictionCreatePage {
   confidenceChip(label: string, id: string) {
     Text(label)
       .id(id)
-      .fontSize(AppTheme.font.body)
-      .fontColor(this.confidenceUnknown ? AppTheme.color.primaryDeep : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.confidenceUnknown ? AppTheme.color.tint : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.confidenceUnknown ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.confidenceUnknown ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .onClick(() => {
         this.setConfidenceUnknown(!this.confidenceUnknown);
       })
@@ -284,264 +317,279 @@ export struct PredictionCreatePage {
 
   @Builder
   predictionCreateBody() {
-      Column() {
-        Scroll() {
-          Column({ space: 12 }) {
-            SectionCard() {
-              Column({ space: 6 }) {
-                Text('预测对象')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                TextInput({ placeholder: '例如：本周作息', text: this.target })
-                  .id('prediction_target')
-                  .maxLength(MAX_TARGET_LENGTH)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .onChange((value: string) => {
-                    this.target = value;
-                    this.isDirty = true;
-                  })
-                this.fieldError(this.errors.target)
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
+    Column() {
+      Scroll() {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.fieldLabel('预测对象')
+              TextInput({ placeholder: '例如：本周作息', text: this.target })
+                .id('prediction_target')
+                .maxLength(MAX_TARGET_LENGTH)
+                .fontSize(OfficialTokens.font.bodyM)
+                .backgroundColor(OfficialTokens.color.secondary)
+                .onChange((value: string) => {
+                  this.target = value;
+                  this.isDirty = true;
+                })
+              this.fieldError(this.errors.target)
             }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
 
-            SectionCard() {
-              Column({ space: 6 }) {
-                Text('判断')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                TextArea({ placeholder: '写成到期能判断真假的句子', text: this.judgment })
-                  .id('prediction_judgment')
-                  .height(84)
-                  .maxLength(MAX_JUDGMENT_LENGTH)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .onChange((value: string) => {
-                    this.judgment = value;
-                    this.isDirty = true;
-                  })
-                Text('数量与期限可选；写清到期时点，结算时更容易核对')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-                this.fieldError(this.errors.judgment)
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.fieldLabel('判断')
+              TextArea({ placeholder: '写成到期能判断真假的句子', text: this.judgment })
+                .id('prediction_judgment')
+                .height(84)
+                .maxLength(MAX_JUDGMENT_LENGTH)
+                .fontSize(OfficialTokens.font.bodyM)
+                .backgroundColor(OfficialTokens.color.secondary)
+                .onChange((value: string) => {
+                  this.judgment = value;
+                  this.isDirty = true;
+                })
+              this.fieldHint('数量与期限可选；写清到期时点，结算时更容易核对')
+              this.fieldError(this.errors.judgment)
             }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
 
-            SectionCard() {
-              Column({ space: 6 }) {
-                Text('失效条件（必填）')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-                TextArea({ placeholder: '出现什么情况就说明这条预测不成立', text: this.falsification })
-                  .id('prediction_falsification')
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              this.fieldLabel('失效条件（必填）')
+              TextArea({ placeholder: '出现什么情况就说明这条预测不成立', text: this.falsification })
+                .id('prediction_falsification')
+                .height(56)
+                .maxLength(MAX_REASON_LENGTH)
+                .fontSize(OfficialTokens.font.bodyM)
+                .backgroundColor(OfficialTokens.color.secondary)
+                .onChange((value: string) => {
+                  this.falsification = value;
+                  this.falsificationError = '';
+                  this.isDirty = true;
+                })
+              this.fieldError(this.falsificationError)
+              Row({ space: OfficialTokens.metric.gapVp }) {
+                Text(this.modelCardOpen ? '收起范围、未知项与证据来源' : '展开模型卡：范围、未知项、证据来源')
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.brand)
+                  .layoutWeight(1)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                SymbolGlyph($r('sys.symbol.chevron_down'))
+                  .fontSize(OfficialTokens.size.rowIcon)
+                  .fontColor([OfficialTokens.color.iconSecondary])
+                  .rotate({ angle: this.modelCardOpen ? 180 : 0 })
+              }
+              .id('prediction_modelcard_toggle')
+              .width('100%')
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                this.modelCardOpen = !this.modelCardOpen;
+              })
+              if (this.modelCardOpen) {
+                this.fieldLabel('适用范围')
+                TextArea({ placeholder: '这条预测在什么时间、场景或人群内成立', text: this.scope })
+                  .id('prediction_scope')
                   .height(56)
                   .maxLength(MAX_REASON_LENGTH)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
                   .onChange((value: string) => {
-                    this.falsification = value;
-                    this.falsificationError = '';
+                    this.scope = value;
                     this.isDirty = true;
                   })
-                this.fieldError(this.falsificationError)
-                Row() {
-                  Text(this.modelCardOpen ? '收起范围、未知项与证据来源' : '展开模型卡：范围、未知项、证据来源')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.primary)
-                    .layoutWeight(1)
-                  SymbolGlyph($r('sys.symbol.chevron_down'))
-                    .fontSize(AppTheme.font.body)
-                    .fontColor([AppTheme.color.primary])
-                    .rotate({ angle: this.modelCardOpen ? 180 : 0 })
-                }
-                .id('prediction_modelcard_toggle')
-                .width('100%')
-                .height(AppTheme.spacing.touch)
-                .onClick(() => {
-                  this.modelCardOpen = !this.modelCardOpen;
-                })
-                if (this.modelCardOpen) {
-                  Text('适用范围')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                  TextArea({ placeholder: '这条预测在什么时间、场景或人群内成立', text: this.scope })
-                    .id('prediction_scope')
-                    .height(56)
-                    .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
-                    .onChange((value: string) => {
-                      this.scope = value;
-                      this.isDirty = true;
-                    })
-                  Text('未知项')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                  TextArea({ placeholder: '现在还拿不准、可能影响判断的因素', text: this.unknowns })
-                    .id('prediction_unknowns')
-                    .height(56)
-                    .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
-                    .onChange((value: string) => {
-                      this.unknowns = value;
-                      this.isDirty = true;
-                    })
-                  Text('证据来源')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
-                    .width('100%')
-                  TextArea({ placeholder: '这条判断依据什么材料或经验', text: this.evidenceLevel })
-                    .id('prediction_evidence_level')
-                    .height(56)
-                    .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
-                    .onChange((value: string) => {
-                      this.evidenceLevel = value;
-                      this.isDirty = true;
-                    })
-                }
+                this.fieldLabel('未知项')
+                TextArea({ placeholder: '现在还拿不准、可能影响判断的因素', text: this.unknowns })
+                  .id('prediction_unknowns')
+                  .height(56)
+                  .maxLength(MAX_REASON_LENGTH)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.unknowns = value;
+                    this.isDirty = true;
+                  })
+                this.fieldLabel('证据来源')
+                TextArea({ placeholder: '这条判断依据什么材料或经验', text: this.evidenceLevel })
+                  .id('prediction_evidence_level')
+                  .height(56)
+                  .maxLength(MAX_REASON_LENGTH)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.evidenceLevel = value;
+                    this.isDirty = true;
+                  })
               }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
             }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
 
-            Row() {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Row({ space: OfficialTokens.metric.gapVp }) {
               Text(this.moreOpen ? '收起置信度、期限与理由' : '更多条件：置信度、期限、理由（可选）')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.primary)
+                .fontSize(OfficialTokens.font.bodyM)
+                .fontColor(OfficialTokens.color.brand)
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_down'))
-                .fontSize(AppTheme.font.body)
-                .fontColor([AppTheme.color.primary])
+                .fontSize(OfficialTokens.size.rowIcon)
+                .fontColor([OfficialTokens.color.iconSecondary])
                 .rotate({ angle: this.moreOpen ? 180 : 0 })
             }
             .id('prediction_more_toggle')
             .width('100%')
-            .height(AppTheme.spacing.touch)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .alignItems(VerticalAlign.Center)
             .onClick(() => {
               this.moreOpen = !this.moreOpen;
             })
+          }
 
-            if (this.moreOpen) {
-            SectionCard() {
-              Column({ space: 8 }) {
-                Row() {
-                  Text('置信度')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                  Blank()
-                  Text(this.confidenceUnknown ? '无法量化' : `${this.confidence}%`)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.primary)
-                }
-                .width('100%')
-
-                if (!this.confidenceUnknown) {
-                  Slider({ value: this.confidence, min: 0, max: 100, step: 1 })
-                    .width('100%')
-                    .selectedColor(AppTheme.color.primary)
-                    .onChange((value: number) => {
-                      this.confidence = Math.round(value);
-                      this.isDirty = true;
-                    })
-                }
-                Row({ space: 6 }) {
-                  this.confidenceChip('无法量化', 'confidence_unknown')
-                }
-                this.fieldError(this.errors.confidence)
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            SectionCard() {
-              Column({ space: 8 }) {
-                Text('结算日（可选）')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
+          if (this.moreOpen) {
+            OfficialListCard() {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  Row() {
+                    Text('置信度')
+                      .fontSize(OfficialTokens.font.bodyS)
+                      .lineHeight(OfficialTokens.metric.lineNote)
+                      .fontColor(OfficialTokens.color.textSecondary)
+                    Blank()
+                    Text(this.confidenceUnknown ? '无法量化' : `${this.confidence}%`)
+                      .fontSize(OfficialTokens.font.bodyL)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(OfficialTokens.color.brand)
+                  }
                   .width('100%')
-                Row({ space: 6 }) {
-                  this.deadlineChip('今天', 0)
-                  this.deadlineChip('7 天后', 7)
-                  this.deadlineChip('14 天后', 14)
-                  this.deadlineChip('30 天后', 30)
-                }
-                TextInput({ placeholder: 'YYYY-MM-DD（留空表示不设期限）', text: this.settlementDate })
-                  .id('prediction_date')
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .onChange((value: string) => {
-                    this.settlementDate = value;
-                    this.isDirty = true;
-                  })
-                Text('没有期限的预测可以随时结算；结算时把当天记为结算日。')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
-                  .width('100%')
-                this.fieldError(this.errors.settlementDate)
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
 
-            SectionCard() {
-              Column({ space: 6 }) {
-                Text('理由（可选）')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
+                  if (!this.confidenceUnknown) {
+                    Slider({ value: this.confidence, min: 0, max: 100, step: 1 })
+                      .width('100%')
+                      .selectedColor(OfficialTokens.color.brand)
+                      .onChange((value: number) => {
+                        this.confidence = Math.round(value);
+                        this.isDirty = true;
+                      })
+                  }
+                  Row({ space: OfficialTokens.metric.gapVp }) {
+                    this.confidenceChip('无法量化', 'confidence_unknown')
+                  }
                   .width('100%')
-                TextArea({ placeholder: '当时为什么这么判断？', text: this.reason })
-                  .id('prediction_reason')
-                  .height(72)
-                  .maxLength(MAX_REASON_LENGTH)
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .onChange((value: string) => {
-                    this.reason = value;
-                    this.isDirty = true;
-                  })
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
-            }
-
-            if (this.sourceId !== null) {
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Text('修订原因（必填）')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
-                  TextArea({ placeholder: '这一版为什么改？', text: this.revisionReason })
-                    .height(64)
-                    .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
-                    .onChange((value: string) => {
-                      this.revisionReason = value;
-                      this.revisionError = '';
-                      this.isDirty = true;
-                    })
-                  this.fieldError(this.revisionError)
+                  this.fieldError(this.errors.confidence)
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
               }
 
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Text('取消什么')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  this.fieldLabel('结算日（可选）')
+                  Row({ space: OfficialTokens.metric.gapVp }) {
+                    this.deadlineChip('今天', 0)
+                    this.deadlineChip('7 天后', 7)
+                    this.deadlineChip('14 天后', 14)
+                  }
+                  .width('100%')
+                  Row({ space: OfficialTokens.metric.gapVp }) {
+                    this.deadlineChip('30 天后', 30)
+                  }
+                  .width('100%')
+                  TextInput({ placeholder: 'YYYY-MM-DD（留空表示不设期限）', text: this.settlementDate })
+                    .id('prediction_date')
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
+                    .onChange((value: string) => {
+                      this.settlementDate = value;
+                      this.isDirty = true;
+                    })
+                  this.fieldHint('没有期限的预测可以随时结算；结算时把当天记为结算日。')
+                  this.fieldError(this.errors.settlementDate)
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  this.fieldLabel('理由（可选）')
+                  TextArea({ placeholder: '当时为什么这么判断？', text: this.reason })
+                    .id('prediction_reason')
+                    .height(72)
+                    .maxLength(MAX_REASON_LENGTH)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
+                    .onChange((value: string) => {
+                      this.reason = value;
+                      this.isDirty = true;
+                    })
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+            }
+          }
+
+          if (this.sourceId !== null) {
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                this.fieldLabel('修订原因（必填）')
+                TextArea({ placeholder: '这一版为什么改？', text: this.revisionReason })
+                  .height(64)
+                  .maxLength(MAX_REASON_LENGTH)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.revisionReason = value;
+                    this.revisionError = '';
+                    this.isDirty = true;
+                  })
+                this.fieldError(this.revisionError)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            OfficialListCard() {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  this.fieldLabel('取消什么')
                   TextArea({ placeholder: '这一版不再成立的内容', text: this.invalidated })
                     .height(56)
                     .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
                     .onChange((value: string) => {
                       this.invalidated = value;
                       this.revisionError = '';
@@ -552,16 +600,17 @@ export struct PredictionCreatePage {
                 .alignItems(HorizontalAlign.Start)
               }
 
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Text('保存什么')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  this.fieldLabel('保存什么')
                   TextArea({ placeholder: '仍然成立、要保留的内容', text: this.preserved })
                     .height(56)
                     .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
                     .onChange((value: string) => {
                       this.preserved = value;
                       this.revisionError = '';
@@ -572,47 +621,60 @@ export struct PredictionCreatePage {
                 .alignItems(HorizontalAlign.Start)
               }
 
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Text('重新定位')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  this.fieldLabel('重新定位')
                   TextArea({ placeholder: '这一版放在什么位置、针对什么范围', text: this.repositioned })
                     .height(56)
                     .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
                     .onChange((value: string) => {
                       this.repositioned = value;
                       this.revisionError = '';
                       this.isDirty = true;
                     })
                 }
-                Column({ space: 6 }) {
-                  Text('失效来源')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  this.fieldLabel('失效来源')
                   TextArea({ placeholder: '忽略了哪项关系、变量、身体条件或对方回应', text: this.missing })
                     .id('prediction_missing')
                     .height(56)
                     .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
                     .onChange((value: string) => {
                       this.missing = value;
                       this.isDirty = true;
                     })
                 }
-                Column({ space: 6 }) {
-                  Text('新增解释力')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
+
+              OfficialListRow({
+                inGroup: true,
+                dividerTop: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
+                  this.fieldLabel('新增解释力')
                   TextArea({ placeholder: '新框架能同时解释旧框架何时有效、为何后来失效吗', text: this.explanatoryGain })
                     .id('prediction_explanatory_gain')
                     .height(56)
                     .maxLength(MAX_REASON_LENGTH)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .backgroundColor(OfficialTokens.color.secondary)
                     .onChange((value: string) => {
                       this.explanatoryGain = value;
                       this.isDirty = true;
@@ -622,43 +684,48 @@ export struct PredictionCreatePage {
                 .alignItems(HorizontalAlign.Start)
               }
             }
-
-            Text('提交后不可修改；结算日不能早于今天，当天到期的预测当天即可结算。')
-              .fontSize(AppTheme.font.caption)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
           }
-          .width('100%')
-          .padding(AppTheme.spacing.page)
-        }
-        .layoutWeight(1)
-        .scrollBar(BarState.Off)
-        .align(Alignment.Top)
 
-        Column() {
-          Text(this.isSaving ? '保存中…' : (this.sourceId === null ? '保存这条预测' : '生成新版本'))
-            .id('prediction_save')
-            .fontSize(AppTheme.font.subtitle)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
+          Text('提交后不可修改；结算日不能早于今天，当天到期的预测当天即可结算。')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
-            .textAlign(TextAlign.Center)
-            .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-            .backgroundColor(this.isSaving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-            .borderRadius(AppTheme.radius.control)
-            .accessibilityText(this.isSaving ? '正在保存预测' : (this.sourceId === null ? '保存预测' : '生成新版本预测'))
-            .onClick(() => {
-              if (!this.isSaving) {
-                this.save();
-              }
-            })
         }
         .width('100%')
-        .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s24 })
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.gapL
+        })
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+
+      Row() {
+        Blank()
+        OfficialPrimaryButton({
+          label: this.isSaving ? '正在保存，请稍候…' : (this.sourceId === null ? '保存这条预测' : '生成新版本'),
+          buttonId: 'prediction_save',
+          allowsTap: !this.isSaving,
+          onTap: () => {
+            this.save();
+          }
+        })
+        Blank()
       }
       .width('100%')
-      .height('100%')
-      .backgroundColor(Color.Transparent)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapL
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.Transparent)
   }
 }

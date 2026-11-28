@@ -1,12 +1,9 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
 import { RelationCard } from '../components/RelationCard';
 import { NoteEmptyState } from '../components/NoteEmptyState';
-import { TagChip } from '../components/TagChip';
 import { RelationListItem, RelationService, trustLevelText } from '../relation';
 import { TrustLevel } from '../model/TrustLevel';
 import { RelationDetailParams } from '../navigation/RouteParams';
@@ -96,77 +93,90 @@ export struct RelationListPage {
 
   @Builder
   filterChip(label: string, level: TrustLevel | null) {
-    TagChip({
-      label: label,
-      tone: AppTheme.color.primary,
-      surface: AppTheme.color.tint,
-      selected: this.filter === level,
-      onTap: () => {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.filter === level ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.filter === level ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .onClick(() => {
         this.selectFilter(level);
-      }
-    })
+      })
   }
 
   @Builder
   headerCard() {
-    SectionCard() {
-      Column({ space: AppTheme.spacing.s6 }) {
-        Row({ space: AppTheme.spacing.s8 }) {
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text('关系层')
-            .fontSize(AppTheme.font.title)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(AppTheme.color.text)
+            .fontSize(OfficialTokens.font.titleS)
+            .fontWeight(FontWeight.Bold)
+            .lineHeight(OfficialTokens.metric.lineTitle)
+            .fontColor(OfficialTokens.color.textPrimary)
           Blank()
           Text(`${this.items.length} 人`)
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textSecondary)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textSecondary)
           Text('＋ 他者页')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.primary)
-            .padding({ left: AppTheme.spacing.s8 })
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .accessibilityText('去他者页记录新的内容')
             .onClick(() => {
               this.openOther();
             })
         }
         .width('100%')
+        .alignItems(VerticalAlign.Center)
 
-        Row({ space: AppTheme.spacing.s8 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           Text('旧关系记录只读。对方自述、我的记录与对方回应现在分三张表，新的内容记在他者页。')
-            .fontSize(AppTheme.font.body)
-            .lineHeight(roleLineHeight('body'))
-            .fontColor(AppTheme.color.textSecondary)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
             .layoutWeight(1)
           Text(this.showHelp ? '收起' : '怎么用')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               this.showHelp = !this.showHelp;
             })
         }
         .width('100%')
+        .alignItems(VerticalAlign.Center)
 
         if (this.showHelp) {
-          Column({ space: AppTheme.spacing.s4 }) {
+          Column({ space: OfficialTokens.metric.gapSVp }) {
             Text('1. 查阅：点开任一条看披露层级、引用边界与当时的互动记录。')
-              .fontSize(AppTheme.font.caption)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.textSecondary)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
             Text('2. 投影：对方说过的话进对方自述，其余进我的记录，分区一律未标注。')
-              .fontSize(AppTheme.font.caption)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.textSecondary)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
             Text('3. 新记录：去他者页，先选分区再写，禁推断的分区写不进去。')
-              .fontSize(AppTheme.font.caption)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.textSecondary)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-          .padding({ top: AppTheme.spacing.s2 })
         }
       }
       .width('100%')
@@ -196,71 +206,89 @@ export struct RelationListPage {
 
   @Builder
   relationListBody() {
+    Column() {
       Column() {
+        this.headerCard()
+      }
+      .width('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM
+      })
+
+      Scroll() {
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          this.filterChip('全部', null)
+          this.filterChip('友好', TrustLevel.FRIENDLY)
+          this.filterChip('真诚', TrustLevel.SINCERE)
+          this.filterChip('透明', TrustLevel.TRANSPARENT)
+        }
+      }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .width('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM
+      })
+
+      if (this.isLoading) {
         Column() {
-          this.headerCard()
+          OfficialSkeleton({ rowCount: 4, skeletonId: 'relation.list.skeleton' })
         }
         .width('100%')
-        .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s12 })
-
-        Scroll() {
-          Row({ space: AppTheme.spacing.gap }) {
-            this.filterChip('全部', null)
-            this.filterChip('友好', TrustLevel.FRIENDLY)
-            this.filterChip('真诚', TrustLevel.SINCERE)
-            this.filterChip('透明', TrustLevel.TRANSPARENT)
-          }
+        .layoutWeight(1)
+        .padding(OfficialTokens.size.gapM)
+        .alignItems(HorizontalAlign.Start)
+      } else if (this.items.length === 0) {
+        Column() {
+          NoteEmptyState({
+            title: this.filter === null ? '还没有旧关系记录' : `没有${trustLevelText(this.filter)}层级的关系`,
+            hint: '新的内容记在他者页：对方自述、我的记录与对方回应分开存放。',
+            dashed: true
+          })
         }
-        .scrollable(ScrollDirection.Horizontal)
-        .scrollBar(BarState.Off)
         .width('100%')
-        .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s10 })
-
-        if (this.isLoading) {
-          Column() {
-            LoadingProgress()
-              .width(OfficialTokens.size.tabIcon)
-              .height(OfficialTokens.size.tabIcon)
-              .color(AppTheme.color.primary)
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-        } else if (this.items.length === 0) {
-          Column() {
-            NoteEmptyState({
-              title: this.filter === null ? '还没有旧关系记录' : `没有${trustLevelText(this.filter)}层级的关系`,
-              hint: '新的内容记在他者页：对方自述、我的记录与对方回应分开存放。',
-              dashed: true
-            })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page })
-        } else {
-          Scroll() {
-            Column({ space: AppTheme.spacing.s12 }) {
-              ForEach(this.items, (item: RelationListItem) => {
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd
+        })
+      } else {
+        List({ space: OfficialTokens.metric.gapMVp }) {
+          ForEach(this.items, (item: RelationListItem) => {
+            ListItem() {
+              Column() {
                 RelationCard({
                   item: item,
                   onTap: () => {
                     this.openDetail(item.id);
                   }
                 })
-              }, (item: RelationListItem) => `${item.id}_${this.listVersion}`)
+              }
+              .width('100%')
+              .borderRadius(OfficialTokens.radius.card)
+              .clip(true)
             }
-            .width('100%')
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .scrollBar(BarState.Off)
-          .align(Alignment.Top)
-          .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s16 })
+          }, (item: RelationListItem) => `${item.id}_${this.listVersion}`)
         }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
+        })
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(Color.Transparent)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Color.Transparent)
   }
 }

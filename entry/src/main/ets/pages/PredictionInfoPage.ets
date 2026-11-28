@@ -1,7 +1,7 @@
-import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
-import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { SurfaceFace } from '../theme/Surface';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialListRow } from '../components/OfficialBlocks';
 import { ROUTES } from '../navigation/Routes';
 import { PredictionDetailParams } from '../navigation/RouteParams';
 import {
@@ -250,56 +250,54 @@ export struct PredictionInfoPage {
   skeletonLine(width: string) {
     Row()
       .width(width)
-      .height(2)
-      .backgroundColor(AppTheme.color.border)
-      .borderRadius(AppTheme.radius.xs)
+      .height(OfficialTokens.size.gapL)
+      .backgroundColor(OfficialTokens.color.skeleton)
+      .borderRadius(OfficialTokens.radius.small)
   }
 
   @Builder
   sectionLabel(text: string) {
     Text(text)
-      .fontSize(AppTheme.font.caption)
-      .fontWeight(FONT_WEIGHT.caption)
-      .lineHeight(roleLineHeight('label'))
-      .fontColor(AppTheme.color.inkQuiet)
+      .fontSize(OfficialTokens.font.captionL)
+      .fontWeight(FontWeight.Medium)
+      .lineHeight(OfficialTokens.metric.lineCaption)
+      .fontColor(OfficialTokens.color.textSecondary)
       .width('100%')
   }
 
   @Builder
   evidenceSection() {
     Column() {
-      SurfaceFace({ form: 'open', nodeId: 'prediction.info.evidence', contentPadding: AppTheme.spacing.s12 }) {
-        Column({ space: AppTheme.spacing.s10 }) {
+      SurfaceFace({ form: 'open', nodeId: 'prediction.info.evidence', contentPadding: OfficialTokens.size.gapM }) {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
           this.sectionLabel('证据清单')
           if (this.evidenceDrafts.length === 0) {
             Text('还没有证据。可以先保留为线索。')
-              .fontSize(AppTheme.font.body)
-              .fontWeight(FONT_WEIGHT.body)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
           } else {
             ForEach(this.evidenceDrafts, (draft: EvidenceDraft, index: number) => {
-              Column({ space: AppTheme.spacing.s2 }) {
-                Row({ space: AppTheme.spacing.s8 }) {
+              Column({ space: OfficialTokens.metric.tightGapVp }) {
+                Row({ space: OfficialTokens.metric.gapVp }) {
                   Text(evidenceStyle(draft.sourceType).label)
-                    .fontSize(AppTheme.font.caption)
-                    .fontWeight(FONT_WEIGHT.caption)
-                    .lineHeight(roleLineHeight('label'))
-                    .fontColor(AppTheme.color.inkQuiet)
+                    .fontSize(OfficialTokens.font.captionL)
+                    .fontWeight(FontWeight.Medium)
+                    .lineHeight(OfficialTokens.metric.lineCaption)
+                    .fontColor(OfficialTokens.color.textSecondary)
                   Text(effectLabel(draft.effect))
-                    .fontSize(AppTheme.font.caption)
-                    .fontWeight(FONT_WEIGHT.caption)
-                    .lineHeight(roleLineHeight('label'))
-                    .fontColor(AppTheme.color.inkQuiet)
+                    .fontSize(OfficialTokens.font.captionL)
+                    .fontWeight(FontWeight.Medium)
+                    .lineHeight(OfficialTokens.metric.lineCaption)
+                    .fontColor(OfficialTokens.color.textSecondary)
                 }
                 .width('100%')
 
                 Text(draft.note.length > 0 ? draft.note : '没有写说明。')
-                  .fontSize(AppTheme.font.body)
-                  .fontWeight(FONT_WEIGHT.body)
-                  .lineHeight(roleLineHeight('body'))
-                  .fontColor(AppTheme.color.ink)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .width('100%')
@@ -319,13 +317,12 @@ export struct PredictionInfoPage {
 
   @Builder
   sideColumn(title: string, side: string) {
-    Column({ space: AppTheme.spacing.s4 }) {
+    Column({ space: OfficialTokens.metric.gapSVp }) {
       this.sectionLabel(title)
       Text(side === 'supports' ? this.supportingText() : this.challengingText())
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.body)
-        .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
@@ -336,14 +333,14 @@ export struct PredictionInfoPage {
 
   @Builder
   sidesSection() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       this.sectionLabel('支持与挑战')
-      Row({ space: AppTheme.spacing.s12 }) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
         this.sideColumn('支持', 'supports')
         Row()
-          .width(0.5)
-          .height(48)
-          .backgroundColor(AppTheme.color.border)
+          .width(OfficialTokens.metric.hairlineVp)
+          .height(OfficialTokens.metric.startCheck)
+          .backgroundColor(OfficialTokens.color.divider)
         this.sideColumn('挑战', 'challenges')
       }
       .width('100%')
@@ -351,10 +348,9 @@ export struct PredictionInfoPage {
 
       Text(this.reasonLine())
         .id(`claim_reason_${this.detail.id}`)
-        .fontSize(AppTheme.font.note)
-        .fontWeight(FONT_WEIGHT.note)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
@@ -364,46 +360,46 @@ export struct PredictionInfoPage {
   }
 
   @Builder
+  scopeChip(scope: ClaimScope) {
+    Text(claimScopeText(scope))
+      .id(`claim_scope_${scope}`)
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontWeight(FontWeight.Medium)
+      .textAlign(TextAlign.Center)
+      .fontColor(scope === this.claimScope ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .width('100%')
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(scope === this.claimScope ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .onClick(() => {
+        this.chooseScope(scope);
+      })
+  }
+
+  @Builder
   scopeSection() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       this.sectionLabel('范围 · 主张到哪里')
-      GridRow({ columns: 12, gutter: { x: AppTheme.spacing.s6, y: AppTheme.spacing.s6 } }) {
+      GridRow({ columns: 12, gutter: { x: OfficialTokens.metric.gapSVp, y: OfficialTokens.metric.gapSVp } }) {
         ForEach(CLAIM_SCOPES, (scope: ClaimScope) => {
           GridCol({ span: 4 }) {
-            Text(claimScopeText(scope))
-              .id(`claim_scope_${scope}`)
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .textAlign(TextAlign.Center)
-              .fontColor(scope === this.claimScope ? AppTheme.color.ink : AppTheme.color.inkQuiet)
-              .width('100%')
-              .height(AppTheme.spacing.touchMin)
-              .borderRadius(AppTheme.radius.sm)
-              .border({
-                width: 0.5,
-                color: scope === this.claimScope ? AppTheme.color.inkQuiet : AppTheme.color.border
-              })
-              .onClick(() => {
-                this.chooseScope(scope);
-              })
+            this.scopeChip(scope)
           }
         }, (scope: ClaimScope) => scope)
       }
       .width('100%')
 
       Text(this.scopeText())
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.body)
-        .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
       Text(this.falsificationText())
-        .fontSize(AppTheme.font.note)
-        .fontWeight(FONT_WEIGHT.note)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
@@ -427,18 +423,17 @@ export struct PredictionInfoPage {
 
   @Builder
   readingPair(label: string, kind: string) {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(label)
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .lineHeight(roleLineHeight('label'))
-        .fontColor(AppTheme.color.inkQuiet)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
       Text(this.readingValue(kind))
         .id(`prediction.info.calibration.${kind}`)
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .lineHeight(roleLineHeight('reading'))
-        .fontColor(AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineReading)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
@@ -451,14 +446,14 @@ export struct PredictionInfoPage {
   calibrationSection() {
     Column() {
       SurfaceFace({ form: 'reading', nodeId: 'prediction.info.calibration' }) {
-        Column({ space: AppTheme.spacing.s8 }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
           this.sectionLabel('校准')
-          Row({ space: AppTheme.spacing.s16 }) {
+          Row({ space: OfficialTokens.size.gapL }) {
             this.readingPair('置信度', 'confidence')
             this.readingPair('结果', 'result')
           }
           .width('100%')
-          Row({ space: AppTheme.spacing.s16 }) {
+          Row({ space: OfficialTokens.size.gapL }) {
             this.readingPair('样本', 'samples')
             this.readingPair('排除', 'excluded')
           }
@@ -473,76 +468,85 @@ export struct PredictionInfoPage {
 
   @Builder
   evidenceCard() {
-    Column({ space: AppTheme.spacing.s10 }) {
-      this.sectionLabel('证据录入')
-      EvidenceEditor({
-        drafts: this.evidenceDrafts,
-        idPrefix: `claim_ev_${this.detail.id}`,
-        onChange: (drafts: EvidenceDraft[]) => {
-          this.evidenceDrafts = drafts;
-        }
-      })
-      Text('保存证据')
-        .id(`claim_ev_save_${this.detail.id}`)
-        .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.bodyStrong)
-        .fontColor(AppTheme.color.primary)
-        .height(AppTheme.spacing.touchMin)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-        .onClick(() => {
-          this.saveEvidence();
+    OfficialListRow({
+      roundTop: true,
+      roundBottom: true
+    }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
+        this.sectionLabel('证据录入')
+        EvidenceEditor({
+          drafts: this.evidenceDrafts,
+          idPrefix: `claim_ev_${this.detail.id}`,
+          onChange: (drafts: EvidenceDraft[]) => {
+            this.evidenceDrafts = drafts;
+          }
         })
-      Text('两个弱来源不构成一个强来源。')
-        .fontSize(AppTheme.font.note)
-        .fontWeight(FONT_WEIGHT.note)
-        .lineHeight(roleLineHeight('note'))
-        .fontColor(AppTheme.color.inkQuiet)
-        .width('100%')
+        Text('保存证据')
+          .id(`claim_ev_save_${this.detail.id}`)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+          .textAlign(TextAlign.Center)
+          .onClick(() => {
+            this.saveEvidence();
+          })
+        Text('两个弱来源不构成一个强来源。')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
     }
-    .width('100%')
-    .padding(AppTheme.spacing.s12)
-    .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.md)
-    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   body() {
     if (this.isLoading) {
-      Column({ space: AppTheme.spacing.s16 }) {
+      Column({ space: OfficialTokens.metric.gapLVp }) {
         this.skeletonLine('60%')
         this.skeletonLine('40%')
         this.skeletonLine('72%')
       }
       .width('100%')
-      .padding(AppTheme.spacing.s16)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
       .alignItems(HorizontalAlign.Start)
     } else if (this.missing) {
-      Column({ space: AppTheme.spacing.s16 }) {
+      Column({ space: OfficialTokens.metric.gapLVp }) {
         Text('这条判断不存在。')
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.body)
-          .lineHeight(roleLineHeight('body'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
         Text('返回')
           .id('prediction.info.missing.back')
-          .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.bodyStrong)
-          .fontColor(AppTheme.color.ink)
-          .height(AppTheme.spacing.touch)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .textAlign(TextAlign.Center)
           .onClick(() => {
             this.goBack();
           })
       }
       .width('100%')
       .height('100%')
-      .padding(AppTheme.spacing.s16)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd
+      })
       .justifyContent(FlexAlign.Center)
     } else {
       Scroll() {
-        Column({ space: AppTheme.spacing.s24 }) {
+        Column({ space: OfficialTokens.size.pageEnd }) {
           this.evidenceSection()
           this.sidesSection()
           this.scopeSection()
@@ -555,10 +559,10 @@ export struct PredictionInfoPage {
         .id('prediction.info.body')
         .width('100%')
         .padding({
-          left: AppTheme.spacing.s16,
-          right: AppTheme.spacing.s16,
-          top: AppTheme.spacing.s12,
-          bottom: AppTheme.spacing.s24
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
         })
         .alignItems(HorizontalAlign.Start)
       }

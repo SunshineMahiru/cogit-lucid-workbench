@@ -1,11 +1,10 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
-import { ChoiceChip } from '../components/ChoiceChip';
+import { OfficialListCard, OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
+import { TextButton } from '../components/TextButton';
 import { StatusService, StatusDraft, emptyStatusDraft } from '../status';
 import { StatusRecord } from '../model/StatusRecord';
 import { CapacityJudgment, CAPACITY_OPTIONS, capacityText } from '../model/CapacityJudgment';
@@ -282,30 +281,43 @@ export struct StatusEditPage {
 
   /** One self-rating: five steps plus an explicit unrated choice, one tap each. */
   @Builder
+  scoreChip(label: string, chipId: string, selected: boolean, action: () => void) {
+    Text(label)
+      .id(chipId)
+      .fontSize(OfficialTokens.font.bodyS)
+      .fontColor(selected ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+      .backgroundColor(selected ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .onClick(() => {
+        action();
+      })
+  }
+
+  @Builder
   scoreRow(label: string, idPrefix: string, value: number | null, onChange: (value: number | null) => void) {
-    Column({ space: 4 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text(label)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(SCORE_STEPS, (step: number) => {
-          ChoiceChip({
-            label: `${step}`,
-            chipId: `${idPrefix}_${step}`,
-            selected: value === step,
-            onTap: () => {
-              onChange(value === step ? null : step);
-            }
+          this.scoreChip(`${step}`, `${idPrefix}_${step}`, value === step, () => {
+            onChange(value === step ? null : step);
           })
         }, (step: number) => `${idPrefix}_${step}`)
-        ChoiceChip({
-          label: '不清楚',
-          chipId: `${idPrefix}_unknown`,
-          selected: value === null,
-          onTap: () => {
-            onChange(null);
-          }
+        this.scoreChip('不清楚', `${idPrefix}_unknown`, value === null, () => {
+          onChange(null);
         })
       }
       .width('100%')
@@ -317,18 +329,26 @@ export struct StatusEditPage {
   @Builder
   numberField(label: string, placeholder: string, value: string, field: ReadingField,
     decimal: boolean, onChange: (value: string) => void) {
-    Column({ space: 5 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Row() {
         Text(label)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         Text(isReadingUnknown(this.unknownReadings, field) ? '不清楚 · 已选' : '不清楚')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(isReadingUnknown(this.unknownReadings, field) ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-          .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-          .backgroundColor(isReadingUnknown(this.unknownReadings, field) ? AppTheme.color.tint : AppTheme.color.chip)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(isReadingUnknown(this.unknownReadings, field) ?
+            OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+          .padding({
+            left: OfficialTokens.size.gapS,
+            right: OfficialTokens.size.gapS,
+            top: OfficialTokens.metric.gapSVp,
+            bottom: OfficialTokens.metric.gapSVp
+          })
+          .backgroundColor(isReadingUnknown(this.unknownReadings, field) ?
+            OfficialTokens.color.brand : OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .id(`status_unknown_${field}`)
           .onClick(() => {
             const next = !isReadingUnknown(this.unknownReadings, field);
@@ -339,10 +359,12 @@ export struct StatusEditPage {
           })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
       TextInput({ text: value, placeholder: isReadingUnknown(this.unknownReadings, field) ? '已标为不清楚' : placeholder })
         .type(decimal ? InputType.NUMBER_DECIMAL : InputType.Number)
         .enabled(!isReadingUnknown(this.unknownReadings, field))
-        .backgroundColor(AppTheme.color.surfaceAlt)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange(onChange)
     }
     .width('100%')
@@ -351,22 +373,24 @@ export struct StatusEditPage {
 
   @Builder
   textField(label: string, hint: string, value: string, lines: number, onChange: (value: string) => void) {
-    Column({ space: 4 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text(label)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       if (hint.length > 0) {
         Text(hint)
-          .fontSize(AppTheme.font.caption)
-          .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
       TextArea({ text: value, placeholder: hint.length > 0 ? hint : '可留空' })
         .height(lines * 22)
         .maxLength(200)
-        .backgroundColor(AppTheme.color.surfaceAlt)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange(onChange)
     }
     .width('100%')
@@ -376,11 +400,20 @@ export struct StatusEditPage {
   @Builder
   capacityChip(value: CapacityJudgment) {
     Text(capacityText(value))
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.capacity === value ? AppTheme.color.onPrimary : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.capacity === value ? AppTheme.color.primary : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(this.capacity === value ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+      .backgroundColor(this.capacity === value ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
       .id(`status_capacity_${value}`)
       .onClick(() => {
         this.capacity = value;
@@ -390,25 +423,36 @@ export struct StatusEditPage {
 
   @Builder
   pauseSheet() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('暂停哪个目标')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.titleS)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
       Text('暂停只改变计划状态，体检与医学判断不在本应用的适用范围。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       if (this.pausePlans.length > 1) {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.pausePlans, (plan: Plan) => {
             Text(plan.title)
-              .fontSize(AppTheme.font.body)
-              .fontColor(this.pausePlanId === plan.id ? AppTheme.color.onPrimary : AppTheme.color.text)
-              .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-              .backgroundColor(this.pausePlanId === plan.id ? AppTheme.color.primary : AppTheme.color.chip)
-              .borderRadius(AppTheme.radius.md)
-              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s4 })
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(this.pausePlanId === plan.id ?
+                OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+              .padding({
+                left: OfficialTokens.size.gapM,
+                right: OfficialTokens.size.gapM,
+                top: OfficialTokens.size.gapS,
+                bottom: OfficialTokens.size.gapS
+              })
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
+              .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+              .backgroundColor(this.pausePlanId === plan.id ?
+                OfficialTokens.color.brand : OfficialTokens.color.secondary)
+              .borderRadius(OfficialTokens.radius.button)
+              .textAlign(TextAlign.Center)
               .onClick(() => {
                 this.pausePlanId = plan.id;
               })
@@ -417,57 +461,60 @@ export struct StatusEditPage {
         .width('100%')
       } else if (this.pausePlans.length === 1) {
         Text(`目标：${this.pausePlans[0].title}`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
       TextInput({ text: this.pauseReason, placeholder: '暂停原因（必填）' })
         .id('status_pause_reason')
-        .backgroundColor(AppTheme.color.surfaceAlt)
+        .fontSize(OfficialTokens.font.bodyM)
+        .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           this.pauseReason = value;
           this.pauseError = '';
         })
       if (this.pauseError.length > 0) {
         Text(this.pauseError)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.danger)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text('只保存')
-          .id('status_pause_cancel')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.text)
-          .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.control)
-          .onClick(() => {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Blank()
+        TextButton({
+          label: '只保存',
+          buttonId: 'status_pause_cancel',
+          muted: true,
+          onTap: () => {
             this.pauseVisible = false;
             if (this.navStack !== null) {
               this.navStack.pop(true);
             }
-          })
-        Text(this.isPausing ? '暂停中…' : '确认暂停')
-          .id('status_pause_confirm')
-          .fontSize(AppTheme.font.body)
-          .fontColor(this.isPausing ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
-          .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .padding({ top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(this.isPausing ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .onClick(() => {
+          }
+        })
+        OfficialPrimaryButton({
+          label: this.isPausing ? '正在暂停，请稍候…' : '确认暂停',
+          buttonId: 'status_pause_confirm',
+          allowsTap: !this.isPausing,
+          onTap: () => {
             this.confirmPause();
-          })
+          }
+        })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
     .id('status_pause_panel')
     .width('100%')
-    .padding(AppTheme.spacing.s16)
+    .height('100%')
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.size.gapL
+    })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -513,54 +560,67 @@ export struct StatusEditPage {
 
   @Builder
   statusEditBody() {
-      if (this.isLoading) {
-        Column() {
-          LoadingProgress()
-            .width(OfficialTokens.size.tabIcon)
-            .height(OfficialTokens.size.tabIcon)
-            .color(AppTheme.color.primary)
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(Color.Transparent)
-      } else {
-        Scroll() {
-          Column({ space: 12 }) {
-            Text(this.hasExisting ?
-              '这一天已有记录。再次保存会记为更正，原读数保留在历史里。' :
-              '先记下能确认的事实；不确定的读数可以标为不清楚，身体与感受可以只写一句。')
-              .fontSize(AppTheme.font.body)
-              .lineHeight(roleLineHeight('body'))
-              .fontColor(AppTheme.color.textSecondary)
-              .width('100%')
+    if (this.isLoading) {
+      Column() {
+        OfficialSkeleton({ rowCount: 5, skeletonId: 'status_edit_skeleton' })
+      }
+      .width('100%')
+      .height('100%')
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapL
+      })
+      .alignItems(HorizontalAlign.Start)
+      .backgroundColor(Color.Transparent)
+    } else {
+      Scroll() {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          Text(this.hasExisting ?
+            '这一天已有记录。再次保存会记为更正，原读数保留在历史里。' :
+            '先记下能确认的事实；不确定的读数可以标为不清楚，身体与感受可以只写一句。')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
 
-            SectionCard() {
-              Column({ space: 6 }) {
-                Text('日期')
-                  .fontSize(AppTheme.font.body)
-                  .fontColor(AppTheme.color.textSecondary)
-                  .width('100%')
-                TextInput({ text: this.date, placeholder: 'YYYY-MM-DD' })
-                  .backgroundColor(AppTheme.color.surfaceAlt)
-                  .onChange((value: string) => {
-                    this.date = value;
-                    this.isDirty = true;
-                  })
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Column({ space: OfficialTokens.metric.gapVp }) {
+              Text('日期')
+                .fontSize(OfficialTokens.font.bodyS)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textSecondary)
+                .width('100%')
+              TextInput({ text: this.date, placeholder: 'YYYY-MM-DD' })
+                .fontSize(OfficialTokens.font.bodyM)
+                .backgroundColor(OfficialTokens.color.secondary)
+                .onChange((value: string) => {
+                  this.date = value;
+                  this.isDirty = true;
+                })
             }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
 
-            SectionCard() {
-              Column({ space: 10 }) {
+          OfficialListCard() {
+            OfficialListRow({
+              inGroup: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('两次点击')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.text)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontWeight(FontWeight.Medium)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .width('100%')
                 Text('当下功能与自然愉悦各点一格。不点就是不清楚，不会当成零。')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
                 this.scoreRow('当下功能', 'status_function', this.functionScore, (value: number | null) => {
                   this.functionScore = value;
@@ -574,12 +634,18 @@ export struct StatusEditPage {
               .width('100%')
               .alignItems(HorizontalAlign.Start)
             }
+          }
 
-            SectionCard() {
-              Column({ space: 10 }) {
+          OfficialListCard() {
+            OfficialListRow({
+              inGroup: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('事实读数')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.text)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontWeight(FontWeight.Medium)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .width('100%')
                 this.numberField('睡眠小时', '例如 7.5', this.sleepHours, 'sleep', true, (value: string) => {
                   this.sleepHours = value;
@@ -594,24 +660,31 @@ export struct StatusEditPage {
                   this.isDirty = true;
                 })
                 Text(OBSERVATION_RULE_NOTE)
-                  .fontSize(AppTheme.font.caption)
-                  .lineHeight(roleLineHeight('note'))
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
             }
+          }
 
-            SectionCard() {
-              Column({ space: 8 }) {
+          OfficialListCard() {
+            OfficialListRow({
+              inGroup: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('你怎么判断今天的承受能力')
-                  .fontSize(AppTheme.font.bodyStrong)
-                  .fontColor(AppTheme.color.text)
+                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontWeight(FontWeight.Medium)
+                  .lineHeight(OfficialTokens.metric.lineBody)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .width('100%')
                 Text('系统不根据数值替你选，只保存你的判断。')
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
                   .width('100%')
                 Flex({ wrap: FlexWrap.Wrap }) {
                   ForEach(CAPACITY_OPTIONS, (option: CapacityJudgment) => {
@@ -623,33 +696,42 @@ export struct StatusEditPage {
               .width('100%')
               .alignItems(HorizontalAlign.Start)
             }
+          }
 
-            Row() {
+          OfficialListRow({
+            roundTop: true,
+            roundBottom: true
+          }) {
+            Row({ space: OfficialTokens.metric.gapVp }) {
               Text(this.statusMoreOpen ? '收起' : '更多（可选）')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.primary)
+                .fontSize(OfficialTokens.font.bodyM)
+                .fontColor(OfficialTokens.color.brand)
                 .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_down'))
-                .fontSize(AppTheme.font.body)
-                .fontColor([AppTheme.color.primary])
+                .fontSize(OfficialTokens.size.rowIcon)
+                .fontColor([OfficialTokens.color.iconSecondary])
                 .rotate({ angle: this.statusMoreOpen ? 180 : 0 })
             }
             .id('status_more_toggle')
             .width('100%')
-            .height(AppTheme.spacing.touch)
-            .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12 })
-            .backgroundColor(AppTheme.color.surface)
-            .borderRadius(AppTheme.radius.md)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .alignItems(VerticalAlign.Center)
             .onClick(() => {
               this.statusMoreOpen = !this.statusMoreOpen;
             })
+          }
 
-            if (this.statusMoreOpen) {
-              SectionCard() {
-                Column({ space: 10 }) {
+          if (this.statusMoreOpen) {
+            OfficialListCard() {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text(`${term('body')}与当下`)
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
+                    .fontSize(OfficialTokens.font.bodyL)
+                    .fontWeight(FontWeight.Medium)
+                    .lineHeight(OfficialTokens.metric.lineBody)
+                    .fontColor(OfficialTokens.color.textPrimary)
                     .width('100%')
                   this.textField('身体信号', '例如 头痛、胃部不适、眼睛发干', this.bodySignals, 2, (value: string) => {
                     this.bodySignals = value;
@@ -671,16 +753,23 @@ export struct StatusEditPage {
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
               }
+            }
 
-              SectionCard() {
-                Column({ space: 8 }) {
+            OfficialListCard() {
+              OfficialListRow({
+                inGroup: true
+              }) {
+                Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text('这次高负荷的成对记录')
-                    .fontSize(AppTheme.font.bodyStrong)
-                    .fontColor(AppTheme.color.text)
+                    .fontSize(OfficialTokens.font.bodyL)
+                    .fontWeight(FontWeight.Medium)
+                    .lineHeight(OfficialTokens.metric.lineBody)
+                    .fontColor(OfficialTokens.color.textPrimary)
                     .width('100%')
                   Text('同一件事带来的功能和付出的代价分开写，避免只记住其中一面。')
-                    .fontSize(AppTheme.font.caption)
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
                   this.textField('带来了什么功能', '例如 赶完了报告、维持了课程进度', this.functionGain, 2, (value: string) => {
                     this.functionGain = value;
@@ -694,73 +783,95 @@ export struct StatusEditPage {
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
               }
+            }
 
-              SectionCard() {
-                Column({ space: 6 }) {
-                  Text('自由备注')
-                    .fontSize(AppTheme.font.body)
-                    .fontColor(AppTheme.color.textSecondary)
-                    .width('100%')
-                  TextArea({ text: this.note, placeholder: '可写一句当天状态' })
-                    .height(80)
-                    .maxLength(200)
-                    .backgroundColor(AppTheme.color.surfaceAlt)
-                    .onChange((value: string) => {
-                      this.note = value;
-                      this.isDirty = true;
-                    })
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
+            OfficialListRow({
+              roundTop: true,
+              roundBottom: true
+            }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
+                Text('自由备注')
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .width('100%')
+                TextArea({ text: this.note, placeholder: '可写一句当天状态' })
+                  .height(80)
+                  .maxLength(200)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .backgroundColor(OfficialTokens.color.secondary)
+                  .onChange((value: string) => {
+                    this.note = value;
+                    this.isDirty = true;
+                  })
               }
-            }
-
-            if (this.errorText.length > 0) {
-              Text(this.errorText)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.danger)
-                .width('100%')
-            }
-
-            Text(this.isSaving ? '保存中…' : '只保存，不处理')
-              .id('status_edit_save')
-              .fontSize(AppTheme.font.subtitle)
-              .fontColor(this.isPreview ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
               .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(this.isPreview ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.control)
-              .onClick(() => {
-                this.save(false);
+              .alignItems(HorizontalAlign.Start)
+            }
+          }
+
+          if (this.errorText.length > 0) {
+            Text(this.errorText)
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.warning)
+              .width('100%')
+          }
+
+          Column({ space: OfficialTokens.metric.gapVp }) {
+            Row() {
+              Blank()
+              OfficialPrimaryButton({
+                label: this.isSaving ? '正在保存，请稍候…' : '只保存，不处理',
+                buttonId: 'status_edit_save',
+                allowsTap: !this.isPreview && !this.isSaving,
+                onTap: () => {
+                  this.save(false);
+                }
               })
-
-            Text('保存并暂停计划')
-              .id('status_edit_save_pause')
-              .fontSize(AppTheme.font.subtitle)
-              .fontColor(this.isPreview ? AppTheme.color.onPrimaryDisabled : AppTheme.color.text)
-              .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(this.isPreview ? AppTheme.color.primaryDisabled : AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.control)
-              .onClick(() => {
+              Blank()
+            }
+            .width('100%')
+            TextButton({
+              label: '保存并暂停计划',
+              buttonId: 'status_edit_save_pause',
+              muted: true,
+              disabled: this.isPreview,
+              onTap: () => {
                 this.save(true);
-              })
+              }
+            })
           }
           .width('100%')
-          .padding(AppTheme.spacing.page)
+          .alignItems(HorizontalAlign.Center)
         }
         .width('100%')
-        .height('100%')
-        .scrollBar(BarState.Off)
-        .backgroundColor(Color.Transparent)
-        .bindSheet($$this.pauseVisible, this.pauseSheet(), {
-          height: 420,
-          dragBar: false,
-          backgroundColor: AppTheme.color.surface
+        .padding({
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.pageEnd
         })
+        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
+      .height('100%')
+      .scrollBar(BarState.Off)
+      .backgroundColor(Color.Transparent)
+      .bindSheet($$this.pauseVisible, this.pauseSheet(), {
+        height: OfficialTokens.metric.mediumSheetHeight,
+        detents: [OfficialTokens.metric.mediumSheetHeight],
+        detentSelection: OfficialTokens.metric.mediumSheetHeight,
+        dragBar: false,
+        backgroundColor: OfficialTokens.color.sheet,
+        radius: {
+          topLeft: OfficialTokens.radius.panel,
+          topRight: OfficialTokens.radius.panel,
+          bottomLeft: OfficialTokens.radius.none,
+          bottomRight: OfficialTokens.radius.none
+        }
+      })
+    }
   }
 }
 
