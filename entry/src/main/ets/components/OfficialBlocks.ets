@@ -1,24 +1,17 @@
-import {
-  LengthMetrics,
-  OperationOption,
-  OperationType,
-  SubHeader
-} from '@kit.ArkUI';
 import { OfficialTokens } from '../theme/OfficialTokens';
 
 /**
- * Official block primitives for the root positions: a grouped section title, a list card row and a
- * skeleton bar. Every value comes from `OfficialTokens`, so the blocks follow the system theme in
- * both light and dark and never carry a literal colour or size of their own.
+ * Official block primitives for the root positions: a grouped section title, a list card, a row
+ * and a skeleton bar. Every value comes from `OfficialTokens`, so the blocks follow the system
+ * theme in both light and dark and never carry a literal colour or size of their own.
  */
 
 /** Widths cycled by the skeleton, so a block of bars never looks like one repeated line. */
 const SKELETON_WIDTHS: string[] = ['62%', '40%', '54%', '34%', '70%', '46%'];
 
 /**
- * Section title above a group of cards: the platform SubHeader carries the title and the
- * optional right action, so the size and inset stay official. The caller owns the horizontal
- * page inset; this block only adds vertical space.
+ * Section title above a group of cards: a quiet secondary line with an optional right action.
+ * The caller owns the horizontal page inset; this block only adds vertical space.
  */
 @ComponentV2
 export struct OfficialSectionTitle {
@@ -28,48 +21,74 @@ export struct OfficialSectionTitle {
   @Event onAction: () => void = () => {
   };
 
-  /** One right-side text action; the header draws and styles it itself. */
-  private actionItems(): Array<OperationOption> {
-    const item: OperationOption = {
-      value: this.actionLabel,
-      id: this.actionId,
-      action: () => {
-        this.onAction();
+  build() {
+    Row({ space: OfficialTokens.metric.gapVp }) {
+      Text(this.title)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .layoutWeight(1)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (this.actionLabel.length > 0) {
+        Text(this.actionLabel)
+          .id(this.actionId)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+          .textAlign(TextAlign.End)
+          .clickEffect({ level: ClickEffectLevel.LIGHT })
+          .onClick(() => {
+            this.onAction();
+          })
       }
-    };
-    return [item];
+    }
+    .width('100%')
+    .constraintSize({ minHeight: OfficialTokens.size.sectionTitleHeight })
+    .alignItems(VerticalAlign.Center)
+  }
+}
+
+/**
+ * A group card: one white rounded container for several rows. The group owns the background,
+ * radius and clipping; rows inside pass `inGroup` and draw a hairline between neighbours.
+ */
+@ComponentV2
+export struct OfficialListCard {
+  @Param cardId: string = '';
+  @BuilderParam content: () => void = this.emptyContent;
+
+  @Builder
+  emptyContent() {
   }
 
   build() {
     Column() {
-      SubHeader({
-        primaryTitle: this.title,
-        operationType: this.actionLabel.length > 0 ? OperationType.BUTTON : undefined,
-        operationItem: this.actionLabel.length > 0 ? this.actionItems() : undefined,
-        contentMargin: {
-          start: LengthMetrics.resource($r('sys.float.padding_level0')),
-          end: LengthMetrics.resource($r('sys.float.padding_level0'))
-        }
-      })
+      this.content()
     }
     .width('100%')
-    .constraintSize({ minHeight: OfficialTokens.size.sectionTitleHeight })
-    .justifyContent(FlexAlign.Center)
-    .alignItems(HorizontalAlign.Start)
+    .backgroundColor(OfficialTokens.color.listCard)
+    .borderRadius(OfficialTokens.radius.card)
+    .clip(true)
+    .id(this.cardId)
   }
 }
 
 /**
  * One row of a list card. Text rows draw a leading symbol, the primary line, an optional
  * secondary line and description, then the right side (action text, arrow). A caller with a
- * richer body passes the `content` builder instead. Rows never draw a divider: the group card
- * separates neighbours, so one hairline belongs to the group rather than to a row.
+ * richer body passes the `content` builder instead.
  */
 @ComponentV2
 export struct OfficialListRow {
   @Param rowId: string = '';
-  /** Retained for existing callers; no row draws a hairline between neighbours any more. */
-  @Param showDivider: boolean = false;
+  /** True inside an `OfficialListCard`: no own backboard, only the group's hairline. */
+  @Param inGroup: boolean = false;
+  /** Draws the group hairline above this row; the first row of a group leaves it off. */
+  @Param dividerTop: boolean = false;
   @Param showChevron: boolean = false;
   @Param roundTop: boolean = false;
   @Param roundBottom: boolean = false;
@@ -169,37 +188,46 @@ export struct OfficialListRow {
 
   build() {
     Column() {
-      if (this.hasTextMode()) {
-        this.textContent()
-      } else {
-        Row({ space: OfficialTokens.metric.gapVp }) {
-          Column() {
-            this.content()
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          if (this.showChevron) {
-            SymbolGlyph($r('sys.symbol.chevron_forward'))
-              .fontSize(OfficialTokens.size.rowIcon)
-              .fontColor([OfficialTokens.color.iconSecondary])
-          }
-        }
-        .width('100%')
-        .constraintSize({ minHeight: OfficialTokens.size.touch })
-        .alignItems(VerticalAlign.Center)
+      if (this.dividerTop) {
+        Divider()
+          .strokeWidth(OfficialTokens.metric.hairlineVp)
+          .color(OfficialTokens.color.divider)
+          .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
       }
+      Column() {
+        if (this.hasTextMode()) {
+          this.textContent()
+        } else {
+          Row({ space: OfficialTokens.metric.gapVp }) {
+            Column() {
+              this.content()
+            }
+            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Start)
+
+            if (this.showChevron) {
+              SymbolGlyph($r('sys.symbol.chevron_forward'))
+                .fontSize(OfficialTokens.size.rowIcon)
+                .fontColor([OfficialTokens.color.iconSecondary])
+            }
+          }
+          .width('100%')
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .alignItems(VerticalAlign.Center)
+        }
+      }
+      .width('100%')
+      .padding({
+        left: this.inset(),
+        right: this.inset(),
+        top: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM,
+        bottom: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM
+      })
     }
     .width('100%')
-    .padding({
-      left: this.inset(),
-      right: this.inset(),
-      top: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM,
-      bottom: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM
-    })
-    .backgroundColor(OfficialTokens.color.listCard)
-    .borderRadius(this.rowRadius())
-    .clip(true)
+    .backgroundColor(this.inGroup ? Color.Transparent : OfficialTokens.color.listCard)
+    .borderRadius(this.inGroup ? 0 : this.rowRadius())
+    .clip(!this.inGroup)
     .id(this.rowId)
     .accessibilityText(this.a11yText)
     .clickEffect({ level: ClickEffectLevel.LIGHT })

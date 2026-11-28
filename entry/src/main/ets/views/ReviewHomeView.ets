@@ -1,6 +1,7 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { HdsPageHeader } from '../components/HdsPageHeader';
-import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { TextButton } from '../components/TextButton';
 import { ReviewHistoryItem, ReviewService } from '../review';
 import { ROUTES } from '../navigation/Routes';
@@ -118,20 +119,14 @@ export struct ReviewHomeView {
           .fontColor(OfficialTokens.color.onBrand)
           .opacity(0.9)
           .width('100%')
-        Button('开始省察')
-          .id('review.home.start')
-          .type(ButtonType.Capsule)
-          .height(OfficialTokens.size.touch)
-          .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
-          .backgroundColor(OfficialTokens.color.brand)
-          .fontColor(OfficialTokens.color.onBrand)
-          .margin({ top: OfficialTokens.size.gapS })
-          .clickEffect({ level: ClickEffectLevel.LIGHT })
-          .onClick(() => {
+        OfficialPrimaryButton({
+          label: '开始省察',
+          buttonId: 'review.home.start',
+          onTap: () => {
             this.onStart();
-          })
+          }
+        })
+          .margin({ top: OfficialTokens.size.gapS })
       }
       .width('100%')
       .padding(OfficialTokens.size.gapL)
@@ -179,15 +174,15 @@ export struct ReviewHomeView {
           .borderRadius(OfficialTokens.radius.card)
           .padding(OfficialTokens.size.gapL)
       } else {
-        Column({ space: OfficialTokens.metric.gapMVp }) {
-          ForEach(this.history, (item: ReviewHistoryItem) => {
+        OfficialListCard({ cardId: 'review.home.runs' }) {
+          ForEach(this.history, (item: ReviewHistoryItem, index: number) => {
             OfficialListRow({
               rowId: `review.home.run.${item.id}`,
               primaryText: this.rowTitle(item),
               secondaryText: this.rowMeta(item),
               showChevron: true,
-              roundTop: true,
-              roundBottom: true,
+              inGroup: true,
+              dividerTop: index > 0,
               a11yText: this.rowTitle(item),
               onTap: () => {
                 this.openDetail(item);
@@ -195,7 +190,6 @@ export struct ReviewHomeView {
             })
           }, (item: ReviewHistoryItem) => item.id)
         }
-        .width('100%')
       }
     }
     .width('100%')

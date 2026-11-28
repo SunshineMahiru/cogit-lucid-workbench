@@ -13,6 +13,8 @@ export interface OfficialColorTokens {
   secondary: ResourceColor;
   card: ResourceColor;
   listCard: ResourceColor;
+  /** Round control backboard: title bar back and icon actions. */
+  circleButton: ResourceColor;
   emphasize: ResourceColor;
   divider: ResourceColor;
   textPrimary: ResourceColor;
@@ -153,6 +155,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     secondary: $r('sys.color.background_tertiary'),
     card: $r('sys.color.comp_background_list_card'),
     listCard: $r('sys.color.comp_background_list_card'),
+    circleButton: $r('sys.color.comp_background_gray'),
     emphasize: $r('sys.color.comp_background_emphasize'),
     divider: $r('sys.color.comp_divider'),
     textPrimary: $r('sys.color.font_primary'),

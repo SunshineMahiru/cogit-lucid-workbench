@@ -22,6 +22,8 @@ export struct HdsPageHeader {
   /** One visible action beside the title, e.g. the trace page's why entry. */
   @Param actionLabel: string = '';
   @Param actionId: string = '';
+  /** When given, the action draws as a round icon button and the label becomes its a11y text. */
+  @Param actionSymbol: Resource | undefined = undefined;
   @Event onAction: () => void = () => {
   };
   /** Structured page actions for pushed pages; the label is the item's own text. */
@@ -39,39 +41,67 @@ export struct HdsPageHeader {
     return titleBarStyle().enableScrollEffect ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE;
   }
 
+  /** Round back control: the official circle backboard with the system chevron. */
   @Builder
   backControl() {
-    Row() {
+    Column() {
       SymbolGlyph($r('sys.symbol.chevron_backward'))
         .fontSize(OfficialTokens.size.titleIcon)
-        .fontColor([OfficialTokens.color.titleBarIcon])
+        .fontColor([OfficialTokens.color.iconPrimary])
     }
     .id(this.backId)
     .width(OfficialTokens.size.touch)
     .height(OfficialTokens.size.touch)
     .justifyContent(FlexAlign.Center)
+    .backgroundColor(OfficialTokens.color.circleButton)
+    .borderRadius(OfficialTokens.size.touch)
     .accessibilityText('返回')
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
       this.onBack();
     })
   }
 
+  /** Round icon action, or a plain text action when no symbol is given. */
   @Builder
-  actionControl(id: string, label: string, action: (() => void) | undefined) {
-      Text(label)
-        .id(id)
-        .fontSize(OfficialTokens.font.bodyM)
-        .fontColor(OfficialTokens.color.titleBarText)
+  actionControl(id: string, label: string, symbol: Resource | undefined,
+    action: (() => void) | undefined) {
+    if (symbol !== undefined) {
+      Column() {
+        SymbolGlyph(symbol)
+          .fontSize(OfficialTokens.size.titleIcon)
+          .fontColor([OfficialTokens.color.iconPrimary])
+      }
+      .id(id)
+      .width(OfficialTokens.size.touch)
       .height(OfficialTokens.size.touch)
-      .constraintSize({ minWidth: OfficialTokens.size.touch })
-      .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
-      .textAlign(TextAlign.Center)
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(OfficialTokens.color.circleButton)
+      .borderRadius(OfficialTokens.size.touch)
       .accessibilityText(label)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         if (action !== undefined) {
           action();
         }
       })
+    } else {
+      Text(label)
+        .id(id)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .height(OfficialTokens.size.touch)
+        .constraintSize({ minWidth: OfficialTokens.size.touch })
+        .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+        .textAlign(TextAlign.Center)
+        .accessibilityText(label)
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
+        .onClick(() => {
+          if (action !== undefined) {
+            action();
+          }
+        })
+    }
   }
 
   build() {
@@ -103,10 +133,10 @@ export struct HdsPageHeader {
       .justifyContent(FlexAlign.Center)
 
       if (this.actionLabel.length > 0) {
-        this.actionControl(this.actionId, this.actionLabel, this.onAction)
+        this.actionControl(this.actionId, this.actionLabel, this.actionSymbol, this.onAction)
       }
       ForEach(this.menuItems, (item: HdsNavigationMenuItemOptions) => {
-        this.actionControl(item.content?.componentId ?? '', this.menuLabel(item), item.content?.action)
+        this.actionControl(item.content?.componentId ?? '', this.menuLabel(item), undefined, item.content?.action)
       }, (item: HdsNavigationMenuItemOptions, index: number) => `${item.content?.componentId ?? ''}_${index}`)
     }
     .width('100%')

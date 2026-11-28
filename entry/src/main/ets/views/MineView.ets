@@ -3,7 +3,7 @@ import { OfficialTokens } from '../theme/OfficialTokens';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { IdentityCard } from '../components/IdentityCard';
 import { MyShapeCard } from '../components/MyShapeCard';
-import { OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialListCard, OfficialListRow } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { WhySheet, WHY_SHAPE_GROWS } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
@@ -147,14 +147,14 @@ export struct MineView {
 
   @Builder
   entriesRow() {
-    Column({ space: OfficialTokens.metric.gapMVp }) {
-      ForEach(MINE_ENTRIES, (entry: MineEntry) => {
+    OfficialListCard({ cardId: 'mine.entries' }) {
+      ForEach(MINE_ENTRIES, (entry: MineEntry, index: number) => {
         OfficialListRow({
           rowId: entry.id,
           primaryText: entry.label,
           showChevron: true,
-          roundTop: true,
-          roundBottom: true,
+          inGroup: true,
+          dividerTop: index > 0,
           a11yText: entry.label,
           onTap: () => {
             this.openEntry(entry);
@@ -162,7 +162,6 @@ export struct MineView {
         })
       }, (entry: MineEntry) => entry.id)
     }
-    .width('100%')
   }
 
   @Builder

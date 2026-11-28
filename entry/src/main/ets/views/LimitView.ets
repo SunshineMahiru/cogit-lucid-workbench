@@ -425,7 +425,6 @@ export struct LimitView {
   bodyBlock() {
     OfficialListRow({
       rowId: 'limit.card.body',
-      showDivider: false,
       showChevron: true,
       roundTop: true,
       roundBottom: true,
@@ -511,7 +510,6 @@ export struct LimitView {
   costBlock() {
     OfficialListRow({
       rowId: 'limit.card.cost',
-      showDivider: false,
       showChevron: true,
       roundTop: true,
       roundBottom: true,
@@ -575,7 +573,6 @@ export struct LimitView {
   gateBlock() {
     OfficialListRow({
       rowId: 'limit.card.gate',
-      showDivider: false,
       showChevron: true,
       roundTop: true,
       roundBottom: true,
