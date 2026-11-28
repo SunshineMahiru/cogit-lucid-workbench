@@ -32,10 +32,10 @@ function pad(value: number): string {
   return value < 10 ? `0${value}` : `${value}`;
 }
 
-function weekOf(observedAt: number): number {
-  const date = new Date(observedAt);
-  const start = new Date(date.getFullYear(), 0, 1);
-  const days = Math.floor((date.getTime() - start.getTime()) / 86400000);
+/** Week index of a moment inside the given year, clipped to the 52 drawn rings. */
+export function weekIndexOf(observedAt: number, year: number): number {
+  const start = new Date(year, 0, 1);
+  const days = Math.floor((observedAt - start.getTime()) / 86400000);
   return Math.min(RING_WEEKS - 1, Math.max(0, Math.floor(days / 7)));
 }
 
@@ -61,7 +61,7 @@ export function buildRings(materials: ExperienceMaterial[], year: number): YearR
     if (date.getFullYear() !== year) {
       continue;
     }
-    const week = weekOf(item.observedAt);
+    const week = weekIndexOf(item.observedAt, year);
     counts[week] += 1;
     total += 1;
     if (item.kind === 'scene') {
@@ -105,7 +105,7 @@ export function materialsInWeek(materials: ExperienceMaterial[], year: number,
     if (new Date(item.observedAt).getFullYear() !== year) {
       continue;
     }
-    if (weekOf(item.observedAt) === week) {
+    if (weekIndexOf(item.observedAt, year) === week) {
       picked.push(item);
     }
   }

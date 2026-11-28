@@ -18,10 +18,15 @@ export const WHY_OTHER_SEPARATE = '对方说过的话，与我这一侧的推断
 /** Why a gate keeps its letters closed until its own day. */
 export const WHY_TIME_KEEPS = '有些理解只能由未来的生命完成。把问题先立在这里，等到那天再回答。时间到之前，正文不显示；时间到之后，同一扇门换成敞开面。';
 
+/** Why a ring grows wider for a busier week and never for a better one. */
+export const WHY_RINGS_WIDTH = '中心是年初，最外是当下。圈宽由那一周写了多少长成，纹理由现场与感受的比例决定。空着的时候，图形仍然成立。';
+
 /** One sheet, one short reason; the body stays under 120 characters. */
 @ComponentV2
 export struct WhySheet {
   @Param body: string = WHY_TRACE_ONE_LINE;
+  /** Lines listed under the body, each prefixed with a middle dot. */
+  @Param bullets: string[] = [];
 
   build() {
     Column({ space: AppTheme.spacing.s8 }) {
@@ -36,6 +41,13 @@ export struct WhySheet {
         .lineHeight(22)
         .fontColor(AppTheme.color.inkQuiet)
         .width('100%')
+      ForEach(this.bullets, (line: string) => {
+        Text(`· ${line}`)
+          .fontSize(AppTheme.font.note)
+          .lineHeight(18)
+          .fontColor(AppTheme.color.inkQuiet)
+          .width('100%')
+      }, (line: string) => line)
     }
     .id('why.sheet')
     .width('100%')

@@ -1,12 +1,14 @@
+import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { TextButton } from '../components/TextButton';
 import { showFeedback } from '../components/Feedback';
+import { WhySheet, WHY_RINGS_WIDTH } from '../components/WhySheet';
 import { YearRingsChart } from '../components/charts/YearRingsChart';
 import { DbHelper } from '../db/DbHelper';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
-import { Ring, RINGS_CANNOT_SAY, YearRings, buildRings, materialsInWeek, ringsNotice } from '../analysis/note/Rings';
+import { Ring, RINGS_CANNOT_SAY, YearRings, buildRings, materialsInWeek, ringsNotice, weekIndexOf } from '../analysis/note/Rings';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { NoteDetailParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
@@ -16,12 +18,12 @@ import { componentSnapshot } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 
-const READ_ERROR_TEXT = '这一年的纹理没有读出来。';
+const READ_ERROR_TEXT = '没有读出来。';
+const SUMMARY_LENGTH = 16;
 
 /**
  * The shape a year of traces grew into; nothing here rates it. The year sits at the centre,
- * the selected week is read below the figure, and the figure itself may leave the device as an
- * image with the same access rules as any other export.
+ * and each week can be read on its own.
  */
 @ComponentV2
 export struct YearRingsPage {
@@ -29,9 +31,12 @@ export struct YearRingsPage {
   @Local year: number = new Date().getFullYear();
   @Local picked: Ring | null = null;
   @Local weekRows: ExperienceMaterial[] = [];
+  @Local weekSummaries: string[] = [];
   @Local isLoading: boolean = true;
-  @Local readError: string = '';
-  @Local weeksVisible: boolean = false;
+  @Local loadFailed: boolean = false;
+  /** One half-modal at a time; its kind picks both the body and the height. */
+  @Local sheetVisible: boolean = false;
+  @Local sheetKind: string = '';
   @Local exporting: boolean = false;
   @Local exportError: string = '';
   /** Side of the square figure; set from the measured content width. */
@@ -45,14 +50,17 @@ export struct YearRingsPage {
 
   private async load(): Promise<void> {
     this.isLoading = true;
-    this.readError = '';
+    this.loadFailed = false;
     this.exportError = '';
-    this.yearMaterials = [];
+    this.picked = null;
+    this.weekRows = [];
+    this.weekSummaries = [];
     // Fifty-two empty rings stand in at final size while the year is being read.
     this.data = buildRings([], this.year);
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
       this.isLoading = false;
+      this.loadFailed = true;
       return;
     }
     try {
@@ -60,18 +68,42 @@ export struct YearRingsPage {
       const materials = await new ExperienceMaterialDao(store).queryYear(this.year);
       this.yearMaterials = materials;
       this.data = buildRings(materials, this.year);
+      this.weekSummaries = this.buildWeekSummaries(materials);
     } catch (error) {
-      this.readError = READ_ERROR_TEXT;
+      this.loadFailed = true;
       this.data = buildRings([], this.year);
     } finally {
       this.isLoading = false;
     }
   }
 
+  /** One line per week, taken from its first trace; an empty week keeps an empty line. */
+  private buildWeekSummaries(materials: ExperienceMaterial[]): string[] {
+    const lines: string[] = [];
+    for (let week = 0; week < this.figureData().rings.length; week += 1) {
+      const rows = materialsInWeek(materials, this.year, week);
+      lines.push(rows.length === 0 ? '' : this.excerpt(rows[0].text));
+    }
+    return lines;
+  }
+
+  private excerpt(text: string): string {
+    return text.length > SUMMARY_LENGTH ? `${text.slice(0, SUMMARY_LENGTH)}…` : text;
+  }
+
+  private weekSummary(week: number): string {
+    return week < this.weekSummaries.length ? this.weekSummaries[week] : '';
+  }
+
+  private canShiftNext(): boolean {
+    return this.year < new Date().getFullYear();
+  }
+
   private async shiftYear(delta: number): Promise<void> {
+    if (delta > 0 && !this.canShiftNext()) {
+      return;
+    }
     this.year += delta;
-    this.picked = null;
-    this.weekRows = [];
     await this.load();
   }
 
@@ -89,52 +121,97 @@ export struct YearRingsPage {
   private chooseWeek(ring: Ring): void {
     this.picked = ring;
     this.weekRows = materialsInWeek(this.yearMaterials, this.year, ring.week);
-    this.weeksVisible = false;
   }
 
-  private weekTitle(): string {
-    return this.picked === null ? `${this.year} 年` : `${this.picked.weekStart} 那一周`;
+  private openWeekSheet(ring: Ring | null): void {
+    if (this.sheetOpen()) {
+      return;
+    }
+    this.picked = ring;
+    this.weekRows = ring === null ? [] : materialsInWeek(this.yearMaterials, this.year, ring.week);
+    this.openSheet('week');
   }
 
-  private weekLine(): string {
-    if (this.picked !== null) {
-      if (this.picked.count === 0) {
-        return '没有记录，它仍然在圈上。';
-      }
-      return `共 ${this.picked.count} 条：现场 ${this.picked.sceneCount}、感受 ${this.picked.feltCount}。`;
-    }
-    if (this.isLoading) {
-      return '正在读这一年的痕迹。';
-    }
-    if (this.readError.length > 0) {
-      return '这一年的条数没有读出来。';
-    }
-    const data = this.figureData();
-    return `${data.total} 条痕迹，分布在 ${data.rings.length} 圈上。`;
+  /** The week the list opens on: this year's current week, otherwise the year's first. */
+  private restingWeek(): number {
+    return this.year === new Date().getFullYear() ? weekIndexOf(Date.now(), this.year) : 0;
+  }
+
+  private backToWeeks(): void {
+    this.picked = null;
+    this.weekRows = [];
   }
 
   /** The empty-year line; hidden while reading or when the read failed. */
   private noticeText(): string {
-    if (this.isLoading || this.readError.length > 0) {
+    if (this.isLoading || this.loadFailed) {
       return '';
     }
     return ringsNotice(this.figureData());
   }
 
+  private sheetOpen(): boolean {
+    return this.sheetVisible;
+  }
+
+  private openSheet(kind: string): void {
+    if (this.sheetOpen()) {
+      return;
+    }
+    this.sheetKind = kind;
+    this.sheetVisible = true;
+  }
+
+  private closeSheet(): void {
+    this.sheetVisible = false;
+    this.sheetKind = '';
+  }
+
+  private sheetHeight(): number {
+    if (this.sheetKind === 'more') {
+      return 400;
+    }
+    return this.sheetKind === 'why' ? 360 : 640;
+  }
+
+  private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
+    return [
+      {
+        content: {
+          label: '更多',
+          type: TextStyleMode.NORMAL,
+          componentId: 'rings.more.entry',
+          action: () => {
+            this.openSheet('more');
+          }
+        }
+      },
+      {
+        content: {
+          label: '为什么',
+          type: TextStyleMode.NORMAL,
+          componentId: 'rings.why.entry',
+          action: () => {
+            this.openSheet('why');
+          }
+        }
+      }
+    ];
+  }
+
   private exportEnabled(): boolean {
-    return !this.isLoading && this.readError.length === 0 && !this.exporting;
+    return !this.isLoading && !this.loadFailed && !this.exporting;
   }
 
   private exportLabel(): string {
-    return this.exporting ? '导出中' : '导出这一年';
+    return this.exporting ? '导出中' : '导出为图片';
   }
 
-  /** Why the export cannot run right now; empty means it can. */
   private exportBlockedReason(): string {
     if (this.isLoading) {
       return '年轮还在读取，读完才能导出。';
     }
-    if (this.readError.length > 0) {
+    if (this.loadFailed) {
       return '这一年的纹理没有读出来，导出不了。';
     }
     return '';
@@ -169,29 +246,13 @@ export struct YearRingsPage {
   }
 
   @Builder
-  yearChoice() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      TextButton({
-        label: '上一年',
-        buttonId: 'rings_prev_year',
-        onTap: () => {
-          this.shiftYear(-1);
-        }
-      })
-      Text(`${this.year}`)
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .fontColor(AppTheme.color.inkQuiet)
-        .lineHeight(roleLineHeight('count'))
-      TextButton({
-        label: '下一年',
-        buttonId: 'rings_next_year',
-        onTap: () => {
-          this.shiftYear(1);
-        }
-      })
-    }
-    .width('100%')
+  figureSkeleton() {
+    Column()
+      .id('rings.skeleton')
+      .width('100%')
+      .aspectRatio(1)
+      .backgroundColor(AppTheme.color.track)
+      .borderRadius(AppTheme.radius.lg)
   }
 
   /** The figure fills the content width and stays square; the year sits in its centre. */
@@ -205,7 +266,7 @@ export struct YearRingsPage {
           diameter: this.diameter,
           selectedWeek: this.selectedWeek(),
           onPick: (ring: Ring) => {
-            this.chooseWeek(ring);
+            this.openWeekSheet(ring);
           }
         })
         Text(`${this.year}`)
@@ -220,7 +281,6 @@ export struct YearRingsPage {
       .height(this.diameter)
     }
     .width('100%')
-    .margin({ top: AppTheme.spacing.s16 })
     .onAreaChange((oldValue: Area, newValue: Area) => {
       const next = Number(newValue.width);
       if (!Number.isNaN(next) && next > 0 && Math.abs(next - this.diameter) > 1) {
@@ -230,31 +290,66 @@ export struct YearRingsPage {
   }
 
   @Builder
-  readFailure() {
-    if (this.readError.length > 0) {
-      Column({ space: AppTheme.spacing.s8 }) {
-        Text(this.readError)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.ink)
-          .width('100%')
-          .margin({ top: AppTheme.spacing.s16 })
-        TextButton({
-          label: '重试',
-          buttonId: 'rings_retry',
-          onTap: () => {
-            this.load();
-          }
+  loadError() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text(READ_ERROR_TEXT)
+        .id('rings.error')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.body)
+        .lineHeight(LINE_HEIGHT.body)
+        .fontColor(AppTheme.color.inkQuiet)
+        .layoutWeight(1)
+      Text('重试')
+        .id('rings.retry')
+        .fontSize(AppTheme.font.body)
+        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontColor(AppTheme.color.primary)
+        .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+        .onClick(() => {
+          this.load();
         })
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
     }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+  }
+
+  /** The year's one sentence is stored as an encrypted note and arrives in its own batch. */
+  @Builder
+  sentencePending() {
+    Text('一年一句在下一批加入')
+      .id('rings.sentence.pending')
+      .fontSize(AppTheme.font.note)
+      .lineHeight(LINE_HEIGHT.note)
+      .fontColor(AppTheme.color.inkQuiet)
+      .width('100%')
+      .constraintSize({ minHeight: AppTheme.spacing.touch })
+  }
+
+  /** One line into the week list; a week's traces live inside that list. */
+  @Builder
+  weekEntry() {
+    Row({ space: AppTheme.spacing.s8 }) {
+      Text('按周查看')
+        .fontSize(AppTheme.font.body)
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+    }
+    .id('rings.week.entry')
+    .width('100%')
+    .constraintSize({ minHeight: AppTheme.spacing.touch })
+    .alignItems(VerticalAlign.Center)
+    .onClick(() => {
+      if (this.sheetOpen()) {
+        return;
+      }
+      this.openWeekSheet(null);
+    })
   }
 
   @Builder
   weekCaption() {
     Column({ space: AppTheme.spacing.s2 }) {
-      Text(this.weekTitle())
+      Text(`${this.picked?.weekStart ?? ''} 那一周`)
         .id('rings_week_title')
         .fontSize(AppTheme.font.reading)
         .fontWeight(FONT_WEIGHT.reading)
@@ -270,7 +365,19 @@ export struct YearRingsPage {
         .width('100%')
     }
     .width('100%')
-    .margin({ top: AppTheme.spacing.s16 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  private weekLine(): string {
+    if (this.picked === null) {
+      return '';
+    }
+    if (this.picked.count === 0) {
+      return '没有记录，它仍然在圈上。';
+    }
+    const rest = this.picked.count - this.picked.sceneCount - this.picked.feltCount;
+    const base = `共 ${this.picked.count} 条：现场 ${this.picked.sceneCount}、感受 ${this.picked.feltCount}`;
+    return rest > 0 ? `${base}，其余是身体与行动。` : `${base}。`;
   }
 
   @Builder
@@ -286,53 +393,72 @@ export struct YearRingsPage {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .constraintSize({ minHeight: AppTheme.spacing.touch })
           .onClick(() => {
-            if (this.navStack !== null) {
-              const params: NoteDetailParams = { noteId: item.eventId };
-              this.navStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
+            if (this.navStack === null) {
+              return;
             }
+            this.closeSheet();
+            const params: NoteDetailParams = { noteId: item.eventId };
+            this.navStack.pushPathByName(ROUTES.NOTE_DETAIL, params);
           })
       }, (item: ExperienceMaterial) => item.id)
     }
     .width('100%')
-    .margin({ top: AppTheme.spacing.s8 })
   }
 
   @Builder
-  actions() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Text('按周打开')
-        .id('rings_weeks_open')
-        .fontSize(AppTheme.font.body)
+  moreSheet() {
+    Column({ space: AppTheme.spacing.s16 }) {
+      Text('更多')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FONT_WEIGHT.title)
+        .lineHeight(LINE_HEIGHT.title)
         .fontColor(AppTheme.color.ink)
-        .height(AppTheme.spacing.touch)
         .width('100%')
-        .textAlign(TextAlign.Center)
-        .border({ width: 1, color: AppTheme.color.border })
-        .borderRadius(AppTheme.radius.control)
-        .onClick(() => {
-          this.weeksVisible = true;
+      Row({ space: AppTheme.spacing.s8 }) {
+        TextButton({
+          label: '上一年',
+          buttonId: 'rings.prev',
+          onTap: () => {
+            this.shiftYear(-1);
+          }
         })
-      Text(this.exportLabel())
-        .id('rings_export')
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .fontColor(this.exportEnabled() ? sheetHex() : AppTheme.color.inkFaint)
-        .backgroundColor(this.exportEnabled() ? AppTheme.color.ink : AppTheme.color.page)
-        .height(AppTheme.spacing.touch)
-        .width('100%')
-        .borderRadius(AppTheme.radius.control)
-        .textAlign(TextAlign.Center)
-        .enabled(this.exportEnabled())
-        .onClick(() => {
-          this.runExport();
+        Text(`${this.year}`)
+          .id('rings.year')
+          .fontSize(AppTheme.font.reading)
+          .fontWeight(FONT_WEIGHT.reading)
+          .fontColor(AppTheme.color.ink)
+          .lineHeight(roleLineHeight('reading'))
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+        TextButton({
+          label: '下一年',
+          buttonId: 'rings.next',
+          disabled: !this.canShiftNext(),
+          onTap: () => {
+            this.shiftYear(1);
+          }
         })
-        .gesture(LongPressGesture({ duration: 500 })
-          .onAction(() => {
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+      Row({ space: AppTheme.spacing.s8 }) {
+        Text(this.exportLabel())
+          .id('rings.export')
+          .fontSize(AppTheme.font.body)
+          .fontWeight(FONT_WEIGHT.bodyStrong)
+          .fontColor(this.exportEnabled() ? AppTheme.color.ink : AppTheme.color.inkFaint)
+          .layoutWeight(1)
+          .constraintSize({ minHeight: AppTheme.spacing.touch })
+          .onClick(() => {
             this.runExport();
-          }))
+          })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
       if (this.exportBlockedReason().length > 0) {
         Text(this.exportBlockedReason())
           .fontSize(AppTheme.font.note)
+          .lineHeight(LINE_HEIGHT.note)
           .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
@@ -343,82 +469,140 @@ export struct YearRingsPage {
           .width('100%')
         TextButton({
           label: '重试',
-          buttonId: 'rings_export_retry',
+          buttonId: 'rings.export.retry',
           onTap: () => {
             this.runExport();
           }
         })
       }
     }
-    .width('100%')
-    .margin({ top: AppTheme.spacing.s16 })
-  }
-
-  /** Fifty-two week rows; a row and a ring pick the same week. */
-  @Builder
-  weekSheet() {
-    Column({ space: AppTheme.spacing.s8 }) {
-      Text('五十二周')
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .fontColor(AppTheme.color.ink)
-        .lineHeight(roleLineHeight('reading'))
-        .width('100%')
-      List() {
-        ForEach(this.figureData().rings, (ring: Ring) => {
-          ListItem() {
-            Row() {
-              Text(`${ring.weekStart} · ${ring.count} 条`)
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.ink)
-            }
-            .id(`rings_week_${ring.week}`)
-            .width('100%')
-            .height(AppTheme.spacing.touch)
-            .onClick(() => {
-              this.chooseWeek(ring);
-            })
-          }
-        }, (ring: Ring) => `${ring.week}`)
-      }
-      .width('100%')
-      .layoutWeight(1)
-    }
+    .id('rings.more.sheet')
     .width('100%')
     .height('100%')
     .padding(AppTheme.spacing.s16)
     .backgroundColor(sheetHex())
-    .borderRadius({ topLeft: AppTheme.radius.sheet, topRight: AppTheme.radius.sheet })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  weekSheet() {
+    Column({ space: AppTheme.spacing.s12 }) {
+      Text('五十二周')
+        .fontSize(AppTheme.font.title)
+        .fontWeight(FONT_WEIGHT.title)
+        .lineHeight(LINE_HEIGHT.title)
+        .fontColor(AppTheme.color.ink)
+        .width('100%')
+      if (this.picked !== null) {
+        Row() {
+          TextButton({
+            label: '全部周次',
+            buttonId: 'rings.week.back',
+            muted: true,
+            onTap: () => {
+              this.backToWeeks();
+            }
+          })
+          Blank()
+        }
+        .width('100%')
+      }
+      if (this.picked === null) {
+        List({ space: AppTheme.spacing.s4, initialIndex: this.restingWeek() }) {
+          ForEach(this.figureData().rings, (ring: Ring) => {
+            ListItem() {
+              Column({ space: AppTheme.spacing.s2 }) {
+                Text(`${ring.weekStart} · ${ring.count} 条`)
+                  .fontSize(AppTheme.font.body)
+                  .fontColor(AppTheme.color.ink)
+                  .width('100%')
+                Text(this.weekSummary(ring.week).length > 0 ? this.weekSummary(ring.week) : '没有记录')
+                  .fontSize(AppTheme.font.note)
+                  .lineHeight(LINE_HEIGHT.note)
+                  .fontColor(AppTheme.color.inkQuiet)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+              }
+              .id(`rings.week.row_${ring.week}`)
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+              .constraintSize({ minHeight: 56 })
+              .justifyContent(FlexAlign.Center)
+              .onClick(() => {
+                this.chooseWeek(ring);
+              })
+            }
+          }, (ring: Ring) => `${ring.week}`)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+      } else {
+        Scroll() {
+          Column({ space: AppTheme.spacing.s12 }) {
+            this.weekCaption()
+            this.weekTraces()
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+      }
+    }
+    .id('rings.week.sheet')
+    .width('100%')
+    .height('100%')
+    .padding(AppTheme.spacing.s16)
+    .backgroundColor(sheetHex())
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  whySheetView() {
+    Column() {
+      WhySheet({ body: WHY_RINGS_WIDTH, bullets: RINGS_CANNOT_SAY })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(sheetHex())
+  }
+
+  @Builder
+  sheetBody() {
+    if (this.sheetKind === 'more') {
+      this.moreSheet()
+    } else if (this.sheetKind === 'week') {
+      this.weekSheet()
+    } else {
+      this.whySheetView()
+    }
   }
 
   @Builder
   body() {
     Scroll() {
-      Column() {
-        this.yearChoice()
-        Text('中心是年初，最外是当下。圈宽由那一周写了多少长成，纹理由现场与感受的比例决定。')
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-          .margin({ top: AppTheme.spacing.s8 })
-        this.figureBlock()
-        if (this.noticeText().length > 0) {
-          Text(this.noticeText())
-            .id('rings_notice')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.inkQuiet)
-            .width('100%')
-            .margin({ top: AppTheme.spacing.s16 })
+      Column({ space: AppTheme.spacing.s16 }) {
+        if (this.isLoading) {
+          this.figureSkeleton()
+        } else {
+          this.figureBlock()
+          if (this.loadFailed) {
+            this.loadError()
+          } else if (this.noticeText().length > 0) {
+            Text(this.noticeText())
+              .id('rings_notice')
+              .fontSize(AppTheme.font.body)
+              .lineHeight(LINE_HEIGHT.body)
+              .fontColor(AppTheme.color.inkQuiet)
+              .width('100%')
+          }
+          this.sentencePending()
+          this.weekEntry()
         }
-        this.readFailure()
-        this.weekCaption()
-        this.weekTraces()
-        this.actions()
-        Text(RINGS_CANNOT_SAY.map((line: string) => `· ${line}`).join('\n'))
-          .fontSize(AppTheme.font.note)
-          .fontColor(AppTheme.color.inkQuiet)
-          .width('100%')
-          .margin({ top: AppTheme.spacing.s16 })
       }
       .width('100%')
       .padding(AppTheme.spacing.page)
@@ -426,10 +610,28 @@ export struct YearRingsPage {
     }
     .width('100%')
     .height('100%')
-    .bindSheet($$this.weeksVisible, this.weekSheet(), {
-      height: SheetSize.LARGE,
+    .scrollBar(BarState.Off)
+    .align(Alignment.Top)
+    .backgroundColor(Color.Transparent)
+  }
+
+  @Builder
+  pageBody() {
+    Stack() {
+      this.body()
+    }
+    .width('100%')
+    .height('100%')
+    .bindSheet($$this.sheetVisible, this.sheetBody(), {
+      height: this.sheetHeight(),
       dragBar: true,
-      backgroundColor: sheetHex()
+      backgroundColor: sheetHex(),
+      radius: {
+        topLeft: AppTheme.radius.sheet,
+        topRight: AppTheme.radius.sheet,
+        bottomLeft: 0,
+        bottomRight: 0
+      }
     })
   }
 
@@ -438,8 +640,9 @@ export struct YearRingsPage {
       route: 'year_rings',
       title: '年轮',
       content: () => {
-        this.body();
+        this.pageBody();
       },
+      menuItems: this.pageMenuItems(),
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
       }

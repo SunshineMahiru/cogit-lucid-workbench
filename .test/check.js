@@ -6377,6 +6377,49 @@ test('年轮页面画圈可点，不作年度评级', () => {
   assert.strictEqual(page.includes('今天已记录'), false);
 });
 
+test('年轮首屏三块与三层半模态', () => {
+  const page = fs.readFileSync('entry/src/main/ets/pages/YearRingsPage.ets', 'utf8');
+  const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
+  const chart = fs.readFileSync('entry/src/main/ets/components/charts/YearRingsChart.ets', 'utf8');
+  // 首屏三块：图形、一年一句占位、按周。
+  assert.ok(page.includes("id('rings_figure')"));
+  assert.ok(page.includes("id('rings.sentence.pending')"));
+  assert.ok(page.includes('一年一句在下一批加入'));
+  assert.ok(page.includes("id('rings.week.entry')"));
+  // 空态、加载、错误。
+  assert.ok(page.includes("id('rings.skeleton')"));
+  assert.ok(page.includes("id('rings_notice')"));
+  assert.ok(page.includes('ringsNotice(this.figureData())'));
+  assert.ok(page.includes("id('rings.error')"));
+  assert.ok(page.includes("id('rings.retry')"));
+  // 画布在主题切换后重绘。
+  assert.ok(chart.includes('onThemeChanged(this.themeListener)'));
+  // 三层半模态互斥，只有一层。
+  assert.ok(page.includes('private openSheet('));
+  assert.ok(page.includes('if (this.sheetOpen()) {'));
+  assert.strictEqual((page.match(/bindSheet\(/g) || []).length, 1);
+  assert.ok(page.includes("id('rings.more.sheet')"));
+  assert.ok(page.includes("id('rings.year')"));
+  assert.ok(page.includes("id('rings.export')"));
+  assert.ok(page.includes('导出为图片'));
+  assert.ok(page.includes('ringsExportFileName'));
+  assert.ok(page.includes("id('rings.week.sheet')"));
+  assert.ok(page.includes('rings.week.row_'));
+  assert.ok(page.includes('· ${ring.count} 条'));
+  assert.ok(page.includes('weekSummary(ring.week)'));
+  assert.ok(page.includes("buttonId: 'rings.week.back'"));
+  // 为什么：固定正文加逐条不可说。
+  assert.ok(why.includes("export const WHY_RINGS_WIDTH = '中心是年初，最外是当下。"));
+  assert.ok(page.includes('WHY_RINGS_WIDTH'));
+  assert.ok(page.includes('bullets: RINGS_CANNOT_SAY'));
+  assert.ok(why.includes("Text(`· ${line}`)"));
+  // 一年一句由下一批以加密速记接入，本批页面不引用该存储。
+  assert.strictEqual(page.includes('YearSentenceService'), false);
+  // 不做激励。
+  assert.strictEqual(page.includes('连续'), false);
+  assert.strictEqual(page.includes('排行'), false);
+});
+
 test('到期读刻字两栏并置，重读可给过去回信', () => {
   const gate = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
   const drift = fs.readFileSync('entry/src/main/ets/components/DriftPanel.ets', 'utf8');
