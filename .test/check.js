@@ -1799,13 +1799,14 @@ test('复盘一屏一步与六格步号轨已接线', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   assert.ok(form.includes('this.zoneSection(this.activeZone)'));
   assert.ok(form.includes('this.stepRail()'));
-  assert.ok(form.includes('evidenceStyle(ZONE_SOURCES[index]).color'));
   assert.ok(form.includes('.id(`zone_${index}`)'));
   assert.ok(form.includes('.id(`run.rail.${index}`)'));
   assert.ok(form.includes("id('run.step.question')"));
-  assert.ok(form.includes("id('run.step.save')"));
+  assert.ok(form.includes("id('run.step.prev')"));
+  assert.ok(form.includes("id('run.step.letgo')"));
   assert.ok(form.includes("id('run.step.next')"));
-  assert.ok(form.includes("id('run.step.discard')"));
+  assert.ok(form.includes("id('run.step.save')"));
+  assert.strictEqual(form.includes("id('run.step.discard')"), false);
   assert.strictEqual(form.includes('ForEach(this.openSteps, (step: number) => {'), false);
   assert.strictEqual(form.includes('zoneTabs'), false);
   assert.strictEqual(form.includes('@Local step'), false);
@@ -3226,15 +3227,20 @@ test('运行调度按深度广度开步并按复盘惯例分配预算', () => {
 test('复盘接入运行条与计时终止', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   const header = fs.readFileSync('entry/src/main/ets/components/RunHeader.ets', 'utf8');
+  const page = fs.readFileSync('entry/src/main/ets/pages/ReviewPage.ets', 'utf8');
   assert.ok(form.includes('this.runHeader()'));
   assert.ok(form.includes('RunHeader({'));
   assert.ok(form.includes('setInterval'));
   assert.ok(form.includes('clearInterval(this.runTimer)'));
   assert.ok(form.includes('budgetExhausted(this.runElapsed'));
   assert.ok(form.includes('planFor('));
-  assert.ok(header.includes('够了'));
-  assert.ok(header.includes("_terminate`"));
   assert.ok(header.includes('未设预算'));
+  // 终止与舍弃从运行条移进标题栏「更多」；命令经 monitored 参数到达表单。
+  assert.strictEqual(header.includes('够了'), false);
+  assert.ok(page.includes("'review.menu.terminate'"));
+  assert.ok(page.includes("'review.menu.discard'"));
+  assert.ok(form.includes("@Monitor('command')"));
+  assert.ok(form.includes("kind === 'terminate'"));
 });
 
 test('分步预算按实际预算划分且停留可累加', () => {
@@ -3635,7 +3641,8 @@ test('主色按钮文字在深浅两态都达到官方对比度', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   const bar = fs.readFileSync('entry/src/main/ets/components/NoteSaveBar.ets', 'utf8');
   const quick = fs.readFileSync('entry/src/main/ets/components/QuickCaptureBar.ets', 'utf8');
-  assert.ok(form.includes('this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary'));
+  assert.ok(form.includes('fontColor(OfficialTokens.color.onBrand)'));
+  assert.ok(form.includes('.opacity(this.saveAllowed() && !this.isSaving ? 1 : 0.4)'));
   assert.ok(bar.includes('AppTheme.color.onPrimaryDisabled'));
   assert.ok(quick.includes('.type(ButtonType.Capsule)'));
   assert.ok(quick.includes('.backgroundColor(OfficialTokens.color.brand)'));
@@ -5791,8 +5798,10 @@ test('改词典即时生效且退役键不生效', () => {
 test('复盘标题收口到词典', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/ReviewPage.ets', 'utf8');
   assert.ok(page.includes("title: term('review')"));
-  assert.ok(page.includes(".tabBar(`周${term('review')}`)"));
-  assert.ok(page.includes(".tabBar(`月${term('review')}`)"));
+  // 周/月不再占首屏页签；两者仍在标题栏「更多」里各自命名。
+  assert.ok(page.includes("'改做月运行'"));
+  assert.ok(page.includes("'改做周运行'"));
+  assert.strictEqual(page.includes('Tabs('), false);
   assert.strictEqual(page.includes("title: '复盘'"), false);
   const { defaultTerm } = require('./out2/model/Lexicon');
   assert.strictEqual(defaultTerm('review'), '省察');
@@ -7138,15 +7147,16 @@ test('运行模板真正驱动一次运行，应用不推荐也不按次数排�
   // 换回默认恢复六步，已经写下的正文不动。
   assert.ok(form.includes('this.openSteps = [0, 1, 2, 3, 4, LAST_ZONE];'));
   assert.ok(page.includes('template: this.chosen'));
-  assert.ok(page.includes("chipId: 'review_template_default'"));
-  assert.ok(page.includes('chipId: `review_template_${item.id}`'));
-  assert.ok(page.includes("id('review_open_templates')"));
-  assert.ok(page.includes('还没有自己的走法，这次按默认六步。'));
-  // 不显示计时时终止键仍然常驻。
+  // 走法选择与编排在标题栏「更多」里，不再占运行首屏。
+  assert.ok(page.includes("'review.template.default'"));
+  assert.ok(page.includes('`review.template.${template.id}`'));
+  assert.ok(page.includes("'review.menu.templates'"));
+  assert.ok(page.includes('ROUTES.RUN_TEMPLATE'));
+  assert.strictEqual(page.includes("id('review_open_templates')"), false);
+  // 终止不再占运行条，改由标题栏「更多」发出命令。
+  assert.ok(page.includes("'review.menu.terminate'"));
   assert.ok(header.includes('@Param showTimer: boolean = true;'));
-  const terminateAt = header.indexOf('_terminate`');
-  const elseAt = header.indexOf('} else {');
-  assert.ok(elseAt > 0 && terminateAt > elseAt);
+  assert.ok(header.includes("_rest`"));
   assert.strictEqual(page.includes('推荐'), false);
   assert.strictEqual(page.includes('使用次数'), false);
   // 起手入口是可见按钮，走法列表另有可见入口。
@@ -7198,7 +7208,7 @@ test('已放下一栏与完成同等保留，不显示舍弃率', () => {
   assert.ok(routes.includes("LET_GO: 'let_go'"));
   assert.ok(index.includes('LetGoPage()'));
   assert.ok(placement.includes("id: 'drawer_let_go'"));
-  assert.ok(review.includes("componentId: 'review_open_let_go'"));
+  assert.ok(review.includes("'review.menu.letgo'"));
   assert.ok(page.includes('已投入'));
   assert.ok(page.includes('item.discardReason'));
   assert.ok(page.includes('没有写原因，也可以。'));
@@ -7480,16 +7490,17 @@ test('限度门卡三行与解释位置', () => {
 test('省察运行首屏收口与提示默认收起', () => {
   const form = fs.readFileSync('entry/src/main/ets/components/ReviewForm.ets', 'utf8');
   const sheet = fs.readFileSync('entry/src/main/ets/analysis/run/RunSheet.ts', 'utf8');
-  // 当前问题一屏一个，按 Title_S 显示；步名在左上角，右侧是更多入口。
+  // 当前问题一屏一个，按 Title_S 显示；当前步名在运行条左侧，步号在白色轨里。
   const questionAt = form.indexOf("id('run.step.question')");
   assert.ok(questionAt > 0);
   const questionBlock = form.slice(questionAt, questionAt + 200);
   assert.ok(questionBlock.includes('.fontSize(AppTheme.font.title)'));
   assert.ok(questionBlock.includes('.fontWeight(FONT_WEIGHT.title)'));
-  assert.ok(form.includes("id('run.step.name')"));
-  assert.ok(form.includes('this.stepCaption(this.activeZone)'));
-  assert.ok(form.includes("id('run.more.entry')"));
-  // 首屏正文：步名 2 + 问题 + 提示 2 + 更多 2 + 已选材料 5 + 三键 9 不超过 40 字。
+  assert.ok(form.includes("'run.rail.current'"));
+  assert.ok(form.includes('STEP_NUMERALS[this.activeZone]'));
+  const header = fs.readFileSync('entry/src/main/ets/components/RunHeader.ets', 'utf8');
+  assert.ok(header.includes('_step_label'));
+  // 首屏正文：问题 + 提示 2 + 已选材料 5 + 三键 9 不超过 40 字。
   const hintStart = form.indexOf('const ZONE_HINTS');
   const hintBlock = form.slice(hintStart, form.indexOf('];', hintStart));
   const questionLines = hintBlock.split('\n').filter((line) => line.trim().startsWith("'"));

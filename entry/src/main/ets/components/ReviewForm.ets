@@ -10,6 +10,7 @@ import { PlanItem } from '../model/PlanItem';
 import { ReviewPeriod } from '../model/ReviewPeriod';
 import { SecurityLevel, strictestSecurityLevel } from '../model/SecurityLevel';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { ROUTES } from '../navigation/Routes';
 import { SettingsStore } from '../settings/SettingsStore';
 import { MetaMetricsService } from '../settings/MetaMetricsService';
@@ -22,7 +23,6 @@ import { isPlanDate } from '../plan/PlanValidation';
 import { PlanService } from '../plan/PlanService';
 import { RelationListItem } from '../relation/RelationListItem';
 import { RelationService } from '../relation/RelationService';
-import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SectionCard } from './SectionCard';
 import { TextButton } from './TextButton';
 import { MaterialPicker } from './MaterialPicker';
@@ -68,17 +68,15 @@ import { StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
 import { EvidenceClass, evidenceClassText } from '../model/EvidenceClass';
 import { AnalysisResult } from '../analysis/types';
 import { longTermSpanDays } from '../analysis/evidence/Span';
-import { EvidenceItemDao } from '../db/dao/EvidenceItemDao';
 import { DbHelper } from '../db/DbHelper';
+import { EvidenceItemDao } from '../db/dao/EvidenceItemDao';
 import {
   RunBreadth,
   RunPlan,
   Situation,
   allocateBudget,
   budgetExhausted,
-  budgetRemaining,
-  planFor,
-  stepDwellSeconds
+  planFor
 } from '../analysis/run/Scheduler';
 import { RunPathEvent, closeRunPath, nextOpenStep, previousOpenStep, reduceRunPath } from '../analysis/run/RunPath';
 import { RunSheetKind, nextSheet } from '../analysis/run/RunSheet';
@@ -118,9 +116,10 @@ const META_QUESTIONS: string[] = [
   '认知、情绪、身体、关系、时间、公共生活各付出了什么？',
   '现在继续、切换、暂停，还是退出？'
 ];
-/** Dominant evidence source per zone; drives the chip colour shared with prediction and relation. */
-const ZONE_SOURCES: EvidenceSource[] = ['practice', 'other_person', 'book', 'public', 'body', 'time'];
+/** Step numerals and names, in the fixed six-zone order. */
+const STEP_NUMERALS: string[] = ['一', '二', '三', '四', '五', '六'];
 const ZONE_SHORT_LABELS: string[] = ['现场', '关系', '模型', '校正', '成本', '修订'];
+const SITUATION_VALUES: Situation[] = ['task', 'relation', 'mixed'];
 const DOMAIN = 0x0000;
 const TAG = 'CogitLucidReviewForm';
 
@@ -141,8 +140,8 @@ export struct ReviewForm {
   @Param walkSample: boolean = false;
   /** Step the form opens on; -1 keeps the arrangement's first open step. */
   @Param startZone: number = -1;
-  @Event onBackToPlan: () => void = () => {};
-  /** Opens one of the pages this step needs; the host owns the stack. */
+  /** Host command, e.g. terminate:12 or discard:13; the suffix only makes the value new. */
+  @Param command: string = '';
   @Event onOpenRoute: (route: string) => void = () => {};
   @Event onOpenEntry: (route: string, params: ReviewEntryParams) => void = () => {};
   @Event onOpenChat: (runId: string) => void = () => {};
@@ -443,6 +442,19 @@ export struct ReviewForm {
     this.applyTemplate();
   }
 
+  /** Menu commands come from the host title bar; the suffix only makes each value new. */
+  @Monitor('command')
+  onCommand(): void {
+    const kind = this.command.split(':')[0];
+    if (kind === 'terminate') {
+      this.terminateRun();
+    } else if (kind === 'discard') {
+      this.discardRun();
+    } else if (kind === 'more') {
+      this.requestSheet('more');
+    }
+  }
+
   /**
    * A saved arrangement replaces the defaults for this session. The app never picks one
    * for the author and never reorders them by how often they were used.
@@ -523,38 +535,16 @@ export struct ReviewForm {
     return base;
   }
 
-  /** This step's share of the plan actually in force, in seconds. */
-  private stepShareSeconds(): number {
-    const plan = this.runPlan();
-    const index = plan.steps.indexOf(this.activeZone);
-    if (index < 0 || index >= plan.perStepSeconds.length) {
-      return 0;
-    }
-    return plan.perStepSeconds[index];
-  }
-
   @Builder
   runHeader() {
     RunHeader({
-      situation: this.situation,
-      depth: this.depth === 'quick' ? 'surface' : 'deep',
-      breadth: this.breadth,
+      stepLabel: `${STEP_NUMERALS[this.activeZone]} · ${ZONE_SHORT_LABELS[this.activeZone]}`,
       elapsedSeconds: this.runElapsed,
       budgetSeconds: this.runPlan().budgetSeconds,
-      remaining: budgetRemaining(this.runElapsed, this.runPlan().budgetSeconds),
-      stepShareSeconds: this.stepShareSeconds(),
-      stepElapsedSeconds: stepDwellSeconds(this.runPath, this.activeZone, this.runElapsed),
-      loweredByBody: this.runPlan().loweredByBody,
       idPrefix: 'review_run',
       showTimer: this.showTimer,
       paused: this.stopCause === 'pause',
-      onSituation: (value: Situation) => {
-        this.situation = value;
-        this.persistDraft();
-      },
-      onTerminate: () => {
-        this.terminateRun();
-      },
+      loweredByBody: this.runPlan().loweredByBody,
       onRest: () => {
         this.restRun();
       },
@@ -1873,77 +1863,48 @@ export struct ReviewForm {
     .alignItems(HorizontalAlign.Center)
   }
 
-  /** Step name and its evidence-source colour, left; 「更多」 opens the sheet holding depth and counts. */
-  @Builder
-  stepCaption(index: number) {
-    Row({ space: AppTheme.spacing.s6 }) {
-      Circle()
-        .width(6)
-        .height(6)
-        .fill(evidenceStyle(ZONE_SOURCES[index]).color)
-      Text(ZONE_SHORT_LABELS[index])
-        .id('run.step.name')
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .lineHeight(roleLineHeight('label'))
-        .fontColor(AppTheme.color.inkQuiet)
-        .layoutWeight(1)
-      Text('更多')
-        .id('run.more.entry')
-        .fontSize(AppTheme.font.caption)
-        .fontWeight(FONT_WEIGHT.caption)
-        .lineHeight(roleLineHeight('label'))
-        .fontColor(AppTheme.color.inkQuiet)
-        .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8 })
-        .constraintSize({ minHeight: AppTheme.spacing.touch })
-        .accessibilityText('更多')
-        .onClick(() => {
-          this.requestSheet('more');
-        })
-    }
-    .width('100%')
-    .alignItems(VerticalAlign.Center)
-  }
-
-  /** Six tiled step cells; closed steps stay visible as cells marked 未开, and a tap opens one. */
+  /** Six numbered cells in one white card; the current step is brand, a closed step stays tappable. */
   @Builder
   stepRail() {
-    Grid() {
+    Row() {
       ForEach([0, 1, 2, 3, 4, LAST_ZONE], (index: number) => {
-        GridItem() {
-          Column() {
-            Text(this.openSteps.includes(index) ? ZONE_SHORT_LABELS[index] : '未开')
-              .id(index === this.activeZone ? 'run.rail.current' : `run_rail_mark_${index}`)
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .lineHeight(roleLineHeight('label'))
-              .fontColor(index === this.activeZone ? AppTheme.color.onPrimary :
-                (this.openSteps.includes(index) ? AppTheme.color.ink : AppTheme.color.inkFaint))
-              .maxLines(1)
-          }
-          .width('100%')
-          .height(AppTheme.spacing.touch)
-          .justifyContent(FlexAlign.Center)
-          .backgroundColor(index === this.activeZone ? AppTheme.color.primary :
-            (this.openSteps.includes(index) ? AppTheme.color.surface : AppTheme.color.page))
-          .borderRadius(AppTheme.radius.sm)
-          .id(`run.rail.${index}`)
-          .onClick(() => {
-            if (!this.openSteps.includes(index)) {
-              this.openStep(index);
-              return;
-            }
-            this.selectStep(index);
-          })
+        Column({ space: 2 }) {
+          Text(STEP_NUMERALS[index])
+            .id(index === this.activeZone ? 'run.rail.current' : `run_rail_mark_${index}`)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(index === this.activeZone ? FontWeight.Bold : FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(index === this.activeZone ? OfficialTokens.color.brand :
+              (this.openSteps.includes(index) ? OfficialTokens.color.textSecondary :
+                OfficialTokens.color.textTertiary))
+          Row()
+            .width(12)
+            .height(2)
+            .backgroundColor(index === this.activeZone ? OfficialTokens.color.brand : Color.Transparent)
+            .borderRadius(1)
         }
+        .id(`run.rail.${index}`)
+        .layoutWeight(1)
+        .height(56)
+        .justifyContent(FlexAlign.Center)
+        .accessibilityText(`${STEP_NUMERALS[index]}，${ZONE_SHORT_LABELS[index]}`)
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
+        .onClick(() => {
+          if (!this.openSteps.includes(index)) {
+            this.openStep(index);
+            return;
+          }
+          this.selectStep(index);
+        })
       }, (index: number) => `rail_${index}`)
     }
-    .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')
-    .columnsGap(AppTheme.spacing.s8)
-    .rowsGap(AppTheme.spacing.s8)
     .width('100%')
-    .height(64)
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
+    .height(56)
+    .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+    .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+    .backgroundColor(OfficialTokens.color.listCard)
+    .borderRadius(OfficialTokens.radius.card)
+    .alignItems(VerticalAlign.Center)
   }
 
   /** The empty state lives in the placeholder: one sentence for the scene, blank allowed elsewhere. */
@@ -1995,7 +1956,7 @@ export struct ReviewForm {
   @Builder
   stepHints() {
     Column({ space: AppTheme.spacing.s4 }) {
-      Text(this.hintsOpen ? '收起' : '提示')
+      Text(this.hintsOpen ? '提示 · 收起' : '提示')
         .id('run.hints.toggle')
         .fontSize(AppTheme.font.body)
         .fontColor(AppTheme.color.inkQuiet)
@@ -2084,32 +2045,6 @@ export struct ReviewForm {
     .alignItems(VerticalAlign.Center)
   }
 
-  /** One fold-back path: the previous open step, absent when the current step is first. */
-  @Builder
-  backEntry() {
-    if (this.previousStep() !== null) {
-      Text(this.backLabel())
-        .id('run.step.back')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.inkQuiet)
-        .textAlign(TextAlign.Center)
-        .width('100%')
-        .height(AppTheme.spacing.touch)
-        .accessibilityText(this.backLabel())
-        .onClick(() => {
-          const previous = this.previousStep();
-          if (previous !== null) {
-            this.selectStep(previous);
-          }
-        })
-    }
-  }
-
-  private backLabel(): string {
-    const previous = this.previousStep();
-    return previous === null ? '' : `返回「${ZONE_SHORT_LABELS[previous]}」`;
-  }
-
   /** A blocked or failed save states its reason directly above the keys. */
   @Builder
   saveNotice() {
@@ -2146,93 +2081,89 @@ export struct ReviewForm {
     }
   }
 
-  /** Save and stop, next, discard; one Grid row with the standard touch side. */
+  /** Previous, let go, next; the last step turns the next key into save and stop. */
   @Builder
   runActions() {
-    Grid() {
-      GridItem() {
-        Text('保存并停')
-          .id('run.step.save')
-          .fontSize(AppTheme.font.subtitle)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary)
-          .textAlign(TextAlign.Center)
-          .height(AppTheme.spacing.touch)
-          .width('100%')
-          .backgroundColor(this.isSaving || !this.saveAllowed() ?
-            AppTheme.color.primaryDisabled : AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.control)
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-          .enabled(this.isSaving ? false : this.saveAllowed())
-          .accessibilityText('保存并停')
-          .onClick(() => {
-            if (this.isSaving) {
-              return;
-            }
+    Row({ space: OfficialTokens.metric.gapVp }) {
+      Text('上一步')
+        .id('run.step.prev')
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .textAlign(TextAlign.Center)
+        .layoutWeight(1)
+        .height(OfficialTokens.size.touch)
+        .opacity(this.previousStep() === null ? 0.4 : 1)
+        .enabled(this.previousStep() !== null)
+        .accessibilityText('上一步')
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
+        .onClick(() => {
+          const previous = this.previousStep();
+          if (previous !== null) {
+            this.selectStep(previous);
+          }
+        })
+
+      Text('放下')
+        .id('run.step.letgo')
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .textAlign(TextAlign.Center)
+        .layoutWeight(1)
+        .height(OfficialTokens.size.touch)
+        .opacity(this.saveAllowed() && !this.isSaving ? 1 : 0.4)
+        .enabled(this.saveAllowed() && !this.isSaving)
+        .accessibilityText('放下并保存')
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
+        .onClick(() => {
+          if (!this.isSaving && this.saveAllowed()) {
             this.complete();
-          })
-      }
-      GridItem() {
+          }
+        })
+
+      if (this.nextStepEnabled()) {
         Text('下一步')
           .id('run.step.next')
-          .fontSize(AppTheme.font.body)
-          .fontColor(this.nextStepEnabled() ? AppTheme.color.ink : AppTheme.color.inkFaint)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.onBrand)
           .textAlign(TextAlign.Center)
-          .height(AppTheme.spacing.touch)
-          .width('100%')
-          .border({ width: 1, color: AppTheme.color.border })
-          .borderRadius(AppTheme.radius.control)
-          .enabled(this.nextStepEnabled())
+          .layoutWeight(1)
+          .height(OfficialTokens.size.touch)
+          .backgroundColor(OfficialTokens.color.brand)
+          .borderRadius(OfficialTokens.radius.button)
           .accessibilityText('下一步')
+          .clickEffect({ level: ClickEffectLevel.LIGHT })
           .onClick(() => {
             this.goNextStep();
           })
-      }
-      GridItem() {
-        Text('舍弃')
-          .id('run.step.discard')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.inkQuiet)
+      } else {
+        Text('保存并停')
+          .id('run.step.save')
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.onBrand)
+          .opacity(this.saveAllowed() && !this.isSaving ? 1 : 0.4)
           .textAlign(TextAlign.Center)
-          .height(AppTheme.spacing.touch)
-          .width('100%')
-          .accessibilityText('舍弃')
+          .layoutWeight(1)
+          .height(OfficialTokens.size.touch)
+          .backgroundColor(OfficialTokens.color.brand)
+          .borderRadius(OfficialTokens.radius.button)
+          .enabled(this.saveAllowed() && !this.isSaving)
+          .accessibilityText('保存并停')
+          .clickEffect({ level: ClickEffectLevel.LIGHT })
           .onClick(() => {
-            this.discardRun();
+            if (!this.isSaving && this.saveAllowed()) {
+              this.complete();
+            }
           })
       }
     }
-    .columnsTemplate('1fr 1fr 1fr')
-    .columnsGap(AppTheme.spacing.s8)
     .width('100%')
-    .height(AppTheme.spacing.touch)
-  }
-
-  /** The plan this run came from; the page menu carries the same way back. */
-  @Builder
-  planReturn() {
-    if (this.planNodeId.length > 0) {
-      Row({ space: AppTheme.spacing.s8 }) {
-        Text('来自计划节点')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.inkQuiet)
-        Blank()
-        Row({ space: AppTheme.spacing.s4 }) {
-          Text('返回节点')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.inkQuiet)
-          SymbolGlyph($r('sys.symbol.chevron_forward'))
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor([AppTheme.color.inkQuiet])
-        }
-        .height(AppTheme.spacing.touch)
-        .onClick(() => {
-          this.onBackToPlan();
-        })
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-    }
+    .alignItems(VerticalAlign.Center)
   }
 
   /** Opens one object editor as a half-modal sheet; the trigger stays visible in its step. */
@@ -2434,6 +2365,8 @@ export struct ReviewForm {
       .width('100%')
       Scroll() {
         Column({ space: AppTheme.spacing.s16 }) {
+          this.noReasonEntry()
+          this.situationEditor()
           this.depthEditor()
           Column({ space: AppTheme.spacing.s8 }) {
             Row() {
@@ -3095,28 +3028,6 @@ export struct ReviewForm {
               .width('100%')
           }
 
-          if (index === 0) {
-            Row({ space: AppTheme.spacing.s6 }) {
-              Text(`已选材料 ${this.selectedMaterialIds.length} 条`)
-                .id('run.material.count')
-                .fontSize(AppTheme.font.caption)
-                .lineHeight(roleLineHeight('label'))
-                .fontColor(AppTheme.color.inkQuiet)
-                .layoutWeight(1)
-              SymbolGlyph($r('sys.symbol.chevron_forward'))
-                .fontSize(AppTheme.font.note)
-                .fontColor([AppTheme.color.inkQuiet])
-            }
-            .id('run.material.open')
-            .width('100%')
-            .constraintSize({ minHeight: AppTheme.spacing.touch })
-            .alignItems(VerticalAlign.Center)
-            .accessibilityText(`已选材料 ${this.selectedMaterialIds.length} 条`)
-            .onClick(() => {
-              this.requestSheet('material');
-            })
-          }
-
           TextArea({ text: this.zoneText(index), placeholder: this.zonePlaceholder(index) })
             .fontSize(AppTheme.font.bodyStrong)
             .height(140)
@@ -3228,6 +3139,34 @@ export struct ReviewForm {
       .border({ width: 0.5, color: AppTheme.color.border })
       .id(`zone_${index}`)
     }, (index: number) => `${index}`)
+  }
+
+  /** The scene's material row: its own white card under the input, opening the picker. */
+  @Builder
+  materialRow() {
+    Row({ space: AppTheme.spacing.s6 }) {
+      Text(`已选材料 ${this.selectedMaterialIds.length} 条`)
+        .id('run.material.count')
+        .fontSize(AppTheme.font.bodyStrong)
+        .lineHeight(roleLineHeight('body'))
+        .fontColor(AppTheme.color.ink)
+        .layoutWeight(1)
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(AppTheme.font.note)
+        .fontColor([AppTheme.color.inkQuiet])
+    }
+    .id('run.material.open')
+    .width('100%')
+    .height(56)
+    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .backgroundColor(AppTheme.color.surface)
+    .borderRadius(AppTheme.radius.card)
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(`已选材料 ${this.selectedMaterialIds.length} 条`)
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      this.requestSheet('material');
+    })
   }
 
   @Builder
@@ -3438,9 +3377,49 @@ export struct ReviewForm {
     .alignItems(HorizontalAlign.Start)
   }
 
+  private situationText(value: Situation): string {
+    if (value === 'task') {
+      return '任务';
+    }
+    if (value === 'relation') {
+      return '关系';
+    }
+    return '混合';
+  }
+
+  /** Situation left the first screen; it now sits with the depth and the counts in 更多. */
   @Builder
-  depthChip(value: WorkDepth, label: string) {
-    Text(label)
+  situationEditor() {
+    Column({ space: 6 }) {
+      Text('这次面对什么')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppTheme.color.text)
+        .width('100%')
+      Flex({ wrap: FlexWrap.Wrap }) {
+        ForEach(SITUATION_VALUES, (value: Situation) => {
+          Text(this.situationText(value))
+            .id(`review_run_situation_${value}`)
+            .fontSize(AppTheme.font.caption)
+            .fontColor(this.situation === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+            .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
+            .margin({ right: AppTheme.spacing.s6 })
+            .backgroundColor(this.situation === value ? AppTheme.color.tint : AppTheme.color.chip)
+            .borderRadius(AppTheme.radius.sm)
+            .onClick(() => {
+              this.situation = value;
+              this.persistDraft();
+            })
+        }, (value: Situation) => value)
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  depthChip(value: WorkDepth, label: string) {    Text(label)
       .id(`review_depth_${value}`)
       .fontSize(AppTheme.font.caption)
       .fontColor(this.depth === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
@@ -3835,7 +3814,6 @@ export struct ReviewForm {
           Scroll(this.scroller) {
             Column({ space: AppTheme.spacing.s16 }) {
               Column({ space: AppTheme.spacing.s8 }) {
-                this.stepCaption(this.activeZone)
                 Text(ZONE_HINTS[this.activeZone])
                   .id('run.step.question')
                   .fontSize(AppTheme.font.title)
@@ -3854,10 +3832,13 @@ export struct ReviewForm {
                 this.loadSkeleton()
               } else {
                 Column({ space: AppTheme.spacing.s8 }) {
+                  this.zoneSection(this.activeZone)
+                  if (this.activeZone === 0) {
+                    this.materialRow()
+                  }
                   ForEach([this.activeZone], (zone: number) => {
                     this.stepHints()
                   }, (zone: number) => `hints_${zone}`)
-                  this.zoneSection(this.activeZone)
                   if (this.activeZone === 0 && this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
                     ReviewPromptPanel({
                       period: this.period,
@@ -3888,9 +3869,6 @@ export struct ReviewForm {
               if (this.metaOpen) {
                 this.metaPanel()
               } else {
-                this.planReturn()
-                this.noReasonEntry()
-                this.backEntry()
                 this.saveNotice()
                 this.runActions()
               }

@@ -2,9 +2,9 @@ import { ReviewPeriod } from '../model/ReviewPeriod';
 import { MetaStateStore } from '../settings/MetaStateStore';
 import { ReviewForm } from '../components/ReviewForm';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
-import { ChoiceChip } from '../components/ChoiceChip';
 import { ROUTES } from '../navigation/Routes';
 import { ChatEntryParams, PlanNodeParams, ReviewRouteParams } from '../navigation/RouteParams';
 import { RunTemplate } from '../model/RunTemplate';
@@ -12,10 +12,16 @@ import { RunTemplateService } from '../run/RunTemplateService';
 import { ReviewEntryParams, compactEntryParams } from '../review/StepEntry';
 import { term } from '../settings/Terms';
 
-/** Review session shell: week and month tabs, each owning its own draft. */
+/**
+ * Review session shell: one period at a time. The period, the walk arrangement and the run's
+ * stopping actions live in one 更多 sheet opened from the title bar; the form below owns the run.
+ */
 @ComponentV2
 export struct ReviewPage {
-  @Local activeTab: number = 0;
+  @Local period: ReviewPeriod = ReviewPeriod.WEEK;
+  @Local actionsVisible: boolean = false;
+  /** Host command for the form, e.g. terminate:... or discard:...; the suffix only makes it new. */
+  @Local command: string = '';
   @Local planId: string = '';
   @Local planNodeId: string = '';
   @Local templates: RunTemplate[] = [];
@@ -52,17 +58,18 @@ export struct ReviewPage {
   }
 
   private actionsMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    const items: Array<HdsNavigationMenuItemOptions> = [];
-    if (this.planNodeId.length > 0) {
-      items.push({ content: { label: '返回节点', type: TextStyleMode.NORMAL, componentId: 'review_menu_node', action: () => { this.openPlanNode(); } } });
-    }
-    items.push({ content: { label: '已放下', type: TextStyleMode.NORMAL, componentId: 'review_open_let_go', action: () => { if (this.navStack !== null) { this.navStack.pushPathByName(ROUTES.LET_GO, null); } } } });
-    items.push({ content: { label: '历史', type: TextStyleMode.NORMAL, componentId: 'review_menu_history', action: () => { if (this.navStack !== null) { this.navStack.pushPathByName(ROUTES.REVIEW_HISTORY, null); } } } });
-    items.push({ content: { label: 'Agent', type: TextStyleMode.NORMAL, componentId: 'review_menu_agent', action: () => { if (this.navStack !== null) { this.navStack.pushPathByName(ROUTES.REVIEW_AGENT, null); } } } });
-    return items;
+    return [{
+      content: {
+        label: '更多',
+        type: TextStyleMode.NORMAL,
+        componentId: 'review_menu_more',
+        action: () => {
+          this.actionsVisible = true;
+        }
+      }
+    }];
   }
 
-  /** Opens a page named by the step that uses it; the step keeps its draft on return. */
   private openRoute(route: string, params: ReviewEntryParams = {}): void {
     if (this.navStack === null) {
       return;
@@ -70,7 +77,6 @@ export struct ReviewPage {
     this.navStack.pushPathByName(route, compactEntryParams(params));
   }
 
-  /** Carries the saved run into a conversation; an empty id opens the free conversation. */
   private openChat(runId: string): void {
     if (this.navStack === null) {
       return;
@@ -90,6 +96,21 @@ export struct ReviewPage {
     }
     const params: PlanNodeParams = { nodeId: this.planNodeId };
     this.navStack.pushPathByName(ROUTES.PLAN_NODE, params);
+  }
+
+  private closeActions(): void {
+    this.actionsVisible = false;
+  }
+
+  /** One command reaches the form through the monitored param; the suffix makes each value new. */
+  private sendCommand(kind: string): void {
+    this.command = `${kind}:${Date.now()}`;
+    this.closeActions();
+  }
+
+  private togglePeriod(): void {
+    this.period = this.period === ReviewPeriod.WEEK ? ReviewPeriod.MONTH : ReviewPeriod.WEEK;
+    this.closeActions();
   }
 
   build() {
@@ -124,131 +145,205 @@ export struct ReviewPage {
   @Builder
   reviewBody() {
     Column() {
-      this.templateBar()
-      Tabs({ barPosition: BarPosition.Start, index: this.activeTab }) {
-        TabContent() {
-          ReviewForm({
-            period: ReviewPeriod.WEEK,
-            monitorLevel: this.monitorLevel,
-            noReasonMode: this.noReasonMode,
-            planId: this.planId,
-            planNodeId: this.planNodeId,
-            template: this.chosen,
-            walkScene: this.walkScene,
-            walkMaterialId: this.walkMaterialId,
-            walkSample: this.walkSample,
-            startZone: this.startZone,
-            onBackToPlan: () => {
-              this.openPlanNode();
-            },
-            onOpenRoute: (route: string) => {
-              this.openRoute(route);
-            },
-            onOpenEntry: (route: string, params: ReviewEntryParams) => {
-              this.openRoute(route, params);
-            },
-            onOpenChat: (runId: string) => {
-              this.openChat(runId);
-            }
-          })
-        }
-        .tabBar(`周${term('review')}`)
-
-        TabContent() {
-          ReviewForm({
-            period: ReviewPeriod.MONTH,
-            monitorLevel: this.monitorLevel,
-            noReasonMode: this.noReasonMode,
-            template: this.chosen,
-            startZone: this.startZone,
-            onOpenRoute: (route: string) => {
-              this.openRoute(route);
-            },
-            onOpenEntry: (route: string, params: ReviewEntryParams) => {
-              this.openRoute(route, params);
-            },
-            onOpenChat: (runId: string) => {
-              this.openChat(runId);
-            }
-          })
-        }
-        .tabBar(`月${term('review')}`)
+      if (this.period === ReviewPeriod.WEEK) {
+        ReviewForm({
+          period: ReviewPeriod.WEEK,
+          monitorLevel: this.monitorLevel,
+          noReasonMode: this.noReasonMode,
+          planId: this.planId,
+          planNodeId: this.planNodeId,
+          template: this.chosen,
+          walkScene: this.walkScene,
+          walkMaterialId: this.walkMaterialId,
+          walkSample: this.walkSample,
+          startZone: this.startZone,
+          command: this.command,
+          onOpenRoute: (route: string) => {
+            this.openRoute(route);
+          },
+          onOpenEntry: (route: string, params: ReviewEntryParams) => {
+            this.openRoute(route, params);
+          },
+          onOpenChat: (runId: string) => {
+            this.openChat(runId);
+          }
+        })
+      } else {
+        ReviewForm({
+          period: ReviewPeriod.MONTH,
+          monitorLevel: this.monitorLevel,
+          noReasonMode: this.noReasonMode,
+          template: this.chosen,
+          startZone: this.startZone,
+          command: this.command,
+          onOpenRoute: (route: string) => {
+            this.openRoute(route);
+          },
+          onOpenEntry: (route: string, params: ReviewEntryParams) => {
+            this.openRoute(route, params);
+          },
+          onOpenChat: (runId: string) => {
+            this.openChat(runId);
+          }
+        })
       }
-      .barMode(BarMode.Fixed)
-      .barHeight(44)
-      .onChange((index: number) => {
-        this.activeTab = index;
-      })
-      .width('100%')
-      .layoutWeight(1)
-      .backgroundColor(Color.Transparent)
     }
     .width('100%')
     .height('100%')
+    .bindSheet($$this.actionsVisible, this.actionsSheet(), {
+      detents: [SheetSize.LARGE],
+      detentSelection: SheetSize.LARGE,
+      dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
+      backgroundColor: OfficialTokens.color.sheet
+    })
   }
 
-  /** The author's own arrangements; picking one is optional and the app never recommends one. */
+  /** One sheet for the run's surroundings: period, arrangement, the stop keys and the other pages. */
   @Builder
-  templateBar() {
+  actionsSheet() {
     Column({ space: OfficialTokens.metric.gapVp }) {
-      Row({ space: OfficialTokens.metric.gapVp }) {
-        Text('按自己的走法开始')
-          .fontSize(OfficialTokens.font.bodyS)
-          .lineHeight(OfficialTokens.metric.lineNote)
-          .fontColor(OfficialTokens.color.textSecondary)
-        Blank().layoutWeight(1)
-        Text('编排走法')
-          .id('review_open_templates')
-          .fontSize(OfficialTokens.font.bodyM)
-          .fontColor(OfficialTokens.color.brand)
-          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
-          .constraintSize({ minHeight: OfficialTokens.size.touch })
-          .onClick(() => {
+      Text('更多')
+        .fontSize(OfficialTokens.font.titleS)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+
+      Scroll() {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          this.actionRow('review.menu.period',
+            this.period === ReviewPeriod.WEEK ? '改做月运行' : '改做周运行', () => {
+              this.togglePeriod();
+            })
+
+          Text('这次按什么走法')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .width('100%')
+            .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL, top: OfficialTokens.size.gapS })
+          this.templateRow(null, '默认六步')
+          ForEach(this.templates, (item: RunTemplate) => {
+            this.templateRow(item, item.name)
+          }, (item: RunTemplate) => item.id)
+          this.actionRow('review.menu.templates', '编排走法', () => {
+            this.closeActions();
             if (this.navStack !== null) {
               this.navStack.pushPathByName(ROUTES.RUN_TEMPLATE, null, () => {
                 this.loadTemplates();
               });
             }
           })
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-      if (this.templates.length === 0) {
-        Text('还没有自己的走法，这次按默认六步。')
-          .id('review_no_template')
-          .fontSize(OfficialTokens.font.bodyS)
-          .lineHeight(OfficialTokens.metric.lineNote)
-          .fontColor(OfficialTokens.color.textTertiary)
-          .width('100%')
-      } else {
-        Flex({ wrap: FlexWrap.Wrap }) {
-          ChoiceChip({
-            label: '默认六步',
-            chipId: 'review_template_default',
-            selected: this.chosen === null,
-            onTap: () => {
-              this.chosen = null;
+
+          Divider()
+            .strokeWidth(OfficialTokens.metric.hairlineVp)
+            .color(OfficialTokens.color.divider)
+            .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+
+          this.actionRow('review.menu.terminate', '终止这次运行', () => {
+            this.sendCommand('terminate');
+          })
+          this.actionRow('review.menu.discard', '舍弃这次运行', () => {
+            this.sendCommand('discard');
+          })
+          this.actionRow('review.menu.more', '这步的深度与计数', () => {
+            this.sendCommand('more');
+          })
+
+          Divider()
+            .strokeWidth(OfficialTokens.metric.hairlineVp)
+            .color(OfficialTokens.color.divider)
+            .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+
+          if (this.planNodeId.length > 0) {
+            this.actionRow('review.menu.node', '返回计划节点', () => {
+              this.closeActions();
+              this.openPlanNode();
+            })
+          }
+          this.actionRow('review.menu.history', '历史', () => {
+            this.closeActions();
+            if (this.navStack !== null) {
+              this.navStack.pushPathByName(ROUTES.REVIEW_HISTORY, null);
             }
           })
-          ForEach(this.templates, (item: RunTemplate) => {
-            ChoiceChip({
-              label: item.name,
-              chipId: `review_template_${item.id}`,
-              selected: this.chosen !== null && this.chosen.id === item.id,
-              onTap: () => {
-                this.chosen = item;
-              }
-            })
-          }, (item: RunTemplate) => item.id)
+          this.actionRow('review.menu.letgo', '已放下', () => {
+            this.closeActions();
+            if (this.navStack !== null) {
+              this.navStack.pushPathByName(ROUTES.LET_GO, null);
+            }
+          })
+          this.actionRow('review.menu.agent', 'Agent', () => {
+            this.closeActions();
+            if (this.navStack !== null) {
+              this.navStack.pushPathByName(ROUTES.REVIEW_AGENT, null);
+            }
+          })
         }
         .width('100%')
+        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
     }
     .width('100%')
-    .padding({
-      left: OfficialTokens.size.pageStart,
-      right: OfficialTokens.size.pageEnd,
-      top: OfficialTokens.size.gapM
+    .height('100%')
+    .padding({ top: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapL })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  actionRow(rowId: string, label: string, action: () => void) {
+    Row() {
+      Text(label)
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .layoutWeight(1)
+    }
+    .id(rowId)
+    .width('100%')
+    .height(OfficialTokens.metric.listRowVp)
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(label)
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      action();
+    })
+  }
+
+  @Builder
+  templateRow(template: RunTemplate | null, label: string) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
+      Text(label)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .layoutWeight(1)
+      if ((template === null && this.chosen === null) ||
+        (template !== null && this.chosen !== null && this.chosen.id === template.id)) {
+        SymbolGlyph($r('sys.symbol.checkmark'))
+          .fontSize(OfficialTokens.size.rowIcon)
+          .fontColor([OfficialTokens.color.brand])
+      }
+    }
+    .id(template === null ? 'review.template.default' : `review.template.${template.id}`)
+    .width('100%')
+    .height(OfficialTokens.metric.listRowVp)
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(label)
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      this.chosen = template;
+      this.closeActions();
     })
   }
 
