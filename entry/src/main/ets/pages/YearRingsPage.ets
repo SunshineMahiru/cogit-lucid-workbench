@@ -6,11 +6,10 @@ import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { TextButton } from '../components/TextButton';
 import { showFeedback } from '../components/Feedback';
-import { WhySheet, WHY_RINGS_WIDTH } from '../components/WhySheet';
 import { YearRingsChart } from '../components/charts/YearRingsChart';
 import { DbHelper } from '../db/DbHelper';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
-import { Ring, RINGS_CANNOT_SAY, YearRings, buildRings, materialsInWeek, ringsNotice, weekIndexOf } from '../analysis/note/Rings';
+import { Ring, YearRings, buildRings, materialsInWeek, ringsNotice, weekIndexOf } from '../analysis/note/Rings';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { NoteDetailParams } from '../navigation/RouteParams';
 import { ROUTES } from '../navigation/Routes';
@@ -187,7 +186,7 @@ export struct YearRingsPage {
     if (this.sheetKind === 'more') {
       return 400;
     }
-    return this.sheetKind === 'why' ? 360 : 640;
+    return 640;
   }
 
   private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
@@ -201,16 +200,6 @@ export struct YearRingsPage {
             this.openSheet('more');
           }
         }
-      },
-      {
-        content: {
-          label: '为什么',
-          type: TextStyleMode.NORMAL,
-          componentId: 'rings.why.entry',
-          action: () => {
-            this.openSheet('why');
-          }
-        }
       }
     ];
   }
@@ -220,7 +209,7 @@ export struct YearRingsPage {
   }
 
   private exportLabel(): string {
-    return this.exporting ? '导出中' : '导出为图片';
+    return this.exporting ? '导出中' : '导出这一年';
   }
 
   private exportBlockedReason(): string {
@@ -288,12 +277,35 @@ export struct YearRingsPage {
 
   @Builder
   figureSkeleton() {
-    Column()
-      .id('rings.skeleton')
-      .width('100%')
-      .aspectRatio(1)
-      .backgroundColor(AppTheme.color.track)
-      .borderRadius(AppTheme.radius.lg)
+    Stack({ alignContent: Alignment.Center }) {
+      Circle()
+        .width('100%')
+        .aspectRatio(1)
+        .fill(Color.Transparent)
+        .stroke(AppTheme.color.track)
+        .strokeWidth(1.5)
+      Circle()
+        .width('78%')
+        .aspectRatio(1)
+        .fill(Color.Transparent)
+        .stroke(AppTheme.color.track)
+        .strokeWidth(1.5)
+      Circle()
+        .width('56%')
+        .aspectRatio(1)
+        .fill(Color.Transparent)
+        .stroke(AppTheme.color.track)
+        .strokeWidth(1.5)
+      Circle()
+        .width('34%')
+        .aspectRatio(1)
+        .fill(Color.Transparent)
+        .stroke(AppTheme.color.track)
+        .strokeWidth(1.5)
+    }
+    .id('rings.skeleton')
+    .width('100%')
+    .aspectRatio(1)
   }
 
   /** The figure fills the content width and stays square; the year sits in its centre. */
@@ -424,22 +436,38 @@ export struct YearRingsPage {
   /** One line into the week list; a week's traces live inside that list. */
   @Builder
   weekEntry() {
-    Row({ space: AppTheme.spacing.s8 }) {
-      Text('按周查看')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.ink)
-        .layoutWeight(1)
+    Row({ space: AppTheme.spacing.s24 }) {
+      Text('按周打开')
+        .id('rings.week.open')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontColor(AppTheme.color.primary)
+        .constraintSize({ minHeight: AppTheme.spacing.touch })
+        .textAlign(TextAlign.Center)
+        .onClick(() => {
+          if (this.sheetOpen()) {
+            return;
+          }
+          this.openWeekSheet(null);
+        })
+      Text(this.exportLabel())
+        .id('rings.export.open')
+        .fontSize(AppTheme.font.bodyStrong)
+        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontColor(AppTheme.color.primary)
+        .opacity(this.exportEnabled() ? 1 : 0.4)
+        .constraintSize({ minHeight: AppTheme.spacing.touch })
+        .textAlign(TextAlign.Center)
+        .onClick(() => {
+          this.runExport();
+        })
+      Blank()
     }
-    .id('rings.week.entry')
+    .id('rings.actions')
     .width('100%')
     .constraintSize({ minHeight: AppTheme.spacing.touch })
     .alignItems(VerticalAlign.Center)
-    .onClick(() => {
-      if (this.sheetOpen()) {
-        return;
-      }
-      this.openWeekSheet(null);
-    })
+    .margin({ top: AppTheme.spacing.s8 })
   }
 
   @Builder
@@ -658,23 +686,11 @@ export struct YearRingsPage {
   }
 
   @Builder
-  whySheetView() {
-    Column() {
-      WhySheet({ body: WHY_RINGS_WIDTH, bullets: RINGS_CANNOT_SAY })
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor(sheetHex())
-  }
-
-  @Builder
   sheetBody() {
     if (this.sheetKind === 'more') {
       this.moreSheet()
     } else if (this.sheetKind === 'week') {
       this.weekSheet()
-    } else {
-      this.whySheetView()
     }
   }
 
@@ -698,6 +714,14 @@ export struct YearRingsPage {
           }
           this.sentenceBlock()
           this.weekEntry()
+          if (this.exportError.length > 0) {
+            Text(this.exportError)
+              .id('rings.export.error')
+              .fontSize(AppTheme.font.note)
+              .lineHeight(roleLineHeight('note'))
+              .fontColor(AppTheme.color.inkQuiet)
+              .width('100%')
+          }
         }
       }
       .width('100%')

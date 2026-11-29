@@ -6350,6 +6350,7 @@ test('年轮五十二圈不断裂，空白周仍在圈上', () => {
 test('年轮页面画圈可点，不作年度评级', () => {
   const chart = fs.readFileSync('entry/src/main/ets/components/charts/YearRingsChart.ets', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/YearRingsPage.ets', 'utf8');
+  const rings = fs.readFileSync('entry/src/main/ets/analysis/note/Rings.ts', 'utf8');
   const dao = fs.readFileSync('entry/src/main/ets/db/dao/ExperienceMaterialDao.ts', 'utf8');
   const placement = fs.readFileSync('entry/src/main/ets/navigation/EntryPlacement.ts', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
@@ -6364,7 +6365,8 @@ test('年轮页面画圈可点，不作年度评级', () => {
   assert.ok(dao.includes('async queryYear('));
   assert.ok(page.includes('buildRings(materials, this.year)'));
   assert.ok(page.includes('它仍然在圈上'));
-  assert.ok(page.includes('RINGS_CANNOT_SAY'));
+  assert.ok(rings.includes('RINGS_CANNOT_SAY'));
+  assert.strictEqual(page.includes('RINGS_CANNOT_SAY'), false);
   assert.ok(page.includes("id('rings_notice')"));
   // 点任一圈进入那一周的痕迹，逐条可点开原记录。
   assert.ok(page.includes('materialsInWeek(this.yearMaterials, this.year, ring.week)'));
@@ -6386,7 +6388,8 @@ test('年轮首屏三块与三层半模态', () => {
   assert.ok(page.includes("id('rings.sentence.save')"));
   assert.ok(page.includes("id('rings.sentence.line')"));
   assert.ok(page.includes('写一句这一年想留下的'));
-  assert.ok(page.includes("id('rings.week.entry')"));
+  assert.ok(page.includes("id('rings.week.open')"));
+  assert.ok(page.includes("id('rings.export.open')"));
   // 空态、加载、错误。
   assert.ok(page.includes("id('rings.skeleton')"));
   assert.ok(page.includes("id('rings_notice')"));
@@ -6402,17 +6405,17 @@ test('年轮首屏三块与三层半模态', () => {
   assert.ok(page.includes("id('rings.more.sheet')"));
   assert.ok(page.includes("id('rings.year')"));
   assert.ok(page.includes("id('rings.export')"));
-  assert.ok(page.includes('导出为图片'));
+  assert.ok(page.includes('导出这一年'));
   assert.ok(page.includes('ringsExportFileName'));
   assert.ok(page.includes("id('rings.week.sheet')"));
   assert.ok(page.includes('rings.week.row_'));
   assert.ok(page.includes('· ${ring.count} 条'));
   assert.ok(page.includes('weekSummary(ring.week)'));
   assert.ok(page.includes("buttonId: 'rings.week.back'"));
-  // 为什么：固定正文加逐条不可说。
+  // 解释入口按设计撤下；固定正文与逐条不可说仍保留在 WhySheet 中。
   assert.ok(why.includes("export const WHY_RINGS_WIDTH = '中心是年初，最外是当下。"));
-  assert.ok(page.includes('WHY_RINGS_WIDTH'));
-  assert.ok(page.includes('bullets: RINGS_CANNOT_SAY'));
+  assert.strictEqual(page.includes('WHY_RINGS_WIDTH'), false);
+  assert.strictEqual(page.includes('RINGS_CANNOT_SAY'), false);
   assert.ok(why.includes("Text(`· ${line}`)"));
   // 一年一句经加密速记保存，页面接上存储。
   assert.ok(page.includes('YearSentenceService'));
