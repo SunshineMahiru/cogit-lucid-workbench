@@ -1,4 +1,4 @@
-import { mediaquery, SymbolGlyphModifier, window } from '@kit.ArkUI';
+import { SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { HdsTabs, HdsTabsController, DividerMode, hdsMaterial } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
@@ -19,6 +19,7 @@ import { MineView } from '../views/MineView';
 import { ROUTES } from '../navigation/Routes';
 import { RUN_ENTRIES, RunEntry, runEntryLabel } from '../model/RunTemplate';
 import { LG_MIN_VP, navPlacementFor } from '../theme/Breakpoints';
+import { windowBand } from '../theme/WindowMetrics';
 import { ReviewService } from '../review';
 import { ExperienceMaterial } from '../model/ExperienceMaterial';
 import { PlanService } from '../plan';
@@ -73,7 +74,6 @@ export struct WorkbenchShell {
   @Local sideNav: boolean = false;
   /** Drives external switches, e.g. a page-level back press returning to the trace position. */
   private controller: HdsTabsController = new HdsTabsController();
-  private navListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
   /** Recomputed when the lexicon changes, so the bottom labels need no restart. */
   private lexiconListener: () => void = (): void => {
@@ -92,7 +92,7 @@ export struct WorkbenchShell {
   aboutToAppear(): void {
     this.readBottomInset();
     this.loadLexicon();
-    this.watchNavPlacement();
+    this.applyNavPlacement();
     subscribeTabRefresh(TabKey.TRACE, this.lexiconListener);
     subscribeTabRefresh(TabKey.RUN, this.lexiconListener);
     subscribeTabRefresh(TabKey.LIMIT, this.lexiconListener);
@@ -104,24 +104,12 @@ export struct WorkbenchShell {
     unsubscribeTabRefresh(TabKey.RUN, this.lexiconListener);
     unsubscribeTabRefresh(TabKey.LIMIT, this.lexiconListener);
     unsubscribeTabRefresh(TabKey.MINE, this.lexiconListener);
-    if (this.navListener !== null) {
-      this.navListener.off('change');
-      this.navListener = null;
-    }
   }
 
-  /** The tab bar moves to the side at the wide breakpoint and stays at the bottom below it. */
-  private watchNavPlacement(): void {
-    const listener = this.getUIContext().getMediaQuery().matchMediaSync(`(min-width: ${LG_MIN_VP}vp)`);
-    this.applyNavPlacement(listener.matches);
-    listener.on('change', (result: mediaquery.MediaQueryResult) => {
-      this.applyNavPlacement(result.matches);
-    });
-    this.navListener = listener;
-  }
-
-  private applyNavPlacement(matches: boolean): void {
-    this.sideNav = navPlacementFor(matches ? LG_MIN_VP : 0) === 'side';
+  /** The tab bar moves to the side at the large band; the band is read from the live window. */
+  private applyNavPlacement(): void {
+    const band = windowBand(this.getUIContext());
+    this.sideNav = navPlacementFor(band === 'lg' ? LG_MIN_VP : 0) === 'side';
   }
 
   /** The interface speaks the author's words from the first frame it can. */
@@ -661,6 +649,9 @@ export struct WorkbenchShell {
     .width('100%')
     .height('100%')
     .backgroundColor(OfficialTokens.color.page)
+    .onAreaChange((_oldArea: Area, _newArea: Area) => {
+      this.applyNavPlacement();
+    })
     .bindSheet($$this.startVisible, this.startSheet(), {
       detents: [OfficialTokens.metric.startSheetHeight, SheetSize.LARGE],
       detentSelection: OfficialTokens.metric.startSheetHeight,

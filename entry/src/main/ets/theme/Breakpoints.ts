@@ -62,6 +62,19 @@ export function navPlacementFor(widthVp: number): 'bottom' | 'side' {
   return widthVp >= LG_MIN_VP ? 'side' : 'bottom';
 }
 
+/** Split layouts start with the eight-column band. */
+export function isSplitWindow(bp: Breakpoint): boolean {
+  return bp === 'md' || bp === 'lg';
+}
+
+/**
+ * How long a root page may stay empty before its loading bars appear: 350 ms on a phone-width
+ * window and 400 ms from the medium band on, where reads take longer.
+ */
+export function loadingDelayFor(wide: boolean): number {
+  return wide ? 400 : 350;
+}
+
 /** Grid spans of a split screen; phones stack every column at full twelve. */
 export function splitSpansFor(screen: 'tracks'): ColumnSpan;
 export function splitSpansFor(screen: 'trace'): SplitSpans;

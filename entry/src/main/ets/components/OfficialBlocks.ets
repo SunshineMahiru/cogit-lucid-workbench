@@ -1,4 +1,6 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { loadingDelayFor } from '../theme/Breakpoints';
+import { wideWindow } from '../theme/WindowMetrics';
 import {
   ColorOptions,
   HdsListItemCard,
@@ -322,6 +324,23 @@ export struct OfficialListRow {
 export struct OfficialSkeleton {
   @Param rowCount: number = 2;
   @Param skeletonId: string = '';
+  /** Bars appear only when the read outlasts the window's patience, so a fast read never flashes. */
+  @Local revealed: boolean = false;
+  private revealTimer: number = -1;
+
+  aboutToAppear(): void {
+    const delay = loadingDelayFor(wideWindow(this.getUIContext()));
+    this.revealTimer = setTimeout(() => {
+      this.revealed = true;
+    }, delay);
+  }
+
+  aboutToDisappear(): void {
+    if (this.revealTimer >= 0) {
+      clearTimeout(this.revealTimer);
+      this.revealTimer = -1;
+    }
+  }
 
   private barWidth(index: number): string {
     return SKELETON_WIDTHS[index % SKELETON_WIDTHS.length];
@@ -337,13 +356,15 @@ export struct OfficialSkeleton {
 
   build() {
     Column({ space: OfficialTokens.metric.gapVp }) {
-      ForEach(this.indices(), (index: number) => {
-        Row()
-          .width(this.barWidth(index))
-          .height(OfficialTokens.size.gapL)
-          .backgroundColor(OfficialTokens.color.skeleton)
-          .borderRadius(OfficialTokens.radius.small)
-      }, (index: number) => `${index}`)
+      if (this.revealed) {
+        ForEach(this.indices(), (index: number) => {
+          Row()
+            .width(this.barWidth(index))
+            .height(OfficialTokens.size.gapL)
+            .backgroundColor(OfficialTokens.color.skeleton)
+            .borderRadius(OfficialTokens.radius.small)
+        }, (index: number) => `${index}`)
+      }
     }
     .width('100%')
     .id(this.skeletonId)

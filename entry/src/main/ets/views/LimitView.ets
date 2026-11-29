@@ -1,7 +1,6 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
 import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
-import { mediaquery } from '@kit.ArkUI';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { TodayReading } from '../components/TodayReading';
 import { WhySheet, WHY_LIMIT_EVIDENCE } from '../components/WhySheet';
@@ -15,7 +14,8 @@ import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
-import { GRID_BREAKPOINTS, MD_MIN_VP, splitSpansFor } from '../theme/Breakpoints';
+import { GRID_BREAKPOINTS, isSplitWindow, splitSpansFor } from '../theme/Breakpoints';
+import { windowBand } from '../theme/WindowMetrics';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 
 /** Who carried a cost, in the order the ledger counts them. */
@@ -57,7 +57,6 @@ export struct LimitView {
   /** The document keeps one column on phones and the 5:7 split from 600 vp upward. */
   @Local splitWide: boolean = false;
   private tabListener: (() => void) | null = null;
-  private splitListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
   /** Page scroll source; a second tap on the position returns here. */
   private pageScroller: Scroller = new Scroller();
@@ -66,7 +65,7 @@ export struct LimitView {
   };
 
   aboutToAppear(): void {
-    this.watchSplit();
+    this.applyWindowBand();
     if (this.tabListener === null) {
       this.tabListener = () => {
         if (activeTab() !== TabKey.LIMIT) {
@@ -86,19 +85,11 @@ export struct LimitView {
       unsubscribeTabRefresh(TabKey.LIMIT, this.tabListener);
       this.tabListener = null;
     }
-    if (this.splitListener !== null) {
-      this.splitListener.off('change');
-      this.splitListener = null;
-    }
   }
 
-  private watchSplit(): void {
-    const listener = this.getUIContext().getMediaQuery().matchMediaSync(`(min-width: ${MD_MIN_VP}vp)`);
-    this.splitWide = listener.matches;
-    listener.on('change', (result: mediaquery.MediaQueryResult) => {
-      this.splitWide = result.matches;
-    });
-    this.splitListener = listener;
+  /** One column on phones, the 5:7 split from the medium band on; the band comes from the window. */
+  private applyWindowBand(): void {
+    this.splitWide = isSplitWindow(windowBand(this.getUIContext()));
   }
 
   /** Each source fails on its own; one unreadable source never blanks the rest of the screen. */
@@ -704,6 +695,9 @@ export struct LimitView {
     .width('100%')
     .height('100%')
     .backgroundColor(Color.Transparent)
+    .onAreaChange((_oldArea: Area, _newArea: Area) => {
+      this.applyWindowBand();
+    })
     .bindSheet($$this.whyVisible, this.whySheet(), {
       detents: [OfficialTokens.metric.shortSheetHeight],
       detentSelection: OfficialTokens.metric.shortSheetHeight,
