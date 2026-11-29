@@ -3,7 +3,7 @@ import { OfficialTokens } from '../theme/OfficialTokens';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { IdentityCard } from '../components/IdentityCard';
 import { MyShapeCard } from '../components/MyShapeCard';
-import { OfficialListCard, OfficialListRow } from '../components/OfficialBlocks';
+import { OfficialListCard, OfficialListRow, officialGroupDivider } from '../components/OfficialBlocks';
 import { SectionCard } from '../components/SectionCard';
 import { WhySheet, WHY_SHAPE_GROWS } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
@@ -157,24 +157,31 @@ export struct MineView {
     }
   }
 
+  /** The seven rows form one platform group: the card backboard and hairlines belong to the group. */
   @Builder
   entriesRow() {
-    OfficialListCard({ cardId: 'mine.entries' }) {
-      ForEach(MINE_ENTRIES, (entry: MineEntry, index: number) => {
-        OfficialListRow({
-          rowId: entry.id,
-          primaryText: entry.label,
-          showChevron: true,
-          officialCard: true,
-          inGroup: true,
-          dividerTop: index > 0,
-          a11yText: entry.label,
-          onTap: () => {
-            this.openEntry(entry);
-          }
-        })
+    ListItemGroup() {
+      ForEach(MINE_ENTRIES, (entry: MineEntry) => {
+        ListItem() {
+          OfficialListRow({
+            rowId: entry.id,
+            primaryText: entry.label,
+            showChevron: true,
+            officialCard: true,
+            inGroup: true,
+            a11yText: entry.label,
+            onTap: () => {
+              this.openEntry(entry);
+            }
+          })
+        }
       }, (entry: MineEntry) => entry.id)
     }
+    .divider(officialGroupDivider())
+    .backgroundColor(OfficialTokens.color.listCard)
+    .borderRadius(OfficialTokens.radius.card)
+    .clip(true)
+    .id('mine.entries')
   }
 
   /** One shortcut: a brand square with a white symbol over its label. */
@@ -309,25 +316,29 @@ export struct MineView {
         }
       })
 
-      Scroll(this.pageScroller) {
-        Column({ space: OfficialTokens.metric.gapMVp }) {
+      List({ space: OfficialTokens.metric.gapMVp, scroller: this.pageScroller }) {
+        ListItem() {
           this.identityBlock()
-          this.shortcutsBlock()
-          this.shapeBlock()
-          this.entriesRow()
         }
-        .width('100%')
-        .padding({
-          left: OfficialTokens.size.pageStart,
-          right: OfficialTokens.size.pageEnd,
-          top: OfficialTokens.size.gapM,
-          bottom: OfficialTokens.size.gapL
-        })
+        ListItem() {
+          this.shortcutsBlock()
+        }
+        if (this.settings.shapeEnabled) {
+          ListItem() {
+            this.shapeBlock()
+          }
+        }
+        this.entriesRow()
       }
       .width('100%')
       .layoutWeight(1)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.gapL
+      })
       .scrollBar(BarState.Auto)
-      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')

@@ -19,6 +19,19 @@ import {
 const SKELETON_WIDTHS: string[] = ['62%', '40%', '54%', '34%', '70%', '46%'];
 
 /**
+ * The one hairline between rows of a list group: 1 px, starting past the leading icon and
+ * ending short of the trailing edge. Passed to the platform divider of a List or a group.
+ */
+export function officialGroupDivider(): ListDividerOptions {
+  return {
+    strokeWidth: '1px',
+    color: OfficialTokens.color.divider,
+    startMargin: OfficialTokens.metric.groupDividerStartVp,
+    endMargin: OfficialTokens.metric.groupDividerEndVp
+  };
+}
+
+/**
  * Section title above a group of cards: a quiet secondary line with an optional right action.
  * The caller owns the horizontal page inset; this block only adds vertical space.
  */
@@ -123,6 +136,11 @@ export struct OfficialListRow {
     return this.primaryText.length > 0;
   }
 
+  /** One-line rows take the 56 vp efficiency height; richer rows keep the card's own height. */
+  private singleLine(): boolean {
+    return this.secondaryText.length === 0 && this.description.length === 0;
+  }
+
   private rowRadius(): BorderRadiuses {
     const card: Resource = OfficialTokens.radius.card;
     return {
@@ -169,6 +187,7 @@ export struct OfficialListRow {
           description: this.description.length > 0 ? { text: this.description } : undefined
         },
         suffixItem: this.suffix(),
+        cardHeight: this.singleLine() ? OfficialTokens.metric.listRowVp : undefined,
         cardBackgroundColor: this.inGroup ? Color.Transparent : OfficialTokens.color.listCard,
         cardBorderRadius: this.inGroup ? 0 : OfficialTokens.radius.card,
         onClick: () => {

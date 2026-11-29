@@ -134,6 +134,12 @@ export interface OfficialMetricTokens {
   shortSheetHeight: number;
   /** Medium half-modal detent for the more-entry sheet. */
   mediumSheetHeight: number;
+  /** One-line efficiency list row; measured on device at 56 vp. */
+  listRowVp: number;
+  /** Divider inset of a grouped list, past the 24 vp leading icon and its 12 vp inset. */
+  groupDividerStartVp: number;
+  /** Divider inset at the trailing edge of a grouped list. */
+  groupDividerEndVp: number;
 }
 
 /** The whole alias table; one bundle so a caller needs a single import. */
@@ -249,6 +255,9 @@ export const OfficialTokens: OfficialTokenBundle = {
     tightGapVp: 2,
     timeColumnVp: 80,
     shortSheetHeight: 220,
-    mediumSheetHeight: 320
+    mediumSheetHeight: 320,
+    listRowVp: 56,
+    groupDividerStartVp: 36,
+    groupDividerEndVp: 6
   }
 };
