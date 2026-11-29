@@ -1,5 +1,6 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { TextButton } from '../components/TextButton';
 import { QuickNoteService } from '../note/QuickNoteService';
 import { createFreeformNoteDraft } from '../note/NoteDraftFactory';
@@ -70,27 +71,27 @@ export struct QuietRoomPage {
 
   @Builder
   body() {
-    Column({ space: AppTheme.spacing.s16 }) {
+    Column({ space: OfficialTokens.metric.gapLVp }) {
       Text('今天不讲道理。')
-        .fontSize(AppTheme.font.title)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.titleS)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       TextArea({ text: this.text, placeholder: '做了什么' })
         .id('quiet_text')
-        .fontSize(AppTheme.font.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyL)
         .layoutWeight(1)
-        .padding(AppTheme.spacing.s16)
-        .backgroundColor(AppTheme.color.surface)
-        .borderRadius(AppTheme.radius.card)
+        .padding(OfficialTokens.size.gapL)
+        .backgroundColor(OfficialTokens.color.card)
+        .borderRadius(OfficialTokens.metric.radiusCardVp)
         .onChange((value: string) => {
           this.text = value;
           this.notice = '';
         })
-      Row({ space: AppTheme.spacing.s8 }) {
-        TextButton({
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        OfficialPrimaryButton({
           label: '记下',
           buttonId: 'quiet_record',
-          emphasized: true,
           onTap: () => {
             this.record();
           }
@@ -108,16 +109,22 @@ export struct QuietRoomPage {
       if (this.notice.length > 0) {
         Text(this.notice)
           .id('quiet_notice')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.captionL)
+          .lineHeight(OfficialTokens.metric.lineCaption)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
     }
     .width('100%')
     .height('100%')
-    .padding(AppTheme.spacing.page)
+    .padding({
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.size.gapL
+    })
     .alignItems(HorizontalAlign.Start)
-    .backgroundColor(AppTheme.color.page)
+    .backgroundColor(OfficialTokens.color.page)
     .transition(TransitionEffect.OPACITY.animation({ duration: reduceMotionOn() ? 0 : 250, curve: Curve.EaseOut }))
   }
 

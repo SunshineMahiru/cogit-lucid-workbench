@@ -1,4 +1,3 @@
-import { AppTheme } from '../theme/AppTheme';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { NoteListView } from '../views/NoteListView';

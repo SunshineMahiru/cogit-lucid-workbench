@@ -268,7 +268,7 @@ export struct PredictionInfoPage {
   @Builder
   evidenceSection() {
     Column() {
-      SurfaceFace({ form: 'open', nodeId: 'prediction.info.evidence', contentPadding: OfficialTokens.size.gapM }) {
+      SurfaceFace({ form: 'open', nodeId: 'prediction.info.evidence', contentPadding: OfficialTokens.size.gapL }) {
         Column({ space: OfficialTokens.metric.gapMVp }) {
           this.sectionLabel('证据清单')
           if (this.evidenceDrafts.length === 0) {
@@ -363,7 +363,7 @@ export struct PredictionInfoPage {
   scopeChip(scope: ClaimScope) {
     Text(claimScopeText(scope))
       .id(`claim_scope_${scope}`)
-      .fontSize(OfficialTokens.font.bodyS)
+      .fontSize(OfficialTokens.font.bodyM)
       .fontWeight(FontWeight.Medium)
       .textAlign(TextAlign.Center)
       .fontColor(scope === this.claimScope ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)

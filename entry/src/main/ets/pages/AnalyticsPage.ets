@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
 import { AnalyticsView } from '../views/AnalyticsView';
 
@@ -19,10 +19,10 @@ export struct AnalyticsPage {
       }
       .width('100%')
       .padding({
-        left: AppTheme.spacing.page,
-        right: AppTheme.spacing.page,
-        top: AppTheme.spacing.s8,
-        bottom: AppTheme.spacing.s24
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
       })
     }
     .width('100%')

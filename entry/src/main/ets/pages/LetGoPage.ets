@@ -1,6 +1,6 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard } from '../components/OfficialBlocks';
 import { Run } from '../model/Run';
 import { RunService } from '../run/RunService';
 import { ROUTES } from '../navigation/Routes';
@@ -55,40 +55,45 @@ export struct LetGoPage {
 
   @Builder
   row(item: Run) {
-    Column({ space: AppTheme.spacing.s4 }) {
+    Column({ space: OfficialTokens.metric.gapSVp }) {
       Text(`${dayText(item.createdAt)} · 已投入 ${investedText(item.elapsedSeconds)}`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.captionL)
+        .lineHeight(OfficialTokens.metric.lineCaption)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       Text(item.discardReason.trim().length > 0 ? item.discardReason : '没有写原因，也可以。')
         .id(`let_go_reason_${item.id}`)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
     }
     .id(`let_go_${item.id}`)
     .width('100%')
-    .padding(AppTheme.spacing.s10)
-    .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.sm)
+    .padding(OfficialTokens.size.gapM)
+    .backgroundColor(OfficialTokens.color.page)
+    .borderRadius(OfficialTokens.radius.small)
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s8 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        OfficialListCard() {
+          Column({ space: OfficialTokens.metric.gapVp }) {
             Text('已放下')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
+              .fontSize(OfficialTokens.font.subtitleL)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             if (this.ready && this.rows.length === 0) {
               Text('这里还没有东西。')
                 .id('let_go_empty')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(OfficialTokens.font.captionL)
+                .lineHeight(OfficialTokens.metric.lineCaption)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
             }
             ForEach(this.rows, (item: Run) => {
@@ -96,17 +101,24 @@ export struct LetGoPage {
             }, (item: Run) => item.id)
             ForEach(LET_GO_CANNOT_SAY, (line: string) => {
               Text(`· ${line}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(OfficialTokens.font.captionL)
+                .lineHeight(OfficialTokens.metric.lineCaption)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
             }, (line: string) => line)
           }
           .width('100%')
+          .padding(OfficialTokens.size.gapL)
           .alignItems(HorizontalAlign.Start)
         }
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

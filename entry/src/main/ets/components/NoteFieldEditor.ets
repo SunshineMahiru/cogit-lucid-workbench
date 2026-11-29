@@ -1,5 +1,4 @@
 import { NoteFieldKey, NoteTemplateField } from '../note';
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** One labelled template field with inline validation feedback. */
@@ -17,38 +16,40 @@ export struct NoteFieldEditor {
   @Event onValueChange: (value: string) => void = () => {};
 
   build() {
-    Column({ space: 6 }) {
-      Row({ space: 4 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Row({ space: OfficialTokens.metric.gapSVp }) {
         Text(this.field.label)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.textSecondaryStrong)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontColor(OfficialTokens.color.textSecondary)
         if (this.field.required) {
           Text('*')
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.danger)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontColor(OfficialTokens.color.warning)
         }
       }
       .width('100%')
 
       if (this.field.multiline) {
         TextArea({ text: this.value, placeholder: this.field.placeholder })
-          .fontSize(AppTheme.font.bodyStrong)
+          .fontSize(OfficialTokens.font.bodyL)
           .height(72)
-          .padding(AppTheme.spacing.s10)
-          .backgroundColor(AppTheme.color.surfaceTint)
-          .borderRadius(AppTheme.radius.md)
-          .border({ width: 0.5, color: this.error.length > 0 ? AppTheme.color.danger : AppTheme.color.border })
+          .padding(OfficialTokens.size.gapM)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
+          .border({ width: OfficialTokens.metric.hairlineVp,
+            color: this.error.length > 0 ? OfficialTokens.color.warning : OfficialTokens.color.divider })
           .onChange((value: string) => {
             this.onValueChange(value);
           })
       } else {
         TextInput({ text: this.value, placeholder: this.field.placeholder })
-          .fontSize(AppTheme.font.bodyStrong)
+          .fontSize(OfficialTokens.font.bodyL)
           .height(OfficialTokens.size.touch)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10 })
-          .backgroundColor(AppTheme.color.surfaceTint)
-          .borderRadius(AppTheme.radius.md)
-          .border({ width: 0.5, color: this.error.length > 0 ? AppTheme.color.danger : AppTheme.color.border })
+          .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
+          .border({ width: OfficialTokens.metric.hairlineVp,
+            color: this.error.length > 0 ? OfficialTokens.color.warning : OfficialTokens.color.divider })
           .onChange((value: string) => {
             this.onValueChange(value);
           })
@@ -56,8 +57,8 @@ export struct NoteFieldEditor {
 
       if (this.error.length > 0) {
         Text(this.error)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.danger)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }
     }

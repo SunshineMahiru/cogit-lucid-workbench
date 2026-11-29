@@ -1,4 +1,4 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
 import { StatusService } from '../status';
 import { formatDate } from '../analysis/time/DateTime';
@@ -7,7 +7,6 @@ import { showFeedback } from './Feedback';
 
 const SCORE_STEPS: number[] = [0, 1, 2, 3, 4];
 const CELL_HEIGHT = 40;
-const ROW_GAP = 2;
 
 /**
  * Today's function and pleasure self-ratings, shared by the trace page and the limit page.
@@ -89,24 +88,24 @@ export struct TodayReading {
 
   @Builder
   scoreCell(kind: 'function' | 'pleasure', step: number) {
-    Row({ space: AppTheme.spacing.s2 }) {
+    Row({ space: OfficialTokens.metric.gapSVp }) {
       Text(`${step}`)
-        .fontSize(AppTheme.font.reading)
-        .fontWeight(FONT_WEIGHT.reading)
-        .lineHeight(LINE_HEIGHT.reading)
-        .fontColor(this.isSelected(kind, step) ? AppTheme.color.primary : AppTheme.color.ink)
+        .fontSize(OfficialTokens.font.subtitleS)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineReading)
+        .fontColor(this.isSelected(kind, step) ? OfficialTokens.color.brand : OfficialTokens.color.textPrimary)
       if (this.isSelected(kind, step)) {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(AppTheme.font.body)
-          .fontColor([AppTheme.color.primary])
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor([OfficialTokens.color.brand])
       }
     }
     .id(`${this.nodePrefix}.${kind}.${step}`)
     .width('100%')
     .height(CELL_HEIGHT)
     .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.isSelected(kind, step) ? AppTheme.color.tint : Color.Transparent)
-    .borderRadius(AppTheme.radius.control)
+    .backgroundColor(this.isSelected(kind, step) ? OfficialTokens.color.emphasize : Color.Transparent)
+    .borderRadius(OfficialTokens.metric.radiusControlVp)
     .accessibilityText(`${kind === 'function' ? '功能' : '愉悦'} ${step}`)
     .onClick(() => {
       this.rate(kind, step);
@@ -116,10 +115,10 @@ export struct TodayReading {
   @Builder
   rowLabel(text: string) {
     Text(text)
-      .fontSize(AppTheme.font.caption)
-      .fontWeight(FONT_WEIGHT.caption)
+      .fontSize(OfficialTokens.font.captionL)
+      .fontWeight(FontWeight.Medium)
       .lineHeight(ROLE_LINE_HEIGHT.label)
-      .fontColor(AppTheme.color.inkQuiet)
+      .fontColor(OfficialTokens.color.textSecondary)
       .width('100%')
   }
 
@@ -149,9 +148,9 @@ export struct TodayReading {
     }
     .columnsTemplate('1.2fr 1fr 1fr 1fr 1fr 1fr')
     .rowsTemplate('1fr 1fr')
-    .columnsGap(AppTheme.spacing.s4)
-    .rowsGap(ROW_GAP)
+    .columnsGap(OfficialTokens.metric.gapVp)
+    .rowsGap(OfficialTokens.metric.tightGapVp)
     .width('100%')
-    .height(CELL_HEIGHT * 2 + ROW_GAP)
+    .height(CELL_HEIGHT * 2 + OfficialTokens.metric.tightGapVp)
   }
 }

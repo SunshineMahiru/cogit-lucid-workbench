@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** Tag chips with a separate input row for adding a custom tag. */
 @ComponentV2
@@ -36,22 +36,23 @@ export struct NoteTagEditor {
   }
 
   build() {
-    Column({ space: 8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('添加标签')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.textSecondaryStrong)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
 
       if (this.tags.length > 0) {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.tags, (tag: string) => {
             Text(`${tag} ×`)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.primaryDeep)
-              .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-              .backgroundColor(AppTheme.color.tint)
-              .borderRadius(AppTheme.radius.md)
-              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s4 })
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.brand)
+              .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL,
+                top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
+              .backgroundColor(OfficialTokens.color.emphasize)
+              .borderRadius(OfficialTokens.radius.small)
+              .margin({ right: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapS })
               .onClick(() => {
                 this.onRemove(tag);
               })
@@ -60,15 +61,15 @@ export struct NoteTagEditor {
         .width('100%')
       }
 
-      Row({ space: 8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         TextInput({ text: this.draftTag, placeholder: '输入标签，回车添加' })
           .layoutWeight(1)
-          .height(AppTheme.spacing.touch)
-          .fontSize(AppTheme.font.bodyStrong)
-          .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10 })
-          .backgroundColor(AppTheme.color.surfaceTint)
-          .borderRadius(AppTheme.radius.sm)
-          .border({ width: 0.5, color: AppTheme.color.border })
+          .height(OfficialTokens.size.touch)
+          .fontSize(OfficialTokens.font.bodyL)
+          .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
+          .border({ width: OfficialTokens.metric.hairlineVp, color: OfficialTokens.color.divider })
           .maxLength(12)
           .accessibilityText('输入新标签')
           .onChange((value: string) => {
@@ -78,12 +79,15 @@ export struct NoteTagEditor {
             this.submit();
           })
         Text('添加')
-          .fontSize(AppTheme.font.bodyStrong)
+          .fontSize(OfficialTokens.font.bodyL)
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.canSubmit() ? AppTheme.color.onPrimary : AppTheme.color.textMuted)
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
-          .backgroundColor(this.canSubmit() ? AppTheme.color.primary : AppTheme.color.chip)
-          .borderRadius(AppTheme.radius.sm)
+          .fontColor(OfficialTokens.color.onBrand)
+          .opacity(this.canSubmit() ? 1 : 0.4)
+          .height(OfficialTokens.metric.captureActionVp)
+          .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+          .backgroundColor(OfficialTokens.color.brand)
+          .borderRadius(OfficialTokens.metric.captureActionVp / 2)
+          .textAlign(TextAlign.Center)
           .accessibilityText('添加标签')
           .onClick(() => {
             this.submit();
@@ -93,20 +97,21 @@ export struct NoteTagEditor {
       .alignItems(VerticalAlign.Center)
 
       if (this.pickableRecent().length > 0) {
-        Column({ space: 4 }) {
+        Column({ space: OfficialTokens.metric.gapSVp }) {
           Text('最近用过')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.captionL)
+            .fontColor(OfficialTokens.color.textFourth)
             .width('100%')
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(this.pickableRecent(), (tag: string) => {
               Text(tag)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.primaryDeep)
-                .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s8, top: AppTheme.spacing.s4, bottom: AppTheme.spacing.s4 })
-                .backgroundColor(AppTheme.color.tint)
-                .borderRadius(AppTheme.radius.sm)
-                .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s4 })
+                .fontSize(OfficialTokens.font.captionL)
+                .fontColor(OfficialTokens.color.brand)
+                .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL,
+                  top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
+                .backgroundColor(OfficialTokens.color.emphasize)
+                .borderRadius(OfficialTokens.radius.small)
+                .margin({ right: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapS })
                 .id(`tag_recent_${tag}`)
                 .onClick(() => {
                   this.onPickRecent(tag);

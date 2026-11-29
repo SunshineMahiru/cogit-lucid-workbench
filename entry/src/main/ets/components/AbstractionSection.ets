@@ -1,6 +1,6 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from './Feedback';
-import { SectionCard } from './SectionCard';
+import { OfficialListCard } from './OfficialBlocks';
 import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
 import { ModelService } from '../claim/ModelService';
@@ -97,20 +97,21 @@ export struct AbstractionSection {
   }
 
   build() {
-    SectionCard() {
-      Column({ space: AppTheme.spacing.s8 }) {
+    OfficialListCard() {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text('从现场里提取重复出现的关系')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text('选两条以上现场并置，自己写那句关系。应用只并置，不替你抽取。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         if (this.scenes.length === 0) {
           Text('还没有现场记录可供并置。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         } else {
           Flex({ wrap: FlexWrap.Wrap }) {
@@ -129,30 +130,30 @@ export struct AbstractionSection {
         }
         TextInput({ text: this.statement, placeholder: '重复出现的那句关系' })
           .id('abstraction_statement')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             this.statement = value;
           })
-      TextButton({
-        label: '记为变量候选',
-        buttonId: 'abstraction_save',
-        emphasized: true,
-        onTap: () => {
+        TextButton({
+          label: '记为变量候选',
+          buttonId: 'abstraction_save',
+          emphasized: true,
+          onTap: () => {
             this.save();
           }
         })
         ForEach(this.candidates, (item: RelationAbstraction) => {
-          Column({ space: AppTheme.spacing.s2 }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text(item.statement)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.text)
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             Text(this.candidateState(item))
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
             if (item.status === 'candidate') {
               TextButton({
@@ -167,26 +168,27 @@ export struct AbstractionSection {
           .id(`abstraction_row_${item.id}`)
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
         }, (item: RelationAbstraction) => `${item.id}_${item.status}`)
         if (this.notice.length > 0) {
           Text(this.notice)
             .id('abstraction_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
         ForEach(ABSTRACTION_CANNOT_SAY, (line: string) => {
           Text(`· ${line}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }, (line: string) => line)
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
+      .padding(OfficialTokens.size.gapL)
     }
   }
 }

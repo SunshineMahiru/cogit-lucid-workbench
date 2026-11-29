@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { StatusDayRow as StatusRow } from '../status';
 import { capacityText } from '../model/CapacityJudgment';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
@@ -32,66 +32,77 @@ export struct StatusDayRow {
   }
 
   build() {
-    Column({ space: 6 }) {
+    Column({ space: OfficialTokens.metric.gapSVp }) {
       Row() {
         Text(this.row.date)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         if (this.row.capacity.length > 0) {
           Text(capacityText(this.row.capacity))
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.primaryDeep)
-            .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-            .backgroundColor(AppTheme.color.tint)
-            .borderRadius(AppTheme.radius.sm)
-            .margin({ right: AppTheme.spacing.s6 })
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.brand)
+            .padding({
+              left: OfficialTokens.metric.gapSVp,
+              right: OfficialTokens.metric.gapSVp,
+              top: OfficialTokens.metric.tightGapVp,
+              bottom: OfficialTokens.metric.tightGapVp
+            })
+            .backgroundColor(OfficialTokens.color.emphasize)
+            .borderRadius(OfficialTokens.radius.small)
+            .margin({ right: OfficialTokens.metric.gapSVp })
         }
         Text(this.sleepText())
-          .fontSize(AppTheme.font.bodyStrong)
+          .fontSize(OfficialTokens.font.bodyL)
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.row.flags.length > 0 ? AppTheme.color.danger :
-            (isReadingUnknown(this.row.unknownReadings, 'sleep') ? AppTheme.color.textMuted : AppTheme.color.text))
+          .fontColor(this.row.flags.length > 0 ? OfficialTokens.color.warning :
+            (isReadingUnknown(this.row.unknownReadings, 'sleep') ?
+              OfficialTokens.color.textTertiary : OfficialTokens.color.textPrimary))
       }
       .width('100%')
 
       if (!isReadingUnknown(this.row.unknownReadings, 'sleep')) {
         Progress({ value: this.row.sleepHours, total: 10, type: ProgressType.Linear })
           .height(6)
-          .color(this.row.flags.length > 0 ? AppTheme.color.danger : AppTheme.color.primary)
-          .backgroundColor(AppTheme.color.track)
+          .color(this.row.flags.length > 0 ? OfficialTokens.color.warning : OfficialTokens.color.brand)
+          .backgroundColor(OfficialTokens.color.secondary)
       }
 
-      Row({ space: 12 }) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
         Text(isReadingUnknown(this.row.unknownReadings, 'exercise') ? '运动未记录' : `运动 ${this.row.exerciseCount} 次`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textSecondary)
         Text(isReadingUnknown(this.row.unknownReadings, 'alert') ? '报警未记录' : `报警 ${this.row.alertCount} 次`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         if (this.row.flags.length > 0) {
           Text(`${this.row.flags.length} 项观察提示`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.danger)
-            .padding({ left: AppTheme.spacing.s6, right: AppTheme.spacing.s6, top: AppTheme.spacing.s2, bottom: AppTheme.spacing.s2 })
-            .backgroundColor(AppTheme.color.dangerSurface)
-            .borderRadius(AppTheme.radius.sm)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
+            .padding({
+              left: OfficialTokens.metric.gapSVp,
+              right: OfficialTokens.metric.gapSVp,
+              top: OfficialTokens.metric.tightGapVp,
+              bottom: OfficialTokens.metric.tightGapVp
+            })
+            .backgroundColor(OfficialTokens.color.secondary)
+            .borderRadius(OfficialTokens.radius.small)
         }
       }
       .width('100%')
 
       if (this.row.correctedAt > 0) {
         Text('这一天改过读数，原读数保留在历史里')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
 
       if (!this.compact && this.row.bodySignals.length > 0) {
         Text(`身体信号：${this.row.bodySignals}`)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -99,8 +110,8 @@ export struct StatusDayRow {
 
       if (!this.compact && this.row.note.length > 0) {
         Text(this.row.note)
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })

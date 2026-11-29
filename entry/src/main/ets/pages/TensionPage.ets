@@ -299,9 +299,9 @@ export struct TensionPage {
         }) {
           Column({ space: OfficialTokens.metric.gapVp }) {
             Text(tensionLabel(this.selected))
-              .fontSize(OfficialTokens.font.subtitleM)
+              .fontSize(18)
               .fontWeight(FontWeight.Medium)
-              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             Text('当前起决定作用的是哪一条，由你判定')
@@ -360,7 +360,7 @@ export struct TensionPage {
             ForEach(this.conditions, (item: TensionCondition) => {
               Row({ space: OfficialTokens.metric.gapVp }) {
                 Text(item.text)
-                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontSize(OfficialTokens.font.bodyL)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
                   .layoutWeight(1)
@@ -543,8 +543,8 @@ export struct TensionPage {
       }
       .width('100%')
       .padding({
-        left: OfficialTokens.size.pageStart,
-        right: OfficialTokens.size.pageEnd,
+        left: OfficialTokens.metric.contentInsetVp,
+        right: OfficialTokens.metric.contentInsetVp,
         top: OfficialTokens.size.gapM,
         bottom: OfficialTokens.size.pageEnd
       })

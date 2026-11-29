@@ -1,4 +1,5 @@
-import { AppTheme, LINE_HEIGHT } from '../theme/AppTheme';
+import { LINE_HEIGHT } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { setPageEmpty } from '../settings/PageBackgroundBus';
 
 /** Shared empty state for filtered or empty note lists. */
@@ -33,27 +34,28 @@ export struct NoteEmptyState {
     Column({ space: 8 }) {
       if (this.plain) {
         Text(this.hint)
-          .fontSize(AppTheme.font.body)
+          .fontSize(OfficialTokens.font.bodyL)
           .fontWeight(FontWeight.Regular)
           .lineHeight(LINE_HEIGHT.body)
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
           .textAlign(TextAlign.Center)
       } else {
         Text(this.title)
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontColor(OfficialTokens.color.textPrimary)
         Text(this.hint)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontColor(OfficialTokens.color.textTertiary)
         if (this.actionLabel.length > 0) {
           Text(this.actionLabel)
-            .fontSize(AppTheme.font.bodyStrong)
-            .fontColor(AppTheme.color.primary)
-            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-            .backgroundColor(AppTheme.color.tint)
-            .borderRadius(AppTheme.radius.lg)
-            .margin({ top: AppTheme.spacing.s4 })
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.brand)
+            .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+            .constraintSize({ minHeight: OfficialTokens.metric.compactActionVp })
+            .backgroundColor(OfficialTokens.color.emphasize)
+            .borderRadius(OfficialTokens.metric.compactActionVp / 2)
+            .margin({ top: OfficialTokens.size.gapS })
             .onClick(() => {
               this.onAction();
             })
@@ -61,9 +63,9 @@ export struct NoteEmptyState {
       }
     }
     .width('100%')
-    .padding(this.plain ? 0 : AppTheme.spacing.s24)
+    .padding(this.plain ? 0 : OfficialTokens.size.gapL)
     .justifyContent(FlexAlign.Center)
-    .border(this.dashed && !this.plain ? { width: 1, color: AppTheme.color.borderStrong, style: BorderStyle.Dashed } : { width: 0 })
-    .borderRadius(this.dashed && !this.plain ? AppTheme.radius.md : 0)
+    .border(this.dashed && !this.plain ? { width: 1, color: OfficialTokens.color.divider, style: BorderStyle.Dashed } : { width: 0 })
+    .borderRadius(this.dashed && !this.plain ? OfficialTokens.metric.radiusCardVp : 0)
   }
 }

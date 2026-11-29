@@ -388,7 +388,7 @@ export struct StatusEditPage {
           .width('100%')
       }
       TextArea({ text: value, placeholder: hint.length > 0 ? hint : '可留空' })
-        .height(lines * 22)
+        .height(lines * OfficialTokens.metric.lineBody)
         .maxLength(200)
         .fontSize(OfficialTokens.font.bodyM)
         .backgroundColor(OfficialTokens.color.secondary)
@@ -613,7 +613,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('两次点击')
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(18)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -643,7 +643,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('事实读数')
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(18)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -677,7 +677,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('你怎么判断今天的承受能力')
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(18)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -729,7 +729,7 @@ export struct StatusEditPage {
               }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text(`${term('body')}与当下`)
-                    .fontSize(OfficialTokens.font.bodyL)
+                    .fontSize(18)
                     .fontWeight(FontWeight.Medium)
                     .lineHeight(OfficialTokens.metric.lineBody)
                     .fontColor(OfficialTokens.color.textPrimary)
@@ -762,7 +762,7 @@ export struct StatusEditPage {
               }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text('这次高负荷的成对记录')
-                    .fontSize(OfficialTokens.font.bodyL)
+                    .fontSize(18)
                     .fontWeight(FontWeight.Medium)
                     .lineHeight(OfficialTokens.metric.lineBody)
                     .fontColor(OfficialTokens.color.textPrimary)
@@ -797,7 +797,7 @@ export struct StatusEditPage {
                   .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
                 TextArea({ text: this.note, placeholder: '可写一句当天状态' })
-                  .height(80)
+                  .height(OfficialTokens.metric.lineBody * 4 - OfficialTokens.metric.gapVp)
                   .maxLength(200)
                   .fontSize(OfficialTokens.font.bodyM)
                   .backgroundColor(OfficialTokens.color.secondary)
@@ -848,8 +848,8 @@ export struct StatusEditPage {
         }
         .width('100%')
         .padding({
-          left: OfficialTokens.size.pageStart,
-          right: OfficialTokens.size.pageEnd,
+          left: OfficialTokens.metric.contentInsetVp,
+          right: OfficialTokens.metric.contentInsetVp,
           top: OfficialTokens.size.gapM,
           bottom: OfficialTokens.size.pageEnd
         })

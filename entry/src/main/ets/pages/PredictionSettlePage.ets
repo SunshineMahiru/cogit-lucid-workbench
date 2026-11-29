@@ -278,7 +278,7 @@ export struct PredictionSettlePage {
                 Text(this.detail.judgment)
                   .fontSize(OfficialTokens.font.bodyL)
                   .lineHeight(OfficialTokens.metric.lineBody)
-                  .fontColor(OfficialTokens.color.textSecondary)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .width('100%')
                 Text(`置信度 ${this.detail.confidence}% · 结算日 ${this.detail.settlementDate}`)
                   .fontSize(OfficialTokens.font.bodyS)

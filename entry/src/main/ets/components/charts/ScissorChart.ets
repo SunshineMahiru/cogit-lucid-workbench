@@ -1,4 +1,5 @@
 import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
+import { OfficialTokens } from '../../theme/OfficialTokens';
 import { ScissorPoint } from '../../analysis/cost/CostLedger';
 
 /**
@@ -110,7 +111,7 @@ export struct ScissorChart {
       return;
     }
     this.context.strokeStyle =
-      canvasHex(AppTheme.color.heatEmpty, this.getUIContext().getHostContext(), THEME_FALLBACK.line,
+      canvasHex(OfficialTokens.color.divider, this.getUIContext().getHostContext(), THEME_FALLBACK.line,
         THEME_FALLBACK.lineDark);
     this.context.lineWidth = 1;
     this.context.beginPath();
@@ -125,20 +126,21 @@ export struct ScissorChart {
       pleasureValues.push(point.pleasureScore);
     }
     this.gapFill(functionValues, pleasureValues, width, height);
-    this.line(functionValues, AppTheme.color.ink, THEME_FALLBACK.text, THEME_FALLBACK.textDark, width, height);
-    this.line(pleasureValues, AppTheme.color.inkQuiet, THEME_FALLBACK.textSecondary,
+    this.line(functionValues, OfficialTokens.color.textPrimary, THEME_FALLBACK.text, THEME_FALLBACK.textDark,
+      width, height);
+    this.line(pleasureValues, OfficialTokens.color.textSecondary, THEME_FALLBACK.textSecondary,
       THEME_FALLBACK.textSecondaryDark, width, height);
   }
 
   build() {
     if (this.points.length === 0) {
       Text('还没有两天以上同时评过功能与愉悦的日子')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
-        .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
+        .padding({ top: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapM })
     } else {
-      Column({ space: AppTheme.spacing.s4 }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
         Canvas(this.context)
           .id('limit.scissors.gap')
           .width('100%')
@@ -153,30 +155,30 @@ export struct ScissorChart {
               this.draw();
             }
           })
-        Row({ space: AppTheme.spacing.s12 }) {
-          Row({ space: AppTheme.spacing.s4 }) {
-            Row().width(12).height(3).backgroundColor(AppTheme.color.ink)
+        Row({ space: OfficialTokens.metric.gapMVp }) {
+          Row({ space: OfficialTokens.metric.gapSVp }) {
+            Row().width(12).height(3).backgroundColor(OfficialTokens.color.textPrimary)
             Text('当下功能')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(OfficialTokens.color.textTertiary)
           }
-          Row({ space: AppTheme.spacing.s4 }) {
-            Row().width(12).height(3).backgroundColor(AppTheme.color.inkQuiet)
+          Row({ space: OfficialTokens.metric.gapSVp }) {
+            Row().width(12).height(3).backgroundColor(OfficialTokens.color.textSecondary)
             Text('自然愉悦')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(OfficialTokens.color.textTertiary)
           }
         }
         .width('100%')
         Text(this.windowText())
           .id('scissor_window')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         if (this.showNote) {
           Text('这只描述本人记录的自评，不构成健康判断。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }
       }

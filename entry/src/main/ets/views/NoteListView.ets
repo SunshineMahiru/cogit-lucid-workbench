@@ -327,7 +327,7 @@ export struct NoteListView {
                   })
                 }
                 .width('100%')
-                .borderRadius(OfficialTokens.radius.card)
+                .borderRadius(OfficialTokens.metric.radiusCardVp)
                 .clip(true)
               }
             }, (item: NoteListItem) => `${item.id}_${this.listVersion}`)

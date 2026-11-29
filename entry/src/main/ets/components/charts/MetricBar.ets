@@ -1,4 +1,4 @@
-import { AppTheme } from '../../theme/AppTheme';
+import { OfficialTokens } from '../../theme/OfficialTokens';
 
 /** One labelled ratio bar with a right-hand caption; shared by every remote rate row. */
 @ComponentV2
@@ -14,27 +14,27 @@ export struct MetricBar {
   }
 
   build() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.label)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontColor(OfficialTokens.color.textSecondary)
         .layoutWeight(1)
       Stack({ alignContent: Alignment.Start }) {
         Row()
           .width('100%')
           .height(8)
-          .backgroundColor(AppTheme.color.track)
-          .borderRadius(AppTheme.radius.xs)
+          .backgroundColor(OfficialTokens.color.divider)
+          .borderRadius(OfficialTokens.radius.small)
         Row()
           .width(this.barWidth())
           .height(8)
-          .backgroundColor(AppTheme.color.primary)
-          .borderRadius(AppTheme.radius.xs)
+          .backgroundColor(OfficialTokens.color.brand)
+          .borderRadius(OfficialTokens.radius.small)
       }
       .layoutWeight(2)
       Text(this.caption)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontColor(OfficialTokens.color.textTertiary)
         .layoutWeight(1)
         .textAlign(TextAlign.End)
     }

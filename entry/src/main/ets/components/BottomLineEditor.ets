@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { BOTTOM_LINES, BottomLine, BottomLineKey, BottomLineVerdict, bottomLineLabel } from '../model/Act';
 
 /** The five lines, each with its own verdict and the note a crossing requires. */
@@ -18,71 +18,72 @@ export struct BottomLineEditor {
 
   private verdictColor(key: BottomLineKey, verdict: BottomLineVerdict): ResourceColor {
     if (this.lineOf(key).verdict !== verdict) {
-      return AppTheme.color.textSecondary;
+      return OfficialTokens.color.textSecondary;
     }
-    return verdict === 'crossed' ? AppTheme.color.danger : AppTheme.color.primaryDeep;
+    return verdict === 'crossed' ? OfficialTokens.color.onBrand : OfficialTokens.color.brand;
   }
 
   private verdictBackground(key: BottomLineKey, verdict: BottomLineVerdict): ResourceColor {
     if (this.lineOf(key).verdict !== verdict) {
-      return AppTheme.color.chip;
+      return OfficialTokens.color.secondary;
     }
-    return verdict === 'crossed' ? AppTheme.color.dangerSurface : AppTheme.color.tint;
+    return verdict === 'crossed' ? OfficialTokens.color.alert : OfficialTokens.color.emphasize;
   }
 
   build() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Text('底线五项')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       Text(this.required ? '涉及他者或面向公开，五项必填；越线项必须写说明。' :
         '越线项必须写说明；涉及他者或面向公开时五项必填。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       ForEach(BOTTOM_LINES, (key: BottomLineKey) => {
-        Column({ space: AppTheme.spacing.s4 }) {
+        Column({ space: OfficialTokens.metric.gapSVp }) {
           Text(bottomLineLabel(key))
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.text)
+            .fontSize(OfficialTokens.font.bodyM)
+            .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
-          Row({ space: AppTheme.spacing.s6 }) {
+          Row({ space: OfficialTokens.metric.gapVp }) {
             Text('未越')
               .id(`bottom_${key}_pass`)
-              .fontSize(AppTheme.font.caption)
+              .fontSize(OfficialTokens.font.bodyS)
               .fontColor(this.verdictColor(key, 'pass'))
               .backgroundColor(this.verdictBackground(key, 'pass'))
-              .padding(AppTheme.spacing.s8)
-              .borderRadius(AppTheme.radius.sm)
+              .padding(OfficialTokens.size.gapS)
+              .borderRadius(OfficialTokens.radius.small)
               .onClick(() => {
                 this.onVerdict(key, 'pass');
               })
             Text('越线')
               .id(`bottom_${key}_crossed`)
-              .fontSize(AppTheme.font.caption)
+              .fontSize(OfficialTokens.font.bodyS)
               .fontColor(this.verdictColor(key, 'crossed'))
               .backgroundColor(this.verdictBackground(key, 'crossed'))
-              .padding(AppTheme.spacing.s8)
-              .borderRadius(AppTheme.radius.sm)
+              .padding(OfficialTokens.size.gapS)
+              .borderRadius(OfficialTokens.radius.small)
               .onClick(() => {
                 this.onVerdict(key, 'crossed');
               })
             if (this.lineOf(key).verdict === 'unmarked') {
               Text('未标注')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
-                .padding(AppTheme.spacing.s8)
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(OfficialTokens.color.textTertiary)
+                .padding(OfficialTokens.size.gapS)
             }
           }
           .width('100%')
           if (this.lineOf(key).verdict === 'crossed') {
             TextInput({ text: this.lineOf(key).note, placeholder: '越线说明（必填）' })
               .id(`bottom_${key}_note`)
-              .fontSize(AppTheme.font.caption)
-              .padding(AppTheme.spacing.s8)
-              .backgroundColor(AppTheme.color.surfaceAlt)
-              .borderRadius(AppTheme.radius.sm)
+              .fontSize(OfficialTokens.font.bodyM)
+              .padding(OfficialTokens.size.gapS)
+              .backgroundColor(OfficialTokens.color.secondary)
+              .borderRadius(OfficialTokens.radius.small)
               .onChange((value: string) => {
                 this.onNote(key, value);
               })

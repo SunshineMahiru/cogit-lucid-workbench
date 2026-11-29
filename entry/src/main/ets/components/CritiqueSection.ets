@@ -1,6 +1,6 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from './Feedback';
-import { SectionCard } from './SectionCard';
+import { OfficialListCard } from './OfficialBlocks';
 import { ChoiceChip } from './ChoiceChip';
 import { TextButton } from './TextButton';
 import { CritiqueService } from '../claim/CritiqueService';
@@ -112,11 +112,11 @@ export struct CritiqueSection {
       if (this.selected.kind === 'logic') {
         TextArea({ text: this.selected.text, placeholder: '哪一步不成立' })
           .id('critique_text')
-          .fontSize(AppTheme.font.caption)
-          .height(72)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .height(OfficialTokens.metric.lineBody * 4 - OfficialTokens.metric.gapLVp)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             if (this.selected !== null) {
               this.selected.text = value;
@@ -125,10 +125,10 @@ export struct CritiqueSection {
       } else {
         TextInput({ text: this.selected.ifTrue, placeholder: '如果它对，会看到什么' })
           .id('critique_if_true')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             if (this.selected !== null) {
               this.selected.ifTrue = value;
@@ -136,10 +136,10 @@ export struct CritiqueSection {
           })
         TextInput({ text: this.selected.ifFalse, placeholder: '如果它错，会看到什么' })
           .id('critique_if_false')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             if (this.selected !== null) {
               this.selected.ifFalse = value;
@@ -148,10 +148,10 @@ export struct CritiqueSection {
       }
       TextInput({ text: this.selected.addedVariable, placeholder: '补上的变量（可空）' })
         .id('critique_variable')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.addedVariable = value;
@@ -166,18 +166,19 @@ export struct CritiqueSection {
         }
       })
       Text('只有否定也可以保存，它会标为未完成的批判，不进入修订依据。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
     }
   }
 
   build() {
-    SectionCard() {
-      Column({ space: AppTheme.spacing.s8 }) {
+    OfficialListCard() {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text(`凡事先${term('critique')}`)
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(CRITIQUE_KINDS, (value: CritiqueKind) => {
@@ -213,24 +214,24 @@ export struct CritiqueSection {
           }
         })
         ForEach(this.entries, (item: Critique) => {
-          Column({ space: AppTheme.spacing.s2 }) {
+          Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text(item.text.length > 0 ? item.text : `${item.ifTrue} / ${item.ifFalse}`)
-              .fontSize(AppTheme.font.body)
-              .fontColor(AppTheme.color.text)
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.textPrimary)
               .maxLines(2)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
             Text(this.entrySummary(item))
-              .fontSize(AppTheme.font.caption)
-              .fontColor(isUnfinished(item) ? AppTheme.color.warning : AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(isUnfinished(item) ? OfficialTokens.color.warning : OfficialTokens.color.textTertiary)
               .width('100%')
           }
           .id(`critique_row_${item.id}`)
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onClick(() => {
             this.selected = item;
             this.notice = '';
@@ -240,35 +241,36 @@ export struct CritiqueSection {
         if (this.notice.length > 0) {
           Text(this.notice)
             .id('critique_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
         Text(this.ratioText())
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         if (this.ratio !== null && this.ratio.notice.length > 0) {
           Text(this.ratio.notice)
             .id('critique_self_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
         Text(this.quotaText())
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         if (this.quota !== null && this.quota.notice.length > 0) {
           Text(this.quota.notice)
             .id('critique_stance_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
+      .padding(OfficialTokens.size.gapL)
     }
   }
 }

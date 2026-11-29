@@ -5,6 +5,7 @@ import { officialSheetType } from '../components/OfficialSheets';
 import { AppDestination } from '../components/AppDestination';
 import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { OfficialPrimaryButton } from '../components/OfficialButtons';
+import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { notifyHomeRefresh } from '../app/HomeRefreshBus';
 import { notifyProfileRefresh } from '../app/ProfileRefreshBus';
 import { requestTabRefresh } from '../app/TabRefreshBus';
@@ -38,7 +39,6 @@ import BuildProfile from 'BuildProfile';
 import { DebugPanel } from '../components/settings/DebugPanel';
 import { DataManagementCard } from '../components/settings/DataManagementCard';
 import { securityLevelText } from '../note';
-import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
 import { setReduceMotion } from '../theme/MotionState';
 
@@ -711,17 +711,15 @@ export struct SettingsPage {
       .id(`settings_provider_${provider}`)
       .fontSize(OfficialTokens.font.bodyM)
       .fontColor(this.settings.llmProvider === provider ?
-        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+        OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
         left: OfficialTokens.size.gapM,
-        right: OfficialTokens.size.gapM,
-        top: OfficialTokens.size.gapS,
-        bottom: OfficialTokens.size.gapS
+        right: OfficialTokens.size.gapM
       })
-      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .height(OfficialTokens.metric.compactActionVp)
       .backgroundColor(this.settings.llmProvider === provider ?
-        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-      .borderRadius(OfficialTokens.radius.button)
+        OfficialTokens.color.brand : OfficialTokens.color.emphasize)
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
       .textAlign(TextAlign.Center)
       .onClick(() => {
         this.withProvider(provider);
@@ -733,17 +731,15 @@ export struct SettingsPage {
     Text(option.label)
       .fontSize(OfficialTokens.font.bodyM)
       .fontColor(this.settings.llmModel === option.id ?
-        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+        OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
         left: OfficialTokens.size.gapM,
-        right: OfficialTokens.size.gapM,
-        top: OfficialTokens.size.gapS,
-        bottom: OfficialTokens.size.gapS
+        right: OfficialTokens.size.gapM
       })
-      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .height(OfficialTokens.metric.compactActionVp)
       .backgroundColor(this.settings.llmModel === option.id ?
-        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-      .borderRadius(OfficialTokens.radius.button)
+        OfficialTokens.color.brand : OfficialTokens.color.emphasize)
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
       .textAlign(TextAlign.Center)
       .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
       .onClick(() => {
@@ -756,17 +752,15 @@ export struct SettingsPage {
     Text(securityLevelText(level))
       .fontSize(OfficialTokens.font.bodyM)
       .fontColor(this.settings.defaultLevel === level ?
-        OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+        OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
         left: OfficialTokens.size.gapM,
-        right: OfficialTokens.size.gapM,
-        top: OfficialTokens.size.gapS,
-        bottom: OfficialTokens.size.gapS
+        right: OfficialTokens.size.gapM
       })
-      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .height(OfficialTokens.metric.compactActionVp)
       .backgroundColor(this.settings.defaultLevel === level ?
-        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-      .borderRadius(OfficialTokens.radius.button)
+        OfficialTokens.color.brand : OfficialTokens.color.emphasize)
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
       .textAlign(TextAlign.Center)
       .margin({ right: OfficialTokens.metric.gapSVp, bottom: OfficialTokens.metric.gapSVp })
       .onClick(() => {
@@ -1094,20 +1088,11 @@ export struct SettingsPage {
                       .lineHeight(OfficialTokens.metric.lineBody)
                       .fontColor(OfficialTokens.color.textPrimary)
                     Blank()
-                    Text(this.exportLocalOnly ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(OfficialTokens.font.bodyS)
-                      .fontColor(this.exportLocalOnly ?
-                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
-                      .padding({
-                        left: OfficialTokens.size.gapS,
-                        right: OfficialTokens.size.gapS,
-                        top: OfficialTokens.metric.gapSVp,
-                        bottom: OfficialTokens.metric.gapSVp
-                      })
-                      .backgroundColor(this.exportLocalOnly ?
-                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-                      .borderRadius(OfficialTokens.radius.small)
-                      .id('settings_export_local')
+                    OfficialStatusPill({
+                      label: this.exportLocalOnly ? '纳入 · 已开启' : '不纳入',
+                      tone: this.exportLocalOnly ? OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED,
+                      pillId: 'settings_export_local'
+                    })
                   }
                   .width('100%')
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
@@ -1127,20 +1112,11 @@ export struct SettingsPage {
                       .lineHeight(OfficialTokens.metric.lineBody)
                       .fontColor(OfficialTokens.color.textPrimary)
                     Blank()
-                    Text(this.exportStatements ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(OfficialTokens.font.bodyS)
-                      .fontColor(this.exportStatements ?
-                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
-                      .padding({
-                        left: OfficialTokens.size.gapS,
-                        right: OfficialTokens.size.gapS,
-                        top: OfficialTokens.metric.gapSVp,
-                        bottom: OfficialTokens.metric.gapSVp
-                      })
-                      .backgroundColor(this.exportStatements ?
-                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-                      .borderRadius(OfficialTokens.radius.small)
-                      .id('settings_export_statement')
+                    OfficialStatusPill({
+                      label: this.exportStatements ? '纳入 · 已开启' : '不纳入',
+                      tone: this.exportStatements ? OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED,
+                      pillId: 'settings_export_statement'
+                    })
                   }
                   .width('100%')
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
@@ -1160,20 +1136,11 @@ export struct SettingsPage {
                       .lineHeight(OfficialTokens.metric.lineBody)
                       .fontColor(OfficialTokens.color.textPrimary)
                     Blank()
-                    Text(this.exportDemo ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(OfficialTokens.font.bodyS)
-                      .fontColor(this.exportDemo ?
-                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
-                      .padding({
-                        left: OfficialTokens.size.gapS,
-                        right: OfficialTokens.size.gapS,
-                        top: OfficialTokens.metric.gapSVp,
-                        bottom: OfficialTokens.metric.gapSVp
-                      })
-                      .backgroundColor(this.exportDemo ?
-                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-                      .borderRadius(OfficialTokens.radius.small)
-                      .id('settings_export_demo')
+                    OfficialStatusPill({
+                      label: this.exportDemo ? '纳入 · 已开启' : '不纳入',
+                      tone: this.exportDemo ? OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED,
+                      pillId: 'settings_export_demo'
+                    })
                   }
                   .width('100%')
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
@@ -1193,20 +1160,11 @@ export struct SettingsPage {
                       .lineHeight(OfficialTokens.metric.lineBody)
                       .fontColor(OfficialTokens.color.textPrimary)
                     Blank()
-                    Text(this.exportHistory ? '纳入 · 已开启' : '不纳入')
-                      .fontSize(OfficialTokens.font.bodyS)
-                      .fontColor(this.exportHistory ?
-                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
-                      .padding({
-                        left: OfficialTokens.size.gapS,
-                        right: OfficialTokens.size.gapS,
-                        top: OfficialTokens.metric.gapSVp,
-                        bottom: OfficialTokens.metric.gapSVp
-                      })
-                      .backgroundColor(this.exportHistory ?
-                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-                      .borderRadius(OfficialTokens.radius.small)
-                      .id('settings_export_history')
+                    OfficialStatusPill({
+                      label: this.exportHistory ? '纳入 · 已开启' : '不纳入',
+                      tone: this.exportHistory ? OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED,
+                      pillId: 'settings_export_history'
+                    })
                   }
                   .width('100%')
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
@@ -1305,20 +1263,11 @@ export struct SettingsPage {
                       .lineHeight(OfficialTokens.metric.lineBody)
                       .fontColor(OfficialTokens.color.textPrimary)
                     Blank()
-                    Text(this.backupIncludeBackgrounds ? '包含 · 已开启' : '不包含')
-                      .fontSize(OfficialTokens.font.bodyS)
-                      .fontColor(this.backupIncludeBackgrounds ?
-                        OfficialTokens.color.onBrand : OfficialTokens.color.textSecondary)
-                      .padding({
-                        left: OfficialTokens.size.gapS,
-                        right: OfficialTokens.size.gapS,
-                        top: OfficialTokens.metric.gapSVp,
-                        bottom: OfficialTokens.metric.gapSVp
-                      })
-                      .backgroundColor(this.backupIncludeBackgrounds ?
-                        OfficialTokens.color.brand : OfficialTokens.color.secondary)
-                      .borderRadius(OfficialTokens.radius.small)
-                      .id('settings_export_backup_background')
+                    OfficialStatusPill({
+                      label: this.backupIncludeBackgrounds ? '包含 · 已开启' : '不包含',
+                      tone: this.backupIncludeBackgrounds ? OfficialStatusTone.ACTIVE : OfficialStatusTone.ENDED,
+                      pillId: 'settings_export_backup_background'
+                    })
                   }
                   .width('100%')
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
@@ -1706,9 +1655,9 @@ export struct SettingsPage {
                 }) {
                   Column({ space: OfficialTokens.metric.gapVp }) {
                     Text('疲惫条件门槛')
-                      .fontSize(OfficialTokens.font.bodyL)
+                      .fontSize(OfficialTokens.font.subtitleL)
                       .fontWeight(FontWeight.Medium)
-                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .lineHeight(OfficialTokens.metric.lineSubtitle)
                       .fontColor(OfficialTokens.color.textPrimary)
                       .width('100%')
                     Text('阈值全部可改；改完立即生效，下一次评估按新值。')

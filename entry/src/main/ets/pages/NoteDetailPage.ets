@@ -297,8 +297,9 @@ export struct NoteDetailPage {
   }
 
   private trackPadding(kind: MaterialKind): Padding {
-    const side = kind === 'feeling' ? AppTheme.spacing.s8 : AppTheme.spacing.s10;
-    return { left: side, right: side, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 };
+    const side: Length = kind === 'feeling' ? OfficialTokens.size.gapL : OfficialTokens.metric.contentInsetVp;
+    return { left: side, right: side,
+      top: OfficialTokens.metric.contentInsetVp, bottom: OfficialTokens.metric.contentInsetVp };
   }
 
   /** The action stands first; its reason follows with the gap between the two writings. */
@@ -515,7 +516,7 @@ export struct NoteDetailPage {
         bottom: OfficialTokens.size.gapM
       })
       .backgroundColor(OfficialTokens.color.listCard)
-      .borderRadius(OfficialTokens.radius.card)
+      .borderRadius(OfficialTokens.metric.radiusCardVp)
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')
@@ -561,7 +562,7 @@ export struct NoteDetailPage {
   /** One open face holds the four tracks; the line under them is the only evidence remark. */
   @Builder
   trackSummary() {
-    SurfaceFace({ form: 'open', nodeId: 'trace.tracks', contentPadding: OfficialTokens.size.gapM }) {
+    SurfaceFace({ form: 'open', nodeId: 'trace.tracks', contentPadding: OfficialTokens.size.gapL }) {
       Column({ space: OfficialTokens.metric.gapVp }) {
         GridRow({
           columns: 12,

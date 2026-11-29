@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from './Feedback';
 import { ActService } from '../act/ActService';
 import { SCALES, Scale, ScaleView, scaleLabel, scaleQuestion } from '../model/ScaleView';
@@ -76,12 +76,12 @@ export struct ScalePanel {
   }
 
   build() {
-    Column({ space: AppTheme.spacing.s6 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text(this.expanded ? `收起${term('scale')}` : `换个${term('scale')}看`)
         .id(`scale_toggle_${this.sceneId}`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.primary)
-        .padding(AppTheme.spacing.s6)
+        .fontSize(OfficialTokens.font.captionL)
+        .fontColor(OfficialTokens.color.brand)
+        .padding(OfficialTokens.size.gapM)
         .onClick(() => {
           this.toggle();
         })
@@ -90,12 +90,12 @@ export struct ScalePanel {
           ForEach(SCALES, (value: Scale) => {
             Text(this.written(value) ? `${scaleLabel(value)}·已写` : scaleLabel(value))
               .id(`scale_chip_${this.sceneId}_${value}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(this.activeScale === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-              .backgroundColor(this.activeScale === value ? AppTheme.color.tint : AppTheme.color.chip)
-              .padding(AppTheme.spacing.s8)
-              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-              .borderRadius(AppTheme.radius.sm)
+              .fontSize(OfficialTokens.font.captionL)
+              .fontColor(this.activeScale === value ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
+              .backgroundColor(this.activeScale === value ? OfficialTokens.color.emphasize : OfficialTokens.color.page)
+              .padding(OfficialTokens.size.gapL)
+              .margin({ right: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapM })
+              .borderRadius(OfficialTokens.radius.small)
               .onClick(() => {
                 this.pick(value);
               })
@@ -104,43 +104,43 @@ export struct ScalePanel {
         }
         .width('100%')
         Text(scaleQuestion(this.activeScale))
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontColor(OfficialTokens.color.textFourth)
           .width('100%')
         TextArea({ text: this.text, placeholder: '这一尺度上看到的（可留空）' })
           .id(`scale_text_${this.sceneId}`)
-          .fontSize(AppTheme.font.caption)
+          .fontSize(OfficialTokens.font.captionL)
           .height(80)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .padding(OfficialTokens.size.gapL)
+          .backgroundColor(OfficialTokens.color.page)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             this.text = value;
           })
         Text('写完即存')
           .id(`scale_save_${this.sceneId}`)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primary)
-          .padding(AppTheme.spacing.s8)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontColor(OfficialTokens.color.brand)
+          .padding(OfficialTokens.size.gapL)
           .onClick(() => {
             this.save();
           })
         Text(this.coverageText())
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.captionL)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         if (this.coverage !== null && this.coverage.notice.length > 0) {
           Text(this.coverage.notice)
             .id(`scale_notice_${this.sceneId}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.captionL)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
         if (this.coverage !== null) {
           ForEach(this.coverage.cannotSay, (line: string) => {
             Text(`· ${line}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.captionL)
+              .fontColor(OfficialTokens.color.textFourth)
               .width('100%')
           }, (line: string) => line)
         }

@@ -14,8 +14,11 @@ import { BackgroundImageSource } from '../settings/PageBackgroundService';
 import { notifyProfileRefresh } from '../app/ProfileRefreshBus';
 import { profileCache } from '../profile/ProfileCache';
 
-/** Avatar diameter in vp; the panel radius clamps to a circle at this square. */
-const AVATAR_SIZE: number = 56;
+/** Avatar backboard side in vp; the design fixes the avatar at a 48 vp square. */
+const AVATAR_SIZE: number = 48;
+
+/** Avatar backboard corner in vp; the design pairs the 48 vp square with an 8 vp radius. */
+const AVATAR_RADIUS: number = 8;
 
 /** Full-screen identity editor; a destination so it shares the shell transition instead of a sheet. */
 @ComponentV2
@@ -301,7 +304,7 @@ export struct IdentityEditPage {
         .width(AVATAR_SIZE)
         .height(AVATAR_SIZE)
         .objectFit(ImageFit.Cover)
-        .borderRadius(OfficialTokens.radius.panel)
+        .borderRadius(AVATAR_RADIUS)
         .accessibilityText('头像')
     } else {
       Column() {
@@ -312,8 +315,8 @@ export struct IdentityEditPage {
       .width(AVATAR_SIZE)
       .height(AVATAR_SIZE)
       .justifyContent(FlexAlign.Center)
-      .backgroundColor(OfficialTokens.color.secondary)
-      .borderRadius(OfficialTokens.radius.panel)
+      .backgroundColor(OfficialTokens.color.emphasize)
+      .borderRadius(AVATAR_RADIUS)
       .accessibilityText('头像占位')
     }
   }
@@ -325,13 +328,11 @@ export struct IdentityEditPage {
       .fontColor(OfficialTokens.color.brand)
       .padding({
         left: OfficialTokens.size.gapM,
-        right: OfficialTokens.size.gapM,
-        top: OfficialTokens.size.gapS,
-        bottom: OfficialTokens.size.gapS
+        right: OfficialTokens.size.gapM
       })
-      .constraintSize({ minHeight: OfficialTokens.size.touch })
-      .backgroundColor(OfficialTokens.color.secondary)
-      .borderRadius(OfficialTokens.radius.button)
+      .height(OfficialTokens.metric.compactActionVp)
+      .backgroundColor(OfficialTokens.color.emphasize)
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
       .textAlign(TextAlign.Center)
       .clickEffect({ level: ClickEffectLevel.LIGHT })
       .accessibilityText(label)

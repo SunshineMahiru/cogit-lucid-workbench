@@ -510,8 +510,8 @@ export struct CostPage {
       }
       .width('100%')
       .padding({
-        left: OfficialTokens.size.pageStart,
-        right: OfficialTokens.size.pageEnd,
+        left: OfficialTokens.metric.contentInsetVp,
+        right: OfficialTokens.metric.contentInsetVp,
         top: OfficialTokens.size.gapM,
         bottom: OfficialTokens.size.pageEnd
       })

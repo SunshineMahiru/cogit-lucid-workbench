@@ -1,7 +1,7 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { AppDestination } from '../components/AppDestination';
-import { SectionCard } from '../components/SectionCard';
+import { OfficialListCard } from '../components/OfficialBlocks';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { ChoiceChip } from '../components/ChoiceChip';
 import { TextButton } from '../components/TextButton';
 import { DbHelper } from '../db/DbHelper';
@@ -91,13 +91,15 @@ export struct EncounterPage {
 
   @Builder
   traceColumn(item: ExperienceMaterial, label: string) {
-    Column({ space: AppTheme.spacing.s2 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(label)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.captionL)
+        .lineHeight(OfficialTokens.metric.lineCaption)
+        .fontColor(OfficialTokens.color.textTertiary)
       Text(item.text)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
     }
     .layoutWeight(1)
@@ -108,13 +110,15 @@ export struct EncounterPage {
   linkEditor() {
     if (this.linking) {
       Text('这句关系进哪个模型')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.captionL)
+        .lineHeight(OfficialTokens.metric.lineCaption)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       if (this.models.length === 0) {
         Text('还没有模型，先去模型页写一个可失效的假设。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.captionL)
+          .lineHeight(OfficialTokens.metric.lineCaption)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       } else {
         Flex({ wrap: FlexWrap.Wrap }) {
@@ -134,17 +138,16 @@ export struct EncounterPage {
       }
       TextInput({ text: this.statement, placeholder: '重复出现的那句关系' })
         .id('encounter_statement')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           this.statement = value;
         })
-      TextButton({
+      OfficialPrimaryButton({
         label: '记为变量候选',
         buttonId: 'encounter_link_save',
-        emphasized: true,
         onTap: () => {
           this.link();
         }
@@ -155,26 +158,33 @@ export struct EncounterPage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s12 }) {
-        SectionCard() {
-          Column({ space: AppTheme.spacing.s10 }) {
+      Column({ space: OfficialTokens.metric.gapMVp }) {
+        OfficialListCard() {
+          Column({ space: OfficialTokens.metric.gapMVp }) {
             Text('偶然相遇')
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontColor(AppTheme.color.text)
+              .fontSize(OfficialTokens.font.subtitleL)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             if (this.isLoading) {
-              LoadingProgress().width(OfficialTokens.size.tabIcon).height(OfficialTokens.size.tabIcon).color(AppTheme.color.primary)
+              LoadingProgress()
+                .width(OfficialTokens.size.tabIcon)
+                .height(OfficialTokens.size.tabIcon)
+                .color(OfficialTokens.color.brand)
             } else if (this.pair === null) {
               Text('还没有相隔够远的两条痕迹。')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(OfficialTokens.font.captionL)
+                .lineHeight(OfficialTokens.metric.lineCaption)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
             } else {
               Text(`相隔 ${this.pair.gapDays} 天`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
+                .fontSize(OfficialTokens.font.captionL)
+                .lineHeight(OfficialTokens.metric.lineCaption)
+                .fontColor(OfficialTokens.color.textSecondary)
                 .width('100%')
-              Row({ space: AppTheme.spacing.s10 }) {
+              Row({ space: OfficialTokens.metric.gapMVp }) {
                 this.traceColumn(this.pair.left, '那时')
                 this.traceColumn(this.pair.right, '后来')
               }
@@ -182,14 +192,14 @@ export struct EncounterPage {
               .alignItems(VerticalAlign.Top)
               Text('它们有关系吗？')
                 .id('encounter_question')
-                .fontSize(AppTheme.font.subtitle)
-                .fontColor(AppTheme.color.text)
+                .fontSize(OfficialTokens.font.subtitleL)
+                .lineHeight(OfficialTokens.metric.lineSubtitle)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
-              Row({ space: AppTheme.spacing.s6 }) {
-                TextButton({
+              Row({ space: OfficialTokens.metric.gapVp }) {
+                OfficialPrimaryButton({
                   label: '连一条关系',
                   buttonId: 'encounter_link',
-                  emphasized: true,
                   onTap: () => {
                     this.linking = true;
                     this.notice = '';
@@ -218,23 +228,31 @@ export struct EncounterPage {
             if (this.notice.length > 0) {
               Text(this.notice)
                 .id('encounter_notice')
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.warning)
+                .fontSize(OfficialTokens.font.captionL)
+                .lineHeight(OfficialTokens.metric.lineCaption)
+                .fontColor(OfficialTokens.color.warning)
                 .width('100%')
             }
             ForEach(ENCOUNTER_CANNOT_SAY, (line: string) => {
               Text(`· ${line}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textMuted)
+                .fontSize(OfficialTokens.font.captionL)
+                .lineHeight(OfficialTokens.metric.lineCaption)
+                .fontColor(OfficialTokens.color.textTertiary)
                 .width('100%')
             }, (line: string) => line)
           }
           .width('100%')
+          .padding(OfficialTokens.size.gapL)
           .alignItems(HorizontalAlign.Start)
         }
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.size.pageStart,
+        right: OfficialTokens.size.pageEnd,
+        top: OfficialTokens.size.gapM,
+        bottom: OfficialTokens.size.pageEnd
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

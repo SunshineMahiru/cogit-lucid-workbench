@@ -124,17 +124,15 @@ export struct ShapePickPage {
     Text(label)
       .id(chipId)
       .fontSize(OfficialTokens.font.bodyM)
-      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
         left: OfficialTokens.size.gapM,
-        right: OfficialTokens.size.gapM,
-        top: OfficialTokens.size.gapS,
-        bottom: OfficialTokens.size.gapS
+        right: OfficialTokens.size.gapM
       })
-      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .height(OfficialTokens.metric.compactActionVp)
       .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
-      .backgroundColor(chosen ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
-      .borderRadius(OfficialTokens.radius.button)
+      .backgroundColor(chosen ? OfficialTokens.color.brand : OfficialTokens.color.emphasize)
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
       .textAlign(TextAlign.Center)
       .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {

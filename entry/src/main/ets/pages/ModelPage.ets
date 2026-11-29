@@ -259,7 +259,7 @@ export struct ModelPage {
           }) {
             Column({ space: OfficialTokens.metric.tightGapVp }) {
               Text(vetoSourceLabel(item.source))
-                .fontSize(OfficialTokens.font.bodyM)
+                .fontSize(OfficialTokens.font.bodyL)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.warning)
                 .width('100%')
@@ -328,7 +328,7 @@ export struct ModelPage {
               .width('100%')
             TextArea({ text: this.selected.statement, placeholder: '这个模型怎样解释经验' })
               .fontSize(OfficialTokens.font.bodyM)
-              .height(80)
+              .height(OfficialTokens.metric.lineBody * 4 - OfficialTokens.metric.gapVp)
               .backgroundColor(OfficialTokens.color.secondary)
               .onChange((value: string) => {
                 if (this.selected !== null) {
@@ -573,8 +573,8 @@ export struct ModelPage {
       }
       .width('100%')
       .padding({
-        left: OfficialTokens.size.pageStart,
-        right: OfficialTokens.size.pageEnd,
+        left: OfficialTokens.metric.contentInsetVp,
+        right: OfficialTokens.metric.contentInsetVp,
         top: OfficialTokens.size.gapM,
         bottom: OfficialTokens.size.pageEnd
       })

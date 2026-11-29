@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { ModelVariable } from '../model/ModelVersion';
 import {
   CoverageItem,
@@ -71,23 +71,23 @@ export struct NegationGate {
   }
 
   private stepColor(step: number): ResourceColor {
-    return this.stepDone(step) ? AppTheme.color.primaryDeep : AppTheme.color.textMuted;
+    return this.stepDone(step) ? OfficialTokens.color.brand : OfficialTokens.color.textTertiary;
   }
 
   private targetColor(value: FailureTarget): ResourceColor {
-    return this.value.target === value ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+    return this.value.target === value ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary;
   }
 
   private targetBackground(value: FailureTarget): ResourceColor {
-    return this.value.target === value ? AppTheme.color.tint : AppTheme.color.chip;
+    return this.value.target === value ? OfficialTokens.color.emphasize : OfficialTokens.color.secondary;
   }
 
   private sourceColor(value: FailureSource): ResourceColor {
-    return this.value.sources.includes(value) ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+    return this.value.sources.includes(value) ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary;
   }
 
   private sourceBackground(value: FailureSource): ResourceColor {
-    return this.value.sources.includes(value) ? AppTheme.color.tint : AppTheme.color.chip;
+    return this.value.sources.includes(value) ? OfficialTokens.color.emphasize : OfficialTokens.color.secondary;
   }
 
   private isPreserved(key: string): boolean {
@@ -164,31 +164,32 @@ export struct NegationGate {
 
   @Builder
   stepHeader(step: number, title: string) {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(`${step}. ${title}`)
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textPrimary)
         .layoutWeight(1)
       Text(this.stepMark(step))
-        .fontSize(AppTheme.font.caption)
+        .fontSize(OfficialTokens.font.bodyS)
         .fontColor(this.stepColor(step))
     }
     .width('100%')
   }
 
   build() {
-    Column({ space: AppTheme.spacing.s12 }) {
-      Column({ space: AppTheme.spacing.s6 }) {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
         this.stepHeader(1, '失效对象')
-        Row({ space: AppTheme.spacing.s6 }) {
+        Row({ space: OfficialTokens.metric.gapVp }) {
           ForEach(FAILURE_TARGETS, (item: FailureTarget) => {
             Text(failureTargetText(item))
               .id(`${this.idPrefix}_target_${item}`)
-              .fontSize(AppTheme.font.caption)
+              .fontSize(OfficialTokens.font.bodyS)
               .fontColor(this.targetColor(item))
               .backgroundColor(this.targetBackground(item))
-              .padding(AppTheme.spacing.s8)
-              .borderRadius(AppTheme.radius.sm)
+              .padding(OfficialTokens.size.gapS)
+              .borderRadius(OfficialTokens.radius.small)
               .onClick(() => {
                 this.toggleTarget(item);
               })
@@ -199,18 +200,18 @@ export struct NegationGate {
       .width('100%')
       .alignItems(HorizontalAlign.Start)
 
-      Column({ space: AppTheme.spacing.s6 }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
         this.stepHeader(2, '失效来源')
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(FAILURE_SOURCES, (item: FailureSource) => {
             Text(failureSourceText(item))
               .id(`${this.idPrefix}_source_${item}`)
-              .fontSize(AppTheme.font.caption)
+              .fontSize(OfficialTokens.font.bodyS)
               .fontColor(this.sourceColor(item))
               .backgroundColor(this.sourceBackground(item))
-              .padding(AppTheme.spacing.s8)
-              .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-              .borderRadius(AppTheme.radius.sm)
+              .padding(OfficialTokens.size.gapS)
+              .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+              .borderRadius(OfficialTokens.radius.small)
               .onClick(() => {
                 this.toggleSource(item);
               })
@@ -219,10 +220,10 @@ export struct NegationGate {
         .width('100%')
         TextInput({ text: this.value.sourceNote, placeholder: '具体漏掉了什么' })
           .id(`${this.idPrefix}_source_note`)
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((text: string) => {
             const next = this.copy();
             next.sourceNote = text;
@@ -232,43 +233,44 @@ export struct NegationGate {
       .width('100%')
       .alignItems(HorizontalAlign.Start)
 
-      Column({ space: AppTheme.spacing.s6 }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
         this.stepHeader(3, '保存仍有效的内容')
         if (this.variables.length === 0) {
           Text('这个模型还没有变量清单，先在模型卡里写下变量。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }
         ForEach(this.variables, (item: ModelVariable) => {
-          Column({ space: AppTheme.spacing.s4 }) {
-            Row({ space: AppTheme.spacing.s8 }) {
+          Column({ space: OfficialTokens.metric.gapSVp }) {
+            Row({ space: OfficialTokens.metric.gapVp }) {
               Text(item.statement)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.text)
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .layoutWeight(1)
               Text(this.isPreserved(item.key) ? '保存' : '不保存')
                 .id(`${this.idPrefix}_keep_${item.key}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.isPreserved(item.key) ? AppTheme.color.primaryDeep : AppTheme.color.textMuted)
-                .padding(AppTheme.spacing.s8)
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(this.isPreserved(item.key) ?
+                  OfficialTokens.color.brand : OfficialTokens.color.textTertiary)
+                .padding(OfficialTokens.size.gapS)
                 .onClick(() => {
                   this.togglePreserved(item.key);
                 })
             }
             .width('100%')
             if (this.isPreserved(item.key)) {
-              Row({ space: AppTheme.spacing.s6 }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 ForEach(REPOSITIONS, (place: Reposition) => {
                   Text(repositionText(place))
                     .id(`${this.idPrefix}_place_${item.key}_${place}`)
-                    .fontSize(AppTheme.font.caption)
+                    .fontSize(OfficialTokens.font.bodyS)
                     .fontColor(this.repositionOf(item.key) === place ?
-                      AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+                      OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
                     .backgroundColor(this.repositionOf(item.key) === place ?
-                      AppTheme.color.tint : AppTheme.color.chip)
-                    .padding(AppTheme.spacing.s6)
-                    .borderRadius(AppTheme.radius.xs)
+                      OfficialTokens.color.emphasize : OfficialTokens.color.secondary)
+                    .padding(OfficialTokens.size.gapS)
+                    .borderRadius(OfficialTokens.radius.small)
                     .onClick(() => {
                       this.setReposition(item.key, place);
                     })
@@ -281,40 +283,41 @@ export struct NegationGate {
           .alignItems(HorizontalAlign.Start)
         }, (item: ModelVariable) => item.key)
         Text('第 4 步「重新定位」就在每条保存项下面选择。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
 
-      Column({ space: AppTheme.spacing.s6 }) {
+      Column({ space: OfficialTokens.metric.gapSVp }) {
         this.stepHeader(5, '新增解释力')
         Text('勾选旧版曾经解释成立的案例，再指出这次失效的那一条。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         ForEach(this.caseOptions, (item: CaseOption) => {
-          Column({ space: AppTheme.spacing.s4 }) {
-            Row({ space: AppTheme.spacing.s8 }) {
+          Column({ space: OfficialTokens.metric.gapSVp }) {
+            Row({ space: OfficialTokens.metric.gapVp }) {
               Text(item.label)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.text)
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .layoutWeight(1)
               Text(this.isKept(item.id) ? '旧版曾解释' : '未选')
                 .id(`${this.idPrefix}_case_${item.id}`)
-                .fontSize(AppTheme.font.caption)
-                .fontColor(this.isKept(item.id) ? AppTheme.color.primaryDeep : AppTheme.color.textMuted)
-                .padding(AppTheme.spacing.s8)
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(this.isKept(item.id) ?
+                  OfficialTokens.color.brand : OfficialTokens.color.textTertiary)
+                .padding(OfficialTokens.size.gapS)
                 .onClick(() => {
                   this.toggleKept(item.id);
                 })
               Text(this.value.failingCase === item.id ? '本次失效' : '标为失效')
                 .id(`${this.idPrefix}_fail_${item.id}`)
-                .fontSize(AppTheme.font.caption)
+                .fontSize(OfficialTokens.font.bodyS)
                 .fontColor(this.value.failingCase === item.id ?
-                  AppTheme.color.warning : AppTheme.color.textMuted)
-                .padding(AppTheme.spacing.s8)
+                  OfficialTokens.color.warning : OfficialTokens.color.textTertiary)
+                .padding(OfficialTokens.size.gapS)
                 .onClick(() => {
                   const next = this.copy();
                   next.failingCase = item.id;
@@ -323,17 +326,17 @@ export struct NegationGate {
             }
             .width('100%')
             if (this.isKept(item.id)) {
-              Row({ space: AppTheme.spacing.s6 }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 ForEach(COVERAGE_STATES, (state: CoverageState) => {
                   Text(coverageStateText(state))
                     .id(`${this.idPrefix}_cov_${item.id}_${state}`)
-                    .fontSize(AppTheme.font.caption)
+                    .fontSize(OfficialTokens.font.bodyS)
                     .fontColor(this.coverageOf(item.id) === state ?
-                      AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+                      OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
                     .backgroundColor(this.coverageOf(item.id) === state ?
-                      AppTheme.color.tint : AppTheme.color.chip)
-                    .padding(AppTheme.spacing.s6)
-                    .borderRadius(AppTheme.radius.xs)
+                      OfficialTokens.color.emphasize : OfficialTokens.color.secondary)
+                    .padding(OfficialTokens.size.gapS)
+                    .borderRadius(OfficialTokens.radius.small)
                     .onClick(() => {
                       this.setCoverage(item.id, state);
                     })
@@ -351,14 +354,14 @@ export struct NegationGate {
 
       if (this.verdict().regressions.length > 0) {
         Text('有案例标为「不再解释」但没写限定说明，存在退步风险。')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.warning)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }
       Text(this.verdict().passes ? '五步已齐，可生成新版本。' :
         '五步未齐，内容会全部保留为草稿修订，暂不生成版本号。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
     }
     .width('100%')

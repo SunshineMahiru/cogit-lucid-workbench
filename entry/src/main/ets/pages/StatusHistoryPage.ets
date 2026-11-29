@@ -172,8 +172,8 @@ export struct StatusHistoryPage {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
         .padding({
-          left: OfficialTokens.size.pageStart,
-          right: OfficialTokens.size.pageEnd
+          left: OfficialTokens.metric.contentInsetVp,
+          right: OfficialTokens.metric.contentInsetVp
         })
       } else {
         Scroll() {
@@ -276,8 +276,8 @@ export struct StatusHistoryPage {
           }
           .width('100%')
           .padding({
-            left: OfficialTokens.size.pageStart,
-            right: OfficialTokens.size.pageEnd,
+            left: OfficialTokens.metric.contentInsetVp,
+            right: OfficialTokens.metric.contentInsetVp,
             top: OfficialTokens.size.gapM,
             bottom: OfficialTokens.size.pageEnd
           })

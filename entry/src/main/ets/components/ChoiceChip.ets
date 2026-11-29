@@ -1,4 +1,3 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** One selectable chip with a touch target that never falls below the required minimum. */
@@ -15,14 +14,14 @@ export struct ChoiceChip {
     if (this.disabledLook) {
       return OfficialTokens.color.textTertiary;
     }
-    return this.selected ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary;
+    return this.selected ? OfficialTokens.color.onBrand : OfficialTokens.color.brand;
   }
 
   private surface(): ResourceColor {
     if (this.disabledLook) {
       return OfficialTokens.color.secondary;
     }
-    return this.selected ? OfficialTokens.color.brand : OfficialTokens.color.secondary;
+    return this.selected ? OfficialTokens.color.brand : OfficialTokens.color.emphasize;
   }
 
   build() {
@@ -32,15 +31,13 @@ export struct ChoiceChip {
       .fontColor(this.tone())
       .backgroundColor(this.surface())
       .padding({
-        left: AppTheme.spacing.s12,
-        right: AppTheme.spacing.s12,
-        top: AppTheme.spacing.s4,
-        bottom: AppTheme.spacing.s4
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM
       })
-      .constraintSize({ minHeight: AppTheme.spacing.touchMin })
+      .constraintSize({ minHeight: OfficialTokens.metric.compactActionVp })
       .textAlign(TextAlign.Center)
-      .borderRadius(AppTheme.radius.badge)
-      .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
+      .margin({ right: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
       .onClick(() => {
         this.onTap();
       })

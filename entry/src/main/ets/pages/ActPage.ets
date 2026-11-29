@@ -349,7 +349,7 @@ export struct ActPage {
       TextArea({ text: this.selected.expectedConsequence, placeholder: '预期后果' })
         .id('act_expected')
         .fontSize(OfficialTokens.font.bodyM)
-        .height(72)
+        .height(OfficialTokens.metric.lineBody * 4 - OfficialTokens.metric.gapLVp)
         .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
@@ -359,7 +359,7 @@ export struct ActPage {
       TextArea({ text: this.selected.actualConsequence, placeholder: '实际后果' })
         .id('act_actual')
         .fontSize(OfficialTokens.font.bodyM)
-        .height(72)
+        .height(OfficialTokens.metric.lineBody * 4 - OfficialTokens.metric.gapLVp)
         .backgroundColor(OfficialTokens.color.secondary)
         .onChange((value: string) => {
           if (this.selected !== null) {
@@ -454,7 +454,7 @@ export struct ActPage {
               dividerTop: index > 0
             }) {
               Text(this.rowText(row))
-                .fontSize(OfficialTokens.font.bodyM)
+                .fontSize(OfficialTokens.font.bodyL)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
@@ -694,8 +694,8 @@ export struct ActPage {
       }
       .width('100%')
       .padding({
-        left: OfficialTokens.size.pageStart,
-        right: OfficialTokens.size.pageEnd,
+        left: OfficialTokens.metric.contentInsetVp,
+        right: OfficialTokens.metric.contentInsetVp,
         top: OfficialTokens.size.gapM,
         bottom: OfficialTokens.size.pageEnd
       })

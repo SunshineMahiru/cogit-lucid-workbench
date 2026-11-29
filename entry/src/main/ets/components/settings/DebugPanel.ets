@@ -1,6 +1,5 @@
-import { AppTheme } from '../../theme/AppTheme';
-import { roleLineHeight } from '../../theme/SurfaceSpec';
-import { SectionCard } from '../SectionCard';
+import { OfficialTokens } from '../../theme/OfficialTokens';
+import { OfficialListCard } from '../OfficialBlocks';
 
 /** Debug-only fault switches; the settings page decides when to show it. */
 @ComponentV2
@@ -9,51 +8,69 @@ export struct DebugPanel {
   @Event onSimulateRestore: () => void = () => {};
   @Event onClearFlags: () => void = () => {};
 
+  /** Small capsule action; alert text on a neutral backboard. */
+  @Builder
+  alertAction(label: string, action: () => void) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(OfficialTokens.color.alert)
+      .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+      .height(OfficialTokens.metric.compactActionVp)
+      .backgroundColor(OfficialTokens.color.page)
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        action();
+      })
+  }
+
+  /** Small capsule action; brand text on the light emphasize backboard. */
+  @Builder
+  brandAction(label: string, action: () => void) {
+    Text(label)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(OfficialTokens.color.brand)
+      .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+      .height(OfficialTokens.metric.compactActionVp)
+      .backgroundColor(OfficialTokens.color.emphasize)
+      .borderRadius(OfficialTokens.metric.compactActionVp / 2)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        action();
+      })
+  }
+
   build() {
-    SectionCard() {
-      Column({ space: 8 }) {
+    OfficialListCard() {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text('调试（仅 debug 构建）')
-          .fontSize(AppTheme.font.subtitle)
+          .fontSize(OfficialTokens.font.subtitleL)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.text)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text('故障开关用来验证失败分支，正式构建不读取这些标记。')
-          .fontSize(AppTheme.font.body)
-          .lineHeight(roleLineHeight('body'))
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
-        Row({ space: 8 }) {
-          Text('模拟加密失败')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.danger)
-            .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-            .backgroundColor(AppTheme.color.tint)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
-              this.onSimulateEncryption();
-            })
-          Text('模拟恢复部分失败')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.danger)
-            .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-            .backgroundColor(AppTheme.color.tint)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
-              this.onSimulateRestore();
-            })
-          Text('清除调试标记')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.primary)
-            .padding({ left: AppTheme.spacing.s10, right: AppTheme.spacing.s10, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
-            .backgroundColor(AppTheme.color.tint)
-            .borderRadius(AppTheme.radius.sm)
-            .onClick(() => {
-              this.onClearFlags();
-            })
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          this.alertAction('模拟加密失败', () => {
+            this.onSimulateEncryption();
+          })
+          this.alertAction('模拟恢复部分失败', () => {
+            this.onSimulateRestore();
+          })
+          this.brandAction('清除调试标记', () => {
+            this.onClearFlags();
+          })
         }
         .width('100%')
       }
       .width('100%')
+      .padding(OfficialTokens.size.gapL)
       .alignItems(HorizontalAlign.Start)
     }
   }

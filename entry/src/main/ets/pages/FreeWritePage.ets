@@ -81,7 +81,7 @@ export struct FreeWritePage {
         }) {
           Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text('留下还是丢掉？')
-              .fontSize(OfficialTokens.font.subtitleM)
+              .fontSize(OfficialTokens.font.subtitleL)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)
@@ -150,7 +150,7 @@ export struct FreeWritePage {
         .layoutWeight(1)
         .padding(OfficialTokens.size.gapL)
         .backgroundColor(OfficialTokens.color.listCard)
-        .borderRadius(OfficialTokens.radius.card)
+        .borderRadius(OfficialTokens.metric.radiusCardVp)
         .onChange((value: string) => {
           this.text = value;
           this.asking = false;

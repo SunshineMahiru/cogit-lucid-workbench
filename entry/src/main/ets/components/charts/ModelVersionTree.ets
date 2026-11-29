@@ -1,4 +1,5 @@
-import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
+import { canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
+import { OfficialTokens } from '../../theme/OfficialTokens';
 import { ModelVersion, modelStatusText } from '../../model/ModelVersion';
 import { CoverageSummary, coverageSummary, edgeLabel } from '../../analysis/model/Negation';
 
@@ -48,7 +49,7 @@ export struct ModelVersionTree {
       return;
     }
     this.context.strokeStyle =
-      canvasHex(AppTheme.color.borderSelected, this.getUIContext().getHostContext(), THEME_FALLBACK.brand,
+      canvasHex(OfficialTokens.color.brand, this.getUIContext().getHostContext(), THEME_FALLBACK.brand,
         THEME_FALLBACK.brandDark);
     this.context.lineWidth = 2;
     for (let index = 1; index < this.versions.length; index += 1) {
@@ -66,12 +67,12 @@ export struct ModelVersionTree {
       this.context.arc(NODE_X, y, NODE_RADIUS, 0, Math.PI * 2);
       if (active) {
         this.context.fillStyle =
-          canvasHex(AppTheme.color.primary, this.getUIContext().getHostContext(), THEME_FALLBACK.brand,
+          canvasHex(OfficialTokens.color.brand, this.getUIContext().getHostContext(), THEME_FALLBACK.brand,
             THEME_FALLBACK.brandDark);
         this.context.fill();
       } else {
         this.context.strokeStyle =
-          canvasHex(AppTheme.color.primaryDisabled, this.getUIContext().getHostContext(), THEME_FALLBACK.line,
+          canvasHex(OfficialTokens.color.divider, this.getUIContext().getHostContext(), THEME_FALLBACK.line,
             THEME_FALLBACK.lineDark);
         this.context.lineWidth = 2;
         this.context.stroke();
@@ -92,7 +93,8 @@ export struct ModelVersionTree {
   }
 
   private coverageColor(model: ModelVersion): ResourceColor {
-    return this.summaryFor(model).unexplained > 0 ? AppTheme.color.warning : AppTheme.color.textMuted;
+    return this.summaryFor(model).unexplained > 0 ?
+      OfficialTokens.color.warning : OfficialTokens.color.textTertiary;
   }
 
   private nodeLabel(model: ModelVersion): string {
@@ -103,8 +105,8 @@ export struct ModelVersionTree {
   build() {
     if (this.versions.length === 0) {
       Text('还没有版本')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
     } else {
       Row() {
@@ -117,17 +119,18 @@ export struct ModelVersionTree {
           })
         Column() {
           ForEach(this.versions, (item: ModelVersion, index: number) => {
-            Column({ space: AppTheme.spacing.s2 }) {
+            Column({ space: OfficialTokens.metric.tightGapVp }) {
               Text(this.nodeLabel(item))
-                .fontSize(AppTheme.font.bodyStrong)
-                .fontColor(AppTheme.color.text)
+                .fontSize(OfficialTokens.font.bodyL)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
               Text(edgeLabel(item.failureSources, index === 0))
-                .fontSize(AppTheme.font.caption)
-                .fontColor(AppTheme.color.textSecondary)
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(OfficialTokens.color.textSecondary)
                 .width('100%')
               Text(this.coverageText(item))
-                .fontSize(AppTheme.font.caption)
+                .fontSize(OfficialTokens.font.bodyS)
                 .fontColor(this.coverageColor(item))
                 .width('100%')
             }

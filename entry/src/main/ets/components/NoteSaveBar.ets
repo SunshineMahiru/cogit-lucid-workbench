@@ -1,4 +1,3 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** Primary save action that reports its own progress state. */
@@ -8,27 +7,29 @@ export struct NoteSaveBar {
   @Event onSave: () => void = () => {};
 
   build() {
-    Row({ space: AppTheme.spacing.s8 }) {
+    Row({ space: OfficialTokens.size.gapS }) {
       if (this.saving) {
         LoadingProgress()
           .width(OfficialTokens.size.tabIcon)
           .height(OfficialTokens.size.tabIcon)
-          .color(AppTheme.color.onPrimaryDisabled)
+          .color(OfficialTokens.color.onBrand)
+          .opacity(this.saving ? 0.4 : 1)
         Text('保存中')
-          .fontSize(AppTheme.font.subtitle)
-          .fontColor(AppTheme.color.onPrimaryDisabled)
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontColor(OfficialTokens.color.onBrand)
+          .opacity(this.saving ? 0.4 : 1)
       } else {
         Text('保存')
-          .fontSize(AppTheme.font.subtitle)
+          .fontSize(OfficialTokens.font.bodyL)
           .fontWeight(FontWeight.Medium)
-          .fontColor(AppTheme.color.onPrimary)
+          .fontColor(OfficialTokens.color.onBrand)
       }
     }
     .width('100%')
-    .height(OfficialTokens.size.touch)
+    .height(48)
     .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.saving ? AppTheme.color.primaryDisabled : AppTheme.color.primary)
-    .borderRadius(AppTheme.radius.control)
+    .backgroundColor(OfficialTokens.color.brand)
+    .borderRadius(OfficialTokens.metric.radiusControlVp)
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .accessibilityText(this.saving ? '正在保存速记' : '保存速记')
     .onClick(() => {

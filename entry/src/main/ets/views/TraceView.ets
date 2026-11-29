@@ -474,11 +474,22 @@ export struct TraceView {
     Stack() {
       Column() {
         HdsPageHeader({
-          title: '痕迹',
-          subtitle: this.dateLabel()
+          title: '痕迹'
         })
 
         List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
+          ListItem() {
+            Text(this.dateLabel())
+              .id('trace.header.date')
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(24)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+              .padding({
+                left: OfficialTokens.metric.contentInsetVp,
+                right: OfficialTokens.metric.contentInsetVp
+              })
+          }
           ListItem() {
             QuickCaptureBar({
               inputId: 'trace_capture_input',
@@ -509,7 +520,7 @@ export struct TraceView {
         }
         .width('100%')
         .layoutWeight(1)
-        .padding({ top: OfficialTokens.size.gapS, bottom: this.bottomInset })
+        .padding({ top: 4, bottom: this.bottomInset })
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .scrollBar(BarState.Off)
       }

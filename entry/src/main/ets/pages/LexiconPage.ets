@@ -121,9 +121,9 @@ export struct LexiconPage {
         }) {
           Column({ space: OfficialTokens.metric.gapVp }) {
             Text('换成你的说法')
-              .fontSize(OfficialTokens.font.bodyL)
+              .fontSize(OfficialTokens.font.subtitleL)
               .fontWeight(FontWeight.Medium)
-              .lineHeight(OfficialTokens.metric.lineBody)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             TextInput({ text: this.draftTerm, placeholder: '你愿意用的词（留空放回默认）' })

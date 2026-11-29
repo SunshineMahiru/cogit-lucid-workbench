@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 
 /**
  * The two official button forms: a primary button filled with the brand colour and a text
@@ -16,34 +16,34 @@ export struct TextButton {
   };
 
   private fillColor(): ResourceColor {
-    return this.emphasized ? AppTheme.color.primary : Color.Transparent;
+    return this.emphasized ? OfficialTokens.color.brand : Color.Transparent;
   }
 
   private labelColor(): ResourceColor {
     if (this.emphasized) {
-      return AppTheme.color.onPrimary;
+      return OfficialTokens.color.onBrand;
     }
-    return this.muted ? AppTheme.color.textSecondary : AppTheme.color.inkQuiet;
+    return this.muted ? OfficialTokens.color.textSecondary : OfficialTokens.color.brand;
   }
 
   build() {
     Row() {
       Text(this.label)
-        .fontSize(AppTheme.font.body)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontColor(this.labelColor())
         .opacity(this.disabled ? 0.4 : 1)
         .textAlign(TextAlign.Center)
     }
     .id(this.buttonId)
     .padding({
-      left: AppTheme.spacing.s16,
-      right: AppTheme.spacing.s16,
-      top: AppTheme.spacing.s8,
-      bottom: AppTheme.spacing.s8
+      left: OfficialTokens.size.gapL,
+      right: OfficialTokens.size.gapL,
+      top: OfficialTokens.size.gapS,
+      bottom: OfficialTokens.size.gapS
     })
-    .constraintSize({ minWidth: AppTheme.spacing.touch, minHeight: AppTheme.spacing.touch })
+    .constraintSize({ minWidth: OfficialTokens.size.touch, minHeight: 48 })
     .justifyContent(FlexAlign.Center)
-    .borderRadius(AppTheme.radius.control)
+    .borderRadius(OfficialTokens.metric.radiusControlVp)
     .backgroundColor(this.fillColor())
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {

@@ -601,7 +601,7 @@ export struct VowPage {
             inGroup: true
           }) {
             Text(this.cycleState(item))
-              .fontSize(OfficialTokens.font.bodyM)
+              .fontSize(OfficialTokens.font.bodyL)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
@@ -785,8 +785,8 @@ export struct VowPage {
       }
       .width('100%')
       .padding({
-        left: OfficialTokens.size.pageStart,
-        right: OfficialTokens.size.pageEnd,
+        left: OfficialTokens.metric.contentInsetVp,
+        right: OfficialTokens.metric.contentInsetVp,
         top: OfficialTokens.size.gapM,
         bottom: OfficialTokens.size.pageEnd
       })

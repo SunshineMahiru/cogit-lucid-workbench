@@ -1,6 +1,6 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from './Feedback';
-import { SectionCard } from './SectionCard';
+import { OfficialListCard } from './OfficialBlocks';
 import { ActService } from '../act/ActService';
 import { OtherService } from '../other/OtherService';
 import { Act } from '../model/Act';
@@ -124,24 +124,24 @@ export struct TranslationSection {
 
   @Builder
   copyRow(item: Translation) {
-    Column({ space: AppTheme.spacing.s2 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(item.privateText)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
       Text(item.publicText.length === 0 ? '公共语言一栏空着' : '两栏都有')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
     }
     .id(`translation_row_${item.id}`)
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .padding(AppTheme.spacing.s8)
-    .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.sm)
+    .padding(OfficialTokens.size.gapS)
+    .backgroundColor(OfficialTokens.color.secondary)
+    .borderRadius(OfficialTokens.radius.small)
     .onClick(() => {
       this.selected = item;
       this.notice = '';
@@ -153,29 +153,29 @@ export struct TranslationSection {
   @Builder
   editor() {
     if (this.selected !== null) {
-      Row({ space: AppTheme.spacing.s8 }) {
-        Column({ space: AppTheme.spacing.s2 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Column({ space: OfficialTokens.metric.tightGapVp }) {
           Text('自我语言')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textTertiary)
           Text(this.selected.privateText)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.text)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textPrimary)
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
 
-        Column({ space: AppTheme.spacing.s2 }) {
+        Column({ space: OfficialTokens.metric.tightGapVp }) {
           Text('公共语言')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textTertiary)
           TextArea({ text: this.selected.publicText, placeholder: '换成公共语言' })
             .id('translation_public')
-            .fontSize(AppTheme.font.caption)
-            .height(96)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
+            .fontSize(OfficialTokens.font.bodyM)
+            .height(OfficialTokens.metric.lineBody * 4 + OfficialTokens.metric.gapVp)
+            .padding(OfficialTokens.size.gapS)
+            .backgroundColor(OfficialTokens.color.secondary)
+            .borderRadius(OfficialTokens.radius.small)
             .onChange((value: string) => {
               if (this.selected !== null) {
                 this.selected.publicText = value;
@@ -188,16 +188,16 @@ export struct TranslationSection {
       .width('100%')
       .alignItems(VerticalAlign.Top)
       Text('左栏是原文，写入后不再改动。私有概念可以标不翻译。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
 
       TextInput({ text: this.selected.untranslatable.join('、'), placeholder: '不翻译的私有概念，用、分隔' })
         .id('translation_untranslatable')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.untranslatable = value.split('、')
@@ -207,11 +207,11 @@ export struct TranslationSection {
         })
       TextArea({ text: this.selected.afterTranslation, placeholder: '翻译之后我自己怎么看（可空）' })
         .id('translation_after')
-        .fontSize(AppTheme.font.caption)
-        .height(72)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .height(OfficialTokens.metric.lineBody * 4 - OfficialTokens.metric.gapLVp)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.afterTranslation = value;
@@ -219,15 +219,16 @@ export struct TranslationSection {
         })
 
       Text('分寸四项')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       TextInput({ text: this.selected.measure.audience, placeholder: MEASURE_LABELS[0] })
         .id('measure_audience')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.measure.audience = value;
@@ -235,10 +236,10 @@ export struct TranslationSection {
         })
       TextInput({ text: this.selected.measure.angle, placeholder: MEASURE_LABELS[1] })
         .id('measure_angle')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.measure.angle = value;
@@ -246,10 +247,10 @@ export struct TranslationSection {
         })
       TextInput({ text: this.selected.measure.consequence, placeholder: MEASURE_LABELS[2] })
         .id('measure_consequence')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.measure.consequence = value;
@@ -257,10 +258,10 @@ export struct TranslationSection {
         })
       TextInput({ text: this.selected.measure.honesty, placeholder: MEASURE_LABELS[3] })
         .id('measure_honesty')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.measure.honesty = value;
@@ -269,20 +270,22 @@ export struct TranslationSection {
 
       this.layersBlock()
 
-      Row({ space: AppTheme.spacing.s8 }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
         Text('保存两栏')
           .id('translation_save')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .padding(AppTheme.spacing.s10)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
           .onClick(() => {
             this.save();
           })
         Text('确认公共副本')
           .id('translation_release')
-          .fontSize(AppTheme.font.body)
-          .fontColor(this.released ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
-          .padding(AppTheme.spacing.s10)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(this.released ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
           .onClick(() => {
             this.release();
           })
@@ -291,8 +294,8 @@ export struct TranslationSection {
       if (this.notice.length > 0) {
         Text(this.notice)
           .id('translation_notice')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(this.released ? AppTheme.color.primaryDeep : AppTheme.color.warning)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(this.released ? OfficialTokens.color.brand : OfficialTokens.color.warning)
           .width('100%')
       }
     }
@@ -302,49 +305,50 @@ export struct TranslationSection {
   layersBlock() {
     if (this.selected !== null) {
       Text('情理法三栏')
-        .fontSize(AppTheme.font.bodyStrong)
-        .fontColor(AppTheme.color.text)
+        .fontSize(OfficialTokens.font.bodyL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
       Text(`${LAYER_LABELS[0]}：${LAYER_CONTENT[0]}`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       TextInput({ text: this.selected.layers.law, placeholder: '不可越过的边界' })
         .id('layer_law')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.layers.law = value;
           }
         })
       Text(`${LAYER_LABELS[1]}：${LAYER_CONTENT[1]}`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       TextInput({ text: this.selected.layers.reason, placeholder: '关系分析、行动约束、后果检查' })
         .id('layer_reason')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.layers.reason = value;
           }
         })
       Text(`${LAYER_LABELS[2]}：${LAYER_CONTENT[2]}`)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       TextInput({ text: this.selected.layers.feeling, placeholder: '具体的人是谁、他的处境、互惠是什么' })
         .id('layer_feeling')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.secondary)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.selected !== null) {
             this.selected.layers.feeling = value;
@@ -354,14 +358,14 @@ export struct TranslationSection {
         ForEach(this.others, (item: Other) => {
           Text(item.alias)
             .id(`layer_other_${item.id}`)
-            .fontSize(AppTheme.font.caption)
+            .fontSize(OfficialTokens.font.bodyS)
             .fontColor(this.selected?.layers.otherId === item.id ?
-              AppTheme.color.primaryDeep : AppTheme.color.textSecondary)
+              OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
             .backgroundColor(this.selected?.layers.otherId === item.id ?
-              AppTheme.color.tint : AppTheme.color.chip)
-            .padding(AppTheme.spacing.s8)
-            .margin({ right: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-            .borderRadius(AppTheme.radius.sm)
+              OfficialTokens.color.emphasize : OfficialTokens.color.secondary)
+            .padding(OfficialTokens.size.gapS)
+            .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
+            .borderRadius(OfficialTokens.radius.small)
             .onClick(() => {
               this.pickOther(item);
             })
@@ -370,31 +374,32 @@ export struct TranslationSection {
       .width('100%')
       Text('检查三栏')
         .id('layer_check')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.primary)
-        .padding(AppTheme.spacing.s10)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
+        .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
         .onClick(() => {
           this.checkLayers();
         })
       if (this.report !== null) {
         ForEach(this.report.hints, (line: string) => {
           Text(`· ${line}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }, (line: string) => line)
         if (this.report.abstractWarning.length > 0) {
           Text(this.report.abstractWarning)
             .id('layer_abstract_warning')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
         if (this.report.reason.length > 0) {
           Text(this.report.reason)
             .id('layer_reason_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
       }
@@ -402,30 +407,32 @@ export struct TranslationSection {
   }
 
   build() {
-    SectionCard() {
-      Column({ space: AppTheme.spacing.s8 }) {
+    OfficialListCard() {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text(term('translation'))
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         ForEach(this.copies, (item: Translation) => {
           this.copyRow(item)
         }, (item: Translation) => `${item.id}_${item.publicText.length}`)
         TextArea({ text: this.privateText, placeholder: '自我语言那一栏' })
           .id('translation_private')
-          .fontSize(AppTheme.font.caption)
-          .height(72)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .height(OfficialTokens.metric.lineBody * 4 - OfficialTokens.metric.gapLVp)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.secondary)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             this.privateText = value;
           })
         Text('建立双栏')
           .id('translation_start')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .padding(AppTheme.spacing.s10)
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
           .onClick(() => {
             this.start();
           })
@@ -433,6 +440,7 @@ export struct TranslationSection {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
+      .padding(OfficialTokens.size.gapL)
     }
   }
 }

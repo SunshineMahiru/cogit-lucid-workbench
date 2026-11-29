@@ -3643,7 +3643,8 @@ test('主色按钮文字在深浅两态都达到官方对比度', () => {
   const quick = fs.readFileSync('entry/src/main/ets/components/QuickCaptureBar.ets', 'utf8');
   assert.ok(form.includes('fontColor(OfficialTokens.color.onBrand)'));
   assert.ok(form.includes('.opacity(this.saveAllowed() && !this.isSaving ? 1 : 0.4)'));
-  assert.ok(bar.includes('AppTheme.color.onPrimaryDisabled'));
+  assert.ok(bar.includes('backgroundColor(OfficialTokens.color.brand)'));
+  assert.ok(bar.includes('.opacity(this.saving ? 0.4 : 1)'));
   assert.ok(quick.includes('.type(ButtonType.Capsule)'));
   assert.ok(quick.includes('.backgroundColor(OfficialTokens.color.brand)'));
   assert.ok(quick.includes('.fontColor(OfficialTokens.color.onBrand)'));
@@ -5182,11 +5183,11 @@ test('行动页的选择与动作走统一热区组件', () => {
   const chip = fs.readFileSync('entry/src/main/ets/components/ChoiceChip.ets', 'utf8');
   const button = fs.readFileSync('entry/src/main/ets/components/TextButton.ets', 'utf8');
   const page = fs.readFileSync('entry/src/main/ets/pages/ActPage.ets', 'utf8');
-  assert.ok(chip.includes('.constraintSize({ minHeight: AppTheme.spacing.touchMin })'));
-  assert.ok(chip.includes('.borderRadius(AppTheme.radius.badge)'));
+  assert.ok(chip.includes('.constraintSize({ minHeight: OfficialTokens.metric.compactActionVp })'));
+  assert.ok(chip.includes('.borderRadius(OfficialTokens.metric.compactActionVp / 2)'));
   assert.ok(chip.includes('.id(this.chipId)'));
-  assert.ok(button.includes('.constraintSize({ minWidth: AppTheme.spacing.touch, minHeight: AppTheme.spacing.touch })'));
-  assert.ok(button.includes('.borderRadius(AppTheme.radius.control)'));
+  assert.ok(button.includes('.constraintSize({ minWidth: OfficialTokens.size.touch, minHeight: 48 })'));
+  assert.ok(button.includes('.borderRadius(OfficialTokens.metric.radiusControlVp)'));
   assert.ok(button.includes('.id(this.buttonId)'));
   assert.ok(page.includes("import { ChoiceChip } from '../components/ChoiceChip'"));
   assert.ok(page.includes("import { TextButton } from '../components/TextButton'"));

@@ -1,5 +1,4 @@
 import { StatusDayRow } from '../status/StatusListItem';
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** Seven-day sleep trend rendered with simple bars, no chart dependency. */
@@ -16,30 +15,32 @@ export struct StatusTrendCard {
   }
 
   build() {
-    Column({ space: 10 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Row() {
         Text('睡眠趋势')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.textSecondary)
+          .fontSize(18)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(OfficialTokens.color.textPrimary)
         Blank()
         Text('最近 7 次')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.textTertiary)
       }
       .width('100%')
 
-      Row({ space: 6 }) {
+      Row({ space: OfficialTokens.metric.gapSVp }) {
         ForEach(this.chronological(), (row: StatusDayRow) => {
-          Column({ space: 4 }) {
+          Column({ space: OfficialTokens.metric.gapSVp }) {
             Blank()
             Column()
               .width(OfficialTokens.size.tabIcon)
               .height(this.barHeight(row.sleepHours))
-              .backgroundColor(row.sleepHours < 6.5 ? AppTheme.color.warning : AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.xs)
+              .backgroundColor(row.sleepHours < 6.5 ?
+                OfficialTokens.color.warning : OfficialTokens.color.brand)
+              .borderRadius(OfficialTokens.radius.small)
             Text(row.date.length >= 5 ? row.date.slice(5) : row.date)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
+              .fontSize(OfficialTokens.font.bodyS)
+              .fontColor(OfficialTokens.color.textTertiary)
           }
           .layoutWeight(1)
           .height(98)
@@ -50,20 +51,20 @@ export struct StatusTrendCard {
       .width('100%')
       .height(100)
 
-      Row({ space: 12 }) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
         Text('低于 6.5 小时')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.warning)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.warning)
         Text('其余记录')
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.primary)
+          .fontSize(OfficialTokens.font.bodyS)
+          .fontColor(OfficialTokens.color.brand)
       }
       .width('100%')
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s12, left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, bottom: AppTheme.spacing.s12 })
-    .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
+    .padding(OfficialTokens.size.gapL)
+    .backgroundColor(OfficialTokens.color.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(HorizontalAlign.Start)
   }
 }

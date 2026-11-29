@@ -144,7 +144,7 @@ export struct OfficialListRow {
   }
 
   private rowRadius(): BorderRadiuses {
-    const card: Resource = OfficialTokens.radius.card;
+    const card: number = OfficialTokens.metric.radiusCardVp;
     return {
       topLeft: this.roundTop ? card : 0,
       topRight: this.roundTop ? card : 0,
@@ -155,7 +155,7 @@ export struct OfficialListRow {
 
   /** Card content inset: 12 vp on every side, flush or not, so rows share one inner edge. */
   private inset(): Length {
-    return OfficialTokens.size.gapM;
+    return OfficialTokens.size.gapL;
   }
 
   /** Leading symbol as the platform prefix icon; absent when the row carries none. */
@@ -191,7 +191,7 @@ export struct OfficialListRow {
         suffixItem: this.suffix(),
         cardHeight: this.singleLine() ? OfficialTokens.metric.listRowVp : undefined,
         cardBackgroundColor: this.inGroup ? Color.Transparent : OfficialTokens.color.listCard,
-        cardBorderRadius: this.inGroup ? 0 : OfficialTokens.radius.card,
+        cardBorderRadius: this.inGroup ? 0 : OfficialTokens.metric.radiusCardVp,
         onClick: () => {
           this.onTap();
         }

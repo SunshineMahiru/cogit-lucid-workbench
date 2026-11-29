@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { EvidenceDraft, EvidenceEffect, EvidenceSource } from '../model/EvidenceItem';
 import { effectLabel, evidenceStyle } from '../theme/EvidenceLanguage';
 
@@ -22,40 +22,41 @@ export struct EvidenceEditor {
   }
 
   private sourceColor(index: number, source: EvidenceSource): ResourceColor {
-    return this.drafts[index].sourceType === source ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+    return this.drafts[index].sourceType === source ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary;
   }
 
   private sourceBackground(index: number, source: EvidenceSource): ResourceColor {
-    return this.drafts[index].sourceType === source ? AppTheme.color.tint : AppTheme.color.chip;
+    return this.drafts[index].sourceType === source ? OfficialTokens.color.brand : OfficialTokens.color.secondary;
   }
 
   private effectColor(index: number, effect: EvidenceEffect): ResourceColor {
-    return this.drafts[index].effect === effect ? AppTheme.color.primaryDeep : AppTheme.color.textSecondary;
+    return this.drafts[index].effect === effect ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary;
   }
 
   private effectBackground(index: number, effect: EvidenceEffect): ResourceColor {
-    return this.drafts[index].effect === effect ? AppTheme.color.tint : AppTheme.color.chip;
+    return this.drafts[index].effect === effect ? OfficialTokens.color.brand : OfficialTokens.color.secondary;
   }
 
   build() {
-    Column({ space: AppTheme.spacing.s8 }) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       ForEach(this.drafts, (draft: EvidenceDraft, index: number) => {
-        Column({ space: AppTheme.spacing.s6 }) {
+        Column({ space: OfficialTokens.metric.gapSVp }) {
           Scroll() {
-            Row({ space: AppTheme.spacing.s6 }) {
+            Row({ space: OfficialTokens.metric.gapSVp }) {
               ForEach(SOURCES, (source: EvidenceSource) => {
                 Text(evidenceStyle(source).label)
                   .id(`${this.idPrefix}_source_${index}_${source}`)
-                  .fontSize(AppTheme.font.caption)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .fontColor(this.sourceColor(index, source))
                   .backgroundColor(this.sourceBackground(index, source))
                   .padding({
-                    left: AppTheme.spacing.s10,
-                    right: AppTheme.spacing.s10,
-                    top: AppTheme.spacing.s8,
-                    bottom: AppTheme.spacing.s8
+                    left: OfficialTokens.size.gapM,
+                    right: OfficialTokens.size.gapM
                   })
-                  .borderRadius(AppTheme.radius.sm)
+                  .constraintSize({ minHeight: OfficialTokens.metric.compactActionVp })
+                  .textAlign(TextAlign.Center)
+                  .borderRadius(OfficialTokens.metric.compactActionVp / 2)
+                  .clickEffect({ level: ClickEffectLevel.LIGHT })
                   .onClick(() => {
                     this.replaceAt(index, { sourceType: source, note: draft.note, effect: draft.effect });
                   })
@@ -66,20 +67,21 @@ export struct EvidenceEditor {
           .scrollBar(BarState.Off)
           .width('100%')
 
-          Row({ space: AppTheme.spacing.s6 }) {
+          Row({ space: OfficialTokens.metric.gapSVp }) {
             ForEach(EFFECTS, (effect: EvidenceEffect) => {
               Text(effectLabel(effect))
                 .id(`${this.idPrefix}_effect_${index}_${effect}`)
-                .fontSize(AppTheme.font.caption)
+                .fontSize(OfficialTokens.font.bodyM)
                 .fontColor(this.effectColor(index, effect))
                 .backgroundColor(this.effectBackground(index, effect))
                 .padding({
-                  left: AppTheme.spacing.s10,
-                  right: AppTheme.spacing.s10,
-                  top: AppTheme.spacing.s8,
-                  bottom: AppTheme.spacing.s8
+                  left: OfficialTokens.size.gapM,
+                  right: OfficialTokens.size.gapM
                 })
-                .borderRadius(AppTheme.radius.sm)
+                .constraintSize({ minHeight: OfficialTokens.metric.compactActionVp })
+                .textAlign(TextAlign.Center)
+                .borderRadius(OfficialTokens.metric.compactActionVp / 2)
+                .clickEffect({ level: ClickEffectLevel.LIGHT })
                 .onClick(() => {
                   this.replaceAt(index, { sourceType: draft.sourceType, note: draft.note, effect: effect });
                 })
@@ -87,9 +89,11 @@ export struct EvidenceEditor {
             Blank().layoutWeight(1)
             Text('移除')
               .id(`${this.idPrefix}_remove_${index}`)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.danger)
-              .padding(AppTheme.spacing.s8)
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor(OfficialTokens.color.alert)
+              .constraintSize({ minHeight: OfficialTokens.metric.compactActionVp })
+              .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+              .clickEffect({ level: ClickEffectLevel.LIGHT })
               .onClick(() => {
                 this.onChange(this.drafts.filter((item: EvidenceDraft, at: number): boolean => at !== index));
               })
@@ -98,26 +102,29 @@ export struct EvidenceEditor {
 
           TextInput({ text: draft.note, placeholder: '这条证据具体是什么（可核对的内容）' })
             .id(`${this.idPrefix}_note_${index}`)
-            .fontSize(AppTheme.font.caption)
-            .padding(AppTheme.spacing.s8)
-            .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.sm)
+            .fontSize(OfficialTokens.font.bodyM)
+            .padding(OfficialTokens.size.gapS)
+            .backgroundColor(OfficialTokens.color.secondary)
+            .borderRadius(OfficialTokens.radius.small)
             .onChange((value: string) => {
               this.replaceAt(index, { sourceType: draft.sourceType, note: value, effect: draft.effect });
             })
         }
         .width('100%')
-        .padding(AppTheme.spacing.s10)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .padding(OfficialTokens.size.gapM)
+        .backgroundColor(OfficialTokens.color.page)
+        .borderRadius(OfficialTokens.radius.small)
         .alignItems(HorizontalAlign.Start)
       }, (draft: EvidenceDraft, index: number) => `${this.idPrefix}_${index}_${draft.sourceType}_${draft.effect}`)
 
       Text('添加一条证据')
         .id(`${this.idPrefix}_add`)
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.primary)
-        .padding(AppTheme.spacing.s8)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.brand)
+        .constraintSize({ minHeight: OfficialTokens.size.touch })
+        .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
         .onClick(() => {
           const next = this.drafts.slice();
           next.push({ sourceType: 'practice', note: '', effect: 'supports' });

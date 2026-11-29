@@ -1,4 +1,4 @@
-import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { showFeedback } from './Feedback';
 import { SectionCard } from './SectionCard';
 import { ChoiceChip } from './ChoiceChip';
@@ -92,10 +92,10 @@ export struct ConversionSection {
     if (this.conversion !== null) {
       TextInput({ text: this.conversion.observedScope, placeholder: '一、观察对象与资料范围' })
         .id('conversion_scope')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.page)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.conversion !== null) {
             this.conversion.observedScope = value;
@@ -103,18 +103,19 @@ export struct ConversionSection {
         })
       TextInput({ text: this.conversion.alternative, placeholder: '二、至少一条其他解释' })
         .id('conversion_alternative')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.page)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.conversion !== null) {
             this.conversion.alternative = value;
           }
         })
       Text('三、对方是否提供信息')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(OTHER_INPUTS, (value: OtherInput) => {
@@ -134,10 +135,10 @@ export struct ConversionSection {
       if (this.conversion.otherInput === 'stated') {
         TextInput({ text: this.conversion.otherVoiceId, placeholder: '对方自述的 id' })
           .id('conversion_voice')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.page)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             if (this.conversion !== null) {
               this.conversion.otherVoiceId = value;
@@ -146,10 +147,10 @@ export struct ConversionSection {
       }
       TextInput({ text: this.conversion.criterion, placeholder: '四、可检验形式' })
         .id('conversion_criterion')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.page)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.conversion !== null) {
             this.conversion.criterion = value;
@@ -157,10 +158,10 @@ export struct ConversionSection {
         })
       TextInput({ text: this.conversion.dueAt, placeholder: '期限 YYYY-MM-DD' })
         .id('conversion_due')
-        .fontSize(AppTheme.font.caption)
-        .padding(AppTheme.spacing.s8)
-        .backgroundColor(AppTheme.color.surfaceAlt)
-        .borderRadius(AppTheme.radius.sm)
+        .fontSize(OfficialTokens.font.bodyM)
+        .padding(OfficialTokens.size.gapS)
+        .backgroundColor(OfficialTokens.color.page)
+        .borderRadius(OfficialTokens.radius.small)
         .onChange((value: string) => {
           if (this.conversion !== null) {
             this.conversion.dueAt = value;
@@ -185,23 +186,27 @@ export struct ConversionSection {
         }
       })
       Text(this.conversion.status === 'converted' ? '已是假设。' : '仍是草稿，可以一直不改写。')
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textMuted)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
     }
   }
 
   build() {
-    SectionCard() {
-      Column({ space: AppTheme.spacing.s8 }) {
+    SectionCard({ contentPadding: OfficialTokens.size.gapL }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         Text('改写成可以检验的假设')
-          .fontSize(AppTheme.font.bodyStrong)
-          .fontColor(AppTheme.color.text)
+          .fontSize(OfficialTokens.font.subtitleL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         if (needsConversion(this.scope)) {
           Text('这条主张目前只是线索。要不要把它改写成可以检验的假设？')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textSecondary)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
           if (this.conversion === null) {
             TextButton({
@@ -215,16 +220,17 @@ export struct ConversionSection {
           this.wizard()
         } else {
           Text('这个范围不需要转换，证据矩阵直接给出上限。')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }
         TextInput({ text: this.typeLabel, placeholder: '类型标记（可空）' })
           .id('conversion_type_label')
-          .fontSize(AppTheme.font.caption)
-          .padding(AppTheme.spacing.s8)
-          .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.sm)
+          .fontSize(OfficialTokens.font.bodyM)
+          .padding(OfficialTokens.size.gapS)
+          .backgroundColor(OfficialTokens.color.page)
+          .borderRadius(OfficialTokens.radius.small)
           .onChange((value: string) => {
             this.typeLabel = value;
           })
@@ -237,20 +243,23 @@ export struct ConversionSection {
           }
         })
         Text(TYPE_LABEL_NOTICE)
-          .fontSize(AppTheme.font.caption)
-          .fontColor(AppTheme.color.textMuted)
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         if (this.notice.length > 0) {
           Text(this.notice)
             .id('conversion_notice')
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.warning)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.warning)
             .width('100%')
         }
         ForEach(CONVERSION_CANNOT_SAY, (line: string) => {
           Text(`· ${line}`)
-            .fontSize(AppTheme.font.caption)
-            .fontColor(AppTheme.color.textMuted)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
         }, (line: string) => line)
       }

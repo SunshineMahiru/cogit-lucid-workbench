@@ -1,8 +1,7 @@
-import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { SectionCard } from '../components/SectionCard';
 import { ReviewPeriod, ReviewService, ReviewStats, emptyReviewStats } from '../review';
 import { formatHitRate } from '../model/HomeModel';
@@ -85,11 +84,19 @@ export struct WeeklySettlementPage {
   @Builder
   offsetChip(label: string, value: number) {
     Text(label)
-      .fontSize(AppTheme.font.bodyStrong)
-      .fontColor(this.weekOffset === value ? AppTheme.color.onPrimary : AppTheme.color.text)
-      .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s6, bottom: AppTheme.spacing.s6 })
-      .backgroundColor(this.weekOffset === value ? AppTheme.color.primary : AppTheme.color.chip)
-      .borderRadius(AppTheme.radius.lg)
+      .fontSize(OfficialTokens.font.bodyM)
+      .fontColor(this.weekOffset === value ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
+      .padding({
+        left: OfficialTokens.size.gapM,
+        right: OfficialTokens.size.gapM,
+        top: OfficialTokens.size.gapS,
+        bottom: OfficialTokens.size.gapS
+      })
+      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .backgroundColor(this.weekOffset === value ? OfficialTokens.color.brand : OfficialTokens.color.secondary)
+      .borderRadius(OfficialTokens.radius.button)
+      .textAlign(TextAlign.Center)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         this.selectOffset(value);
       })
@@ -97,14 +104,16 @@ export struct WeeklySettlementPage {
 
   @Builder
   metric(value: string, label: string) {
-    Column({ space: 3 }) {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(value)
-        .fontSize(AppTheme.font.headline)
+        .fontSize(OfficialTokens.font.titleM)
         .fontWeight(FontWeight.Medium)
-        .fontColor(AppTheme.color.text)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
       Text(label)
-        .fontSize(AppTheme.font.caption)
-        .fontColor(AppTheme.color.textSecondary)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Center)
@@ -130,7 +139,7 @@ export struct WeeklySettlementPage {
           LoadingProgress()
             .width(OfficialTokens.size.tabIcon)
             .height(OfficialTokens.size.tabIcon)
-            .color(AppTheme.color.primary)
+            .color(OfficialTokens.color.brand)
         }
         .width('100%')
         .height('100%')
@@ -139,19 +148,20 @@ export struct WeeklySettlementPage {
       } else {
         Column() {
           Scroll() {
-            Column({ space: 12 }) {
-              Row({ space: 8 }) {
+            Column({ space: OfficialTokens.metric.gapMVp }) {
+              Row({ space: OfficialTokens.metric.gapVp }) {
                 this.offsetChip('本周', 0)
                 this.offsetChip('上周', -1)
                 Blank()
                 Text(this.stats.rangeLabel)
-                  .fontSize(AppTheme.font.caption)
-                  .fontColor(AppTheme.color.textMuted)
+                  .fontSize(OfficialTokens.font.bodyS)
+                  .lineHeight(OfficialTokens.metric.lineNote)
+                  .fontColor(OfficialTokens.color.textTertiary)
               }
               .width('100%')
 
-              SectionCard() {
-                Column({ space: 12 }) {
+              SectionCard({ contentPadding: OfficialTokens.size.gapL }) {
+                Column({ space: OfficialTokens.metric.gapMVp }) {
                   Row() {
                     this.metric(`${this.stats.noteCount}`, '速记')
                     this.metric(`${this.stats.decisionCount}`, '决策')
@@ -166,32 +176,38 @@ export struct WeeklySettlementPage {
                 .width('100%')
               }
 
-              SectionCard() {
-                Column({ space: 8 }) {
+              SectionCard({ contentPadding: OfficialTokens.size.gapL }) {
+                Column({ space: OfficialTokens.metric.gapVp }) {
                   Row() {
                     Text('待结算预测')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textSecondary)
                     Blank()
                     Text(`${this.stats.pendingPredictions} 条`)
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyL)
+                      .fontWeight(FontWeight.Medium)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                   }
                   .width('100%')
                   Row() {
                     Text('价值锚点')
-                      .fontSize(AppTheme.font.body)
-                      .fontColor(AppTheme.color.textSecondary)
+                      .fontSize(OfficialTokens.font.bodyM)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textSecondary)
                     Blank()
                     Text(`${this.stats.anchorCount} 条`)
-                      .fontSize(AppTheme.font.bodyStrong)
-                      .fontColor(AppTheme.color.text)
+                      .fontSize(OfficialTokens.font.bodyL)
+                      .fontWeight(FontWeight.Medium)
+                      .lineHeight(OfficialTokens.metric.lineBody)
+                      .fontColor(OfficialTokens.color.textPrimary)
                   }
                   .width('100%')
                   Text('周结算只汇总本机记录，不写入新的结算表；复盘结果仍由四步表单保存。')
-                    .fontSize(AppTheme.font.caption)
-                    .lineHeight(roleLineHeight('note'))
-                    .fontColor(AppTheme.color.textMuted)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
                 }
                 .width('100%')
@@ -199,28 +215,33 @@ export struct WeeklySettlementPage {
               }
             }
             .width('100%')
-            .padding(AppTheme.spacing.page)
+            .padding({
+              left: OfficialTokens.size.pageStart,
+              right: OfficialTokens.size.pageEnd,
+              top: OfficialTokens.size.gapM,
+              bottom: OfficialTokens.size.gapL
+            })
           }
           .layoutWeight(1)
           .scrollBar(BarState.Off)
           .align(Alignment.Top)
 
-          Column() {
-            Text('开始周复盘')
-              .fontSize(AppTheme.font.subtitle)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(AppTheme.color.onPrimary)
-              .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: AppTheme.spacing.s12, bottom: AppTheme.spacing.s12 })
-              .backgroundColor(AppTheme.color.primary)
-              .borderRadius(AppTheme.radius.control)
-              .onClick(() => {
+          Row() {
+            OfficialPrimaryButton({
+              label: '开始周复盘',
+              fill: true,
+              onTap: () => {
                 this.openReview();
-              })
+              }
+            })
           }
           .width('100%')
-          .padding({ left: AppTheme.spacing.page, right: AppTheme.spacing.page, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s24 })
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapS,
+            bottom: OfficialTokens.size.gapL
+          })
         }
         .width('100%')
         .height('100%')
