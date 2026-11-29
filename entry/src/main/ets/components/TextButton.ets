@@ -27,27 +27,30 @@ export struct TextButton {
   }
 
   build() {
-    Text(this.label)
-      .id(this.buttonId)
-      .fontSize(AppTheme.font.body)
-      .fontColor(this.labelColor())
-      .opacity(this.disabled ? 0.4 : 1)
-      .padding({
-        left: AppTheme.spacing.s16,
-        right: AppTheme.spacing.s16,
-        top: AppTheme.spacing.s8,
-        bottom: AppTheme.spacing.s8
-      })
-      .constraintSize({ minWidth: AppTheme.spacing.touch, minHeight: AppTheme.spacing.touch })
-      .textAlign(TextAlign.Center)
-      .borderRadius(AppTheme.radius.control)
-      .backgroundColor(this.fillColor())
-      .clickEffect({ level: ClickEffectLevel.LIGHT })
-      .onClick(() => {
-        if (this.disabled) {
-          return;
-        }
-        this.onTap();
-      })
+    Row() {
+      Text(this.label)
+        .fontSize(AppTheme.font.body)
+        .fontColor(this.labelColor())
+        .opacity(this.disabled ? 0.4 : 1)
+        .textAlign(TextAlign.Center)
+    }
+    .id(this.buttonId)
+    .padding({
+      left: AppTheme.spacing.s16,
+      right: AppTheme.spacing.s16,
+      top: AppTheme.spacing.s8,
+      bottom: AppTheme.spacing.s8
+    })
+    .constraintSize({ minWidth: AppTheme.spacing.touch, minHeight: AppTheme.spacing.touch })
+    .justifyContent(FlexAlign.Center)
+    .borderRadius(AppTheme.radius.control)
+    .backgroundColor(this.fillColor())
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      if (this.disabled) {
+        return;
+      }
+      this.onTap();
+    })
   }
 }

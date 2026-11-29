@@ -7699,11 +7699,19 @@ test('门与刻字首屏三块与四层半模态', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/GatePage.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
   const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
-  // 首屏三块按顺序：门的问题、状态一行、刻字一行带回应。
+  // 首屏：门的问题、状态一行、封存面的日期与刻字数，结论与补充刻字分开。
   assert.ok(page.includes('this.gateBrief()'));
   assert.ok(page.indexOf("id('gate.detail.question')") < page.indexOf("id('gate.status.line')"));
-  assert.ok(page.indexOf("id('gate.status.line')") < page.indexOf("id('gate.letters.count')"));
+  assert.ok(page.indexOf("id('gate.status.line')") < page.indexOf("id('gate.seal.date')"));
+  assert.ok(page.indexOf("id('gate.seal.date')") < page.indexOf("id('gate.letters.count')"));
   assert.ok(page.indexOf("id('gate.letters.count')") < page.indexOf("buttonId: 'gate.reply.entry'"));
+  assert.ok(page.includes("id('gate.seal.lock')"));
+  assert.ok(page.includes('时间到之前，不显示刻字正文。'));
+  assert.ok(page.includes("buttonId: 'gate.letter.add'"));
+  assert.ok(page.includes('private conclusionDateLine(): string'));
+  assert.ok(page.includes('private conclusionDue(): boolean'));
+  assert.ok(page.includes("id('gate.conclusion.wait')"));
+  assert.ok(page.includes('disabled: !this.conclusionDue()'));
   assert.ok(page.includes('private gateStatusLine(): string'));
   assert.ok(page.includes('已到可结论时间'));
   assert.ok(page.includes('private letterCountLine(): string'));
@@ -7724,7 +7732,7 @@ test('门与刻字首屏三块与四层半模态', () => {
   assert.ok(page.includes("id('gate.conclusion.sheet')"));
   assert.ok(page.includes("buttonId: 'gate.conclusion.submit'"));
   assert.ok(page.includes("id('gate.more.sheet')"));
-  assert.ok(page.includes('WhySheet({ body: WHY_TIME_KEEPS })'));
+  assert.strictEqual(page.includes('WHY_TIME_KEEPS'), false);
   assert.ok(page.includes('private sheetOpen(): boolean'));
   assert.strictEqual(page.split('bindSheet(').length - 1, 1);
   assert.ok(page.includes("this.sheetKind === 'all'"));

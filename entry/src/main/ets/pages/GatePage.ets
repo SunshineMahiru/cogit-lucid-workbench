@@ -1,5 +1,5 @@
 import { curves } from '@kit.ArkUI';
-import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
+import { HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
@@ -12,7 +12,6 @@ import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialSt
 import { SurfaceFace } from '../theme/Surface';
 import { TextButton } from '../components/TextButton';
 import { ModelPicker } from '../components/ModelPicker';
-import { WhySheet, WHY_TIME_KEEPS } from '../components/WhySheet';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
 import { SEAL_SHAPES, sealShapeLabel } from '../model/Gate';
@@ -184,22 +183,11 @@ export struct GatePage {
   }
 
   private sheetHeight(): number {
-    return this.sheetKind === 'why' ? 220 : 640;
+    return 640;
   }
 
   private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    return [
-      {
-        content: {
-          label: '为什么',
-          type: TextStyleMode.NORMAL,
-          componentId: 'gate.why',
-          action: () => {
-            this.openSheet('why');
-          }
-        }
-      }
-    ];
+    return [];
   }
 
   /** The one line of state under the question. */
@@ -229,6 +217,19 @@ export struct GatePage {
   private letterCountLine(): string {
     return this.letters.length === 0 ?
       `还没有${term('inscription')}` : `${term('inscription')} ${this.letters.length} 封`;
+  }
+
+  /** The exact day the door opens, stated as a date rather than a countdown. */
+  private conclusionDateLine(): string {
+    if (this.selected === null) {
+      return '';
+    }
+    const date = new Date(this.selected.earliestConclusionAt);
+    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日可结论`;
+  }
+
+  private conclusionDue(): boolean {
+    return this.selected !== null && this.selected.earliestConclusionAt <= Date.now();
   }
 
   /** The newest letter the day has released, so the reply entry has a target. */
@@ -1226,29 +1227,44 @@ export struct GatePage {
     .alignItems(HorizontalAlign.Start)
   }
 
-  /** Three blocks: the question, its state, and the letters' count with a reply entry. */
+  /** The question, its state, the sealed face, and the way into a conclusion or another letter. */
   @Builder
   gateBrief() {
     if (this.selected !== null) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text(this.selected.question)
           .id('gate.detail.question')
-          .fontSize(OfficialTokens.font.titleM)
+          .fontSize(OfficialTokens.font.titleS)
           .fontWeight(FontWeight.Bold)
-          .lineHeight(OfficialTokens.metric.lineSubtitle)
+          .lineHeight(OfficialTokens.metric.lineTitle)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
           .geometryTransition(`gate_shared_${this.selected.id}`)
+        Row() {
+          OfficialStatusPill({
+            label: this.gateStatusLine(),
+            tone: this.gateDetailTone()
+          })
+        }
+        .id('gate.status.line')
+        .width('100%')
         SurfaceFace({ form: this.faceForm(), nodeId: 'gate.detail' }) {
           Column({ space: OfficialTokens.metric.gapMVp }) {
-            Row() {
-              OfficialStatusPill({
-                label: this.gateStatusLine(),
-                tone: this.gateDetailTone()
-              })
+            Row({ space: OfficialTokens.metric.gapVp }) {
+              SymbolGlyph($r('sys.symbol.lock'))
+                .id('gate.seal.lock')
+                .fontSize(OfficialTokens.size.rowIcon)
+                .fontColor([OfficialTokens.color.textTertiary])
+              Text(this.conclusionDateLine())
+                .id('gate.seal.date')
+                .fontSize(OfficialTokens.font.bodyM)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.textPrimary)
+                .layoutWeight(1)
             }
-            .id('gate.status.line')
             .width('100%')
+            .alignItems(VerticalAlign.Center)
+
             Row({ space: OfficialTokens.metric.gapVp }) {
               Text(this.letterCountLine())
                 .id('gate.letters.count')
@@ -1277,14 +1293,22 @@ export struct GatePage {
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
+
+            Text('时间到之前，不显示刻字正文。')
+              .id('gate.seal.note')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
-        Row() {
+
+        Row({ space: OfficialTokens.metric.gapMVp }) {
           TextButton({
-            label: '结论',
-            buttonId: 'gate.conclusion.entry',
+            label: '补充一封刻字',
+            buttonId: 'gate.letter.add',
             emphasized: true,
             onTap: () => {
               this.openConclusion();
@@ -1294,6 +1318,34 @@ export struct GatePage {
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
+
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Row() {
+            TextButton({
+              label: '结论',
+              buttonId: 'gate.conclusion.entry',
+              emphasized: true,
+              disabled: !this.conclusionDue(),
+              onTap: () => {
+                this.openConclusion();
+              }
+            })
+            Blank()
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          if (!this.conclusionDue()) {
+            Text(`${this.conclusionDateLine()}之后开放`)
+              .id('gate.conclusion.wait')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textTertiary)
+              .width('100%')
+          }
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
@@ -1465,16 +1517,6 @@ export struct GatePage {
   }
 
   @Builder
-  whySheet() {
-    Column() {
-      WhySheet({ body: WHY_TIME_KEEPS })
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor(OfficialTokens.color.sheet)
-  }
-
-  @Builder
   sheetBody() {
     if (this.sheetKind === 'all') {
       this.allGatesSheet()
@@ -1482,8 +1524,6 @@ export struct GatePage {
       this.conclusionSheet()
     } else if (this.sheetKind === 'more') {
       this.moreSheet()
-    } else {
-      this.whySheet()
     }
   }
 
