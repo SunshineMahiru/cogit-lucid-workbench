@@ -13,6 +13,7 @@ import { Gate } from '../model/Gate';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
+import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
 import { GRID_BREAKPOINTS, MD_MIN_VP, splitSpansFor } from '../theme/Breakpoints';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 
@@ -57,6 +58,11 @@ export struct LimitView {
   private tabListener: (() => void) | null = null;
   private splitListener: mediaquery.MediaQueryListener | null = null;
   private lastPushAt: number = 0;
+  /** Page scroll source; a second tap on the position returns here. */
+  private pageScroller: Scroller = new Scroller();
+  private topListener: () => void = (): void => {
+    this.pageScroller.scrollEdge(Edge.Top);
+  };
 
   aboutToAppear(): void {
     this.watchSplit();
@@ -69,10 +75,12 @@ export struct LimitView {
       };
       subscribeTabRefresh(TabKey.LIMIT, this.tabListener);
     }
+    subscribeTabTop(TabKey.LIMIT, this.topListener);
     this.load();
   }
 
   aboutToDisappear(): void {
+    unsubscribeTabTop(TabKey.LIMIT, this.topListener);
     if (this.tabListener !== null) {
       unsubscribeTabRefresh(TabKey.LIMIT, this.tabListener);
       this.tabListener = null;
@@ -640,7 +648,7 @@ export struct LimitView {
         }
       })
 
-      Scroll() {
+      Scroll(this.pageScroller) {
         Column({ space: OfficialTokens.metric.gapMVp }) {
           TodayReading({ nodePrefix: 'limit.rate', refreshToken: this.readingToken })
 

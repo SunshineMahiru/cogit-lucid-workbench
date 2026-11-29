@@ -8,6 +8,7 @@ import { ROUTES } from '../navigation/Routes';
 import { ReviewDetailParams } from '../navigation/RouteParams';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
+import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
 import { term } from '../settings/Terms';
 
 const HISTORY_ROWS = 5;
@@ -28,6 +29,11 @@ export struct ReviewHomeView {
   @Local failed: boolean = false;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
+  /** Page scroll source; a second tap on the position returns here. */
+  private pageScroller: Scroller = new Scroller();
+  private topListener: () => void = (): void => {
+    this.pageScroller.scrollEdge(Edge.Top);
+  };
 
   aboutToAppear(): void {
     if (this.tabListener === null) {
@@ -39,10 +45,12 @@ export struct ReviewHomeView {
       };
       subscribeTabRefresh(TabKey.RUN, this.tabListener);
     }
+    subscribeTabTop(TabKey.RUN, this.topListener);
     this.loadHistory();
   }
 
   aboutToDisappear(): void {
+    unsubscribeTabTop(TabKey.RUN, this.topListener);
     if (this.tabListener !== null) {
       unsubscribeTabRefresh(TabKey.RUN, this.tabListener);
       this.tabListener = null;
@@ -207,7 +215,7 @@ export struct ReviewHomeView {
         }
       })
 
-      Scroll() {
+      Scroll(this.pageScroller) {
         Column() {
           this.startCard()
 

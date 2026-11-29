@@ -10,6 +10,7 @@ import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndex
 import { LexiconStore } from '../settings/LexiconStore';
 import { term } from '../settings/Terms';
 import { requestTabRefresh, setActiveTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
+import { requestTabTop } from '../app/TabTopBus';
 import { TraceView } from '../views/TraceView';
 import { ReviewHomeView } from '../views/ReviewHomeView';
 import { LimitView } from '../views/LimitView';
@@ -345,6 +346,11 @@ export struct WorkbenchShell {
     .accessibilityText(this.tabLabel(index))
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
+      // A second tap on the active position returns that page to the top.
+      if (index === this.activeIndex) {
+        requestTabTop(tabKeyAt(index));
+        return;
+      }
       this.selectIndex(index);
     })
   }

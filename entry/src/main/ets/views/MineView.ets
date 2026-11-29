@@ -10,6 +10,8 @@ import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { GRID_BREAKPOINTS, splitSpansFor } from '../theme/Breakpoints';
 import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
+import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
+import { TabKey } from '../navigation/TabItems';
 import { term } from '../settings/Terms';
 import { bundleManager } from '@kit.AbilityKit';
 
@@ -47,14 +49,21 @@ export struct MineView {
     this.identityVersion += 1;
     this.shapeVersion += 1;
   };
+  /** Page scroll source; a second tap on the position returns here. */
+  private pageScroller: Scroller = new Scroller();
+  private topListener: () => void = (): void => {
+    this.pageScroller.scrollEdge(Edge.Top);
+  };
 
   aboutToAppear(): void {
     subscribeProfileRefresh(this.profileListener);
+    subscribeTabTop(TabKey.MINE, this.topListener);
     this.loadSettings();
     this.loadVersion();
   }
 
   aboutToDisappear(): void {
+    unsubscribeTabTop(TabKey.MINE, this.topListener);
     unsubscribeProfileRefresh(this.profileListener);
   }
 
@@ -246,7 +255,7 @@ export struct MineView {
         }
       })
 
-      Scroll() {
+      Scroll(this.pageScroller) {
         GridRow({
           columns: 12,
           gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s16 },

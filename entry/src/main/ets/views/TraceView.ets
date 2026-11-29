@@ -10,6 +10,7 @@ import { SecurityLevel } from '../model/SecurityLevel';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
+import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
 import { GateService } from '../gate/GateService';
 import { Gate, Inscription } from '../model/Gate';
 import { dueGate } from '../analysis/time/GateDue';
@@ -35,7 +36,12 @@ export struct TraceView {
   @Local moreVisible: boolean = false;
   @Local whyVisible: boolean = false;
   private tabListener: (() => void) | null = null;
+  /** Timeline scroll source; a second tap on the position returns here. */
+  private listScroller: Scroller = new Scroller();
   private lastPushAt: number = 0;
+  private topListener: () => void = (): void => {
+    this.listScroller.scrollEdge(Edge.Top);
+  };
 
   aboutToAppear(): void {
     if (this.tabListener === null) {
@@ -48,11 +54,13 @@ export struct TraceView {
       };
       subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
+    subscribeTabTop(TabKey.TRACE, this.topListener);
     this.loadNotes();
     this.loadDue();
   }
 
   aboutToDisappear(): void {
+    unsubscribeTabTop(TabKey.TRACE, this.topListener);
     if (this.tabListener !== null) {
       unsubscribeTabRefresh(TabKey.TRACE, this.tabListener);
       this.tabListener = null;
@@ -332,7 +340,7 @@ export struct TraceView {
       .borderRadius(OfficialTokens.radius.card)
       .alignItems(HorizontalAlign.Start)
     } else {
-      List({ space: OfficialTokens.metric.gapMVp }) {
+      List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
         ForEach(this.notes, (item: NoteListItem) => {
           ListItem() {
             // Every row is its own white card: all four corners round, no hairline between rows.
