@@ -206,7 +206,7 @@ export struct GatePage {
       return '已结论';
     }
     const remaining = daysRemaining(Date.now(), item.earliestConclusionAt);
-    return remaining > 0 ? `还有 ${remaining} 天到期` : '已到可结论时间';
+    return remaining > 0 ? '尚未到期' : '已到可结论时间';
   }
 
   private letterCountLine(): string {
@@ -618,8 +618,7 @@ export struct GatePage {
     if (item.status === 'answered') {
       return OfficialStatusTone.PASSED;
     }
-    return daysRemaining(Date.now(), item.earliestConclusionAt) > 0 ?
-      OfficialStatusTone.UPCOMING : OfficialStatusTone.ACTIVE;
+    return OfficialStatusTone.ACTIVE;
   }
 
   @Builder

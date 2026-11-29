@@ -69,7 +69,7 @@ export function claimInkSpec(strength: number): ClaimInkSpec {
 /** Mix ratios of the ink shades against the resolved page colour, from the frozen token plan. */
 export const INK_QUIET_RATIO = 0.19;
 export const INK_FAINT_RATIO = 0.37;
-export const HATCH_RATIO = 0.60;
+export const HATCH_RATIO = 0.88;
 /** How far the strain colour is washed toward the sheet to fill the scissor gap. */
 export const STRAIN_WASH_RATIO = 0.88;
 /** Light fallback of `sys.color.font_primary`, the strongest claim ink. */

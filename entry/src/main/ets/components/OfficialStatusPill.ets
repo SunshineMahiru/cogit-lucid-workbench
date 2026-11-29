@@ -10,9 +10,9 @@ export enum OfficialStatusTone {
 }
 
 /**
- * Status marker: active and passed carry a solid official capsule with reversed text; ended and
- * upcoming stay plain text without a background. The component owns every colour, so callers
- * cannot override the official palette.
+ * Status marker: passed carries a solid official capsule with reversed text; active takes a light
+ * brand backing with brand text; ended and upcoming stay plain text without a background. The
+ * component owns every colour, so callers cannot override the official palette.
  */
 @ComponentV2
 export struct OfficialStatusPill {
@@ -21,12 +21,31 @@ export struct OfficialStatusPill {
   @Param pillId: string = '';
 
   private isSolid(): boolean {
-    return this.tone === OfficialStatusTone.ACTIVE || this.tone === OfficialStatusTone.PASSED;
+    return this.tone === OfficialStatusTone.PASSED;
   }
 
-  /** Active takes the official brand; passed takes the official success semantics. */
+  /** Active uses a light brand backing; passed takes the official success semantics. */
   private solidFill(): ResourceColor {
-    return this.tone === OfficialStatusTone.ACTIVE ? OfficialTokens.color.brand : OfficialTokens.color.confirm;
+    return OfficialTokens.color.confirm;
+  }
+
+  @Builder
+  softPill() {
+    Stack({ alignContent: Alignment.Center }) {
+      Row()
+        .width('100%')
+        .height('100%')
+        .backgroundColor(OfficialTokens.color.brand)
+        .opacity(0.12)
+        .borderRadius(OfficialTokens.radius.small)
+      Text(this.label)
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.brand)
+        .maxLines(1)
+    }
+    .constraintSize({ minHeight: 24, minWidth: 48 })
+    .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
   }
 
   @Builder
@@ -56,7 +75,9 @@ export struct OfficialStatusPill {
 
   build() {
     Row() {
-      if (this.isSolid()) {
+      if (this.tone === OfficialStatusTone.ACTIVE) {
+        this.softPill()
+      } else if (this.isSolid()) {
         this.solidPill()
       } else {
         this.plainLabel()
