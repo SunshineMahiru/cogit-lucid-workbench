@@ -7675,16 +7675,17 @@ test('他者首屏三块、模型摘要折叠与回应为什么半模态', () =>
   assert.ok(page.includes('@Local summaryOpen: boolean = false;'));
   assert.ok(page.includes("Text('模型摘要')"));
   assert.ok(page.includes('this.summaryOpen = !this.summaryOpen;'));
-  // 回应半模态与为什么半模态。
+  // 回应半模态保留；解释入口按设计撤下，解释正文仍在 WhySheet。
   assert.ok(page.includes("id('other.reply.sheet')"));
   assert.ok(page.includes('private sheetOpen(): boolean'));
   assert.strictEqual(page.includes("id('other_reply_sheet')"), false);
-  assert.ok(page.includes('@Local whyVisible: boolean = false;'));
-  assert.ok(page.includes('WhySheet({ body: WHY_OTHER_SEPARATE })'));
-  assert.ok(page.includes("id('other.why')"));
-  assert.ok(page.includes('bindSheet($$this.whyVisible'));
+  assert.strictEqual(page.includes('whyVisible'), false);
+  assert.strictEqual(page.includes('WHY_OTHER_SEPARATE'), false);
   assert.ok(why.includes('WHY_OTHER_SEPARATE'));
   assert.ok(why.includes('对方说过的话，与我这一侧的推断，从第一笔起就分开存放。对方自述默认不出本机，也不进入任何分析。'));
+  // 披露范围在时间线之前，禁推断在时间线之后。
+  assert.ok(page.indexOf('this.disclosureBlock()') < page.indexOf('this.cappedDays()'));
+  assert.ok(page.indexOf('this.cappedDays()') < page.indexOf('this.zoneBlock()'));
   // 空态、加载五行、错误一行。
   assert.ok(page.includes("hint: '先写一个代称。'"));
   assert.ok(page.includes("Text('没有读出来。')"));

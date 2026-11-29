@@ -15,7 +15,6 @@ import { OtherVoiceSection } from '../components/OtherVoiceSection';
 import { MyInferenceSection } from '../components/MyInferenceSection';
 import { JointPracticeSection } from '../components/JointPracticeSection';
 import { TextButton } from '../components/TextButton';
-import { WhySheet, WHY_OTHER_SEPARATE } from '../components/WhySheet';
 import { OtherService } from '../other/OtherService';
 import {
   listenOtherRecords,
@@ -102,8 +101,6 @@ export struct OtherPage {
   @Local zoneOpen: boolean = false;
   /** Evidence link and look-back stay off the first screen until the author opens them. */
   @Local settingsOpen: boolean = false;
-  /** The why half-modal masks the first screen while it is open. */
-  @Local whyVisible: boolean = false;
   /** Person a step entry asked for; they are selected once the list is loaded. */
   private requestedOtherId: string = '';
   private listScroller: Scroller = new Scroller();
@@ -190,22 +187,6 @@ export struct OtherPage {
       this.notice = '';
     });
     this.refreshRecords(item.id);
-  }
-
-  /** Switching subjects starts from the list, so this returns to it and drops the selection. */
-  private backToList(): void {
-    const motion = sharedElementMotion(this.reduceMotion);
-    this.resetTimeline();
-    this.getUIContext().animateTo({
-      duration: motion.durationMs,
-      curve: curves.cubicBezierCurve(motion.curve[0], motion.curve[1], motion.curve[2], motion.curve[3])
-    }, () => {
-      this.selected = null;
-      this.notice = '';
-      this.evidenceLink = '';
-      this.hasRecords = false;
-      this.recordsKnown = false;
-    });
   }
 
   private resetTimeline(): void {
@@ -451,7 +432,7 @@ export struct OtherPage {
 
   /** Child index of one inference row is no longer tracked; the reply sheet reloads in place. */
   private sheetOpen(): boolean {
-    return this.replySheetVisible || this.whyVisible;
+    return this.replySheetVisible;
   }
 
   /** The revision step is the model-and-judgment zone of a review run. */
@@ -590,29 +571,6 @@ export struct OtherPage {
   detailHeader() {
     if (this.selected !== null) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
-        Row({ space: OfficialTokens.metric.gapVp }) {
-          TextButton({
-            label: '返回列表',
-            buttonId: 'other.back_to_list',
-            muted: true,
-            onTap: () => {
-              this.backToList();
-            }
-          })
-          Blank()
-          Text('为什么')
-            .id('other.why')
-            .fontSize(OfficialTokens.font.bodyM)
-            .fontColor(OfficialTokens.color.textSecondary)
-            .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
-            .constraintSize({ minHeight: OfficialTokens.size.touch })
-            .onClick(() => {
-              this.whyVisible = true;
-            })
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-
         Column({ space: OfficialTokens.metric.gapVp }) {
           Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text(this.selected.alias)
@@ -1244,6 +1202,9 @@ export struct OtherPage {
             this.emptyPersonState()
           }
         }
+        ListItem() {
+          this.disclosureBlock()
+        }
         if (this.cappedDays().length === 0 && this.timelineLoading()) {
           ListItem() {
             this.timelineSkeleton()
@@ -1268,9 +1229,6 @@ export struct OtherPage {
               }
             }, (entry: OtherTimelineEntry) => this.entryKey(entry))
           }, (day: OtherTimelineDay) => day.date)
-        }
-        ListItem() {
-          this.disclosureBlock()
         }
         ListItem() {
           this.zoneBlock()
@@ -1402,26 +1360,12 @@ export struct OtherPage {
   }
 
   @Builder
-  whySheet() {
-    WhySheet({ body: WHY_OTHER_SEPARATE })
-  }
-
-  @Builder
   pageBody() {
     Stack() {
       this.body()
     }
     .width('100%')
     .height('100%')
-    .bindSheet($$this.whyVisible, this.whySheet(), {
-      detents: [220],
-      detentSelection: 220,
-      dragBar: true,
-      showClose: true,
-      preferType: officialSheetType(this.getUIContext()),
-      maskColor: OfficialTokens.color.mask,
-      backgroundColor: OfficialTokens.color.sheet
-    })
   }
 
   build() {
