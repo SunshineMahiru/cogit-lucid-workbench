@@ -303,65 +303,68 @@ export struct TraceView {
     }
   }
 
+  /** The timeline states as list items, so the whole trace page shares one scroll container. */
   @Builder
-  timeline() {
+  timelineItems() {
     if (this.loading) {
-      this.loadingRows()
+      ListItem() {
+        this.loadingRows()
+      }
     } else if (this.failed) {
-      Row({ space: OfficialTokens.metric.gapVp }) {
-        Text('没有读出来。')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .layoutWeight(1)
-        TextButton({
-          label: '重试',
-          buttonId: 'trace.timeline.retry',
-          muted: true,
-          onTap: () => {
-            this.loadNotes();
-          }
-        })
-      }
-      .width('100%')
-      .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
-      .alignItems(VerticalAlign.Center)
-    } else if (this.notes.length === 0) {
-      Column() {
-        Text('这里空着。写一句就算。')
-          .fontSize(OfficialTokens.font.bodyS)
-          .lineHeight(OfficialTokens.metric.lineNote)
-          .fontColor(OfficialTokens.color.textSecondary)
-          .width('100%')
-      }
-      .width('100%')
-      .padding(OfficialTokens.size.gapL)
-      .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
-      .backgroundColor(OfficialTokens.color.listCard)
-      .borderRadius(OfficialTokens.radius.card)
-      .alignItems(HorizontalAlign.Start)
-    } else {
-      List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
-        ForEach(this.notes, (item: NoteListItem) => {
-          ListItem() {
-            // Every row is its own white card: all four corners round, no hairline between rows.
-            OfficialListRow({
-              rowId: `trace.timeline.${item.id}`,
-              roundTop: true,
-              roundBottom: true,
-              a11yText: this.rowAccessibility(item),
-              onTap: () => {
-                this.openNote(item);
-              }
-            }) {
-              this.timelineRowContent(item)
+      ListItem() {
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          Text('没有读出来。')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .layoutWeight(1)
+          TextButton({
+            label: '重试',
+            buttonId: 'trace.timeline.retry',
+            muted: true,
+            onTap: () => {
+              this.loadNotes();
             }
-          }
-        }, (item: NoteListItem) => item.id)
+          })
+        }
+        .width('100%')
+        .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+        .alignItems(VerticalAlign.Center)
       }
-      .width('100%')
-      .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
-      .scrollBar(BarState.Off)
+    } else if (this.notes.length === 0) {
+      ListItem() {
+        Column() {
+          Text('这里空着。写一句就算。')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+        }
+        .width('100%')
+        .padding(OfficialTokens.size.gapL)
+        .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+        .backgroundColor(OfficialTokens.color.listCard)
+        .borderRadius(OfficialTokens.radius.card)
+        .alignItems(HorizontalAlign.Start)
+      }
+    } else {
+      ForEach(this.notes, (item: NoteListItem) => {
+        ListItem() {
+          // Every row is its own white card: all four corners round, no hairline between rows.
+          OfficialListRow({
+            rowId: `trace.timeline.${item.id}`,
+            roundTop: true,
+            roundBottom: true,
+            a11yText: this.rowAccessibility(item),
+            onTap: () => {
+              this.openNote(item);
+            }
+          }) {
+            this.timelineRowContent(item)
+          }
+        }
+        .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+      }, (item: NoteListItem) => item.id)
     }
   }
 
@@ -409,44 +412,48 @@ export struct TraceView {
         }
       })
 
-      QuickCaptureBar({
-        inputId: 'trace_capture_input',
-        saveId: 'trace_capture_save',
-        actionLabel: '记下',
-        placeholder: '此刻发生了什么',
-        hint: '',
-        onSaved: () => {
-          this.loadNotes();
+      List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
+        ListItem() {
+          QuickCaptureBar({
+            inputId: 'trace_capture_input',
+            saveId: 'trace_capture_save',
+            actionLabel: '记下',
+            placeholder: '此刻发生了什么',
+            hint: '',
+            onSaved: () => {
+              this.loadNotes();
+            }
+          })
+            .margin({
+              left: OfficialTokens.size.pageStart,
+              right: OfficialTokens.size.pageEnd
+            })
         }
-      })
-        .margin({
-          left: OfficialTokens.size.pageStart,
-          right: OfficialTokens.size.pageEnd,
-          top: OfficialTokens.size.gapS
-        })
-
-      this.entryRow()
-
-      if (this.dueLine !== null || this.dueLetter !== null) {
-        this.dueRow()
-      }
-
-      Column() {
-        OfficialSectionTitle({ title: '最近' })
-      }
-      .width('100%')
-      .padding({
-        left: OfficialTokens.size.pageStart,
-        right: OfficialTokens.size.pageEnd,
-        top: OfficialTokens.size.gapS
-      })
-
-      Column() {
-        this.timeline()
+        ListItem() {
+          this.entryRow()
+        }
+        if (this.dueLine !== null || this.dueLetter !== null) {
+          ListItem() {
+            this.dueRow()
+          }
+        }
+        ListItem() {
+          Column() {
+            OfficialSectionTitle({ title: '最近' })
+          }
+          .width('100%')
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: OfficialTokens.size.gapS
+          })
+        }
+        this.timelineItems()
       }
       .width('100%')
       .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
+      .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapL })
+      .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
