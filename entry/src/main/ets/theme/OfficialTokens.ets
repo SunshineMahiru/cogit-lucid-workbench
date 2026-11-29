@@ -153,6 +153,12 @@ export interface OfficialMetricTokens {
   compactActionVp: number;
   /** One dimension row of the two-column cost summary inside a card. */
   dimensionRowVp: number;
+  /** Content inset of cards and page titles; the shell capsule keeps the narrower 16 vp. */
+  contentInsetVp: number;
+  /** Card corner in vp; the system card radius resource does not equal the design value. */
+  radiusCardVp: number;
+  /** Control corner in vp; equals `sys.float.ohos_id_corner_radius_button`. */
+  radiusControlVp: number;
 }
 
 /** The whole alias table; one bundle so a caller needs a single import. */
@@ -265,7 +271,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     gapMVp: 12,
     gapLVp: 16,
     tightGapVp: 2,
-    timeColumnVp: 80,
+    timeColumnVp: 60,
     shortSheetHeight: 220,
     mediumSheetHeight: 320,
     listRowVp: 56,
@@ -275,8 +281,11 @@ export const OfficialTokens: OfficialTokenBundle = {
     identityCardVp: 72,
     shortcutCardVp: 84,
     captureBarVp: 64,
-    captureActionVp: 40,
-    compactActionVp: 32,
-    dimensionRowVp: 40
+    captureActionVp: 36,
+    compactActionVp: 28,
+    dimensionRowVp: 40,
+    contentInsetVp: 20,
+    radiusCardVp: 16,
+    radiusControlVp: 20
   }
 };

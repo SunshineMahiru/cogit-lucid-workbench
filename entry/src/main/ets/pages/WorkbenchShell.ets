@@ -166,15 +166,15 @@ export struct WorkbenchShell {
     const icon = this.tabIcon(index);
     return BottomTabBarStyle.of({
       normal: new SymbolGlyphModifier(icon)
-        .fontSize(OfficialTokens.size.tabIcon)
+        .fontSize(18)
         .fontColor([OfficialTokens.color.tabIconOff]),
       selected: new SymbolGlyphModifier(icon)
-        .fontSize(OfficialTokens.size.tabIcon)
+        .fontSize(18)
         .fontColor([OfficialTokens.color.brand])
     }, this.tabLabel(index))
       .id(cellId)
       .labelStyle({
-        font: { size: OfficialTokens.size.tabLabel, weight: FontWeight.Regular },
+        font: { size: 12, weight: FontWeight.Regular },
         selectedColor: OfficialTokens.color.brand,
         unselectedColor: OfficialTokens.color.tabTextOff
       })

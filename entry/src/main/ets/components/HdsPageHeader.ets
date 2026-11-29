@@ -30,11 +30,11 @@ export struct HdsPageHeader {
   @Param menuItems: Array<HdsNavigationMenuItemOptions> = [];
 
   private barHeight(): Length {
-    return this.secondary ? OfficialTokens.size.titleBarSecondary : OfficialTokens.size.titleBarPrimary;
+    return 56;
   }
 
-  private titleSize(): Resource {
-    return this.secondary ? OfficialTokens.font.titleM : OfficialTokens.font.titlePrimary;
+  private titleSize(): number {
+    return 24;
   }
 
   private barBlur(): BlurStyle {
@@ -46,7 +46,7 @@ export struct HdsPageHeader {
   backControl() {
     Column() {
       SymbolGlyph($r('sys.symbol.chevron_backward'))
-        .fontSize(OfficialTokens.size.titleIcon)
+        .fontSize(18)
         .fontColor([OfficialTokens.color.iconPrimary])
     }
     .id(this.backId)
@@ -54,7 +54,7 @@ export struct HdsPageHeader {
     .height(OfficialTokens.size.touch)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(OfficialTokens.color.circleButton)
-    .borderRadius(OfficialTokens.size.touch)
+    .borderRadius(OfficialTokens.metric.radiusControlVp)
     .accessibilityText('返回')
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
@@ -105,7 +105,8 @@ export struct HdsPageHeader {
   }
 
   build() {
-    Row({ space: OfficialTokens.metric.gapVp }) {
+    Column() {
+      Row({ space: OfficialTokens.metric.gapVp }) {
       if (this.showBack) {
         this.backControl()
       }
@@ -119,14 +120,6 @@ export struct HdsPageHeader {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
-        if (!this.secondary && this.subtitle.length > 0) {
-          Text(this.subtitle)
-            .fontSize(OfficialTokens.font.bodyS)
-            .lineHeight(OfficialTokens.metric.lineNote)
-            .fontColor(OfficialTokens.color.textSecondary)
-            .maxLines(1)
-            .width('100%')
-        }
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
@@ -138,16 +131,27 @@ export struct HdsPageHeader {
       ForEach(this.menuItems, (item: HdsNavigationMenuItemOptions) => {
         this.actionControl(item.content?.componentId ?? '', this.menuLabel(item), undefined, item.content?.action)
       }, (item: HdsNavigationMenuItemOptions, index: number) => `${item.content?.componentId ?? ''}_${index}`)
+      }
+      .width('100%')
+      .height(this.barHeight())
+      .alignItems(VerticalAlign.Center)
+
+      if (!this.secondary && this.subtitle.length > 0) {
+        Text(this.subtitle)
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(24)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .maxLines(1)
+          .width('100%')
+          .margin({ top: 4 })
+      }
     }
     .width('100%')
-    .height(this.barHeight())
     .padding({
-      left: OfficialTokens.size.pageStart,
-      right: OfficialTokens.size.pageEnd,
-      top: this.secondary ? 0 : OfficialTokens.size.titlePadTop,
-      bottom: this.secondary ? 0 : OfficialTokens.size.titlePadBottom
+      left: OfficialTokens.metric.contentInsetVp,
+      right: OfficialTokens.metric.contentInsetVp
     })
-    .alignItems(VerticalAlign.Center)
+    .alignItems(HorizontalAlign.Start)
     .backgroundBlurStyle(this.barBlur())
     .backgroundColor(Color.Transparent)
   }

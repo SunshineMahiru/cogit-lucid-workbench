@@ -37,14 +37,14 @@ export struct OfficialStatusPill {
         .height('100%')
         .backgroundColor(OfficialTokens.color.brand)
         .opacity(0.12)
-        .borderRadius(OfficialTokens.radius.small)
+        .borderRadius(4)
       Text(this.label)
-        .fontSize(OfficialTokens.font.bodyS)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontWeight(FontWeight.Medium)
         .fontColor(OfficialTokens.color.brand)
         .maxLines(1)
     }
-    .constraintSize({ minHeight: 24, minWidth: 48 })
+    .constraintSize({ minHeight: 28, minWidth: 48 })
     .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
   }
 

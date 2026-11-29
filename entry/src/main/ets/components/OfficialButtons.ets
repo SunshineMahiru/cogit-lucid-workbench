@@ -23,9 +23,10 @@ export struct OfficialPrimaryButton {
         .opacity(this.allowsTap ? 1 : 0.4)
     }
     .id(this.buttonId)
-    .type(ButtonType.Capsule)
-    .width(this.fill ? '100%' : undefined)
-    .height(OfficialTokens.size.touch)
+    .type(ButtonType.Normal)
+    .width(this.fill ? '100%' : 152)
+    .height(48)
+    .borderRadius(OfficialTokens.metric.radiusControlVp)
     .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
     .backgroundColor(OfficialTokens.color.brand)
     .stateEffect(this.allowsTap)

@@ -197,7 +197,7 @@ export struct TraceView {
     Row() {
       Text('今天')
         .id('trace.entry.today')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontColor(OfficialTokens.color.textSecondary)
         .height(OfficialTokens.size.touch)
         .accessibilityText('今天的读数')
@@ -210,7 +210,7 @@ export struct TraceView {
       Blank()
       Text('更多')
         .id('trace.entry.more')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontColor(OfficialTokens.color.textSecondary)
         .height(OfficialTokens.size.touch)
         .accessibilityText('更多入口')
@@ -222,7 +222,7 @@ export struct TraceView {
         })
     }
     .width('100%')
-    .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+    .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -230,7 +230,7 @@ export struct TraceView {
   dueRow() {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.dueLabel())
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyL)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -281,10 +281,10 @@ export struct TraceView {
           .fontSize(OfficialTokens.size.rowIcon)
           .fontColor([OfficialTokens.color.textTertiary])
         Text(`${securityLevelText(item.level)} · 仅显示日期`)
-          .fontSize(OfficialTokens.font.captionL)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineNote)
-          .fontColor(OfficialTokens.color.textTertiary)
+          .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         Text(item.timeLabel)
           .fontSize(OfficialTokens.font.bodyS)
@@ -302,7 +302,7 @@ export struct TraceView {
           .width(OfficialTokens.metric.timeColumnVp)
           .maxLines(1)
         Text(item.summary.length > 0 ? item.summary : item.title)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(1)
@@ -391,7 +391,7 @@ export struct TraceView {
       Column() {
         Text('最近痕迹')
           .id('trace.recent.title')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(18)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -420,7 +420,7 @@ export struct TraceView {
               bottom: OfficialTokens.size.gapL
             })
         } else {
-          ForEach(this.notes, (item: NoteListItem, index: number) => {
+          ForEach(this.notes.slice(0, 2), (item: NoteListItem, index: number) => {
             this.timelineRow(item, index > 0)
           }, (item: NoteListItem) => item.id)
         }
@@ -453,7 +453,6 @@ export struct TraceView {
         }
       }
     })
-      .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
   }
 
   @Builder
@@ -492,8 +491,8 @@ export struct TraceView {
               }
             })
               .margin({
-                left: OfficialTokens.size.pageStart,
-                right: OfficialTokens.size.pageEnd
+                left: OfficialTokens.metric.contentInsetVp,
+                right: OfficialTokens.metric.contentInsetVp
               })
           }
           ListItem() {
@@ -502,10 +501,11 @@ export struct TraceView {
           ListItem() {
             this.recentCard()
           }
-          .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+          .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
           ListItem() {
             this.reReadCard()
           }
+          .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
         }
         .width('100%')
         .layoutWeight(1)
