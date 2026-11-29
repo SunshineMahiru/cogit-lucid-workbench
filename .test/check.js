@@ -7763,24 +7763,25 @@ test('对话首屏三块、三档与半模态', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/ChatPage.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
   const service = fs.readFileSync('entry/src/main/ets/review/ChatService.ts', 'utf8');
-  // 首屏三块按顺序：空态与消息流、上下文条、输入。
-  assert.ok(page.indexOf('this.emptyState()') > 0);
-  assert.ok(page.indexOf('this.emptyState()') < page.indexOf('this.contextBar()'));
-  assert.ok(page.indexOf('this.contextBar()') < page.indexOf('this.inputBar()'));
-  // 空态一句与挑材料按钮，旧两行长说明离开首屏。
-  assert.ok(page.includes("Text('问一句，或者带一段现场进来。')"));
+  // 首屏顺序：上下文条与账本、消息流或空态、整理区、输入。
+  assert.ok(page.indexOf('this.contextBar()') > 0);
+  assert.ok(page.indexOf('this.contextBar()') < page.indexOf('this.emptyState()'));
+  assert.ok(page.indexOf('this.emptyState()') < page.indexOf('this.inputBar()'));
+  // 空态写给第一次打开的人，材料入口保留。
+  assert.ok(page.includes("Text('可以就一条记录问一句，也可以直接问。')"));
+  assert.ok(page.includes('带进来的记录会先按密级与关系边界筛选；对方自述不会进入。'));
   assert.ok(page.includes("id('chat.empty.pick')"));
   assert.ok(page.includes("Text('挑材料带进来')"));
-  assert.strictEqual(page.includes('可以就一条记录问一句'), false);
-  assert.strictEqual(page.includes('带进来的记录会先按密级与关系边界筛选'), false);
-  // 上下文条一行来源与次数，不显示费用。
+  assert.strictEqual(page.includes('问一句，或者带一段现场进来。'), false);
+  // 上下文条一行来源与回应档，第二行是账本；不显示费用。
   assert.ok(page.includes("id('chat_context_bar')"));
   assert.ok(page.includes('private barText(): string'));
+  assert.ok(page.includes("id('chat.provider.current')"));
+  assert.ok(page.includes("id('chat.ledger')"));
   assert.strictEqual(page.includes('¥'), false);
   assert.strictEqual(page.includes('预算'), false);
-  // 三档标签在输入栏上方一行，当前档加深其余淡墨。
-  assert.ok(page.indexOf('this.providerTabs()') > 0);
-  assert.ok(page.indexOf('this.providerTabs()') < page.indexOf("id('chat_input')"));
+  // 三档标签移进更多半模态，输入栏只留输入与发送。
+  assert.ok(page.indexOf('this.providerTabs()') > page.indexOf('moreSheet()'));
   assert.ok(page.includes('id(`chat.provider.${tab.provider}`)'));
   assert.ok(page.includes('this.provider === tab.provider ? AppTheme.color.ink : AppTheme.color.inkQuiet'));
   assert.ok(page.includes("id('chat_send')"));
@@ -7801,11 +7802,11 @@ test('对话首屏三块、三档与半模态', () => {
   assert.ok(page.includes('_accept`'));
   assert.ok(page.includes('_rewrite`'));
   assert.ok(page.includes('_ignore`'));
-  // 一层半模态互斥：更多、材料、为什么、确认共用一个 bindSheet。
+  // 一层半模态互斥：更多、材料、确认共用一个 bindSheet。
   assert.ok(page.includes('private sheetOpen(): boolean'));
   assert.ok(page.includes("this.sheetKind === 'confirm'"));
   assert.ok(page.includes("this.sheetKind === 'pick'"));
-  assert.ok(page.includes("this.sheetKind === 'why'"));
+  assert.strictEqual(page.includes("this.sheetKind === 'why'"), false);
   assert.strictEqual(page.split('bindSheet(').length - 1, 1);
   assert.ok(page.includes("id('chat.more.sheet')"));
   assert.ok(page.includes("id('chat.materials')"));
@@ -7830,10 +7831,10 @@ test('对话首屏三块、三档与半模态', () => {
   assert.strictEqual(ledgerLine(modeled.turns, modeled.usedModel), '本月 4 次 · 使用模型');
   const nextMonth = countTurn(modeled, '2026-12', 'template');
   assert.deepStrictEqual(nextMonth, { month: '2026-12', turns: 1, usedModel: false });
-  // 为什么默认用模板：标题栏入口、固定正文、既有半模态节点。
+  // 为什么默认用模板：解释入口按设计撤下，固定正文仍在 WhySheet。
   assert.ok(page.includes("label: '更多'"));
-  assert.ok(page.includes("label: '为什么'"));
-  assert.ok(page.includes('WhySheet({ body: WHY_CHAT_TEMPLATE })'));
+  assert.strictEqual(page.includes("label: '为什么'"), false);
+  assert.strictEqual(page.includes('WHY_CHAT_TEMPLATE'), false);
   assert.ok(why.includes('WHY_CHAT_TEMPLATE'));
   assert.ok(why.includes('模板档离线可用，不发送任何内容。切到模拟或模型档时，先给你一份清单，逐项确认后才发送。'));
   assert.ok(why.includes("id('why.sheet')"));

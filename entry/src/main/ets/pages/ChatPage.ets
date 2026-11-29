@@ -8,7 +8,6 @@ import { actionBarStyle } from '../theme/HdsStyle';
 import { AppDestination } from '../components/AppDestination';
 import { OfficialSkeleton } from '../components/OfficialBlocks';
 import { ConfirmSheetItem, RequestConfirmSheet } from '../components/RequestConfirmSheet';
-import { WhySheet, WHY_CHAT_TEMPLATE } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { term } from '../settings/Terms';
@@ -305,19 +304,16 @@ export struct ChatPage {
   }
 
   private sheetHeight(): number {
-    if (this.sheetKind === 'why') {
-      return 220;
-    }
     if (this.sheetKind === 'pick') {
       return 560;
     }
     if (this.sheetKind === 'more') {
-      return 280;
+      return 320;
     }
     return 420;
   }
 
-  /** Two page actions: the ledger and materials, then why the template comes first. */
+  /** One page action: the ledger, the reply tier and the material that rides along. */
   private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
     return [
       {
@@ -327,16 +323,6 @@ export struct ChatPage {
           componentId: 'chat.more',
           action: () => {
             this.openSheet('more');
-          }
-        }
-      },
-      {
-        content: {
-          label: '为什么',
-          type: TextStyleMode.NORMAL,
-          componentId: 'chat.why',
-          action: () => {
-            this.openSheet('why');
           }
         }
       }
@@ -640,28 +626,64 @@ export struct ChatPage {
     }
   }
 
+  /** Provider tier shown beside the context, so the answer's source is always visible. */
+  private providerResponseLabel(): string {
+    if (this.provider === 'mock') {
+      return 'Mock 回应';
+    }
+    if (this.provider === 'model') {
+      return '模型回应';
+    }
+    return '模板回应';
+  }
+
   @Builder
   contextBar() {
-    Row() {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Text(this.contextBarLabel())
+          .id('chat_context_bar')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+        Text(this.providerResponseLabel())
+          .id('chat.provider.current')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .maxLines(1)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
       Text(this.barText())
-        .id('chat_context_bar')
+        .id('chat.ledger')
         .fontSize(OfficialTokens.font.bodyS)
         .lineHeight(OfficialTokens.metric.lineNote)
         .fontColor(OfficialTokens.color.textSecondary)
-        .layoutWeight(1)
+        .maxLines(1)
+        .width('100%')
     }
     .width('100%')
     .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
-    .alignItems(VerticalAlign.Center)
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   emptyState() {
     Column({ space: OfficialTokens.metric.gapMVp }) {
-      Text('问一句，或者带一段现场进来。')
+      Text('可以就一条记录问一句，也可以直接问。')
         .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textSecondary)
+        .width('100%')
+      Text('带进来的记录会先按密级与关系边界筛选；对方自述不会进入。')
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
       Text('挑材料带进来')
         .id('chat.empty.pick')
@@ -1015,7 +1037,6 @@ export struct ChatPage {
   @Builder
   inputBar() {
     Column({ space: OfficialTokens.metric.gapSVp }) {
-      this.providerTabs()
       Row({ space: OfficialTokens.metric.gapVp }) {
         TextInput({ text: this.inputText, placeholder: '写一句' })
           .id('chat_input')
@@ -1052,13 +1073,13 @@ export struct ChatPage {
   @Builder
   body() {
     Column() {
+      this.contextBar()
       if (this.turns.length === 0) {
         this.emptyState()
       } else {
         this.messageList()
       }
       this.notesArea()
-      this.contextBar()
       this.inputBar()
     }
     .width('100%')
@@ -1095,8 +1116,6 @@ export struct ChatPage {
       this.confirmSheet()
     } else if (this.sheetKind === 'pick') {
       this.pickSheet()
-    } else if (this.sheetKind === 'why') {
-      this.whySheet()
     } else {
       this.moreSheet()
     }
@@ -1124,6 +1143,13 @@ export struct ChatPage {
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
       }
+      Text('回应方式')
+        .fontSize(OfficialTokens.font.captionL)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
+        .width('100%')
+        .margin({ top: OfficialTokens.size.gapS })
+      this.providerTabs()
       Text('上下文材料')
         .fontSize(OfficialTokens.font.captionL)
         .lineHeight(OfficialTokens.metric.lineNote)
@@ -1172,11 +1198,6 @@ export struct ChatPage {
     .width('100%')
     .padding(OfficialTokens.size.gapL)
     .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
-  whySheet() {
-    WhySheet({ body: WHY_CHAT_TEMPLATE })
   }
 
   @Builder
