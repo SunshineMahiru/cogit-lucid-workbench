@@ -3,7 +3,7 @@ import { AppTheme } from '../theme/AppTheme';
 /**
  * The two official button forms: a primary button filled with the brand colour and a text
  * button that keeps the page calm. Both keep the 48 vp touch target and the control radius;
- * an unavailable primary takes the official disabled fill instead of dimming its backboard.
+ * an unavailable button keeps its backboard and fades only the label to forty percent.
  */
 @ComponentV2
 export struct TextButton {
@@ -15,20 +15,13 @@ export struct TextButton {
   @Event onTap: () => void = () => {
   };
 
-  /** Primary fill; the disabled form is the official grey rather than a translucent brand. */
   private fillColor(): ResourceColor {
-    if (!this.emphasized) {
-      return Color.Transparent;
-    }
-    return this.disabled ? AppTheme.color.primaryDisabled : AppTheme.color.primary;
+    return this.emphasized ? AppTheme.color.primary : Color.Transparent;
   }
 
   private labelColor(): ResourceColor {
     if (this.emphasized) {
-      return this.disabled ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary;
-    }
-    if (this.disabled) {
-      return AppTheme.color.textMuted;
+      return AppTheme.color.onPrimary;
     }
     return this.muted ? AppTheme.color.textSecondary : AppTheme.color.inkQuiet;
   }
@@ -38,6 +31,7 @@ export struct TextButton {
       .id(this.buttonId)
       .fontSize(AppTheme.font.body)
       .fontColor(this.labelColor())
+      .opacity(this.disabled ? 0.4 : 1)
       .padding({
         left: AppTheme.spacing.s16,
         right: AppTheme.spacing.s16,

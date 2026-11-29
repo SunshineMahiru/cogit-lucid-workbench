@@ -27,6 +27,8 @@ export struct ReviewHomeView {
   @Local history: ReviewHistoryItem[] = [];
   @Local loading: boolean = true;
   @Local failed: boolean = false;
+  /** The hero texture did not load; the synthetic placeholder takes its place. */
+  @Local heroFailed: boolean = false;
   private tabListener: (() => void) | null = null;
   private lastPushAt: number = 0;
   /** Page scroll source; a second tap on the position returns here. */
@@ -103,10 +105,14 @@ export struct ReviewHomeView {
   @Builder
   startCard() {
     Stack({ alignContent: Alignment.BottomStart }) {
-      Image($r('app.media.hero_review'))
+      Image(this.heroFailed ? $r('app.media.hero_review_placeholder') : $r('app.media.hero_review'))
         .width('100%')
         .height('100%')
         .objectFit(ImageFit.Cover)
+        .alt($r('app.media.hero_review_placeholder'))
+        .onError(() => {
+          this.heroFailed = true;
+        })
       Column()
         .width('100%')
         .height('100%')
