@@ -1,4 +1,4 @@
-import { common } from '@kit.AbilityKit';
+import { bundleManager, common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
@@ -92,6 +92,8 @@ export struct SettingsPage {
   @Local demoConfirmVisible: boolean = false;
   @Local demoNotice: string = '';
   @Local demoError: string = '';
+  @Local aboutVisible: boolean = false;
+  @Local versionName: string = '';
   private store: SettingsStore | null = null;
   private metaStore: MetaStateStore | null = null;
   private hostContext: common.Context | null = null;
@@ -104,6 +106,15 @@ export struct SettingsPage {
     }
   }
 
+  private async loadVersion(): Promise<void> {
+    try {
+      const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+      this.versionName = info.versionName;
+    } catch (error) {
+      this.versionName = '';
+    }
+  }
+
   async aboutToAppear(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
@@ -111,6 +122,7 @@ export struct SettingsPage {
       return;
     }
     this.hostContext = context;
+    this.loadVersion();
     this.encryptionFallback = DbHelper.usesPlaintextFallback() ||
       DebugFaults.encryptionFallback(context);
     try {
@@ -829,6 +841,54 @@ export struct SettingsPage {
         this.navStack.pushPathByName(route, null);
       }
     })
+  }
+
+  @Builder
+  aboutSheet() {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      Text('关于')
+        .fontSize(OfficialTokens.font.subtitleL)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+      Row() {
+        Text('版本')
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .layoutWeight(1)
+        Text(this.versionName.length > 0 ? this.versionName : '读不到版本号')
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textPrimary)
+      }
+      .width('100%')
+      Row() {
+        Text('许可')
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .layoutWeight(1)
+        Text('AGPL-3.0')
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontColor(OfficialTokens.color.textPrimary)
+      }
+      .width('100%')
+      Text('所有记录留在本机，导出与备份由你逐次确认。')
+        .fontSize(OfficialTokens.font.bodyS)
+        .fontColor(OfficialTokens.color.textTertiary)
+        .width('100%')
+    }
+    .id('settings.about.sheet')
+    .width('100%')
+    .padding(OfficialTokens.size.gapL)
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  aboutSheetBody() {
+    Column() {
+      this.aboutSheet()
+    }
+    .width('100%')
+    .backgroundColor(OfficialTokens.color.sheet)
   }
 
   build() {
@@ -2009,6 +2069,25 @@ export struct SettingsPage {
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
               }
+
+              OfficialListCard() {
+                OfficialListRow({
+                  rowId: 'settings_entry_about',
+                  showChevron: true,
+                  roundTop: true,
+                  roundBottom: true,
+                  a11yText: '关于',
+                  onTap: () => {
+                    this.aboutVisible = true;
+                  }
+                }) {
+                  Text('关于')
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .lineHeight(OfficialTokens.metric.lineBody)
+                    .fontColor(OfficialTokens.color.textPrimary)
+                    .width('100%')
+                }
+              }
             }
             .width('100%')
             .padding({
@@ -2021,6 +2100,21 @@ export struct SettingsPage {
           .layoutWeight(1)
           .scrollBar(BarState.Off)
           .align(Alignment.Top)
+          .bindSheet($$this.aboutVisible, this.aboutSheetBody(), {
+            detents: [OfficialTokens.metric.shortSheetHeight],
+            detentSelection: OfficialTokens.metric.shortSheetHeight,
+            dragBar: true,
+            showClose: true,
+            preferType: officialSheetType(this.getUIContext()),
+            maskColor: OfficialTokens.color.mask,
+            backgroundColor: OfficialTokens.color.sheet,
+            radius: {
+              topLeft: OfficialTokens.radius.panel,
+              topRight: OfficialTokens.radius.panel,
+              bottomLeft: OfficialTokens.radius.none,
+              bottomRight: OfficialTokens.radius.none
+            }
+          })
 
           Row() {
             Blank()

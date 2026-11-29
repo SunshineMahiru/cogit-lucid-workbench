@@ -63,7 +63,7 @@ export struct IdentityCard {
     this.profile = profileCache.profile;
   }
 
-  /** Either the chosen picture or a neutral person glyph; the label keeps its own colour. */
+  /** Either the chosen picture or a neutral person glyph on the emphasize backboard. */
   @Builder
   avatar(size: number) {
     if (this.profile.avatarPath.length > 0) {
@@ -71,7 +71,7 @@ export struct IdentityCard {
         .width(size)
         .height(size)
         .objectFit(ImageFit.Cover)
-        .borderRadius(size / 2)
+        .borderRadius(24)
         .accessibilityText('头像')
         .onError(() => {
           this.profile = {
@@ -87,9 +87,8 @@ export struct IdentityCard {
         Row()
           .width(size)
           .height(size)
-          .backgroundColor(OfficialTokens.color.brand)
-          .opacity(0.12)
-          .borderRadius(size / 2)
+          .backgroundColor(OfficialTokens.color.emphasize)
+          .borderRadius(24)
         SymbolGlyph($r('sys.symbol.person_fill'))
           .fontSize(OfficialTokens.size.tabIcon)
           .fontColor([OfficialTokens.color.brand])
@@ -111,7 +110,7 @@ export struct IdentityCard {
           Text(this.profile.nickname)
             .fontSize(OfficialTokens.font.titleS)
             .fontWeight(FontWeight.Bold)
-            .lineHeight(OfficialTokens.metric.lineTitle)
+            .lineHeight(OfficialTokens.metric.lineSubtitle)
             .fontColor(OfficialTokens.color.textPrimary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -136,7 +135,7 @@ export struct IdentityCard {
 
         Text(this.profile.signature.length > 0 ? this.profile.signature : '写一句留给自己的话')
           .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
+          .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -147,12 +146,17 @@ export struct IdentityCard {
 
       SymbolGlyph($r('sys.symbol.chevron_forward'))
         .fontSize(OfficialTokens.size.rowIcon)
-        .fontColor([OfficialTokens.color.iconSecondary])
+        .fontColor([OfficialTokens.color.textTertiary])
     }
     .id('mine.identity')
     .width('100%')
     .constraintSize({ minHeight: OfficialTokens.metric.identityCardVp })
-    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    .padding({
+      left: OfficialTokens.size.gapM,
+      right: OfficialTokens.size.gapM,
+      top: OfficialTokens.size.gapM,
+      bottom: OfficialTokens.size.gapM
+    })
     .alignItems(VerticalAlign.Center)
     .accessibilityText('身份信息，打开编辑')
     .clickEffect({ level: ClickEffectLevel.LIGHT })

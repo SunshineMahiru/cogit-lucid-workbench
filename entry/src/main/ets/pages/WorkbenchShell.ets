@@ -254,7 +254,7 @@ export struct WorkbenchShell {
           .tabBar(this.tabCell(tabIndex(TabKey.MINE), 'shell.tab.mine'))
         }
         .barPosition(this.sideNav ? BarPosition.Start : BarPosition.End)
-        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : 328)
+        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : '100%')
         .barHeight(OfficialTokens.metric.tabBarVp)
         .barBackgroundColor(this.sideNav ? OfficialTokens.color.tabBar : Color.Transparent)
         .barMode(BarMode.Fixed)
@@ -262,11 +262,6 @@ export struct WorkbenchShell {
         .barFloatingStyle(this.sideNav ? undefined : {
           barSideMargin: OfficialTokens.size.gapL,
           barBottomMargin: this.bottomInset + OfficialTokens.metric.gapVp,
-          barWidth: {
-            smallWidth: 328,
-            mediumWidth: 328,
-            largeWidth: 328
-          },
           systemMaterialEffect: {
             materialType: hdsMaterial.MaterialType.IMMERSIVE,
             materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE

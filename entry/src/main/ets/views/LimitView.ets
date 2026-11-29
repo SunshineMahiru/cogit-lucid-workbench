@@ -363,17 +363,17 @@ export struct LimitView {
   bodyReadingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
     Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(this.readingValue(kind))
-        .fontSize(OfficialTokens.font.subtitleL)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontWeight(FontWeight.Medium)
-        .lineHeight(OfficialTokens.metric.lineSubtitle)
+        .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
       Text(label)
         .id('limit.body.reading.column')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyL)
         .lineHeight(OfficialTokens.metric.lineBody)
-        .fontColor(OfficialTokens.color.textSecondary)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
     }
@@ -396,9 +396,9 @@ export struct LimitView {
     }) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text('身体')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.subtitleL)
           .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineBody)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         if (this.bodyLoading) {
@@ -427,12 +427,12 @@ export struct LimitView {
             Row({ space: OfficialTokens.metric.gapSVp }) {
               SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
                 .fontSize(OfficialTokens.size.rowIcon)
-                .fontColor([OfficialTokens.color.warning])
+                .fontColor([OfficialTokens.color.alert])
               Text(this.bodyAlertLine())
                 .id('limit.card.body.state')
                 .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(OfficialTokens.metric.lineBody)
-                .fontColor(OfficialTokens.color.warning)
+                .fontColor(OfficialTokens.color.alert)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .layoutWeight(1)
@@ -452,16 +452,15 @@ export struct LimitView {
   costColumn(dimension: CostDimension) {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(costDimensionText(dimension))
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyL)
         .lineHeight(OfficialTokens.metric.lineBody)
-        .fontColor(OfficialTokens.color.textSecondary)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .layoutWeight(1)
       Text(this.dimensionValue(dimension))
-        .fontSize(OfficialTokens.font.subtitleS)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontWeight(FontWeight.Medium)
-        .lineHeight(OfficialTokens.metric.lineReading)
+        .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
     }
@@ -485,9 +484,9 @@ export struct LimitView {
     }) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text('代价')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.subtitleL)
           .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineBody)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         if (this.costLoading) {
@@ -500,7 +499,7 @@ export struct LimitView {
           if (this.costEmpty()) {
             Text('还没有代价记录。')
               .id('limit.card.cost.empty')
-              .fontSize(OfficialTokens.font.bodyS)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
               .maxLines(1)
@@ -508,7 +507,7 @@ export struct LimitView {
           } else {
             Text(`本周 ${this.report === null ? 0 : this.report.weekSamples} 条记录 · 只描述已写下的承担`)
               .id('limit.card.cost.subline')
-              .fontSize(OfficialTokens.font.bodyS)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
               .maxLines(1)
@@ -556,12 +555,13 @@ export struct LimitView {
         } else {
           Row({ space: OfficialTokens.metric.gapVp }) {
             SymbolGlyph($r('sys.symbol.lock'))
-              .fontSize(OfficialTokens.size.rowIcon)
-              .fontColor([OfficialTokens.color.textTertiary])
+              .fontSize(OfficialTokens.font.bodyM)
+              .fontColor([OfficialTokens.color.iconSecondary])
             Text(this.gateHeadline())
               .id('limit.card.gate.headline')
-              .fontSize(OfficialTokens.font.bodyM)
-              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontSize(OfficialTokens.font.subtitleL)
+              .fontWeight(FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -572,7 +572,7 @@ export struct LimitView {
 
           Text(this.gateSubline())
             .id('limit.card.gate.subline')
-            .fontSize(OfficialTokens.font.bodyS)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textSecondary)
             .maxLines(1)
@@ -581,7 +581,7 @@ export struct LimitView {
 
           Text('到期后会出现在痕迹里')
             .id('limit.card.gate.note')
-            .fontSize(OfficialTokens.font.bodyS)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textTertiary)
             .maxLines(1)
@@ -598,12 +598,12 @@ export struct LimitView {
   monitorEntry() {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text('监控强度')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyL)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textSecondary)
         .layoutWeight(1)
       Text(this.meta === null ? '完整' : monitorLevelText(this.meta.monitorLevel))
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontWeight(FontWeight.Medium)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.brand)
@@ -627,7 +627,7 @@ export struct LimitView {
       })
 
       Scroll(this.pageScroller) {
-        Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column({ space: OfficialTokens.metric.gapLVp }) {
           if (this.splitWide) {
             GridRow({
               columns: 12,
@@ -635,7 +635,7 @@ export struct LimitView {
               breakpoints: { value: GRID_BREAKPOINTS }
             }) {
               GridCol({ span: splitSpansFor('limit').left }) {
-                Column({ space: OfficialTokens.metric.gapMVp }) {
+                Column({ space: OfficialTokens.metric.gapLVp }) {
                   this.bodyBlock()
                   this.monitorEntry()
                 }
@@ -643,7 +643,7 @@ export struct LimitView {
               }
 
               GridCol({ span: splitSpansFor('limit').right }) {
-                Column({ space: OfficialTokens.metric.gapMVp }) {
+                Column({ space: OfficialTokens.metric.gapLVp }) {
                   this.costBlock()
                   this.gateBlock()
                 }
@@ -668,7 +668,7 @@ export struct LimitView {
       .padding({
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
-        top: OfficialTokens.size.gapS,
+        top: OfficialTokens.size.gapM,
         bottom: this.bottomInset
       })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })

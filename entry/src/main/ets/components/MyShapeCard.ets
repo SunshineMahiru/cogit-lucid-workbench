@@ -1,4 +1,4 @@
-import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { AppTheme, FONT_WEIGHT, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from './OfficialSheets';
 import { componentSnapshot } from '@kit.ArkUI';
@@ -13,7 +13,7 @@ import { buildRings } from '../analysis/note/Rings';
 import { MyShape, ShapeSentence, ShapeWord, SHAPE_EMPTY_NOTICE, buildShape, defaultWordKeys } from '../analysis/note/MyShape';
 import { ShapeStore } from '../settings/ShapeStore';
 import { LexiconStore } from '../settings/LexiconStore';
-import { shapeLayout, shapeSentenceSpec, shapeWordSpec, shapeYearSpec } from '../theme/ShapeSpec';
+import { shapeSentenceSpec, shapeWordSpec, shapeYearSpec } from '../theme/ShapeSpec';
 import { ShapeExportItem, shapeExportFilter, shapeExportState, shapeExportFileName } from '../export/ShapeExport';
 import { saveExportBytesToUser } from '../export/ExportFileWriter';
 import { isDatabaseUnsupported } from '../app/AppHealth';
@@ -351,18 +351,24 @@ export struct MyShapeCard {
 
   build() {
     Column() {
-      Row({ space: OfficialTokens.size.gapL }) {
+      Row({ space: 20 }) {
         Stack({ alignContent: Alignment.Center }) {
           YearRingsChart({
             data: this.figure().rings,
             idPrefix: 'mine.shape.ring',
             diameter: THUMB
           })
+          Column()
+            .id('mine.shape.hubboard')
+            .width(72)
+            .height(40)
+            .backgroundColor(OfficialTokens.color.card)
+            .borderRadius(4)
           Text(`${this.figure().rings.year}`)
             .id('mine.shape.year')
-            .fontSize(AppTheme.font.display)
-            .fontWeight(FONT_WEIGHT.display)
-            .fontColor(AppTheme.color.primary)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(OfficialTokens.color.brand)
             .lineHeight(shapeYearSpec().lineHeight)
             .maxLines(1)
         }
@@ -375,9 +381,9 @@ export struct MyShapeCard {
             Text(this.slotText(0))
               .id('mine.shape.sentence.0')
               .visibility(this.exportHidden(0) ? Visibility.Hidden : Visibility.Visible)
-              .fontSize(this.slotMissing(0) ? AppTheme.font.note : AppTheme.font.body)
-              .fontColor(this.slotMissing(0) ? AppTheme.color.inkQuiet : AppTheme.color.ink)
-              .lineHeight(this.slotMissing(0) ? LINE_HEIGHT.note : shapeSentenceSpec().lineHeight)
+              .fontSize(this.slotMissing(0) ? OfficialTokens.font.bodyS : OfficialTokens.font.bodyL)
+              .fontColor(this.slotMissing(0) ? OfficialTokens.color.textTertiary : OfficialTokens.color.textPrimary)
+              .lineHeight(this.slotMissing(0) ? OfficialTokens.metric.lineNote : shapeSentenceSpec().lineHeight)
               .maxLines(shapeSentenceSpec().maxLines)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .textAlign(TextAlign.Start)
@@ -390,34 +396,33 @@ export struct MyShapeCard {
               .backgroundColor(AppTheme.color.border)
               .borderRadius(AppTheme.radius.badge)
           }
+
+          if (this.figure().words.length > 0) {
+            Row() {
+              ForEach(this.figure().words, (word: ShapeWord, index: number) => {
+                if (index > 0) {
+                  Text('·')
+                    .fontSize(OfficialTokens.font.bodyM)
+                    .fontColor(OfficialTokens.color.textSecondary)
+                    .margin({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+                }
+                Text(word.term)
+                  .id(`mine.shape.word.${index}`)
+                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontColor(OfficialTokens.color.textSecondary)
+                  .lineHeight(shapeWordSpec().lineHeight)
+              }, (word: ShapeWord) => word.key)
+            }
+            .width('100%')
+            .margin({ top: 24 })
+            .alignItems(VerticalAlign.Center)
+          }
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
-
-      if (this.figure().words.length > 0) {
-        Row() {
-          ForEach(this.figure().words, (word: ShapeWord, index: number) => {
-            if (index > 0) {
-              Text('·')
-                .fontSize(shapeWordSpec().lineHeight)
-                .fontColor(AppTheme.color.inkQuiet)
-                .margin({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
-            }
-            Text(word.term)
-              .id(`mine.shape.word.${index}`)
-              .fontSize(AppTheme.font.caption)
-              .fontWeight(FONT_WEIGHT.caption)
-              .fontColor(AppTheme.color.inkQuiet)
-              .lineHeight(shapeWordSpec().lineHeight)
-          }, (word: ShapeWord) => word.key)
-        }
-        .width('100%')
-        .margin({ top: shapeLayout().sentenceGap })
-        .alignItems(VerticalAlign.Center)
-      }
 
       if (this.ready && this.figure().empty) {
         Text(SHAPE_EMPTY_NOTICE)

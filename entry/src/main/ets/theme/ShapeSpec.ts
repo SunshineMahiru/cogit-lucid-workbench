@@ -76,7 +76,7 @@ export function shapeSentenceSpec(): ShapeSentenceSpec {
     overflow: 'ellipsis',
     fontKey: 'body',
     colorKey: 'ink',
-    lineHeight: 22
+    lineHeight: 24
   };
 }
 
@@ -85,7 +85,7 @@ export function shapeWordSpec(): ShapeWordSpec {
   return {
     fontKey: 'label',
     colorKey: 'inkQuiet',
-    lineHeight: 16,
+    lineHeight: 18,
     chip: false
   };
 }
@@ -98,12 +98,12 @@ export function ringStrokeKeys(): RingStrokeKeys {
   };
 }
 
-/** The year in the centre: display size, Lighter weight, the author's colour. */
+/** The year in the centre: body size, Medium weight, the author's colour. */
 export function shapeYearSpec(): ShapeYearSpec {
   return {
-    fontKey: 'display',
-    weight: 'Lighter',
+    fontKey: 'body',
+    weight: 'Medium',
     colorKey: 'primary',
-    lineHeight: 44
+    lineHeight: 22
   };
 }

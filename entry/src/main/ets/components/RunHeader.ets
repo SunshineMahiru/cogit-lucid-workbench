@@ -36,7 +36,7 @@ export struct RunHeader {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text(this.stepLabel)
           .id(`${this.idPrefix}_step_label`)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.brand)
@@ -46,9 +46,9 @@ export struct RunHeader {
         if (this.showTimer) {
           Text(this.clock())
             .id(`${this.idPrefix}_clock`)
-            .fontSize(OfficialTokens.font.titleS)
+            .fontSize(OfficialTokens.font.bodyM)
             .fontWeight(FontWeight.Bold)
-            .lineHeight(OfficialTokens.metric.lineTitle)
+            .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .maxLines(1)
             .textAlign(TextAlign.Center)
@@ -66,7 +66,7 @@ export struct RunHeader {
         Row() {
           Text(this.paused ? '继续' : '休息')
             .id(this.paused ? `${this.idPrefix}_resume` : `${this.idPrefix}_rest`)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyL)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(this.paused ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
             .textAlign(TextAlign.End)

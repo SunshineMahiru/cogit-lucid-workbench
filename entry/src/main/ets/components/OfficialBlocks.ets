@@ -111,6 +111,8 @@ export struct OfficialListRow {
   @Param rowId: string = '';
   /** True inside an `OfficialListCard`: no own backboard, only the group's hairline. */
   @Param inGroup: boolean = false;
+  /** Exact row height with no vertical padding of its own; zero keeps the padded form. */
+  @Param rowHeight: number = 0;
   /** Draws the group hairline above this row; the first row of a group leaves it off. */
   @Param dividerTop: boolean = false;
   @Param showChevron: boolean = false;
@@ -173,7 +175,7 @@ export struct OfficialListRow {
     if (!this.showChevron) {
       return undefined;
     }
-    const options: ColorOptions = { color: OfficialTokens.color.iconSecondary };
+    const options: ColorOptions = { color: OfficialTokens.color.textTertiary };
     return new SuffixArrow(options);
   }
 
@@ -253,11 +255,12 @@ export struct OfficialListRow {
       if (this.showChevron) {
         SymbolGlyph($r('sys.symbol.chevron_forward'))
           .fontSize(OfficialTokens.size.rowIcon)
-          .fontColor([OfficialTokens.color.iconSecondary])
+          .fontColor([OfficialTokens.color.textTertiary])
       }
     }
     .width('100%')
-    .constraintSize({ minHeight: OfficialTokens.size.touch })
+    .height(this.rowHeight > 0 ? this.rowHeight : undefined)
+    .constraintSize({ minHeight: this.rowHeight > 0 ? this.rowHeight : OfficialTokens.size.touch })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -286,11 +289,12 @@ export struct OfficialListRow {
               if (this.showChevron) {
                 SymbolGlyph($r('sys.symbol.chevron_forward'))
                   .fontSize(OfficialTokens.size.rowIcon)
-                  .fontColor([OfficialTokens.color.iconSecondary])
+                  .fontColor([OfficialTokens.color.textTertiary])
               }
             }
             .width('100%')
-            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .height(this.rowHeight > 0 ? this.rowHeight : undefined)
+            .constraintSize({ minHeight: this.rowHeight > 0 ? this.rowHeight : OfficialTokens.size.touch })
             .alignItems(VerticalAlign.Center)
           }
         }
@@ -298,8 +302,8 @@ export struct OfficialListRow {
         .padding({
           left: this.inset(),
           right: this.inset(),
-          top: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM,
-          bottom: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM
+          top: this.rowHeight > 0 ? 0 : (this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM),
+          bottom: this.rowHeight > 0 ? 0 : (this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM)
         })
       }
     }

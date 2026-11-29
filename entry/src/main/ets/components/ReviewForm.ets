@@ -1875,17 +1875,11 @@ export struct ReviewForm {
             .fontWeight(index === this.activeZone ? FontWeight.Bold : FontWeight.Medium)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(index === this.activeZone ? OfficialTokens.color.brand :
-              (this.openSteps.includes(index) ? OfficialTokens.color.textSecondary :
-                OfficialTokens.color.textTertiary))
-          Row()
-            .width(12)
-            .height(2)
-            .backgroundColor(index === this.activeZone ? OfficialTokens.color.brand : Color.Transparent)
-            .borderRadius(1)
+              OfficialTokens.color.textTertiary)
         }
         .id(`run.rail.${index}`)
         .layoutWeight(1)
-        .height(56)
+        .height(52)
         .justifyContent(FlexAlign.Center)
         .accessibilityText(`${STEP_NUMERALS[index]}，${ZONE_SHORT_LABELS[index]}`)
         .clickEffect({ level: ClickEffectLevel.LIGHT })
@@ -1899,11 +1893,11 @@ export struct ReviewForm {
       }, (index: number) => `rail_${index}`)
     }
     .width('100%')
-    .height(56)
+    .height(52)
     .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
-    .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+    .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd, top: 12 })
     .backgroundColor(OfficialTokens.color.listCard)
-    .borderRadius(OfficialTokens.radius.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(VerticalAlign.Center)
   }
 
@@ -1958,9 +1952,9 @@ export struct ReviewForm {
     Column({ space: AppTheme.spacing.s4 }) {
       Text(this.hintsOpen ? '提示 · 收起' : '提示')
         .id('run.hints.toggle')
-        .fontSize(AppTheme.font.body)
-        .fontColor(AppTheme.color.inkQuiet)
-        .textAlign(TextAlign.Center)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .textAlign(TextAlign.Start)
         .height(AppTheme.spacing.touch)
         .width('100%')
         .accessibilityText(this.hintsOpen ? '收起提示' : '提示')
@@ -2092,7 +2086,7 @@ export struct ReviewForm {
         .fontColor(OfficialTokens.color.textSecondary)
         .textAlign(TextAlign.Center)
         .layoutWeight(1)
-        .height(OfficialTokens.size.touch)
+        .height(44)
         .opacity(this.previousStep() === null ? 0.4 : 1)
         .enabled(this.previousStep() !== null)
         .accessibilityText('上一步')
@@ -2111,7 +2105,7 @@ export struct ReviewForm {
         .fontColor(OfficialTokens.color.textSecondary)
         .textAlign(TextAlign.Center)
         .layoutWeight(1)
-        .height(OfficialTokens.size.touch)
+        .height(44)
         .opacity(this.saveAllowed() && !this.isSaving ? 1 : 0.4)
         .enabled(this.saveAllowed() && !this.isSaving)
         .accessibilityText('放下并保存')
@@ -2130,10 +2124,10 @@ export struct ReviewForm {
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.onBrand)
           .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .height(OfficialTokens.size.touch)
+          .width(108)
+          .height(44)
           .backgroundColor(OfficialTokens.color.brand)
-          .borderRadius(OfficialTokens.radius.button)
+          .borderRadius(18)
           .accessibilityText('下一步')
           .clickEffect({ level: ClickEffectLevel.LIGHT })
           .onClick(() => {
@@ -2148,10 +2142,10 @@ export struct ReviewForm {
           .fontColor(OfficialTokens.color.onBrand)
           .opacity(this.saveAllowed() && !this.isSaving ? 1 : 0.4)
           .textAlign(TextAlign.Center)
-          .layoutWeight(1)
-          .height(OfficialTokens.size.touch)
+          .width(108)
+          .height(44)
           .backgroundColor(OfficialTokens.color.brand)
-          .borderRadius(OfficialTokens.radius.button)
+          .borderRadius(18)
           .enabled(this.saveAllowed() && !this.isSaving)
           .accessibilityText('保存并停')
           .clickEffect({ level: ClickEffectLevel.LIGHT })
@@ -3040,12 +3034,10 @@ export struct ReviewForm {
           }
 
           TextArea({ text: this.zoneText(index), placeholder: this.zonePlaceholder(index) })
-            .fontSize(AppTheme.font.bodyStrong)
-            .height(140)
-            .padding(AppTheme.spacing.s12)
+            .fontSize(OfficialTokens.font.bodyL)
+            .height(index === 0 ? 188 : 140)
+            .padding(0)
             .backgroundColor(AppTheme.color.surface)
-            .borderRadius(AppTheme.radius.md)
-            .border({ width: 0.5, color: AppTheme.color.border })
             .onChange((value: string) => {
               this.updateZone(index, value);
             })
@@ -3146,8 +3138,7 @@ export struct ReviewForm {
       .alignItems(HorizontalAlign.Start)
       .padding(AppTheme.spacing.s16)
       .backgroundColor(AppTheme.color.surface)
-      .borderRadius(AppTheme.radius.card)
-      .border({ width: 0.5, color: AppTheme.color.border })
+      .borderRadius(OfficialTokens.metric.radiusCardVp)
       .id(`zone_${index}`)
     }, (index: number) => `${index}`)
   }
@@ -3158,20 +3149,20 @@ export struct ReviewForm {
     Row({ space: AppTheme.spacing.s6 }) {
       Text(`已选材料 ${this.selectedMaterialIds.length} 条`)
         .id('run.material.count')
-        .fontSize(AppTheme.font.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyL)
         .lineHeight(roleLineHeight('body'))
-        .fontColor(AppTheme.color.ink)
+        .fontColor(OfficialTokens.color.textPrimary)
         .layoutWeight(1)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(AppTheme.font.note)
-        .fontColor([AppTheme.color.inkQuiet])
+        .fontSize(OfficialTokens.font.subtitleL)
+        .fontColor([OfficialTokens.color.textTertiary])
     }
     .id('run.material.open')
     .width('100%')
     .height(56)
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
     .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(VerticalAlign.Center)
     .accessibilityText(`已选材料 ${this.selectedMaterialIds.length} 条`)
     .clickEffect({ level: ClickEffectLevel.LIGHT })
@@ -3827,10 +3818,10 @@ export struct ReviewForm {
               Column({ space: AppTheme.spacing.s8 }) {
                 Text(ZONE_HINTS[this.activeZone])
                   .id('run.step.question')
-                  .fontSize(AppTheme.font.title)
+                  .fontSize(OfficialTokens.font.titleM)
                   .fontWeight(FONT_WEIGHT.title)
-                  .lineHeight(LINE_HEIGHT.title)
-                  .fontColor(AppTheme.color.ink)
+                  .lineHeight(OfficialTokens.metric.lineTitle)
+                  .fontColor(OfficialTokens.color.textPrimary)
                   .width('100%')
                 if (this.loadFailed && !this.isLoading) {
                   this.loadErrorRow()
@@ -3842,7 +3833,7 @@ export struct ReviewForm {
               if (this.isLoading) {
                 this.loadSkeleton()
               } else {
-                Column({ space: AppTheme.spacing.s8 }) {
+                Column({ space: AppTheme.spacing.s16 }) {
                   this.zoneSection(this.activeZone)
                   if (this.activeZone === 0) {
                     this.materialRow()
@@ -3853,10 +3844,16 @@ export struct ReviewForm {
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
+                .margin({ top: 32 })
               }
             }
             .width('100%')
-            .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s16 })
+            .padding({
+              left: OfficialTokens.size.pageStart,
+              right: OfficialTokens.size.pageEnd,
+              top: 24,
+              bottom: AppTheme.spacing.s16
+            })
             .alignItems(HorizontalAlign.Start)
           }
           .layoutWeight(1)
@@ -3875,7 +3872,12 @@ export struct ReviewForm {
             }
           }
           .width('100%')
-          .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s24 })
+          .padding({
+            left: OfficialTokens.size.pageStart,
+            right: OfficialTokens.size.pageEnd,
+            top: AppTheme.spacing.s8,
+            bottom: 32
+          })
           .backgroundColor(AppTheme.color.page)
           .alignItems(HorizontalAlign.Start)
         }
