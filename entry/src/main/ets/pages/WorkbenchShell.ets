@@ -1,4 +1,4 @@
-import { mediaquery, window } from '@kit.ArkUI';
+import { mediaquery, SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { HdsTabs, HdsTabsController, DividerMode, hdsMaterial } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
@@ -325,34 +325,24 @@ export struct WorkbenchShell {
     return '从一段现场起手';
   }
 
-  /** One equal share of the bar: official symbol size, 10 fp label, brand when selected. */
-  @Builder
-  tabCell(index: number, cellId: string) {
-    Column({ space: OfficialTokens.metric.tightGapVp }) {
-      SymbolGlyph(this.tabIcon(index))
+  /** One equal share of the bar, drawn by the platform: symbol pair, label and the frozen node id. */
+  private tabCell(index: number, cellId: string): BottomTabBarStyle {
+    const icon = this.tabIcon(index);
+    return BottomTabBarStyle.of({
+      normal: new SymbolGlyphModifier(icon)
         .fontSize(OfficialTokens.size.tabIcon)
-        .fontColor([index === this.activeIndex ? OfficialTokens.color.brand : OfficialTokens.color.tabIconOff])
-        .symbolEffect(new BounceSymbolEffect(), index === this.activeIndex)
-      Text(this.tabLabel(index))
-        .fontSize(OfficialTokens.size.tabLabel)
-        .fontColor(index === this.activeIndex ? OfficialTokens.color.brand : OfficialTokens.color.tabTextOff)
-        .maxLines(1)
-    }
-    .id(cellId)
-    .width('100%')
-    .constraintSize({ minWidth: OfficialTokens.size.touch })
-    .height(OfficialTokens.size.tabBarHeight)
-    .justifyContent(FlexAlign.Center)
-    .accessibilityText(this.tabLabel(index))
-    .clickEffect({ level: ClickEffectLevel.LIGHT })
-    .onClick(() => {
-      // A second tap on the active position returns that page to the top.
-      if (index === this.activeIndex) {
-        requestTabTop(tabKeyAt(index));
-        return;
-      }
-      this.selectIndex(index);
-    })
+        .fontColor([OfficialTokens.color.tabIconOff]),
+      selected: new SymbolGlyphModifier(icon)
+        .fontSize(OfficialTokens.size.tabIcon)
+        .fontColor([OfficialTokens.color.brand])
+    }, this.tabLabel(index))
+      .id(cellId)
+      .labelStyle({
+        font: { size: OfficialTokens.size.tabLabel, weight: FontWeight.Regular },
+        selectedColor: OfficialTokens.color.brand,
+        unselectedColor: OfficialTokens.color.tabTextOff
+      })
+      .padding({ bottom: 0 });
   }
 
   /** The author's own word for each position, refreshed whenever the lexicon changes. */
@@ -644,6 +634,12 @@ export struct WorkbenchShell {
         })
         .scrollable(TAB_BAR.scrollable)
         .animationDuration(TAB_BAR.animationDuration)
+        .onTabBarClick((index: number) => {
+          // A second tap on the active position returns that page to the top.
+          if (index === this.contentIndex) {
+            requestTabTop(keyAtContentIndex(index));
+          }
+        })
         .onChange((index: number) => {
           const position = tabIndex(keyAtContentIndex(index));
           this.applyTab(position);
