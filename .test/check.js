@@ -6789,10 +6789,16 @@ test('我的页首屏三块与三个半模态', () => {
   const identity = fs.readFileSync('entry/src/main/ets/components/IdentityCard.ets', 'utf8');
   const settings = fs.readFileSync('entry/src/main/ets/pages/SettingsPage.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
-  // 首屏只留三块：合成图、三个入口、身份，顺序固定。
-  assert.ok(view.indexOf('this.shapeBlock()') > 0);
+  // 首屏四块：身份、四宫格、合成图、分组入口，顺序固定。
+  assert.ok(view.indexOf('this.identityBlock()') > 0);
+  assert.ok(view.indexOf('this.identityBlock()') < view.indexOf('this.shortcutsBlock()'));
+  assert.ok(view.indexOf('this.shortcutsBlock()') < view.indexOf('this.shapeBlock()'));
   assert.ok(view.indexOf('this.shapeBlock()') < view.indexOf('this.entriesRow()'));
-  assert.ok(view.indexOf('this.entriesRow()') < view.indexOf('this.identityBlock()'));
+  // 四宫格是四个真实入口。
+  assert.ok(view.includes("'mine.shortcut.note'"));
+  assert.ok(view.includes("'mine.shortcut.claim'"));
+  assert.ok(view.includes("'mine.shortcut.plan'"));
+  assert.ok(view.includes("'mine.shortcut.settings'"));
   // 旧七行入口离开首屏。
   for (const gone of ['mine_entry_identity', 'mine_entry_settings', 'mine_entry_background',
     'mine_entry_lexicon', 'mine_entry_relation', 'mine_entry_rule', 'mine_entry_encounter']) {

@@ -8,7 +8,6 @@ import { SectionCard } from '../components/SectionCard';
 import { WhySheet, WHY_SHAPE_GROWS } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
-import { GRID_BREAKPOINTS, splitSpansFor } from '../theme/Breakpoints';
 import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
 import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
 import { TabKey } from '../navigation/TabItems';
@@ -21,10 +20,14 @@ interface MineEntry {
   route: string;
 }
 
-/** Three places leave this page; the about entry carries no route and opens its own sheet. */
+/** The grouped rows below the shortcuts; about carries no route and opens its own sheet. */
 const MINE_ENTRIES: MineEntry[] = [
-  { id: 'mine.entry.settings', label: '设置', route: ROUTES.SETTINGS },
+  { id: 'mine.entry.plan', label: '计划', route: ROUTES.PLAN },
+  { id: 'mine.entry.relation', label: '关系', route: ROUTES.RELATION },
+  { id: 'mine.entry.rings', label: '年轮', route: ROUTES.YEAR_RINGS },
+  { id: 'mine.entry.lexicon', label: '我的词典', route: ROUTES.LEXICON },
   { id: 'mine.entry.data', label: '数据', route: ROUTES.ANALYTICS },
+  { id: 'mine.entry.settings', label: '设置', route: ROUTES.SETTINGS },
   { id: 'mine.entry.about', label: '关于', route: '' }
 ];
 
@@ -174,6 +177,56 @@ export struct MineView {
     }
   }
 
+  /** One shortcut: a brand square with a white symbol over its label. */
+  @Builder
+  shortcut(shortcutId: string, label: string, icon: Resource, route: string) {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Column() {
+        SymbolGlyph(icon)
+          .fontSize(OfficialTokens.size.tabIcon)
+          .fontColor([OfficialTokens.color.onBrand])
+      }
+      .width(48)
+      .height(48)
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(OfficialTokens.color.brand)
+      .borderRadius(OfficialTokens.radius.card)
+
+      Text(label)
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .maxLines(1)
+    }
+    .id(shortcutId)
+    .layoutWeight(1)
+    .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      if (this.sheetOpen()) {
+        return;
+      }
+      this.push(route, false);
+    })
+  }
+
+  /** Four usual ways in, one card, above the figure. */
+  @Builder
+  shortcutsBlock() {
+    OfficialListCard({ cardId: 'mine.shortcuts' }) {
+      Row() {
+        this.shortcut('mine.shortcut.note', '速记', $r('sys.symbol.calendar'), ROUTES.NOTE_EDIT)
+        this.shortcut('mine.shortcut.claim', '判断', $r('sys.symbol.checkmark_circle_fill'),
+          ROUTES.PREDICTION_LIST)
+        this.shortcut('mine.shortcut.plan', '计划', $r('sys.symbol.house'), ROUTES.PLAN)
+        this.shortcut('mine.shortcut.settings', '设置', $r('sys.symbol.diagnostic_analytics'),
+          ROUTES.SETTINGS)
+      }
+      .width('100%')
+      .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    }
+  }
+
   @Builder
   identityBlock() {
     SectionCard() {
@@ -257,32 +310,18 @@ export struct MineView {
       })
 
       Scroll(this.pageScroller) {
-        GridRow({
-          columns: 12,
-          gutter: { x: AppTheme.spacing.s12, y: AppTheme.spacing.s16 },
-          breakpoints: { value: GRID_BREAKPOINTS }
-        }) {
-          GridCol({ span: splitSpansFor('mine').left }) {
-            Column() {
-              this.shapeBlock()
-            }
-            .width('100%')
-          }
-
-          GridCol({ span: splitSpansFor('mine').right }) {
-            Column({ space: AppTheme.spacing.s16 }) {
-              this.entriesRow()
-              this.identityBlock()
-            }
-            .width('100%')
-          }
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          this.identityBlock()
+          this.shortcutsBlock()
+          this.shapeBlock()
+          this.entriesRow()
         }
         .width('100%')
         .padding({
-          left: AppTheme.spacing.s16,
-          right: AppTheme.spacing.s16,
-          top: AppTheme.spacing.s4,
-          bottom: AppTheme.spacing.s24
+          left: OfficialTokens.size.pageStart,
+          right: OfficialTokens.size.pageEnd,
+          top: OfficialTokens.size.gapM,
+          bottom: OfficialTokens.size.gapL
         })
       }
       .width('100%')
