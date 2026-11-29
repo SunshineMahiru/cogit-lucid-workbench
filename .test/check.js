@@ -3637,7 +3637,10 @@ test('主色按钮文字在深浅两态都达到官方对比度', () => {
   const quick = fs.readFileSync('entry/src/main/ets/components/QuickCaptureBar.ets', 'utf8');
   assert.ok(form.includes('this.isSaving ? AppTheme.color.onPrimaryDisabled : AppTheme.color.onPrimary'));
   assert.ok(bar.includes('AppTheme.color.onPrimaryDisabled'));
-  assert.ok(quick.includes('this.canSave() ? OfficialTokens.color.brand : OfficialTokens.color.textFourth'));
+  assert.ok(quick.includes('.type(ButtonType.Capsule)'));
+  assert.ok(quick.includes('.backgroundColor(OfficialTokens.color.brand)'));
+  assert.ok(quick.includes('.fontColor(OfficialTokens.color.onBrand)'));
+  assert.ok(quick.includes('.opacity(this.canSave() ? 1 : 0.4)'));
 });
 
 test('主色与危险色上的文字全量走语义色', () => {
@@ -7402,7 +7405,7 @@ test('限度身体卡两行读数与承诺入口', () => {
   assert.ok(limit.includes("this.bodyReadingCell('平均睡眠', 'sleep')"));
   assert.ok(limit.includes("this.bodyReadingCell('本周运动', 'exercise')"));
   assert.ok(limit.includes("this.bodyReadingCell('身体报警', 'alert')"));
-  assert.ok(limit.includes("return '还没有读数。';"));
+  assert.ok(limit.includes("Text('还没有读数。')"));
   // 越线行由观察提示逐条给出，带警示符号与警示色。
   assert.ok(limit.includes('身体越线 · '));
   assert.ok(limit.includes('exclamationmark_triangle_fill'));
@@ -7454,7 +7457,7 @@ test('限度门卡三行与解释位置', () => {
   assert.ok(limit.includes("'limit.card.gate.skeleton'"));
   assert.ok(limit.includes("'limit.card.gate.retry'"));
   assert.ok(limit.includes("this.pathStack.pushPathByName(ROUTES.GATE, params);"));
-  assert.ok(limit.includes("return '没有未到期的门'"));
+  assert.ok(limit.includes("'没有未到期的门'"));
   assert.ok(limit.includes('扇未到期的门'));
   assert.ok(limit.includes('最近 ${this.monthDay(nearest)}'));
   assert.ok(limit.includes("Text('到期后会出现在痕迹里')"));
