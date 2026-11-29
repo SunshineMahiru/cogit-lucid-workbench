@@ -24,6 +24,8 @@ export struct StatusHistoryPage {
   @Local listVersion: number = 0;
   @Local expandedId: string = '';
   private hasShownOnce: boolean = false;
+  /** The page scroll source; the system title bar blurs as it scrolls. */
+  private pageScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.load();
@@ -132,6 +134,7 @@ export struct StatusHistoryPage {
     AppDestination({
       route: 'status_history',
       title: '状态历史',
+      scroller: this.pageScroller,
       content: () => {
         this.statusHistoryBody();
       },
@@ -176,7 +179,7 @@ export struct StatusHistoryPage {
           right: OfficialTokens.size.pageEnd
         })
       } else {
-        Scroll() {
+        Scroll(this.pageScroller) {
           Column({ space: OfficialTokens.metric.gapMVp }) {
             if (this.undoId.length > 0) {
               OfficialListRow({

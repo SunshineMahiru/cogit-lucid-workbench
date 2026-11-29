@@ -23,6 +23,8 @@ export struct ReviewHistoryPage {
   @Local evidenceScope: string = 'all';
   @Local decisions: RecentDecisionItem[] = [];
   private navStack: NavPathStack | null = null;
+  /** The page scroll source; the system title bar blurs as it scrolls. */
+  private pageScroller: Scroller = new Scroller();
   private hasShownOnce: boolean = false;
 
   aboutToAppear(): void {
@@ -126,6 +128,7 @@ export struct ReviewHistoryPage {
     AppDestination({
       route: 'review_history',
       title: '复盘历史',
+      scroller: this.pageScroller,
       content: () => {
         this.reviewHistoryBody();
       },
@@ -232,7 +235,7 @@ export struct ReviewHistoryPage {
         })
       } else {
         Column() {
-          Scroll() {
+          Scroll(this.pageScroller) {
             Column({ space: OfficialTokens.metric.gapMVp }) {
               OfficialListRow({
                 roundTop: true,

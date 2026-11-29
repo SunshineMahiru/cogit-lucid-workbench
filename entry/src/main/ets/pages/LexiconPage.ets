@@ -31,6 +31,9 @@ export struct LexiconPage {
     this.load();
   }
 
+  /** The page scroll source; the system title bar blurs as it scrolls. */
+  private pageScroller: Scroller = new Scroller();
+
   private async load(): Promise<void> {
     const hostContext = this.getUIContext().getHostContext();
     if (hostContext === undefined) {
@@ -176,7 +179,7 @@ export struct LexiconPage {
         })
         .alignItems(HorizontalAlign.Start)
       } else {
-        Scroll() {
+        Scroll(this.pageScroller) {
           Column({ space: OfficialTokens.metric.gapMVp }) {
             Column() {
               OfficialSectionTitle({ title: '应用的语言也属于你' })
@@ -272,6 +275,7 @@ export struct LexiconPage {
     AppDestination({
       route: 'lexicon',
       title: '我的词典',
+      scroller: this.pageScroller,
       content: () => {
         this.body();
       }

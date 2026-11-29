@@ -375,7 +375,6 @@ export struct TraceInfoPage {
     AppDestination({
       route: ROUTES.TRACE_INFO,
       title: '证据',
-      backId: 'trace.info.back',
       content: () => {
         this.body();
       },

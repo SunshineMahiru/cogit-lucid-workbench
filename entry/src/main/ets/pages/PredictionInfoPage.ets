@@ -577,7 +577,6 @@ export struct PredictionInfoPage {
     AppDestination({
       route: ROUTES.PREDICTION_INFO,
       title: '证据',
-      backId: 'prediction.info.back',
       content: () => {
         this.body();
       },

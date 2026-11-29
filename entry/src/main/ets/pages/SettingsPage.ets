@@ -95,6 +95,8 @@ export struct SettingsPage {
   private metaStore: MetaStateStore | null = null;
   private hostContext: common.Context | null = null;
   private navStack: NavPathStack = new NavPathStack();
+  /** The page scroll source; the system title bar blurs as it scrolls. */
+  private pageScroller: Scroller = new Scroller();
 
   private showToast(message: string): void {
     try {
@@ -840,6 +842,7 @@ export struct SettingsPage {
     AppDestination({
       route: 'settings',
       title: '设置',
+      scroller: this.pageScroller,
       content: () => {
         this.settingsBody();
       },
@@ -870,7 +873,7 @@ export struct SettingsPage {
         .backgroundColor(Color.Transparent)
       } else {
         Column() {
-          Scroll() {
+          Scroll(this.pageScroller) {
             Column({ space: OfficialTokens.metric.gapMVp }) {
               Column() {
                 OfficialSectionTitle({ title: '复盘 Agent 模式' })

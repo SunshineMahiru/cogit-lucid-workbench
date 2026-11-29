@@ -7581,7 +7581,10 @@ test('判断详情首屏三块与证据二级页', () => {
   assert.ok(routes.includes("PREDICTION_INFO: 'prediction_info'"));
   assert.ok(index.includes('name === ROUTES.PREDICTION_INFO'));
   assert.ok(index.includes('PredictionInfoPage()'));
-  assert.ok(info.includes("backId: 'prediction.info.back'"));
+  assert.ok(info.includes("AppDestination({"));
+  assert.ok(info.includes("title: '证据'"));
+  // 标题栏由系统承担，页面不再自定返回按钮标识。
+  assert.strictEqual(info.includes('backId:'), false);
   // 二级页四段与编辑区，节点 id 沿用。
   assert.ok(info.includes('证据清单'));
   assert.ok(info.includes('支持与挑战'));
