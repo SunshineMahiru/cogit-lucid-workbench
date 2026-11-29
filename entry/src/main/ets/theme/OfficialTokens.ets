@@ -283,7 +283,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     captureBarVp: 64,
     captureActionVp: 36,
     compactActionVp: 28,
-    dimensionRowVp: 40,
+    dimensionRowVp: 26,
     contentInsetVp: 20,
     radiusCardVp: 16,
     radiusControlVp: 20
