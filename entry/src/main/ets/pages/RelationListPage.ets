@@ -21,8 +21,6 @@ export struct RelationListPage {
   @Local showHelp: boolean = false;
   @Local listVersion: number = 0;
   private navStack: NavPathStack | null = null;
-  /** The page scroll source; the system title bar blurs as it scrolls. */
-  private pageScroller: Scroller = new Scroller();
   private hasShownOnce: boolean = false;
 
   aboutToAppear(): void {
@@ -190,7 +188,6 @@ export struct RelationListPage {
     AppDestination({
       route: 'relation',
       title: '关系层',
-      scroller: this.pageScroller,
       content: () => {
         this.relationListBody();
       },
@@ -261,7 +258,7 @@ export struct RelationListPage {
           right: OfficialTokens.size.pageEnd
         })
       } else {
-        List({ space: OfficialTokens.metric.gapMVp, scroller: this.pageScroller }) {
+        List({ space: OfficialTokens.metric.gapMVp }) {
           ForEach(this.items, (item: RelationListItem) => {
             ListItem() {
               Column() {

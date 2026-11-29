@@ -153,7 +153,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     secondary: $r('sys.color.background_tertiary'),
     card: $r('sys.color.comp_background_list_card'),
     listCard: $r('sys.color.comp_background_list_card'),
-    circleButton: $r('sys.color.comp_background_gray'),
+    circleButton: $r('sys.color.comp_background_list_card'),
     emphasize: $r('sys.color.comp_background_emphasize'),
     divider: $r('sys.color.comp_divider'),
     textPrimary: $r('sys.color.font_primary'),

@@ -1386,6 +1386,7 @@ export struct OtherPage {
     .bindSheet($$this.replySheetVisible, this.replySheet(), {
       height: 560,
       dragBar: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       backgroundColor: OfficialTokens.color.sheet,
       radius: {
         topLeft: OfficialTokens.radius.panel,

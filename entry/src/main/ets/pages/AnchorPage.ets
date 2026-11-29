@@ -66,7 +66,8 @@ export struct AnchorPage {
       window.getLastWindow(hostContext).then((win: window.Window) => {
         this.windowRef = win;
         win.on('keyboardHeightChange', (height: number) => {
-          this.keyboardHeight = height;
+          // The event reports pixels; the sheet height and padding are vp.
+          this.keyboardHeight = this.getUIContext().px2vp(height);
         });
       }).catch(() => {
       });

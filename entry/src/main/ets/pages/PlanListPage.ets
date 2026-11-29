@@ -35,8 +35,6 @@ export struct PlanListPage {
   private service: PlanService | null = null;
   private directionService: DirectionService | null = null;
   private navStack: NavPathStack | null = null;
-  /** The page scroll source; the system title bar blurs as it scrolls. */
-  private pageScroller: Scroller = new Scroller();
   private hasShownOnce: boolean = false;
   private listener: (() => void) | null = null;
 
@@ -564,7 +562,7 @@ export struct PlanListPage {
         right: OfficialTokens.size.pageEnd
       })
     } else {
-      Scroll(this.pageScroller) {
+      Scroll() {
         Column({ space: OfficialTokens.metric.gapMVp }) {
           this.directionSection()
 
@@ -658,7 +656,6 @@ export struct PlanListPage {
     AppDestination({
       route: 'plan',
       title: '计划',
-      scroller: this.pageScroller,
       content: () => {
         this.listBody()
       },

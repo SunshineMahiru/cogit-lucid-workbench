@@ -34,7 +34,7 @@ export struct HdsPageHeader {
   }
 
   private titleSize(): Resource {
-    return this.secondary ? OfficialTokens.font.titleSecondary : OfficialTokens.font.titlePrimary;
+    return this.secondary ? OfficialTokens.font.titleM : OfficialTokens.font.titlePrimary;
   }
 
   private barBlur(): BlurStyle {
