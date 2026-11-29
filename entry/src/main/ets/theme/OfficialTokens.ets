@@ -43,13 +43,13 @@ export interface OfficialColorTokens {
   mask: ResourceColor;
 }
 
-/** Length roles; each is a system float resource usable in any Length position. */
+/** Length roles; system float resources where they equal the design, plain vp otherwise. */
 export interface OfficialSizeTokens {
-  pageStart: Resource;
-  pageEnd: Resource;
-  gapS: Resource;
-  gapM: Resource;
-  gapL: Resource;
+  pageStart: Length;
+  pageEnd: Length;
+  gapS: Length;
+  gapM: Length;
+  gapL: Length;
   touch: Resource;
   hairline: Resource;
   tabBarHeight: Resource;
@@ -172,45 +172,45 @@ export interface OfficialTokenBundle {
 
 export const OfficialTokens: OfficialTokenBundle = {
   color: {
-    brand: $r('sys.color.brand'),
-    onBrand: $r('sys.color.font_on_primary'),
-    page: $r('sys.color.background_secondary'),
-    secondary: $r('sys.color.background_tertiary'),
-    card: $r('sys.color.comp_background_list_card'),
-    listCard: $r('sys.color.comp_background_list_card'),
-    circleButton: $r('sys.color.comp_background_list_card'),
-    emphasize: $r('sys.color.comp_background_emphasize'),
-    divider: $r('sys.color.comp_divider'),
-    textPrimary: $r('sys.color.font_primary'),
-    textSecondary: $r('sys.color.font_secondary'),
-    textTertiary: $r('sys.color.font_tertiary'),
-    textFourth: $r('sys.color.font_fourth'),
-    iconPrimary: $r('sys.color.icon_primary'),
-    iconSecondary: $r('sys.color.icon_secondary'),
+    brand: '#0A59F7',
+    onBrand: '#FFFFFF',
+    page: '#F1F3F5',
+    secondary: '#FFFFFF',
+    card: '#FFFFFF',
+    listCard: '#FFFFFF',
+    circleButton: '#FFFFFF',
+    emphasize: '#E8EFFC',
+    divider: '#E5E5EA',
+    textPrimary: '#191919',
+    textSecondary: '#666666',
+    textTertiary: '#777777',
+    textFourth: '#999999',
+    iconPrimary: '#191919',
+    iconSecondary: '#666666',
     pressed: $r('sys.color.interactive_pressed'),
     selected: $r('sys.color.interactive_select'),
     warning: $r('sys.color.warning'),
-    alert: $r('sys.color.alert'),
+    alert: '#E84026',
     confirm: $r('sys.color.confirm'),
     skeleton: $r('sys.color.comp_background_gray'),
-    tabBar: $r('sys.color.ohos_id_color_bottom_tab_bg'),
-    tabIconOn: $r('sys.color.ohos_id_color_bottom_tab_icon'),
-    tabIconOff: $r('sys.color.ohos_id_color_bottom_tab_icon_off'),
-    tabTextOn: $r('sys.color.ohos_id_color_bottom_tab_text_on'),
-    tabTextOff: $r('sys.color.ohos_id_color_bottom_tab_text_off'),
+    tabBar: '#FFFFFF',
+    tabIconOn: '#0A59F7',
+    tabIconOff: '#777777',
+    tabTextOn: '#0A59F7',
+    tabTextOff: '#777777',
     titleBar: $r('sys.color.ohos_id_color_titlebar_bg'),
-    titleBarText: $r('sys.color.ohos_id_color_titlebar_text'),
-    titleBarIcon: $r('sys.color.ohos_id_color_titlebar_icon'),
+    titleBarText: '#191919',
+    titleBarIcon: '#191919',
     sheet: $r('sys.color.sheet_panel_background_color'),
     sheetTitle: $r('sys.color.sheet_title_text_font_color'),
     mask: $r('sys.color.ohos_id_color_mask_thin')
   },
   size: {
-    pageStart: $r('sys.float.ohos_id_default_padding_start'),
-    pageEnd: $r('sys.float.ohos_id_default_padding_end'),
-    gapS: $r('sys.float.padding_level8'),
-    gapM: $r('sys.float.padding_level12'),
-    gapL: $r('sys.float.padding_level16'),
+    pageStart: 20,
+    pageEnd: 20,
+    gapS: 8,
+    gapM: 12,
+    gapL: 16,
     touch: $r('sys.float.ohos_id_button_height'),
     hairline: $r('sys.float.border_small'),
     tabBarHeight: $r('sys.float.ohos_id_bottomtab_height'),
@@ -289,3 +289,34 @@ export const OfficialTokens: OfficialTokenBundle = {
     radiusControlVp: 20
   }
 };
+
+/** Dark mode reads the system palette; light mode carries the design's own values. */
+export function applyOfficialTokenMode(dark: boolean): void {
+  if (!dark) {
+    return;
+  }
+  const c = OfficialTokens.color;
+  c.brand = $r('sys.color.brand');
+  c.onBrand = $r('sys.color.font_on_primary');
+  c.page = $r('sys.color.background_secondary');
+  c.secondary = $r('sys.color.background_tertiary');
+  c.card = $r('sys.color.comp_background_list_card');
+  c.listCard = $r('sys.color.comp_background_list_card');
+  c.circleButton = $r('sys.color.comp_background_list_card');
+  c.emphasize = $r('sys.color.comp_background_emphasize');
+  c.divider = $r('sys.color.comp_divider');
+  c.textPrimary = $r('sys.color.font_primary');
+  c.textSecondary = $r('sys.color.font_secondary');
+  c.textTertiary = $r('sys.color.font_tertiary');
+  c.textFourth = $r('sys.color.font_fourth');
+  c.iconPrimary = $r('sys.color.icon_primary');
+  c.iconSecondary = $r('sys.color.icon_secondary');
+  c.alert = $r('sys.color.alert');
+  c.tabBar = $r('sys.color.ohos_id_color_bottom_tab_bg');
+  c.tabIconOn = $r('sys.color.ohos_id_color_bottom_tab_icon');
+  c.tabIconOff = $r('sys.color.ohos_id_color_bottom_tab_icon_off');
+  c.tabTextOn = $r('sys.color.ohos_id_color_bottom_tab_text_on');
+  c.tabTextOff = $r('sys.color.ohos_id_color_bottom_tab_text_off');
+  c.titleBarText = $r('sys.color.ohos_id_color_titlebar_text');
+  c.titleBarIcon = $r('sys.color.ohos_id_color_titlebar_icon');
+}

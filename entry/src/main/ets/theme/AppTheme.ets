@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { mixHex } from './Contrast';
+import { applyOfficialTokenMode } from './OfficialTokens';
 import {
   DARK_INK, DARK_STRAIN, HATCH_RATIO,
   LIGHT_INK, LIGHT_STRAIN, STRAIN_WASH_RATIO
@@ -496,6 +497,7 @@ export function applyInk(context: common.Context | undefined | null, dark: boole
 /** Switches the mode before the page tree renders; no colour table is swapped by hand. */
 export function applyTheme(dark: boolean): void {
   darkMode = dark;
+  applyOfficialTokenMode(dark);
   applyInk(undefined, dark);
   notifyThemeChanged();
 }
