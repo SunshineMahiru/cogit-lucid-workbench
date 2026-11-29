@@ -151,6 +151,8 @@ export interface OfficialMetricTokens {
   captureActionVp: number;
   /** In-card action height; the card around it keeps the larger tap area. */
   compactActionVp: number;
+  /** One dimension row of the two-column cost summary inside a card. */
+  dimensionRowVp: number;
 }
 
 /** The whole alias table; one bundle so a caller needs a single import. */
@@ -274,6 +276,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     shortcutCardVp: 84,
     captureBarVp: 64,
     captureActionVp: 40,
-    compactActionVp: 32
+    compactActionVp: 32,
+    dimensionRowVp: 40
   }
 };

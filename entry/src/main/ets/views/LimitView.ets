@@ -1,12 +1,9 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { officialSheetType } from '../components/OfficialSheets';
-import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
 import { HdsPageHeader } from '../components/HdsPageHeader';
-import { TodayReading } from '../components/TodayReading';
-import { WhySheet, WHY_LIMIT_EVIDENCE } from '../components/WhySheet';
 import { StatusOverview, StatusService, bodyAlertMessages } from '../status';
 import { CostReport, CostService } from '../cost/CostService';
-import { DimensionTotal, bearingSegments } from '../analysis/cost/CostLedger';
+import { DimensionTotal } from '../analysis/cost/CostLedger';
 import { CostDimension, COST_DIMENSION_COLUMNS, costDimensionText } from '../model/CostNote';
 import { GateService } from '../gate/GateService';
 import { Gate } from '../model/Gate';
@@ -17,9 +14,8 @@ import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
 import { GRID_BREAKPOINTS, isSplitWindow, splitSpansFor } from '../theme/Breakpoints';
 import { windowBand } from '../theme/WindowMetrics';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
-
-/** Who carried a cost, in the order the ledger counts them. */
-const BEARER_COLUMNS: string[] = ['我', '对方', '双方', '说不清'];
+import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
+import { common } from '@kit.AbilityKit';
 
 const EMPTY_OVERVIEW: StatusOverview = {
   latest: null,
@@ -33,10 +29,9 @@ interface GateCardParams {
 }
 
 /**
- * Limit root position: what may constrain how strong a conclusion becomes. Body readings, the
- * cost card folding six dimension totals and four bearer counts, and the gates still sealed by
- * time sit on one screen, each under its own section title and each with the page that holds its
- * detail. Every card degrades on its own, so one unreadable source never blanks the others.
+ * Limit root position: what may constrain how strong a conclusion becomes. The body readings, the
+ * cost card and the gates still sealed by time sit on one screen, each card degrading on its own;
+ * the monitor-strength line below them opens the page that holds the app's own settings.
  */
 @ComponentV2
 export struct LimitView {
@@ -50,10 +45,7 @@ export struct LimitView {
   @Local gates: Gate[] = [];
   @Local gateLoading: boolean = true;
   @Local gateError: boolean = false;
-  @Local inscriptionCount: number = 0;
-  @Local whyVisible: boolean = false;
-  /** Bumped on every load, so the shared reading cells reread today's ratings. */
-  @Local readingToken: number = 0;
+  @Local meta: MetaState | null = null;
   /** The document keeps one column on phones and the 5:7 split from 600 vp upward. */
   @Local splitWide: boolean = false;
   private tabListener: (() => void) | null = null;
@@ -94,7 +86,6 @@ export struct LimitView {
 
   /** Each source fails on its own; one unreadable source never blanks the rest of the screen. */
   private async load(): Promise<void> {
-    this.readingToken += 1;
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
       this.costLoading = false;
@@ -104,6 +95,16 @@ export struct LimitView {
     await this.loadBody();
     await this.loadCost();
     await this.loadGates();
+    await this.loadMonitor(context);
+  }
+
+  /** Monitor strength is a local setting; a failed read leaves the line at its default. */
+  private async loadMonitor(context: common.Context): Promise<void> {
+    try {
+      this.meta = await (await MetaStateStore.open(context)).load();
+    } catch (error) {
+      this.meta = null;
+    }
   }
 
   /** The body card reads the status source alone; its failure leaves the other blocks untouched. */
@@ -174,10 +175,8 @@ export struct LimitView {
     try {
       const gate = await GateService.open(context);
       this.gates = await gate.list();
-      this.inscriptionCount = (await gate.allInscriptions()).length;
     } catch (error) {
       this.gates = [];
-      this.inscriptionCount = 0;
       this.gateError = true;
     } finally {
       this.gateLoading = false;
@@ -186,10 +185,6 @@ export struct LimitView {
 
   private retryGates(): void {
     this.loadGates();
-  }
-
-  private bearingCount(index: number): number {
-    return this.report === null ? 0 : bearingSegments(this.report.flow.value)[index];
   }
 
   /** No ledger rows: the six totals show a dash and the second row states the empty case. */
@@ -232,9 +227,6 @@ export struct LimitView {
 
   /** The card opens on the one door it names instead of the first of the list. */
   private openGateCard(): void {
-    if (this.sheetOpen()) {
-      return;
-    }
     const now = Date.now();
     if (now - this.lastPushAt < 600) {
       return;
@@ -269,35 +261,21 @@ export struct LimitView {
       return '不清楚';
     }
     if (kind === 'sleep') {
-      return this.overview.summary.averageSleep.toFixed(1);
+      return `${this.overview.summary.averageSleep.toFixed(1)} 小时`;
     }
     if (kind === 'exercise') {
-      return `${this.overview.summary.totalExercise}`;
+      return `${this.overview.summary.totalExercise} 次`;
     }
-    return `${this.overview.summary.totalAlerts}`;
+    return `${this.overview.summary.totalAlerts} 次`;
   }
 
-  /** The card's second line: the count of observation prompts, or the plain state of today. */
-  private bodyStateText(): string {
-    if (this.overview.summary.days === 0) {
-      return '还没有读数。';
+  /** The crossed line: the first observation prompt, prefixed with the warning that it is crossed. */
+  private bodyAlertLine(): string {
+    const messages = this.alertMessages();
+    if (messages.length === 0) {
+      return '';
     }
-    const prompts = this.alertMessages().length;
-    if (prompts === 1) {
-      return '一项观察提示';
-    }
-    if (prompts === 2) {
-      return '两项观察提示';
-    }
-    if (prompts > 2) {
-      return `${prompts} 项观察提示`;
-    }
-    return '今天没有读数';
-  }
-
-  /** Any open half-modal owns the screen; the cards beneath it do not take taps. */
-  private sheetOpen(): boolean {
-    return this.whyVisible;
+    return `身体越线 · ${messages[0]}`;
   }
 
   /** Gates whose day has not arrived and nobody has answered. */
@@ -307,29 +285,23 @@ export struct LimitView {
       gate.status !== 'answered' && gate.earliestConclusionAt > now);
   }
 
-  /** Gates whose day has arrived and nobody has answered; these wait for a conclusion. */
-  private dueGateCount(): number {
-    const now = Date.now();
-    let count = 0;
-    for (const gate of this.gates) {
-      if (gate.status !== 'answered' && gate.earliestConclusionAt <= now) {
-        count += 1;
-      }
-    }
-    return count;
-  }
-
   private monthDay(timestamp: number): string {
     const date = new Date(timestamp);
     const day = date.getDate();
     return `${date.getMonth() + 1}月${day < 10 ? `0${day}` : `${day}`}日`;
   }
 
-  /** First line: how many gates still wait, and the nearest day among them. */
+  /** First line: how many gates still wait for their day. */
   private gateHeadline(): string {
     const pending = this.pendingGates();
+    return pending.length === 0 ? '没有未到期的门' : `${pending.length} 扇未到期的门`;
+  }
+
+  /** Second line: the nearest day among the pending gates. */
+  private gateSubline(): string {
+    const pending = this.pendingGates();
     if (pending.length === 0) {
-      return '没有想不通的问题';
+      return '现在没有门在等';
     }
     let nearest = pending[0].earliestConclusionAt;
     for (const gate of pending) {
@@ -337,19 +309,7 @@ export struct LimitView {
         nearest = gate.earliestConclusionAt;
       }
     }
-    return `${pending.length} 扇未到期 · 最近 ${this.monthDay(nearest)}`;
-  }
-
-  /** Second line: what is due now, or the letters already written, or the quiet case. */
-  private gateSubline(): string {
-    const due = this.dueGateCount();
-    if (due > 0) {
-      return `${due} 扇已到期`;
-    }
-    if (this.inscriptionCount > 0) {
-      return `刻字 ${this.inscriptionCount} 封`;
-    }
-    return '也可能只是没有写下来';
+    return `最近 ${this.monthDay(nearest)}`;
   }
 
   private dimensionTotal(dimension: CostDimension): DimensionTotal | null {
@@ -396,23 +356,22 @@ export struct LimitView {
     .alignItems(VerticalAlign.Center)
   }
 
-  /** One reading: its name above, its value on the same inner edge, columns share the width. */
+  /** One reading: the number first, its name below, columns share the width. */
   @Builder
   bodyReadingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
     Column({ space: OfficialTokens.metric.tightGapVp }) {
-      Text(label)
-        .id('limit.body.reading.column')
-        .fontSize(OfficialTokens.font.captionL)
+      Text(this.readingValue(kind))
+        .fontSize(OfficialTokens.font.subtitleL)
         .fontWeight(FontWeight.Medium)
-        .lineHeight(OfficialTokens.metric.lineCaption)
-        .fontColor(OfficialTokens.color.textTertiary)
+        .lineHeight(OfficialTokens.metric.lineSubtitle)
+        .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
-      Text(this.readingValue(kind))
-        .fontSize(OfficialTokens.font.subtitleS)
-        .fontWeight(FontWeight.Medium)
-        .lineHeight(OfficialTokens.metric.lineReading)
-        .fontColor(OfficialTokens.color.textPrimary)
+      Text(label)
+        .id('limit.body.reading.column')
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .maxLines(1)
         .width('100%')
     }
@@ -420,24 +379,26 @@ export struct LimitView {
     .alignItems(HorizontalAlign.Start)
   }
 
-  /** Two rows inside one card: the three readings, then one line of state. */
+  /** One card: its title, the three readings, and the crossed line when a threshold is passed. */
   @Builder
   bodyBlock() {
     OfficialListRow({
       rowId: 'limit.card.body',
-      showChevron: true,
       roundTop: true,
       roundBottom: true,
       flush: true,
       a11yText: '身体，打开状态面板',
       onTap: () => {
-        if (this.sheetOpen()) {
-          return;
-        }
         this.open(ROUTES.STATUS);
       }
     }) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
+        Text('身体')
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
         if (this.bodyLoading) {
           OfficialSkeleton({ rowCount: 2, skeletonId: 'limit.card.body.skeleton' })
         } else if (this.bodyError) {
@@ -447,20 +408,36 @@ export struct LimitView {
         } else {
           Row({ space: OfficialTokens.metric.gapMVp }) {
             this.bodyReadingCell('平均睡眠', 'sleep')
-            this.bodyReadingCell('运动次数', 'exercise')
-            this.bodyReadingCell('报警', 'alert')
+            this.bodyReadingCell('本周运动', 'exercise')
+            this.bodyReadingCell('身体报警', 'alert')
           }
           .width('100%')
           .justifyContent(FlexAlign.SpaceBetween)
-          Text(this.bodyStateText())
-            .id('limit.card.body.state')
-            .fontSize(OfficialTokens.font.bodyS)
-            .lineHeight(OfficialTokens.metric.lineNote)
-            .fontColor(this.overview.summary.days > 0 && this.alertMessages().length > 0 ?
-              OfficialTokens.color.warning : OfficialTokens.color.textSecondary)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+          if (this.overview.summary.days === 0) {
+            Text('还没有读数。')
+              .id('limit.card.body.state')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .width('100%')
+          } else if (this.bodyAlertLine().length > 0) {
+            Row({ space: OfficialTokens.metric.gapSVp }) {
+              SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
+                .fontSize(OfficialTokens.size.rowIcon)
+                .fontColor([OfficialTokens.color.warning])
+              Text(this.bodyAlertLine())
+                .id('limit.card.body.state')
+                .fontSize(OfficialTokens.font.bodyM)
+                .lineHeight(OfficialTokens.metric.lineBody)
+                .fontColor(OfficialTokens.color.warning)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+            }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
+          }
         }
       }
       .width('100%')
@@ -468,41 +445,27 @@ export struct LimitView {
     }
   }
 
-  /** One dimension: its name above, its total aligned right, so six columns read as one row. */
+  /** One dimension: its name on the left and its total on the right, two columns per row. */
   @Builder
   costColumn(dimension: CostDimension) {
-    Column({ space: OfficialTokens.metric.tightGapVp }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       Text(costDimensionText(dimension))
-        .fontSize(OfficialTokens.font.captionL)
-        .fontWeight(FontWeight.Medium)
-        .lineHeight(OfficialTokens.metric.lineCaption)
-        .fontColor(OfficialTokens.color.textTertiary)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%')
+        .layoutWeight(1)
       Text(this.dimensionValue(dimension))
         .fontSize(OfficialTokens.font.subtitleS)
         .fontWeight(FontWeight.Medium)
         .lineHeight(OfficialTokens.metric.lineReading)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
-        .width('100%')
-        .textAlign(TextAlign.End)
     }
     .width('100%')
-    .alignItems(HorizontalAlign.Start)
-  }
-
-  /** One bearer: its name and recorded count on a single line, in the ledger's fixed order. */
-  @Builder
-  bearingColumn(index: number) {
-    Text(`${BEARER_COLUMNS[index]} ${this.bearingCount(index)}`)
-      .id(`limit.card.cost.bearer.${index}`)
-      .fontSize(OfficialTokens.font.bodyS)
-      .lineHeight(OfficialTokens.metric.lineNote)
-      .fontColor(OfficialTokens.color.textTertiary)
-      .maxLines(1)
-      .width('100%')
+    .height(OfficialTokens.metric.dimensionRowVp)
+    .alignItems(VerticalAlign.Center)
   }
 
   /** Two rows inside one card: six dimension totals, then the four recorded bearers. */
@@ -510,19 +473,21 @@ export struct LimitView {
   costBlock() {
     OfficialListRow({
       rowId: 'limit.card.cost',
-      showChevron: true,
       roundTop: true,
       roundBottom: true,
       flush: true,
       a11yText: '代价，打开代价页',
       onTap: () => {
-        if (this.sheetOpen()) {
-          return;
-        }
         this.open(ROUTES.COST);
       }
     }) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
+        Text('代价')
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
         if (this.costLoading) {
           OfficialSkeleton({ rowCount: 2, skeletonId: 'limit.card.cost.skeleton' })
         } else if (this.costError) {
@@ -530,17 +495,6 @@ export struct LimitView {
             this.retryCost();
           })
         } else {
-          Grid() {
-            ForEach(COST_DIMENSION_COLUMNS, (dimension: CostDimension) => {
-              GridItem() {
-                this.costColumn(dimension)
-              }
-            }, (dimension: CostDimension) => dimension)
-          }
-          .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')
-          .columnsGap(OfficialTokens.metric.gapMVp)
-          .width('100%')
-
           if (this.costEmpty()) {
             Text('还没有代价记录。')
               .id('limit.card.cost.empty')
@@ -550,17 +504,26 @@ export struct LimitView {
               .maxLines(1)
               .width('100%')
           } else {
-            Grid() {
-              ForEach(BEARER_COLUMNS, (label: string, index: number) => {
-                GridItem() {
-                  this.bearingColumn(index)
-                }
-              }, (label: string, index: number) => `${label}_${index}`)
-            }
-            .columnsTemplate('1fr 1fr 1fr 1fr')
-            .columnsGap(OfficialTokens.metric.gapMVp)
-            .width('100%')
+            Text(`共 ${this.report === null ? 0 : this.report.costSamples} 条记录 · 只描述已写下的承担`)
+              .id('limit.card.cost.subline')
+              .fontSize(OfficialTokens.font.bodyS)
+              .lineHeight(OfficialTokens.metric.lineNote)
+              .fontColor(OfficialTokens.color.textSecondary)
+              .maxLines(1)
+              .width('100%')
           }
+
+          Grid() {
+            ForEach(COST_DIMENSION_COLUMNS, (dimension: CostDimension) => {
+              GridItem() {
+                this.costColumn(dimension)
+              }
+            }, (dimension: CostDimension) => dimension)
+          }
+          .columnsTemplate('1fr 1fr')
+          .columnsGap(OfficialTokens.metric.gapMVp)
+          .rowsGap(OfficialTokens.metric.gapSVp)
+          .width('100%')
         }
       }
       .width('100%')
@@ -573,15 +536,11 @@ export struct LimitView {
   gateBlock() {
     OfficialListRow({
       rowId: 'limit.card.gate',
-      showChevron: true,
       roundTop: true,
       roundBottom: true,
       flush: true,
       a11yText: '门，打开门与刻字',
       onTap: () => {
-        if (this.sheetOpen()) {
-          return;
-        }
         this.openGateCard();
       }
     }) {
@@ -593,14 +552,22 @@ export struct LimitView {
             this.retryGates();
           })
         } else {
-          Text(this.gateHeadline())
-            .id('limit.card.gate.headline')
-            .fontSize(OfficialTokens.font.bodyM)
-            .lineHeight(OfficialTokens.metric.lineBody)
-            .fontColor(OfficialTokens.color.textPrimary)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
+          Row({ space: OfficialTokens.metric.gapVp }) {
+            SymbolGlyph($r('sys.symbol.lock'))
+              .fontSize(OfficialTokens.size.rowIcon)
+              .fontColor([OfficialTokens.color.textTertiary])
+            Text(this.gateHeadline())
+              .id('limit.card.gate.headline')
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(OfficialTokens.color.textPrimary)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
           Text(this.gateSubline())
             .id('limit.card.gate.subline')
             .fontSize(OfficialTokens.font.bodyS)
@@ -609,6 +576,14 @@ export struct LimitView {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
+
+          Text('到期后会出现在痕迹里')
+            .id('limit.card.gate.note')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .maxLines(1)
+            .width('100%')
         }
       }
       .width('100%')
@@ -616,34 +591,41 @@ export struct LimitView {
     }
   }
 
+  /** The monitor-strength line: the current level on the right, the app settings behind it. */
   @Builder
-  whySheet() {
-    Column() {
-      WhySheet({ body: WHY_LIMIT_EVIDENCE })
+  monitorEntry() {
+    Row({ space: OfficialTokens.metric.gapVp }) {
+      Text('监控强度')
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .layoutWeight(1)
+      Text(this.meta === null ? '完整' : monitorLevelText(this.meta.monitorLevel))
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.brand)
     }
+    .id('limit.monitor.entry')
     .width('100%')
-    .backgroundColor(OfficialTokens.color.sheet)
-    .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
+    .height(OfficialTokens.metric.listRowVp)
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText('监控强度，打开设置')
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      this.open(ROUTES.VOW);
+    })
   }
 
   build() {
     Column() {
       HdsPageHeader({
         title: '限度',
-        actionLabel: '为什么',
-        actionId: 'limit.why',
-        onAction: () => {
-          if (this.whyVisible) {
-            return;
-          }
-          this.whyVisible = true;
-        }
+        subtitle: '先看清现在还能承受多少'
       })
 
       Scroll(this.pageScroller) {
         Column({ space: OfficialTokens.metric.gapMVp }) {
-          TodayReading({ nodePrefix: 'limit.rate', refreshToken: this.readingToken })
-
           if (this.splitWide) {
             GridRow({
               columns: 12,
@@ -652,17 +634,15 @@ export struct LimitView {
             }) {
               GridCol({ span: splitSpansFor('limit').left }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
-                  OfficialSectionTitle({ title: '身体' })
                   this.bodyBlock()
+                  this.monitorEntry()
                 }
                 .width('100%')
               }
 
               GridCol({ span: splitSpansFor('limit').right }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
-                  OfficialSectionTitle({ title: '代价' })
                   this.costBlock()
-                  OfficialSectionTitle({ title: '门' })
                   this.gateBlock()
                 }
                 .width('100%')
@@ -670,13 +650,11 @@ export struct LimitView {
             }
             .width('100%')
           } else {
-            // Phones read top to bottom: readings, the cost card, then the gates.
-            OfficialSectionTitle({ title: '身体' })
+            // Phones read top to bottom: body, cost, the waiting gates, then monitor strength.
             this.bodyBlock()
-            OfficialSectionTitle({ title: '代价' })
             this.costBlock()
-            OfficialSectionTitle({ title: '门' })
             this.gateBlock()
+            this.monitorEntry()
           }
         }
         .width('100%')
@@ -697,15 +675,6 @@ export struct LimitView {
     .backgroundColor(Color.Transparent)
     .onAreaChange((_oldArea: Area, _newArea: Area) => {
       this.applyWindowBand();
-    })
-    .bindSheet($$this.whyVisible, this.whySheet(), {
-      detents: [OfficialTokens.metric.shortSheetHeight],
-      detentSelection: OfficialTokens.metric.shortSheetHeight,
-      dragBar: true,
-      showClose: true,
-      preferType: officialSheetType(this.getUIContext()),
-      maskColor: OfficialTokens.color.mask,
-      backgroundColor: OfficialTokens.color.sheet
     })
   }
 }

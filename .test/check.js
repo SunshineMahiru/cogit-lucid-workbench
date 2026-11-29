@@ -7394,11 +7394,12 @@ test('限度身体卡两行读数与承诺入口', () => {
   const status = fs.readFileSync('entry/src/main/ets/pages/StatusPage.ets', 'utf8');
   assert.ok(limit.includes("rowId: 'limit.card.body'"));
   assert.ok(limit.includes("this.bodyReadingCell('平均睡眠', 'sleep')"));
-  assert.ok(limit.includes("this.bodyReadingCell('运动次数', 'exercise')"));
-  assert.ok(limit.includes("this.bodyReadingCell('报警', 'alert')"));
+  assert.ok(limit.includes("this.bodyReadingCell('本周运动', 'exercise')"));
+  assert.ok(limit.includes("this.bodyReadingCell('身体报警', 'alert')"));
   assert.ok(limit.includes("return '还没有读数。';"));
-  assert.ok(limit.includes("return '今天没有读数';"));
-  assert.ok(limit.includes("两项观察提示"));
+  // 越线行由观察提示逐条给出，带警示符号与警示色。
+  assert.ok(limit.includes('身体越线 · '));
+  assert.ok(limit.includes('exclamationmark_triangle_fill'));
   assert.ok(limit.includes("没有读出来。"));
   assert.ok(limit.includes("this.open(ROUTES.STATUS);"));
   assert.ok(status.includes("'limit.body.vow'"));
@@ -7411,9 +7412,9 @@ test('限度代价卡两行六维与承担流向', () => {
   const cost = fs.readFileSync('entry/src/main/ets/pages/CostPage.ets', 'utf8');
   assert.ok(limit.includes("rowId: 'limit.card.cost'"));
   assert.ok(limit.includes("this.open(ROUTES.COST);"));
-  assert.ok(limit.includes(".columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')"));
-  assert.ok(limit.includes(".columnsTemplate('1fr 1fr 1fr 1fr')"));
-  assert.ok(limit.includes("const BEARER_COLUMNS: string[] = ['我', '对方', '双方', '说不清'];"));
+  // 设计稿把六维收成两列三行，承担流向进入代价页。
+  assert.ok(limit.includes(".columnsTemplate('1fr 1fr')"));
+  assert.ok(limit.includes('只描述已写下的承担'));
   assert.ok(limit.includes("Text('还没有代价记录。')"));
   assert.ok(limit.includes("Text('没有读出来。')"));
   assert.ok(limit.includes("'limit.card.cost.retry'"));
@@ -7423,7 +7424,10 @@ test('限度代价卡两行六维与承担流向', () => {
   assert.strictEqual(limit.includes('limit.scissors'), false);
   assert.strictEqual(limit.includes('limit.bearing'), false);
   assert.strictEqual(limit.includes('limit.cost.reading'), false);
-  assert.strictEqual(limit.includes('MetaStateStore'), false);
+  // 监控强度入口从设计稿起回到限度首屏，打开应用自身的设置页。
+  assert.ok(limit.includes('MetaStateStore'));
+  assert.ok(limit.includes("'limit.monitor.entry'"));
+  assert.ok(limit.includes('this.open(ROUTES.VOW);'));
   // 六个固定列取前六个维度，意义与其他只留给旧记录。
   assert.ok(limit.includes('COST_DIMENSION_COLUMNS'));
   assert.deepStrictEqual(
@@ -7436,7 +7440,7 @@ test('限度代价卡两行六维与承担流向', () => {
   assert.ok(ledger > 0 && flow > ledger && scissor > flow);
 });
 
-test('限度门卡两行与为什么半模态', () => {
+test('限度门卡三行与解释位置', () => {
   const limit = fs.readFileSync('entry/src/main/ets/views/LimitView.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
   const service = fs.readFileSync('entry/src/main/ets/gate/GateService.ts', 'utf8');
@@ -7444,24 +7448,20 @@ test('限度门卡两行与为什么半模态', () => {
   assert.ok(limit.includes("'limit.card.gate.skeleton'"));
   assert.ok(limit.includes("'limit.card.gate.retry'"));
   assert.ok(limit.includes("this.pathStack.pushPathByName(ROUTES.GATE, params);"));
-  assert.ok(limit.includes("return '没有想不通的问题';"));
-  assert.ok(limit.includes('扇未到期 · 最近'));
-  assert.ok(limit.includes('扇已到期'));
-  assert.ok(limit.includes('刻字 ${this.inscriptionCount} 封'));
-  assert.ok(limit.includes('也可能只是没有写下来'));
-  // 首屏只留两行门卡，旧的封存行与列表状态不再出现。
+  assert.ok(limit.includes("return '没有未到期的门'"));
+  assert.ok(limit.includes('扇未到期的门'));
+  assert.ok(limit.includes('最近 ${this.monthDay(nearest)}'));
+  assert.ok(limit.includes("Text('到期后会出现在痕迹里')"));
+  // 首屏不再保留旧的封存行与列表状态。
   assert.strictEqual(limit.includes('limit.gate.sealed'), false);
   assert.strictEqual(limit.includes('limit.gate.open'), false);
   assert.strictEqual(limit.includes('GATE_ROWS'), false);
   assert.strictEqual(limit.includes('gateStateText'), false);
   assert.strictEqual(limit.includes('visibleGates'), false);
   assert.strictEqual(limit.includes('GateEntryParams'), false);
-  // 为什么入口在标题栏右侧，半模态固定正文，打开时卡片不响应。
-  assert.ok(limit.includes("actionLabel: '为什么'"));
-  assert.ok(limit.includes("actionId: 'limit.why'"));
-  assert.ok(limit.includes('bindSheet($$this.whyVisible'));
-  assert.ok(limit.includes('this.sheetOpen()'));
-  assert.ok(limit.includes('WhySheet({ body: WHY_LIMIT_EVIDENCE })'));
+  // 设计稿把标题栏的解释入口撤下；解释正文仍保留在 WhySheet 中。
+  assert.strictEqual(limit.includes("actionLabel: '为什么'"), false);
+  assert.strictEqual(limit.includes('WHY_LIMIT_EVIDENCE'), false);
   assert.ok(why.includes('WHY_LIMIT_EVIDENCE'));
   assert.ok(why.includes('一条判断能有多强，取决于它背后证据的类别。自评、单次观察、他人转述都封顶。两个弱来源不叠加成一个强来源。'));
   assert.ok(why.includes("id('why.sheet')"));
