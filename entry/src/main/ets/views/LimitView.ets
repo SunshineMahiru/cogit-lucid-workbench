@@ -506,7 +506,7 @@ export struct LimitView {
               .maxLines(1)
               .width('100%')
           } else {
-            Text(`共 ${this.report === null ? 0 : this.report.costSamples} 条记录 · 只描述已写下的承担`)
+            Text(`本周 ${this.report === null ? 0 : this.report.weekSamples} 条记录 · 只描述已写下的承担`)
               .id('limit.card.cost.subline')
               .fontSize(OfficialTokens.font.bodyS)
               .lineHeight(OfficialTokens.metric.lineNote)

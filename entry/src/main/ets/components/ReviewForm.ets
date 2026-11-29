@@ -85,7 +85,7 @@ import { OtherService } from '../other/OtherService';
 import { MyInferenceSection } from './MyInferenceSection';
 
 const ZONE_HINTS: string[] = [
-  '现场发生了什么，我已经做了什么。',
+  '当时真正发生了什么？',
   '牵涉哪些人，主要矛盾在哪条关系上。',
   '我现在的解释是什么，什么能证明它错。',
   '哪些材料支持它，哪些材料反对它。',
@@ -2365,6 +2365,17 @@ export struct ReviewForm {
       .width('100%')
       Scroll() {
         Column({ space: AppTheme.spacing.s16 }) {
+          if (this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
+            ReviewPromptPanel({
+              period: this.period,
+              onAsk: (promptKey: string) => {
+                this.recordPromptAsk(promptKey);
+              },
+              onDismiss: () => {
+                this.promptVisible = false;
+              }
+            })
+          }
           this.noReasonEntry()
           this.situationEditor()
           this.depthEditor()
@@ -3839,17 +3850,6 @@ export struct ReviewForm {
                   ForEach([this.activeZone], (zone: number) => {
                     this.stepHints()
                   }, (zone: number) => `hints_${zone}`)
-                  if (this.activeZone === 0 && this.promptVisible && !this.monitorPaused && !this.subtractionDemo) {
-                    ReviewPromptPanel({
-                      period: this.period,
-                      onAsk: (promptKey: string) => {
-                        this.recordPromptAsk(promptKey);
-                      },
-                      onDismiss: () => {
-                        this.promptVisible = false;
-                      }
-                    })
-                  }
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)

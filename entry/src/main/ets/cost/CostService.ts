@@ -26,6 +26,8 @@ export interface CostReport {
   scissor: ScissorPoint[];
   gap: number;
   costSamples: number;
+  /** Rows written in the last seven days, for the root card's weekly line. */
+  weekSamples: number;
   daySamples: number;
 }
 
@@ -50,6 +52,13 @@ export class CostService {
     for (const note of rows) {
       rated.push(CostService.toRated(note));
     }
+    const weekFloor = now - 7 * 24 * 60 * 60 * 1000;
+    let weekSamples = 0;
+    for (const note of rows) {
+      if (note.createdAt >= weekFloor) {
+        weekSamples += 1;
+      }
+    }
     const records = await this.status.queryAll();
     const days: DayScores[] = [];
     for (const record of records) {
@@ -71,6 +80,7 @@ export class CostService {
       scissor: scissor,
       gap: meanGap(scissor),
       costSamples: rated.length,
+      weekSamples: weekSamples,
       daySamples: scissor.length
     };
   }

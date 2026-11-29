@@ -7518,8 +7518,9 @@ test('省察运行首屏收口与提示默认收起', () => {
   assert.ok(form.includes("id('run.sheet.material')"));
   assert.ok(form.includes('this.zonePlaceholder(index)'));
   assert.strictEqual(form.includes("id('run.step.empty')"), false);
-  // 本期提示排在输入之后，首屏先给问题、输入与三键。
-  assert.ok(form.indexOf('this.zoneSection(this.activeZone)') < form.indexOf('ReviewPromptPanel({'));
+  // 本期提示收进更多半模态，首屏只给问题、输入与三键。
+  assert.ok(form.indexOf('ReviewPromptPanel({') > form.indexOf('moreSheet()'));
+  assert.ok(form.indexOf('ReviewPromptPanel({') < form.indexOf('this.zoneSection(this.activeZone)'));
   // 走法深度与本周统计只剩更多半模态里的一次调用。
   assert.strictEqual(form.split('this.depthEditor()').length - 1, 1);
   assert.ok(form.includes("id('run.more.sheet')"));

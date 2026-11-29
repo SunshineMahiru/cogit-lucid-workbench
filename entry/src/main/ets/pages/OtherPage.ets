@@ -101,6 +101,8 @@ export struct OtherPage {
   @Local zoneOpen: boolean = false;
   /** Evidence link and look-back stay off the first screen until the author opens them. */
   @Local settingsOpen: boolean = false;
+  /** The disclosure step opens as one short sheet from its summary row. */
+  @Local disclosureVisible: boolean = false;
   /** Person a step entry asked for; they are selected once the list is loaded. */
   private requestedOtherId: string = '';
   private listScroller: Scroller = new Scroller();
@@ -432,7 +434,7 @@ export struct OtherPage {
 
   /** Child index of one inference row is no longer tracked; the reply sheet reloads in place. */
   private sheetOpen(): boolean {
-    return this.replySheetVisible;
+    return this.replySheetVisible || this.disclosureVisible;
   }
 
   /** The revision step is the model-and-judgment zone of a review run. */
@@ -563,6 +565,7 @@ export struct OtherPage {
       .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         this.changeTier(tier);
+        this.disclosureVisible = false;
       })
   }
 
@@ -613,11 +616,52 @@ export struct OtherPage {
     }
   }
 
-  /** Block two: how far disclosure reaches, one row of three tags. */
+  /** The disclosure step as one summary row; the three choices live in a short sheet. */
   @Builder
   disclosureBlock() {
-    Column({ space: OfficialTokens.metric.gapVp }) {
+    if (this.selected !== null) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Text('披露范围')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .layoutWeight(1)
+        Text(tierLabel(this.selected.disclosure))
+          .id('other.disclosure.value')
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.brand)
+        SymbolGlyph($r('sys.symbol.chevron_forward'))
+          .fontSize(OfficialTokens.size.rowIcon)
+          .fontColor([OfficialTokens.color.iconSecondary])
+      }
+      .id('other.disclosure.row')
+      .width('100%')
+      .height(OfficialTokens.metric.listRowVp)
+      .alignItems(VerticalAlign.Center)
+      .accessibilityText(`披露范围 ${tierLabel(this.selected.disclosure)}`)
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        if (this.sheetOpen()) {
+          return;
+        }
+        this.disclosureVisible = true;
+      })
+    }
+  }
+
+  /** The three disclosure steps as one sheet; closing keeps the current step. */
+  @Builder
+  disclosureSheet() {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('披露范围')
+        .fontSize(OfficialTokens.font.titleS)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+      Text('只描述范围，不产生任何推断许可。')
         .fontSize(OfficialTokens.font.bodyS)
         .lineHeight(OfficialTokens.metric.lineNote)
         .fontColor(OfficialTokens.color.textSecondary)
@@ -627,10 +671,10 @@ export struct OtherPage {
           this.tierChoice(tier)
         }, (tier: TrustLevel) => `${tier}_${this.selected?.disclosure ?? ''}`)
       }
-      .id('other.disclosure.row')
       .width('100%')
     }
     .width('100%')
+    .padding(OfficialTokens.size.gapL)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1366,6 +1410,15 @@ export struct OtherPage {
     }
     .width('100%')
     .height('100%')
+    .bindSheet($$this.disclosureVisible, this.disclosureSheet(), {
+      detents: [260],
+      detentSelection: 260,
+      dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
+      backgroundColor: OfficialTokens.color.sheet
+    })
   }
 
   build() {
