@@ -1,5 +1,5 @@
 import { mediaquery, window } from '@kit.ArkUI';
-import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
+import { HdsTabs, HdsTabsController, DividerMode, hdsMaterial } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
 import { OfficialTokens } from '../theme/OfficialTokens';
@@ -331,6 +331,7 @@ export struct WorkbenchShell {
       SymbolGlyph(this.tabIcon(index))
         .fontSize(OfficialTokens.size.tabIcon)
         .fontColor([index === this.activeIndex ? OfficialTokens.color.brand : OfficialTokens.color.tabIconOff])
+        .symbolEffect(new BounceSymbolEffect(), index === this.activeIndex)
       Text(this.tabLabel(index))
         .fontSize(OfficialTokens.size.tabLabel)
         .fontColor(index === this.activeIndex ? OfficialTokens.color.brand : OfficialTokens.color.tabTextOff)
@@ -562,6 +563,7 @@ export struct WorkbenchShell {
             }
             .width('100%')
             .height('100%')
+            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }
@@ -581,6 +583,7 @@ export struct WorkbenchShell {
             }
             .width('100%')
             .height('100%')
+            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }
@@ -592,6 +595,7 @@ export struct WorkbenchShell {
             }
             .width('100%')
             .height('100%')
+            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }
@@ -603,17 +607,31 @@ export struct WorkbenchShell {
             }
             .width('100%')
             .height('100%')
+            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }
           .tabBar(this.tabCell(tabIndex(TabKey.MINE), 'shell.tab.mine'))
         }
         .barPosition(this.sideNav ? BarPosition.Start : BarPosition.End)
-        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : '100%')
+        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : 328)
         .barHeight(OfficialTokens.size.tabBarHeight)
-        .barBackgroundColor(OfficialTokens.color.tabBar)
+        .barBackgroundColor(this.sideNav ? OfficialTokens.color.tabBar : Color.Transparent)
         .barMode(BarMode.Fixed)
-        .barOverlap(false)
+        .barOverlap(!this.sideNav)
+        .barFloatingStyle(this.sideNav ? undefined : {
+          barSideMargin: OfficialTokens.size.gapL,
+          barBottomMargin: this.bottomInset + OfficialTokens.metric.gapVp,
+          barWidth: {
+            smallWidth: 328,
+            mediumWidth: 328,
+            largeWidth: 328
+          },
+          systemMaterialEffect: {
+            materialType: hdsMaterial.MaterialType.IMMERSIVE,
+            materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
+          }
+        })
         .divider({
           mode: DividerMode.VISIBLE,
           style: { strokeWidth: OfficialTokens.size.hairline, color: OfficialTokens.color.divider }
@@ -631,7 +649,7 @@ export struct WorkbenchShell {
         Row()
           .width('100%')
           .height(this.bottomInset)
-          .backgroundColor(OfficialTokens.color.tabBar)
+          .backgroundColor(this.sideNav ? OfficialTokens.color.tabBar : Color.Transparent)
       }
       .width('100%')
       .height('100%')
