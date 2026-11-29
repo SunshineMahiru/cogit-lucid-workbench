@@ -7542,22 +7542,25 @@ test('省察运行首屏收口与提示默认收起', () => {
   assert.ok(sheet.includes("'more'"));
 });
 
-test('判断详情首屏三块与证据二级页', () => {
+test('判断详情首屏与证据二级页', () => {
   const page = fs.readFileSync('entry/src/main/ets/pages/PredictionDetailPage.ets', 'utf8');
   const info = fs.readFileSync('entry/src/main/ets/pages/PredictionInfoPage.ets', 'utf8');
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
-  // 首屏三块按顺序：判断正文、强度、版本与结算。
+  // 首屏按设计排序：状态标签、正文、强度与理由、概率/置信度/版本、证据、动作。
+  assert.ok(page.includes('this.statusRow()'));
   assert.ok(page.includes('this.claimBlock()'));
   assert.ok(page.includes('this.strengthCard()'));
-  assert.ok(page.includes('this.versionSettlementBlock()'));
+  assert.ok(page.includes('this.metaCard()'));
+  assert.ok(page.includes('this.evidenceCard()'));
+  assert.ok(page.includes('this.actionsBlock()'));
+  assert.ok(page.indexOf('this.statusRow()') < page.indexOf('this.claimBlock()'));
   assert.ok(page.indexOf('this.claimBlock()') < page.indexOf('this.strengthCard()'));
-  assert.ok(page.indexOf('this.strengthCard()') < page.indexOf('this.versionSettlementBlock()'));
-  assert.strictEqual(page.includes('this.metaBlock()'), false);
-  assert.strictEqual(page.includes('this.evidenceBlock()'), false);
-  assert.strictEqual(page.includes('this.scopeBlock()'), false);
-  assert.strictEqual(page.includes('this.versionBlock()'), false);
+  assert.ok(page.indexOf('this.strengthCard()') < page.indexOf('this.metaCard()'));
+  assert.ok(page.indexOf('this.metaCard()') < page.indexOf('this.evidenceCard()'));
+  assert.ok(page.indexOf('this.evidenceCard()') < page.indexOf('this.actionsBlock()'));
+  assert.strictEqual(page.includes('this.versionSettlementBlock()'), false);
   // 判断正文按强度三档取字号，线索档前置「线索」标签。
   assert.ok(page.includes("nodeId: 'claim_face'"));
   assert.ok(page.includes("id('claim_body')"));
@@ -7565,24 +7568,35 @@ test('判断详情首屏三块与证据二级页', () => {
   assert.ok(page.includes('claimInk(this.strengthCap())'));
   assert.ok(page.includes("if (this.strengthCap() < STRENGTH_LIMITED)"));
   assert.ok(page.includes("Text('线索')"));
-  // 强度一档标签三值，右侧证据入口，首屏不出现长句解释。
+  // 强度一档标签三值，理由只读显示，证据由下方卡承担。
   assert.ok(page.includes('private strengthTierLabel(): string'));
   assert.ok(page.includes("return '已结论';"));
   assert.ok(page.includes("return '未定';"));
   assert.ok(page.includes("return '线索';"));
   assert.ok(page.includes("id('claim_strength_label')"));
-  assert.ok(page.includes("id('prediction.info.entry')"));
+  assert.ok(page.includes('showReason: true'));
+  assert.ok(page.includes('reasonReadOnly: true'));
+  assert.ok(page.includes('showEvidence: false'));
+  assert.ok(page.includes("reasonId: 'claim_strength_reason'"));
   assert.ok(page.includes('showNotes: false'));
   assert.ok(page.includes('showLabel: false'));
   assert.strictEqual(page.includes('这个强度不能说明什么'), false);
-  // 版本与结算一行三段，三种状态各有文案。
+  // 概率取投影判断的口头档，置信度取预测自身，版本带修订时间。
+  assert.ok(page.includes("id('claim_probability')"));
+  assert.ok(page.includes("id('claim_confidence')"));
   assert.ok(page.includes("id('claim_version')"));
-  assert.ok(page.includes("id('claim_settlement_date')"));
+  assert.ok(page.includes('bandLabel(this.claim.probabilityBand)'));
+  assert.ok(page.includes('this.confidenceText()'));
+  assert.ok(page.includes('`v${this.detail.version}`'));
+  assert.ok(page.includes('claim_evidence_support'));
+  assert.ok(page.includes('claim_evidence_challenge'));
+  assert.ok(page.includes('claim_evidence_empty'));
+  assert.ok(page.includes('this.supportingCount()'));
+  assert.ok(page.includes('this.challengingCount()'));
+  assert.ok(page.includes("id('prediction.info.entry')"));
   assert.ok(page.includes("id('claim_status')"));
-  assert.ok(page.includes('Text(`v${this.detail.version}`)'));
-  assert.ok(page.includes('this.settlementText()'));
-  assert.ok(page.includes('this.settlementDue()'));
-  assert.ok(page.includes("id('claim_settle')"));
+  assert.ok(page.includes("id('claim.add_evidence')"));
+  assert.ok(page.includes("buttonId: 'claim_settle'"));
   assert.ok(page.includes("id('claim_not_due')"));
   assert.ok(page.includes('到期后可结算 · '));
   assert.ok(page.includes("id('claim_settled')"));
@@ -7595,16 +7609,13 @@ test('判断详情首屏三块与证据二级页', () => {
   assert.ok(page.includes("id('prediction_missing_back')"));
   assert.ok(page.includes("id('prediction_retry')"));
   assert.strictEqual(page.includes('LoadingProgress'), false);
-  // 为什么半模态：标题栏入口、固定正文、一层、打开时入口与结算键不响应。
-  assert.ok(page.includes("label: '为什么'"));
-  assert.ok(page.includes("componentId: 'claim.why'"));
-  assert.ok(page.includes('WhySheet({ body: WHY_WEAK_SOURCES })'));
-  assert.ok(page.includes('bindSheet($$this.whyVisible'));
-  assert.ok(page.includes('if (this.whyVisible || this.navStack === null)'));
+  // 标题栏解释入口按设计撤下；解释正文仍保留在 WhySheet 中。
+  assert.strictEqual(page.includes("componentId: 'claim.why'"), false);
+  assert.strictEqual(page.includes('WHY_WEAK_SOURCES'), false);
   assert.ok(why.includes('WHY_WEAK_SOURCES'));
   assert.ok(why.includes('两个弱来源不构成一个强来源。组合上限取最大值，不取和。证据类别决定结论能有多强，改不了这一点。'));
   assert.ok(why.includes("id('why.sheet')"));
-  assert.strictEqual(page.split('bindSheet(').length - 1, 1);
+  assert.strictEqual(page.split('bindSheet(').length - 1, 0);
   // 证据入口进入二级页，返回回到详情。
   assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.PREDICTION_INFO, params)'));
   assert.ok(routes.includes("PREDICTION_INFO: 'prediction_info'"));

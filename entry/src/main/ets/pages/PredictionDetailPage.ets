@@ -10,10 +10,10 @@ import { PredictionDetailParams, PredictionSettleParams, PredictionCreateParams,
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { OfficialTokens } from '../theme/OfficialTokens';
-import { officialSheetType } from '../components/OfficialSheets';
 import { SurfaceFace } from '../theme/Surface';
 import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
+import { common } from '@kit.AbilityKit';
 import { AppDestination } from '../components/AppDestination';
 import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { previewStore } from '../preview/PreviewStore';
@@ -23,7 +23,10 @@ import { AnalysisResult } from '../analysis/types';
 import { STRENGTH_FULL, STRENGTH_LIMITED, StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
 import { claimInk, ClaimInkStyle } from '../theme/ClaimInk';
 import { SurfaceForm } from '../theme/SurfaceSpec';
-import { WhySheet, WHY_WEAK_SOURCES } from '../components/WhySheet';
+import { ClaimService } from '../claim/ClaimService';
+import { Claim } from '../model/Claim';
+import { EvidenceItem } from '../model/EvidenceItem';
+import { bandLabel } from '../model/ProbabilityBand';
 
 /** One prediction's first screen: the judgment, how strong it is, and where it stands. */
 @ComponentV2
@@ -45,15 +48,17 @@ export struct PredictionDetailPage {
   @Local missing: boolean = false;
   @Local isPreview: boolean = false;
   @Local loadError: string = '';
-  @Local whyVisible: boolean = false;
   @Local strength: AnalysisResult<StrengthVerdict> | null = null;
+  /** The claim projected from this prediction, when one exists; carries the probability band. */
+  @Local claim: Claim | null = null;
+  @Local evidence: EvidenceItem[] = [];
   private claimScope: ClaimScope = 'my_model';
   private navStack: NavPathStack | null = null;
   private lastId: string = '';
   private hasShownOnce: boolean = false;
 
   private openInfo(): void {
-    if (this.whyVisible || this.navStack === null || this.detail.id.length === 0) {
+    if (this.navStack === null || this.detail.id.length === 0) {
       return;
     }
     const params: PredictionDetailParams = { predictionId: this.detail.id };
@@ -61,7 +66,7 @@ export struct PredictionDetailPage {
   }
 
   private openSettle(): void {
-    if (this.whyVisible || this.navStack === null) {
+    if (this.navStack === null) {
       return;
     }
     const params: PredictionSettleParams = { predictionId: this.detail.id };
@@ -93,8 +98,7 @@ export struct PredictionDetailPage {
   private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
     return [
       { content: { label: '计划', type: TextStyleMode.NORMAL, componentId: 'prediction_detail_menu_plan', action: () => { this.openAttach(); } } },
-      { content: { label: '修改', type: TextStyleMode.NORMAL, componentId: 'prediction_detail_menu_revise', action: () => { this.openRevise(); } } },
-      { content: { label: '为什么', type: TextStyleMode.NORMAL, componentId: 'claim.why', action: () => { this.whyVisible = true; } } }
+      { content: { label: '修改', type: TextStyleMode.NORMAL, componentId: 'prediction_detail_menu_revise', action: () => { this.openRevise(); } } }
     ];
   }
 
@@ -120,6 +124,7 @@ export struct PredictionDetailPage {
         } catch (error) {
           this.strength = null;
         }
+        await this.loadClaim(hostContext, detail.id);
       }
     } catch (error) {
       this.loadError = '没有读到这条判断，原因可能是存储暂时不可用。';
@@ -132,6 +137,18 @@ export struct PredictionDetailPage {
     this.loadError = '';
     if (this.lastId.length > 0) {
       this.load(this.lastId);
+    }
+  }
+
+  /** The projected claim and its evidence are additions; a failed read leaves the page usable. */
+  private async loadClaim(context: common.Context, predictionId: string): Promise<void> {
+    try {
+      const claims = await ClaimService.open(context);
+      this.claim = await claims.findProjected(predictionId);
+      this.evidence = this.claim === null ? [] : await claims.evidenceFor(this.claim.id);
+    } catch (error) {
+      this.claim = null;
+      this.evidence = [];
     }
   }
 
@@ -189,18 +206,41 @@ export struct PredictionDetailPage {
     return '线索';
   }
 
-  private settlementText(): string {
-    return this.detail.settlementDate.length > 0 ? `结算 ${this.detail.settlementDate}` : '结算日未定';
-  }
-
   private settlementDue(): boolean {
     return this.detail.settlementDate.length === 0 || todayDateString() >= this.detail.settlementDate;
+  }
+
+  /** Verbal band when the claim states one; the numeric value otherwise. */
+  private probabilityText(): string {
+    if (this.claim === null) {
+      return '未量化';
+    }
+    if (this.claim.probabilityBand !== '') {
+      return bandLabel(this.claim.probabilityBand);
+    }
+    return this.claim.probabilityValue === null ? '未量化' : `${this.claim.probabilityValue}%`;
+  }
+
+  private confidenceText(): string {
+    return this.detail.confidence === null ? '无法量化' : `${this.detail.confidence}%`;
+  }
+
+  private supportingCount(): number {
+    return this.evidence.filter((item: EvidenceItem): boolean => item.effect === 'supports').length;
+  }
+
+  private challengingCount(): number {
+    return this.evidence.filter((item: EvidenceItem): boolean => item.effect === 'challenges').length;
+  }
+
+  private evidenceEmpty(): boolean {
+    return this.evidence.length === 0;
   }
 
   build() {
     AppDestination({
       route: 'prediction_detail',
-      title: '预测详情',
+      title: '判断',
       content: () => {
         this.predictionDetailBody();
       },
@@ -276,130 +316,213 @@ export struct PredictionDetailPage {
     .width('100%')
   }
 
-  /** One three-step scale and one tier word; everything longer waits on the evidence page. */
+  /** One three-step scale, the tier word and the downgrade reason; the evidence card follows. */
   @Builder
   strengthCard() {
-    Row({ space: OfficialTokens.metric.gapMVp }) {
-      Column({ space: OfficialTokens.metric.gapVp }) {
-        StrengthMeter({
-          cap: this.strengthCap(),
-          meterId: `claim_scale_${this.detail.id}`,
-          showReason: false,
-          showEvidence: false,
-          showScopeLabel: false,
-          showLabel: false,
-          showNotes: false
-        })
-        Text(this.strengthTierLabel())
-          .id('claim_strength_label')
-          .fontSize(OfficialTokens.font.captionL)
-          .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineCaption)
-          .fontColor(OfficialTokens.color.textSecondary)
-          .width('100%')
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-
-      Text('证据')
-        .id('prediction.info.entry')
-        .fontSize(OfficialTokens.font.bodyM)
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      StrengthMeter({
+        cap: this.strengthCap(),
+        meterId: `claim_scale_${this.detail.id}`,
+        reason: this.claim !== null && this.claim.downgradeReason.length > 0 ?
+          this.claim.downgradeReason : this.detail.reason,
+        reasonId: 'claim_strength_reason',
+        reasonReadOnly: true,
+        showReason: true,
+        showEvidence: false,
+        showScopeLabel: false,
+        showLabel: false,
+        showNotes: false
+      })
+      Text(this.strengthTierLabel())
+        .id('claim_strength_label')
+        .fontSize(OfficialTokens.font.captionL)
         .fontWeight(FontWeight.Medium)
-        .fontColor(OfficialTokens.color.brand)
-        .constraintSize({ minHeight: OfficialTokens.size.touch })
-        .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          this.openInfo();
-        })
+        .lineHeight(OfficialTokens.metric.lineCaption)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .width('100%')
     }
     .width('100%')
-    .alignItems(VerticalAlign.Center)
+    .alignItems(HorizontalAlign.Start)
     .margin({ top: OfficialTokens.size.gapL })
   }
 
+  /** Status tag, probability, confidence and the revision date; one card under the scale. */
   @Builder
-  versionSettlementBlock() {
-    Column({ space: OfficialTokens.metric.gapMVp }) {
-      Divider()
-        .strokeWidth(OfficialTokens.metric.hairlineVp)
-        .color(OfficialTokens.color.divider)
-        .width('100%')
+  metaCard() {
+    Column({ space: OfficialTokens.metric.gapVp }) {
       Row({ space: OfficialTokens.metric.gapVp }) {
-        Text(`v${this.detail.version}`)
-          .id('claim_version')
-          .fontSize(OfficialTokens.font.captionL)
-          .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineCaption)
+        Text('概率')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textSecondary)
-        Text(this.settlementText())
-          .id('claim_settlement_date')
-          .fontSize(OfficialTokens.font.captionL)
+          .width(96)
+        Text(this.probabilityText())
+          .id('claim_probability')
+          .fontSize(OfficialTokens.font.bodyL)
           .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineCaption)
-          .fontColor(OfficialTokens.color.textSecondary)
-        Blank()
-        Row() {
-          OfficialStatusPill({
-            label: this.resultText(this.detail),
-            tone: this.statusTone(this.detail)
-          })
-        }
-        .id('claim_status')
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .layoutWeight(1)
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      this.actionsBlock()
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Text('置信度')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width(96)
+        Text(this.confidenceText())
+          .id('claim_confidence')
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Text(`${`v${this.detail.version}`} · ${this.detail.createdAtLabel}`)
+        .id('claim_version')
+        .fontSize(OfficialTokens.font.bodyS)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textTertiary)
+        .width('100%')
     }
     .width('100%')
-    .margin({ top: OfficialTokens.size.gapL })
+    .padding(OfficialTokens.size.gapL)
+    .backgroundColor(OfficialTokens.color.listCard)
+    .borderRadius(OfficialTokens.radius.card)
+    .margin({ top: OfficialTokens.metric.gapMVp })
     .alignItems(HorizontalAlign.Start)
   }
 
+  /** Evidence in two equal counts; the full list opens the evidence page. */
+  @Builder
+  evidenceCard() {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Row({ space: OfficialTokens.metric.gapVp }) {
+        Text('证据')
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .layoutWeight(1)
+        Text('查看全部')
+          .id('prediction.info.entry')
+          .fontSize(OfficialTokens.font.bodyM)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .textAlign(TextAlign.End)
+          .onClick(() => {
+            this.openInfo();
+          })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if (this.evidenceEmpty()) {
+        Text('还没有证据。可以先保留为线索。')
+          .id('claim_evidence_empty')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+      } else {
+        Text(`支持 · ${this.supportingCount()} 条`)
+          .id('claim_evidence_support')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
+        Text(`挑战 · ${this.challengingCount()} 条`)
+          .id('claim_evidence_challenge')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
+      }
+    }
+    .width('100%')
+    .padding(OfficialTokens.size.gapL)
+    .backgroundColor(OfficialTokens.color.listCard)
+    .borderRadius(OfficialTokens.radius.card)
+    .margin({ top: OfficialTokens.metric.gapMVp })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The status tag sits above the judgment, where the design puts it. */
+  @Builder
+  statusRow() {
+    Row() {
+      Row() {
+        OfficialStatusPill({
+          label: this.resultText(this.detail),
+          tone: this.statusTone(this.detail)
+        })
+      }
+      .id('claim_status')
+    }
+    .width('100%')
+    .margin({ bottom: OfficialTokens.metric.gapVp })
+  }
+
+  @Builder
+  /** Bottom actions: add evidence on the left, settle on the right while it is due. */
   @Builder
   actionsBlock() {
     Column({ space: OfficialTokens.metric.gapVp }) {
-      if (this.detail.status === PredictionStatus.PENDING) {
-        if (this.settlementDue()) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
+        Text('补充证据')
+          .id('claim.add_evidence')
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.brand)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+          .onClick(() => {
+            this.openInfo();
+          })
+        Blank()
+        if (this.detail.status === PredictionStatus.PENDING && this.settlementDue()) {
           Row() {
-            Blank()
             OfficialPrimaryButton({
-              label: '结算这条预测',
+              label: '结算',
+              buttonId: 'claim_settle',
               onTap: () => {
                 this.openSettle();
               }
             })
-            Blank()
           }
-          .id('claim_settle')
-          .width('100%')
-        } else {
-          Text(`到期后可结算 · ${this.detail.settlementDate}`)
-            .id('claim_not_due')
-            .fontSize(OfficialTokens.font.bodyS)
-            .lineHeight(OfficialTokens.metric.lineNote)
-            .fontColor(OfficialTokens.color.textSecondary)
-            .width('100%')
-            .textAlign(TextAlign.Center)
         }
-      } else {
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if (this.detail.status === PredictionStatus.PENDING && !this.settlementDue()) {
+        Text(`到期后可结算 · ${this.detail.settlementDate}`)
+          .id('claim_not_due')
+          .fontSize(OfficialTokens.font.bodyS)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+      } else if (this.detail.status !== PredictionStatus.PENDING) {
         Text('已结算，结果不可修改。')
           .id('claim_settled')
           .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
-          .textAlign(TextAlign.Center)
       }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
-  whySheet() {
-    WhySheet({ body: WHY_WEAK_SOURCES })
+    .margin({ top: OfficialTokens.size.gapL })
   }
 
   @Builder
@@ -479,9 +602,12 @@ export struct PredictionDetailPage {
       } else {
         Scroll() {
           Column() {
+            this.statusRow()
             this.claimBlock()
             this.strengthCard()
-            this.versionSettlementBlock()
+            this.metaCard()
+            this.evidenceCard()
+            this.actionsBlock()
           }
           .width('100%')
           .padding({
@@ -501,20 +627,5 @@ export struct PredictionDetailPage {
     }
     .width('100%')
     .height('100%')
-    .bindSheet($$this.whyVisible, this.whySheet(), {
-      detents: [OfficialTokens.metric.shortSheetHeight],
-      detentSelection: OfficialTokens.metric.shortSheetHeight,
-      dragBar: true,
-      showClose: true,
-      preferType: officialSheetType(this.getUIContext()),
-      maskColor: OfficialTokens.color.mask,
-      backgroundColor: OfficialTokens.color.sheet,
-      radius: {
-        topLeft: OfficialTokens.radius.panel,
-        topRight: OfficialTokens.radius.panel,
-        bottomLeft: OfficialTokens.radius.none,
-        bottomRight: OfficialTokens.radius.none
-      }
-    })
   }
 }
