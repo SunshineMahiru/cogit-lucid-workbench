@@ -95,7 +95,7 @@ export struct OfficialListCard {
     }
     .width('100%')
     .backgroundColor(OfficialTokens.color.listCard)
-    .borderRadius(OfficialTokens.radius.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .clip(true)
     .id(this.cardId)
   }

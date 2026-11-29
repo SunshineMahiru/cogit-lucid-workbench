@@ -27,8 +27,8 @@ export struct MediaFeatureCard {
         .fontColor(OfficialTokens.color.textTertiary)
         .maxLines(1)
     }
-    .width(112)
-    .height(116)
+    .width(108)
+    .height(108)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(OfficialTokens.color.secondary)
     .borderRadius(OfficialTokens.radius.small)
@@ -38,8 +38,8 @@ export struct MediaFeatureCard {
   figure() {
     if (this.image !== undefined && !this.imageFailed) {
       Image(this.image)
-        .width(112)
-        .height(116)
+        .width(108)
+        .height(108)
         .objectFit(ImageFit.Cover)
         .borderRadius(OfficialTokens.radius.small)
         .onError(() => {
@@ -57,7 +57,7 @@ export struct MediaFeatureCard {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text(this.title)
           .id(`${this.cardId}_title`)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(18)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -67,7 +67,7 @@ export struct MediaFeatureCard {
 
         if (this.description.length > 0) {
           Text(this.description)
-            .fontSize(OfficialTokens.font.bodyS)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textSecondary)
             .maxLines(2)
@@ -87,8 +87,8 @@ export struct MediaFeatureCard {
           }
           .id(this.actionId)
           .type(ButtonType.Capsule)
+          .width(84)
           .height(OfficialTokens.metric.compactActionVp)
-          .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
           .backgroundColor(OfficialTokens.color.brand)
           .clickEffect({ level: ClickEffectLevel.LIGHT })
           .onClick(() => {
@@ -98,14 +98,14 @@ export struct MediaFeatureCard {
           })
         }
       }
-      .height(116)
+      .height(108)
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .padding(OfficialTokens.size.gapM)
+    .padding(OfficialTokens.size.gapL)
     .backgroundColor(OfficialTokens.color.listCard)
-    .borderRadius(OfficialTokens.radius.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .id(this.cardId)
     .alignItems(VerticalAlign.Top)
   }
