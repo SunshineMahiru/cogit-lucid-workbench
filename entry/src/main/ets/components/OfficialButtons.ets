@@ -9,6 +9,8 @@ export struct OfficialPrimaryButton {
   @Param label: string = '';
   @Param buttonId: string = '';
   @Param allowsTap: boolean = true;
+  /** Fill the available width; the default keeps the capsule at its label width. */
+  @Param fill: boolean = false;
   @Event onTap: () => void = () => {
   };
 
@@ -22,6 +24,7 @@ export struct OfficialPrimaryButton {
     }
     .id(this.buttonId)
     .type(ButtonType.Capsule)
+    .width(this.fill ? '100%' : undefined)
     .height(OfficialTokens.size.touch)
     .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
     .backgroundColor(OfficialTokens.color.brand)

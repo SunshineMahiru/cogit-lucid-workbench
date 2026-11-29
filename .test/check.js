@@ -7143,8 +7143,9 @@ test('运行模板真正驱动一次运行，应用不推荐也不按次数排�
   // 起手入口是可见按钮，走法列表另有可见入口。
   const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
   assert.strictEqual(shell.includes('LongPressGesture'), false);
-  assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
-  assert.ok(shell.includes("id('run.start.template')"));
+  const startCard = fs.readFileSync('entry/src/main/ets/components/ReviewStartCard.ets', 'utf8');
+  assert.ok(startCard.includes("buttonId: 'review.home.start'"));
+  assert.ok(page.includes('ROUTES.RUN_TEMPLATE'));
 });
 
 test('未转换的强主张不进命中率与校准', () => {
@@ -7231,11 +7232,13 @@ test('外壳四页签平铺，起手面板留在外壳', () => {
   const tabCellBody = shell.slice(shell.indexOf('tabCell(index: number, cellId: string)'),
     shell.indexOf('tabCell(index: number, cellId: string)') + 900);
   assert.ok(tabCellBody.includes('.id(cellId)'));
-  // 省察页的大卡报告给外壳，三个起手仍由外壳的面板承担。
-  assert.ok(shell.includes('ReviewHomeView('));
-  assert.ok(shell.includes('this.openStart()'));
-  assert.ok(shell.includes("id('run.start.template')"));
-  assert.ok(shell.includes('ROUTES.RUN_TEMPLATE'));
+  // 省察根位置自带起手卡，三个起手与换材料说明都由卡承担。
+  const home = fs.readFileSync('entry/src/main/ets/views/ReviewHomeView.ets', 'utf8');
+  assert.ok(home.includes('ReviewStartCard('));
+  assert.ok(home.includes('this.startRun()'));
+  const startCard = fs.readFileSync('entry/src/main/ets/components/ReviewStartCard.ets', 'utf8');
+  assert.ok(startCard.includes('RUN_ENTRIES'));
+  assert.ok(startCard.includes("id('run.start.change')"));
 });
 
 test('二十二个抽屉入口全部有归处', () => {

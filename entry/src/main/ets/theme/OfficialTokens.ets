@@ -112,9 +112,6 @@ export interface OfficialMetricTokens {
   sideTabWidth: number;
   /** Compact start sheet: header, three rows, actions and the template entry. */
   startSheetHeight: number;
-  startCandidateHeight: number;
-  /** Three start rows plus their two gaps; one row is its three text roles plus 8 vp padding. */
-  startRowsHeight: number;
   startCheck: number;
   /** Content fade when a root position changes; the platform's standard motion length. */
   contentFadeMs: number;
@@ -258,8 +255,6 @@ export const OfficialTokens: OfficialTokenBundle = {
     lineReading: 20,
     sideTabWidth: 64,
     startSheetHeight: 640,
-    startCandidateHeight: 56,
-    startRowsHeight: 394,
     startCheck: 20,
     contentFadeMs: 150,
     hairlineVp: 0.5,
