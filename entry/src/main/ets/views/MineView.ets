@@ -162,6 +162,7 @@ export struct MineView {
           rowId: entry.id,
           primaryText: entry.label,
           showChevron: true,
+          officialCard: true,
           inGroup: true,
           dividerTop: index > 0,
           a11yText: entry.label,

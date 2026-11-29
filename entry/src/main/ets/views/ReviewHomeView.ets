@@ -189,6 +189,7 @@ export struct ReviewHomeView {
               primaryText: this.rowTitle(item),
               secondaryText: this.rowMeta(item),
               showChevron: true,
+              officialCard: true,
               inGroup: true,
               dividerTop: index > 0,
               a11yText: this.rowTitle(item),

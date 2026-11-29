@@ -1,4 +1,13 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
+import {
+  ColorOptions,
+  HdsListItemCard,
+  IconSize,
+  PrefixIcon,
+  PrefixIconOptions,
+  SuffixArrow,
+  SymbolGlyphOptions
+} from '@kit.UIDesignKit';
 
 /**
  * Official block primitives for the root positions: a grouped section title, a list card, a row
@@ -100,6 +109,8 @@ export struct OfficialListRow {
   @Param symbolIcon: Resource | undefined = undefined;
   /** Right-side action text before the arrow. */
   @Param operateText: string = '';
+  /** Draws the platform list card; the self-drawn row stays the default for custom bodies. */
+  @Param officialCard: boolean = false;
   @Event onTap: () => void = () => {
   };
   @BuilderParam content: () => void = this.emptyContent;
@@ -125,6 +136,49 @@ export struct OfficialListRow {
   /** Card content inset: 12 vp on every side, flush or not, so rows share one inner edge. */
   private inset(): Length {
     return OfficialTokens.size.gapM;
+  }
+
+  /** Leading symbol as the platform prefix icon; absent when the row carries none. */
+  private prefix(): PrefixIcon | undefined {
+    if (this.symbolIcon === undefined) {
+      return undefined;
+    }
+    const glyph: SymbolGlyphOptions = { symbol: this.symbolIcon };
+    const options: PrefixIconOptions = { iconSize: IconSize.SYSTEM_ICON, iconValue: glyph };
+    return new PrefixIcon(options);
+  }
+
+  /** Forward arrow as the platform suffix; absent when the row opens nothing. */
+  private suffix(): SuffixArrow | undefined {
+    if (!this.showChevron) {
+      return undefined;
+    }
+    const options: ColorOptions = { color: OfficialTokens.color.iconSecondary };
+    return new SuffixArrow(options);
+  }
+
+  /** Platform list card form for plain text rows. */
+  @Builder
+  officialCardRow() {
+    Column() {
+      HdsListItemCard({
+        prefixItem: this.prefix(),
+        textItem: {
+          primaryText: { text: this.primaryText },
+          secondaryText: this.secondaryText.length > 0 ? { text: this.secondaryText } : undefined,
+          description: this.description.length > 0 ? { text: this.description } : undefined
+        },
+        suffixItem: this.suffix(),
+        cardBackgroundColor: this.inGroup ? Color.Transparent : OfficialTokens.color.listCard,
+        cardBorderRadius: this.inGroup ? 0 : OfficialTokens.radius.card,
+        onClick: () => {
+          this.onTap();
+        }
+      })
+    }
+    .width('100%')
+    .id(this.rowId)
+    .accessibilityText(this.a11yText)
   }
 
   /** Text form: symbol, two text lines and the description, then the right side. */
@@ -194,45 +248,52 @@ export struct OfficialListRow {
           .color(OfficialTokens.color.divider)
           .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
       }
-      Column() {
-        if (this.hasTextMode()) {
-          this.textContent()
-        } else {
-          Row({ space: OfficialTokens.metric.gapVp }) {
-            Column() {
-              this.content()
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
+      if (this.hasTextMode() && this.officialCard) {
+        this.officialCardRow()
+      } else {
+        Column() {
+          if (this.hasTextMode()) {
+            this.textContent()
+          } else {
+            Row({ space: OfficialTokens.metric.gapVp }) {
+              Column() {
+                this.content()
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
 
-            if (this.showChevron) {
-              SymbolGlyph($r('sys.symbol.chevron_forward'))
-                .fontSize(OfficialTokens.size.rowIcon)
-                .fontColor([OfficialTokens.color.iconSecondary])
+              if (this.showChevron) {
+                SymbolGlyph($r('sys.symbol.chevron_forward'))
+                  .fontSize(OfficialTokens.size.rowIcon)
+                  .fontColor([OfficialTokens.color.iconSecondary])
+              }
             }
+            .width('100%')
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .alignItems(VerticalAlign.Center)
           }
-          .width('100%')
-          .constraintSize({ minHeight: OfficialTokens.size.touch })
-          .alignItems(VerticalAlign.Center)
         }
+        .width('100%')
+        .padding({
+          left: this.inset(),
+          right: this.inset(),
+          top: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM,
+          bottom: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM
+        })
       }
-      .width('100%')
-      .padding({
-        left: this.inset(),
-        right: this.inset(),
-        top: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM,
-        bottom: this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM
-      })
     }
     .width('100%')
-    .backgroundColor(this.inGroup ? Color.Transparent : OfficialTokens.color.listCard)
-    .borderRadius(this.inGroup ? 0 : this.rowRadius())
-    .clip(!this.inGroup)
+    .backgroundColor(this.hasTextMode() && this.officialCard ? Color.Transparent :
+      (this.inGroup ? Color.Transparent : OfficialTokens.color.listCard))
+    .borderRadius(this.hasTextMode() && this.officialCard ? 0 : (this.inGroup ? 0 : this.rowRadius()))
+    .clip(!this.inGroup && !(this.hasTextMode() && this.officialCard))
     .id(this.rowId)
     .accessibilityText(this.a11yText)
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
-      this.onTap();
+      if (!(this.hasTextMode() && this.officialCard)) {
+        this.onTap();
+      }
     })
   }
 }
