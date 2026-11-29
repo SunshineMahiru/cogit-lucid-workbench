@@ -36,6 +36,8 @@ const MINE_ENTRIES: MineEntry[] = [
 @ComponentV2
 export struct MineView {
   @Require @Param pathStack: NavPathStack;
+  /** Space under the last row so it clears the floating tab bar; zero with side tabs. */
+  @Param bottomInset: number = 89;
   @Local identityVersion: number = 0;
   @Local shapeVersion: number = 0;
   @Local settings: AppSettings = defaultAppSettings();
@@ -338,8 +340,9 @@ export struct MineView {
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
         top: OfficialTokens.size.gapM,
-        bottom: OfficialTokens.size.gapL
+        bottom: this.bottomInset
       })
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Auto)
     }
     .width('100%')

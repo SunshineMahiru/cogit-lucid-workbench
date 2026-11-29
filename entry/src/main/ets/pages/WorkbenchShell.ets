@@ -13,7 +13,7 @@ import { TraceView } from '../views/TraceView';
 import { ReviewHomeView } from '../views/ReviewHomeView';
 import { LimitView } from '../views/LimitView';
 import { MineView } from '../views/MineView';
-import { LG_MIN_VP, navPlacementFor } from '../theme/Breakpoints';
+import { floatingTabInset, LG_MIN_VP, navPlacementFor } from '../theme/Breakpoints';
 import { windowBand } from '../theme/WindowMetrics';
 
 const TAB_BAR = tabBarStyle();
@@ -199,11 +199,13 @@ export struct WorkbenchShell {
         HdsTabs({ index: this.contentIndex, controller: this.controller }) {
           TabContent() {
             Stack() {
-              TraceView({ pathStack: this.pathStack })
+              TraceView({
+                pathStack: this.pathStack,
+                bottomInset: floatingTabInset(this.sideNav ? LG_MIN_VP : 0)
+              })
             }
             .width('100%')
             .height('100%')
-            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }
@@ -211,11 +213,13 @@ export struct WorkbenchShell {
 
           TabContent() {
             Stack() {
-              ReviewHomeView({ pathStack: this.pathStack })
+              ReviewHomeView({
+                pathStack: this.pathStack,
+                bottomInset: floatingTabInset(this.sideNav ? LG_MIN_VP : 0)
+              })
             }
             .width('100%')
             .height('100%')
-            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }
@@ -223,11 +227,13 @@ export struct WorkbenchShell {
 
           TabContent() {
             Stack() {
-              LimitView({ pathStack: this.pathStack })
+              LimitView({
+                pathStack: this.pathStack,
+                bottomInset: floatingTabInset(this.sideNav ? LG_MIN_VP : 0)
+              })
             }
             .width('100%')
             .height('100%')
-            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }
@@ -235,11 +241,13 @@ export struct WorkbenchShell {
 
           TabContent() {
             Stack() {
-              MineView({ pathStack: this.pathStack })
+              MineView({
+                pathStack: this.pathStack,
+                bottomInset: floatingTabInset(this.sideNav ? LG_MIN_VP : 0)
+              })
             }
             .width('100%')
             .height('100%')
-            .padding({ bottom: this.sideNav ? 0 : 64 })
             .opacity(this.contentOpacity)
             .translate({ y: this.contentShiftVp })
           }

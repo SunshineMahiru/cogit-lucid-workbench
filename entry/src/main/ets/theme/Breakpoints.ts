@@ -75,6 +75,14 @@ export function loadingDelayFor(wide: boolean): number {
   return wide ? 400 : 350;
 }
 
+/**
+ * Bottom inset a root scroll keeps so its last row clears the floating tab bar and the gesture
+ * bar: the 57 vp capsule plus 16 vp above and below. Side navigation needs no inset.
+ */
+export function floatingTabInset(widthVp: number): number {
+  return widthVp >= LG_MIN_VP ? 0 : 89;
+}
+
 /** Grid spans of a split screen; phones stack every column at full twelve. */
 export function splitSpansFor(screen: 'tracks'): ColumnSpan;
 export function splitSpansFor(screen: 'trace'): SplitSpans;

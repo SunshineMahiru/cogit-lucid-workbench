@@ -36,6 +36,8 @@ interface GateCardParams {
 @ComponentV2
 export struct LimitView {
   @Require @Param pathStack: NavPathStack;
+  /** Space under the last row so it clears the floating tab bar; zero with side tabs. */
+  @Param bottomInset: number = 89;
   @Local overview: StatusOverview = EMPTY_OVERVIEW;
   @Local bodyLoading: boolean = true;
   @Local bodyError: boolean = false;
@@ -667,8 +669,9 @@ export struct LimitView {
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
         top: OfficialTokens.size.gapS,
-        bottom: OfficialTokens.size.gapL
+        bottom: this.bottomInset
       })
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

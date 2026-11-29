@@ -27,6 +27,8 @@ const TIMELINE_ROWS = 5;
 @ComponentV2
 export struct TraceView {
   @Require @Param pathStack: NavPathStack;
+  /** Space under the last row so it clears the floating tab bar; zero with side tabs. */
+  @Param bottomInset: number = 89;
   @Local notes: NoteListItem[] = [];
   /** One record from before today, shown only when the author taps 回看. */
   @Local oldNote: NoteListItem | null = null;
@@ -507,7 +509,8 @@ export struct TraceView {
         }
         .width('100%')
         .layoutWeight(1)
-        .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapL })
+        .padding({ top: OfficialTokens.size.gapS, bottom: this.bottomInset })
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .scrollBar(BarState.Off)
       }
       .width('100%')

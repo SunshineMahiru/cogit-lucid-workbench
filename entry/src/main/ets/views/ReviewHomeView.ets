@@ -14,6 +14,8 @@ import { term } from '../settings/Terms';
 @ComponentV2
 export struct ReviewHomeView {
   @Require @Param pathStack: NavPathStack;
+  /** Space under the last row so it clears the floating tab bar; zero with side tabs. */
+  @Param bottomInset: number = 89;
   /** Bumped on a tab refresh so the card re-reads its three candidate sources. */
   @Local refreshToken: number = 0;
   private tabListener: (() => void) | null = null;
@@ -75,12 +77,13 @@ export struct ReviewHomeView {
           left: OfficialTokens.size.pageStart,
           right: OfficialTokens.size.pageEnd,
           top: OfficialTokens.size.gapL,
-          bottom: OfficialTokens.size.gapL
+          bottom: this.bottomInset
         })
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
       .layoutWeight(1)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Off)
       .align(Alignment.Top)
     }
