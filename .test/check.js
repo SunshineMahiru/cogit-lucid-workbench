@@ -6110,7 +6110,7 @@ test('底栏的称呼走词典', () => {
   assert.ok(shell.includes('await store.activate()'));
   assert.ok(shell.includes('this.refreshLabels()'));
   assert.ok(shell.includes('term(item.termKey)'));
-  assert.ok(shell.includes('Text(this.tabLabel(index))'));
+  assert.ok(shell.includes('}, this.tabLabel(index))'));
   assert.ok(placement.includes("id: 'drawer_lexicon'"));
   assert.ok(routes.includes("LEXICON: 'lexicon'"));
   assert.ok(index.includes('LexiconPage()'));
