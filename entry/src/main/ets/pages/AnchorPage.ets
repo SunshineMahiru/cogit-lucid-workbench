@@ -1,8 +1,8 @@
 import { Anchor } from '../model/Anchor';
 import { showFeedback } from '../components/Feedback';
-import { window } from '@kit.ArkUI';
 import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { AppDestination } from '../components/AppDestination';
 import { AnchorService } from '../anchor';
 import { AnchorCard } from '../components/AnchorCard';
@@ -39,40 +39,11 @@ export struct AnchorPage {
   @Local versions: Anchor[] = [];
   private revisingAnchor: Anchor | null = null;
   private retiringAnchor: Anchor | null = null;
-  @Local keyboardHeight: number = 0;
   private navStack: NavPathStack | null = null;
   private hasShownOnce: boolean = false;
-  private windowRef: window.Window | null = null;
 
   aboutToAppear(): void {
     this.load();
-    this.bindKeyboard();
-  }
-
-  aboutToDisappear(): void {
-    if (this.windowRef !== null) {
-      this.windowRef.off('keyboardHeightChange');
-      this.windowRef = null;
-    }
-  }
-
-  /** Keeps the sheet above the keyboard by tracking its height. */
-  private bindKeyboard(): void {
-    const hostContext = this.getUIContext().getHostContext();
-    if (hostContext === undefined) {
-      return;
-    }
-    try {
-      window.getLastWindow(hostContext).then((win: window.Window) => {
-        this.windowRef = win;
-        win.on('keyboardHeightChange', (height: number) => {
-          // The event reports pixels; the sheet height and padding are vp.
-          this.keyboardHeight = this.getUIContext().px2vp(height);
-        });
-      }).catch(() => {
-      });
-    } catch (error) {
-    }
   }
 
   private async load(): Promise<void> {
@@ -396,7 +367,7 @@ export struct AnchorPage {
     .id('anchor_revise_panel')
     .width('100%')
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s16,
-      bottom: OfficialTokens.metric.gapLVp + this.keyboardHeight })
+      bottom: OfficialTokens.metric.gapLVp })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -608,11 +579,18 @@ export struct AnchorPage {
     .bindSheet($$this.retireVisible, this.retireSheet(), {
       height: 240,
       dragBar: false,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: OfficialTokens.color.sheet
     })
     .bindSheet($$this.reviseVisible, this.reviseSheet(), {
-      height: 420 + this.keyboardHeight,
+      height: 420,
       dragBar: false,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       backgroundColor: OfficialTokens.color.sheet
     })
   }

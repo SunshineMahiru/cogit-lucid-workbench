@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { AppDestination } from '../components/AppDestination';
 import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { OfficialPrimaryButton } from '../components/OfficialButtons';
@@ -2095,10 +2096,12 @@ export struct SettingsPage {
         .height('100%')
         .backgroundColor(Color.Transparent)
         .bindSheet($$this.demoConfirmVisible, this.demoConfirmSheet(), {
-          height: OfficialTokens.metric.mediumSheetHeight,
           detents: [OfficialTokens.metric.mediumSheetHeight],
           detentSelection: OfficialTokens.metric.mediumSheetHeight,
           dragBar: true,
+          showClose: true,
+          preferType: officialSheetType(this.getUIContext()),
+          maskColor: OfficialTokens.color.mask,
           backgroundColor: OfficialTokens.color.sheet,
           radius: {
             topLeft: OfficialTokens.radius.panel,

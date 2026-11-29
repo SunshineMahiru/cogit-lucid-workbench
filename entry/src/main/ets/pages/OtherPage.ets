@@ -1,5 +1,6 @@
 import { curves } from '@kit.ArkUI';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { AppTheme } from '../theme/AppTheme';
 import { SurfaceFace } from '../theme/Surface';
 import { ClaimInkSpec, claimInkSpec } from '../theme/ClaimInkSpec';
@@ -1386,6 +1387,9 @@ export struct OtherPage {
     .bindSheet($$this.replySheetVisible, this.replySheet(), {
       height: 560,
       dragBar: false,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       backgroundColor: OfficialTokens.color.sheet,
       radius: {
@@ -1410,10 +1414,12 @@ export struct OtherPage {
     .width('100%')
     .height('100%')
     .bindSheet($$this.whyVisible, this.whySheet(), {
-      height: 220,
       detents: [220],
       detentSelection: 220,
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: OfficialTokens.color.sheet
     })
   }

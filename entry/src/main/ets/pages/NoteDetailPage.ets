@@ -1,5 +1,6 @@
 import { AppTheme, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ROLE_LINE_HEIGHT } from '../theme/SurfaceSpec';
@@ -478,10 +479,12 @@ export struct NoteDetailPage {
     .width('100%')
     .height('100%')
     .bindSheet($$this.whyVisible, this.whySheet(), {
-      height: 220,
       detents: [220],
       detentSelection: 220,
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: sheetHex()
     })
   }

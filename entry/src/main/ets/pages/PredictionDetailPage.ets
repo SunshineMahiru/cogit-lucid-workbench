@@ -10,6 +10,7 @@ import { PredictionDetailParams, PredictionSettleParams, PredictionCreateParams,
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { SurfaceFace } from '../theme/Surface';
 import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
@@ -501,10 +502,12 @@ export struct PredictionDetailPage {
     .width('100%')
     .height('100%')
     .bindSheet($$this.whyVisible, this.whySheet(), {
-      height: OfficialTokens.metric.shortSheetHeight,
       detents: [OfficialTokens.metric.shortSheetHeight],
       detentSelection: OfficialTokens.metric.shortSheetHeight,
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: OfficialTokens.color.sheet,
       radius: {
         topLeft: OfficialTokens.radius.panel,

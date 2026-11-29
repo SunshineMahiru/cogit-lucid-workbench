@@ -1,6 +1,7 @@
 import { SegmentButtonV2Items, TabSegmentButtonV2 } from '@kit.ArkUI';
 import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { showFeedback } from '../components/Feedback';
 
 import { AppDestination } from '../components/AppDestination';
@@ -1012,10 +1013,13 @@ export struct PlanDetailPage {
       .align(Alignment.TopStart)
       .scrollBar(BarState.Off)
       .bindSheet($$this.pauseVisible, this.pauseSheet(), {
-        height: OfficialTokens.metric.mediumSheetHeight,
         detents: [OfficialTokens.metric.mediumSheetHeight],
         detentSelection: OfficialTokens.metric.mediumSheetHeight,
         dragBar: false,
+        showClose: true,
+        preferType: officialSheetType(this.getUIContext()),
+        maskColor: OfficialTokens.color.mask,
+        keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
         backgroundColor: OfficialTokens.color.sheet,
         radius: {
           topLeft: OfficialTokens.radius.panel,

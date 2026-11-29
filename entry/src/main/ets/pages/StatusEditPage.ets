@@ -1,4 +1,5 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { showFeedback } from '../components/Feedback';
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
@@ -859,10 +860,13 @@ export struct StatusEditPage {
       .scrollBar(BarState.Off)
       .backgroundColor(Color.Transparent)
       .bindSheet($$this.pauseVisible, this.pauseSheet(), {
-        height: OfficialTokens.metric.mediumSheetHeight,
         detents: [OfficialTokens.metric.mediumSheetHeight],
         detentSelection: OfficialTokens.metric.mediumSheetHeight,
         dragBar: false,
+        showClose: true,
+        preferType: officialSheetType(this.getUIContext()),
+        maskColor: OfficialTokens.color.mask,
+        keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
         backgroundColor: OfficialTokens.color.sheet,
         radius: {
           topLeft: OfficialTokens.radius.panel,

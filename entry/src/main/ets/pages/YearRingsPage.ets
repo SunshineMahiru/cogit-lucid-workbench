@@ -1,6 +1,7 @@
 import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { AppDestination } from '../components/AppDestination';
 import { TextButton } from '../components/TextButton';
@@ -720,6 +721,9 @@ export struct YearRingsPage {
     .bindSheet($$this.sheetVisible, this.sheetBody(), {
       height: this.sheetHeight(),
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: sheetHex(),
       radius: {
         topLeft: AppTheme.radius.sheet,

@@ -1,4 +1,5 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { mediaquery } from '@kit.ArkUI';
 import { HdsPageHeader } from '../components/HdsPageHeader';
@@ -704,10 +705,12 @@ export struct LimitView {
     .height('100%')
     .backgroundColor(Color.Transparent)
     .bindSheet($$this.whyVisible, this.whySheet(), {
-      height: OfficialTokens.metric.shortSheetHeight,
       detents: [OfficialTokens.metric.shortSheetHeight],
       detentSelection: OfficialTokens.metric.shortSheetHeight,
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: OfficialTokens.color.sheet
     })
   }

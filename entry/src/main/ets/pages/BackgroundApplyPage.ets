@@ -1,5 +1,6 @@
 import { AppTheme, isDarkMode, resolveColorHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
@@ -750,6 +751,9 @@ export struct BackgroundApplyPage {
       .bindSheet($$this.showSourceSheet, this.sourceSheet(), {
         height: 300,
         dragBar: false,
+        showClose: true,
+        preferType: officialSheetType(this.getUIContext()),
+        maskColor: OfficialTokens.color.mask,
         backgroundColor: AppTheme.color.surface
       })
   }

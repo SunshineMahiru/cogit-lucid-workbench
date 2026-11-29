@@ -4,6 +4,7 @@ import { HdsPageHeader } from '../components/HdsPageHeader';
 import { IdentityCard } from '../components/IdentityCard';
 import { MyShapeCard } from '../components/MyShapeCard';
 import { OfficialListCard, OfficialListRow, officialGroupDivider } from '../components/OfficialBlocks';
+import { officialSheetType } from '../components/OfficialSheets';
 import { SectionCard } from '../components/SectionCard';
 import { WhySheet, WHY_SHAPE_GROWS } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
@@ -344,10 +345,12 @@ export struct MineView {
     .height('100%')
     .backgroundColor(Color.Transparent)
     .bindSheet($$this.sheetVisible, this.sheetBody(), {
-      height: this.sheetHeight(),
       detents: [this.sheetHeight()],
       detentSelection: this.sheetHeight(),
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: sheetHex(),
       onDisappear: () => {
         this.sheetKind = '';

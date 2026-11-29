@@ -1,4 +1,5 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
@@ -450,20 +451,24 @@ export struct TraceView {
       .width('100%')
       .height('100%')
       .bindSheet($$this.whyVisible, this.whySheet(), {
-        height: OfficialTokens.metric.shortSheetHeight,
         detents: [OfficialTokens.metric.shortSheetHeight],
         detentSelection: OfficialTokens.metric.shortSheetHeight,
         dragBar: true,
+        showClose: true,
+        preferType: officialSheetType(this.getUIContext()),
+        maskColor: OfficialTokens.color.mask,
         backgroundColor: OfficialTokens.color.sheet
       })
     }
     .width('100%')
     .height('100%')
     .bindSheet($$this.moreVisible, this.moreSheet(), {
-      height: OfficialTokens.metric.mediumSheetHeight,
       detents: [OfficialTokens.metric.mediumSheetHeight, SheetSize.LARGE],
       detentSelection: OfficialTokens.metric.mediumSheetHeight,
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: OfficialTokens.color.sheet
     })
   }

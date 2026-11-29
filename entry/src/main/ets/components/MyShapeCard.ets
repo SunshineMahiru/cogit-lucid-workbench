@@ -1,4 +1,6 @@
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from './OfficialSheets';
 import { componentSnapshot } from '@kit.ArkUI';
 import { image } from '@kit.ImageKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -505,10 +507,12 @@ export struct MyShapeCard {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .bindSheet($$this.sheetVisible, this.sheetBody(), {
-      height: this.sheetHeight(),
       detents: [this.sheetHeight()],
       detentSelection: this.sheetHeight(),
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: sheetHex(),
       onDisappear: () => {
         this.onSheetChange(false);

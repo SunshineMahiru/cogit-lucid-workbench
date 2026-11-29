@@ -3,6 +3,7 @@ import { Anchor } from '../model/Anchor';
 import { SecurityLevel, securityRank } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from './OfficialSheets';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 import { ContradictionCandidate, ContradictionInput } from '../analysis/contradiction/ContradictionAnalyzer';
 import { AgentAuditMeta, AgentOutcome, ReviewAgent } from '../review';
@@ -629,6 +630,10 @@ export struct ReviewAgentPanel {
     .bindSheet($$this.confirmVisible, this.confirmSheet(), {
       height: 380,
       dragBar: false,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
       backgroundColor: AppTheme.color.surface
     })
   }

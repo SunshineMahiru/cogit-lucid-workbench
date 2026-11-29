@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { HdsActionBar, ActionBarStyle, HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
 import { actionBarStyle } from '../theme/HdsStyle';
@@ -1075,6 +1076,9 @@ export struct ChatPage {
     .bindSheet($$this.sheetVisible, this.sheetBody(), {
       height: this.sheetHeight(),
       dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: sheetHex(),
       radius: {
         topLeft: AppTheme.radius.sheet,

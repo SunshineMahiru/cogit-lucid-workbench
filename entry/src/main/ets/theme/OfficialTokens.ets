@@ -39,6 +39,8 @@ export interface OfficialColorTokens {
   titleBarIcon: ResourceColor;
   sheet: ResourceColor;
   sheetTitle: ResourceColor;
+  /** Backdrop behind a half-modal; the platform sheet mask. */
+  mask: ResourceColor;
 }
 
 /** Length roles; each is a system float resource usable in any Length position. */
@@ -183,7 +185,8 @@ export const OfficialTokens: OfficialTokenBundle = {
     titleBarText: $r('sys.color.ohos_id_color_titlebar_text'),
     titleBarIcon: $r('sys.color.ohos_id_color_titlebar_icon'),
     sheet: $r('sys.color.sheet_panel_background_color'),
-    sheetTitle: $r('sys.color.sheet_title_text_font_color')
+    sheetTitle: $r('sys.color.sheet_title_text_font_color'),
+    mask: $r('sys.color.ohos_id_color_mask_thin')
   },
   size: {
     pageStart: $r('sys.float.ohos_id_default_padding_start'),

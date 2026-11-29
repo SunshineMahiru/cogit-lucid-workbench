@@ -4,6 +4,7 @@ import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { OfficialSkeleton } from '../components/OfficialBlocks';
+import { officialSheetType } from '../components/OfficialSheets';
 import { PageBackground } from '../components/PageBackground';
 import { TextButton } from '../components/TextButton';
 import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndexFor, keyAtContentIndex } from '../navigation/TabItems';
@@ -661,10 +662,12 @@ export struct WorkbenchShell {
     .height('100%')
     .backgroundColor(OfficialTokens.color.page)
     .bindSheet($$this.startVisible, this.startSheet(), {
-      height: OfficialTokens.metric.startSheetHeight,
       detents: [OfficialTokens.metric.startSheetHeight, SheetSize.LARGE],
       detentSelection: OfficialTokens.metric.startSheetHeight,
       dragBar: false,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
       backgroundColor: Color.Transparent
     })
   }

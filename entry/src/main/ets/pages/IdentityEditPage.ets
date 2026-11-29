@@ -1,6 +1,7 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { showFeedback } from '../components/Feedback';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { AppDestination } from '../components/AppDestination';
 import { ImageSourceSheet } from '../components/ImageSourceSheet';
 import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
@@ -266,10 +267,12 @@ export struct IdentityEditPage {
       .scrollBar(BarState.Off)
       .backgroundColor(Color.Transparent)
       .bindSheet($$this.showSourceSheet, this.sourceSheet(), {
-        height: OfficialTokens.metric.mediumSheetHeight,
         detents: [OfficialTokens.metric.mediumSheetHeight],
         detentSelection: OfficialTokens.metric.mediumSheetHeight,
         dragBar: false,
+        showClose: true,
+        preferType: officialSheetType(this.getUIContext()),
+        maskColor: OfficialTokens.color.mask,
         backgroundColor: OfficialTokens.color.sheet,
         radius: {
           topLeft: OfficialTokens.radius.panel,

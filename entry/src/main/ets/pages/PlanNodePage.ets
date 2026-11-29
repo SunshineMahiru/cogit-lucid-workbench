@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { showFeedback } from '../components/Feedback';
 import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { AppDestination } from '../components/AppDestination';
 import { OfficialListCard, OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
 import { OfficialPrimaryButton } from '../components/OfficialButtons';
@@ -978,10 +979,13 @@ export struct PlanNodePage {
       .align(Alignment.TopStart)
       .scrollBar(BarState.Off)
       .bindSheet($$this.closePanelVisible, this.closePanel(), {
-        height: OfficialTokens.metric.startSheetHeight,
         detents: [OfficialTokens.metric.startSheetHeight],
         detentSelection: OfficialTokens.metric.startSheetHeight,
         dragBar: false,
+        showClose: true,
+        preferType: officialSheetType(this.getUIContext()),
+        maskColor: OfficialTokens.color.mask,
+        keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
         backgroundColor: OfficialTokens.color.sheet,
         radius: {
           topLeft: OfficialTokens.radius.panel,
