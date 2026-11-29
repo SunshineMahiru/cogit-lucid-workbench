@@ -148,6 +148,12 @@ export interface OfficialMetricTokens {
   identityCardVp: number;
   /** Four-shortcut card height; measured on device at 84 vp. */
   shortcutCardVp: number;
+  /** Today capture card height, from the input plus the card inset on both sides. */
+  captureBarVp: number;
+  /** Pill inside the capture card; the card keeps 12 vp above and below it. */
+  captureActionVp: number;
+  /** In-card action height; the card around it keeps the larger tap area. */
+  compactActionVp: number;
 }
 
 /** The whole alias table; one bundle so a caller needs a single import. */
@@ -270,6 +276,9 @@ export const OfficialTokens: OfficialTokenBundle = {
     groupDividerEndVp: 6,
     tabBarVp: 57,
     identityCardVp: 72,
-    shortcutCardVp: 84
+    shortcutCardVp: 84,
+    captureBarVp: 64,
+    captureActionVp: 40,
+    compactActionVp: 32
   }
 };

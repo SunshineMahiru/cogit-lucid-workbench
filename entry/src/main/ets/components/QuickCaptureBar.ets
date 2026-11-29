@@ -123,21 +123,26 @@ export struct QuickCaptureBar {
           })
           .layoutWeight(1)
 
-        Text(this.saving ? '保存中' : this.actionLabel)
-          .id(this.saveId)
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.canSave() ? OfficialTokens.color.brand : OfficialTokens.color.textFourth)
-          .constraintSize({ minHeight: OfficialTokens.size.touch, minWidth: OfficialTokens.size.touch })
-          .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
-          .textAlign(TextAlign.Center)
-          .accessibilityText('保存这条速记')
-          .clickEffect({ level: ClickEffectLevel.LIGHT })
-          .onClick(() => {
-            this.save();
-          })
+        Button() {
+          Text(this.saving ? '保存中' : this.actionLabel)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(OfficialTokens.color.onBrand)
+            .opacity(this.canSave() ? 1 : 0.4)
+        }
+        .id(this.saveId)
+        .type(ButtonType.Capsule)
+        .height(OfficialTokens.metric.captureActionVp)
+        .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+        .backgroundColor(OfficialTokens.color.brand)
+        .accessibilityText('保存这条速记')
+        .clickEffect({ level: ClickEffectLevel.LIGHT })
+        .onClick(() => {
+          this.save();
+        })
       }
       .width('100%')
+      .height(OfficialTokens.metric.captureBarVp)
       .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapS })
       .backgroundColor(OfficialTokens.color.listCard)
       .borderRadius(OfficialTokens.radius.card)

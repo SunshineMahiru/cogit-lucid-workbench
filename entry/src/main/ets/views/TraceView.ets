@@ -1,11 +1,11 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
-import { OfficialListRow, OfficialSectionTitle, OfficialSkeleton } from '../components/OfficialBlocks';
+import { OfficialListCard, OfficialSkeleton } from '../components/OfficialBlocks';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { QuickCaptureBar } from '../components/QuickCaptureBar';
+import { MediaFeatureCard } from '../components/MediaFeatureCard';
 import { TextButton } from '../components/TextButton';
 import { MoreSheet } from '../components/MoreSheet';
-import { WhySheet } from '../components/WhySheet';
 import { NoteListItem, QuickNoteService, securityLevelText } from '../note';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { ROUTES } from '../navigation/Routes';
@@ -28,6 +28,8 @@ const TIMELINE_ROWS = 5;
 export struct TraceView {
   @Require @Param pathStack: NavPathStack;
   @Local notes: NoteListItem[] = [];
+  /** One record from before today, shown only when the author taps 回看. */
+  @Local oldNote: NoteListItem | null = null;
   @Local loading: boolean = true;
   @Local failed: boolean = false;
   /** At most one due prompt shows: a gate first, then the earliest reached letter. */
@@ -35,7 +37,6 @@ export struct TraceView {
   @Local dueLetter: Inscription | null = null;
   @Local dueLetterCount: number = 0;
   @Local moreVisible: boolean = false;
-  @Local whyVisible: boolean = false;
   private tabListener: (() => void) | null = null;
   /** Timeline scroll source; a second tap on the position returns here. */
   private listScroller: Scroller = new Scroller();
@@ -72,6 +73,7 @@ export struct TraceView {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
       this.notes = [];
+      this.oldNote = null;
       this.loading = false;
       this.failed = false;
       return;
@@ -80,9 +82,15 @@ export struct TraceView {
     this.failed = false;
     try {
       const service = await QuickNoteService.open(context);
-      this.notes = await service.listRecentPage(TIMELINE_ROWS, 0);
+      const recent = await service.listRecent(20);
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      this.notes = recent.slice(0, TIMELINE_ROWS);
+      this.oldNote = recent.find((item: NoteListItem) =>
+        item.timestamp < todayStart.getTime() && item.level !== SecurityLevel.SEALED) ?? null;
     } catch (error) {
       this.notes = [];
+      this.oldNote = null;
       this.failed = true;
     } finally {
       this.loading = false;
@@ -111,7 +119,8 @@ export struct TraceView {
 
   private dateLabel(): string {
     const now = new Date();
-    return `${now.getMonth() + 1}.${now.getDate()}`;
+    const weekdays: string[] = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    return `${now.getMonth() + 1}月${now.getDate()}日 · ${weekdays[now.getDay()]}`;
   }
 
   private open(route: string): void {
@@ -177,7 +186,7 @@ export struct TraceView {
 
   /** Any open half-modal owns the screen; the entries beneath it do not take taps. */
   private sheetOpen(): boolean {
-    return this.moreVisible || this.whyVisible;
+    return this.moreVisible;
   }
 
   /** Today and More share one line above the timeline. */
@@ -225,15 +234,14 @@ export struct TraceView {
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
-      SymbolGlyph($r('sys.symbol.chevron_forward'))
-        .fontSize(OfficialTokens.size.rowIcon)
-        .fontColor([OfficialTokens.color.iconSecondary])
     }
     .id(this.dueLine !== null ? 'trace.gate.due' : 'trace.inscription.due')
     .width('100%')
-    .constraintSize({ minHeight: OfficialTokens.size.touch })
-    .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+    .height(OfficialTokens.metric.listRowVp)
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    .alignItems(VerticalAlign.Center)
     .accessibilityText(this.dueAccessibility())
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
       if (this.sheetOpen()) {
         return;
@@ -253,14 +261,15 @@ export struct TraceView {
     }
     .width('100%')
     .padding({
-      left: OfficialTokens.size.pageStart,
-      right: OfficialTokens.size.pageEnd,
-      top: OfficialTokens.size.gapL
+      left: OfficialTokens.size.gapL,
+      right: OfficialTokens.size.gapL,
+      top: OfficialTokens.size.gapS,
+      bottom: OfficialTokens.size.gapL
     })
     .alignItems(HorizontalAlign.Start)
   }
 
-  /** Row body inside the official card; the row primitive owns the card chrome and spacing. */
+  /** Row body inside the recent card; the card owns the backboard and the hairlines. */
   @Builder
   timelineRowContent(item: NoteListItem) {
     if (item.level === SecurityLevel.SEALED) {
@@ -269,7 +278,7 @@ export struct TraceView {
         SymbolGlyph($r('sys.symbol.lock'))
           .fontSize(OfficialTokens.size.rowIcon)
           .fontColor([OfficialTokens.color.textTertiary])
-        Text(securityLevelText(item.level))
+        Text(`${securityLevelText(item.level)} · 仅显示日期`)
           .fontSize(OfficialTokens.font.captionL)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineNote)
@@ -303,69 +312,146 @@ export struct TraceView {
     }
   }
 
-  /** The timeline states as list items, so the whole trace page shares one scroll container. */
   @Builder
-  timelineItems() {
-    if (this.loading) {
-      ListItem() {
-        this.loadingRows()
+  timelineRow(item: NoteListItem, divider: boolean) {
+    Column() {
+      if (divider) {
+        Divider()
+          .strokeWidth(OfficialTokens.metric.hairlineVp)
+          .color(OfficialTokens.color.divider)
+          .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
       }
-    } else if (this.failed) {
-      ListItem() {
-        Row({ space: OfficialTokens.metric.gapVp }) {
-          Text('没有读出来。')
-            .fontSize(OfficialTokens.font.bodyM)
-            .lineHeight(OfficialTokens.metric.lineBody)
-            .fontColor(OfficialTokens.color.textPrimary)
-            .layoutWeight(1)
-          TextButton({
-            label: '重试',
-            buttonId: 'trace.timeline.retry',
-            muted: true,
-            onTap: () => {
-              this.loadNotes();
-            }
-          })
+      Row() {
+        this.timelineRowContent(item)
+      }
+      .id(`trace.timeline.${item.id}`)
+      .width('100%')
+      .height(OfficialTokens.metric.listRowVp)
+      .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+      .alignItems(VerticalAlign.Center)
+      .accessibilityText(this.rowAccessibility(item))
+      .clickEffect({ level: ClickEffectLevel.LIGHT })
+      .onClick(() => {
+        if (this.sheetOpen()) {
+          return;
         }
+        this.openNote(item);
+      })
+    }
+    .width('100%')
+  }
+
+  @Builder
+  timelineFailure() {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Text('没有读出来。')
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
-        .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
-        .alignItems(VerticalAlign.Center)
+      Row({ space: OfficialTokens.size.gapS }) {
+        TextButton({
+          label: '重试',
+          buttonId: 'trace.timeline.retry',
+          muted: true,
+          onTap: () => {
+            this.loadNotes();
+          }
+        })
+        TextButton({
+          label: '备份与导出',
+          buttonId: 'trace.timeline.storage',
+          muted: true,
+          onTap: () => {
+            if (this.sheetOpen()) {
+              return;
+            }
+            this.open(ROUTES.SETTINGS);
+          }
+        })
       }
-    } else if (this.notes.length === 0) {
-      ListItem() {
-        Column() {
+      .width('100%')
+    }
+    .width('100%')
+    .padding({
+      left: OfficialTokens.size.gapL,
+      right: OfficialTokens.size.gapL,
+      top: OfficialTokens.size.gapS,
+      bottom: OfficialTokens.size.gapL
+    })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** The recent five records and the one due prompt share one white group card. */
+  @Builder
+  recentCard() {
+    OfficialListCard({ cardId: 'trace.recent' }) {
+      Column() {
+        Text('最近痕迹')
+          .id('trace.recent.title')
+          .fontSize(OfficialTokens.font.bodyL)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
+          .padding({
+            left: OfficialTokens.size.gapL,
+            right: OfficialTokens.size.gapL,
+            top: OfficialTokens.size.gapM,
+            bottom: OfficialTokens.size.gapS
+          })
+
+        if (this.loading) {
+          this.loadingRows()
+        } else if (this.failed) {
+          this.timelineFailure()
+        } else if (this.notes.length === 0) {
           Text('这里空着。写一句就算。')
+            .id('trace.timeline.empty')
             .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
+            .padding({
+              left: OfficialTokens.size.gapL,
+              right: OfficialTokens.size.gapL,
+              bottom: OfficialTokens.size.gapL
+            })
+        } else {
+          ForEach(this.notes, (item: NoteListItem, index: number) => {
+            this.timelineRow(item, index > 0)
+          }, (item: NoteListItem) => item.id)
         }
-        .width('100%')
-        .padding(OfficialTokens.size.gapL)
-        .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
-        .backgroundColor(OfficialTokens.color.listCard)
-        .borderRadius(OfficialTokens.radius.card)
-        .alignItems(HorizontalAlign.Start)
+
+        if (this.dueLine !== null || this.dueLetter !== null) {
+          Divider()
+            .strokeWidth(OfficialTokens.metric.hairlineVp)
+            .color(OfficialTokens.color.divider)
+            .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+          this.dueRow()
+        }
       }
-    } else {
-      ForEach(this.notes, (item: NoteListItem) => {
-        ListItem() {
-          // Every row is its own white card: all four corners round, no hairline between rows.
-          OfficialListRow({
-            rowId: `trace.timeline.${item.id}`,
-            roundTop: true,
-            roundBottom: true,
-            a11yText: this.rowAccessibility(item),
-            onTap: () => {
-              this.openNote(item);
-            }
-          }) {
-            this.timelineRowContent(item)
-          }
-        }
-        .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
-      }, (item: NoteListItem) => item.id)
+      .width('100%')
     }
+  }
+
+  /** One older record to read again; the card never ranks or recommends it. */
+  @Builder
+  reReadCard() {
+    MediaFeatureCard({
+      cardId: 'trace.reread',
+      title: '重新读一条旧痕迹',
+      description: this.oldNote === null ? '今天以前还没有可回看的痕迹。' : '从今天以前的内容里，选一条回看',
+      actionLabel: this.oldNote === null ? '' : '回看',
+      actionId: 'trace.reread.open',
+      actionEnabled: this.oldNote !== null,
+      onAction: () => {
+        if (this.oldNote !== null) {
+          this.openNote(this.oldNote as NoteListItem);
+        }
+      }
+    })
+      .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
   }
 
   @Builder
@@ -383,89 +469,49 @@ export struct TraceView {
     .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
   }
 
-  @Builder
-  whySheet() {
-    Column() {
-      WhySheet()
-    }
-    .width('100%')
-    .backgroundColor(OfficialTokens.color.sheet)
-    .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
-  }
-
   build() {
     Stack() {
       Column() {
-      HdsPageHeader({
-        title: '痕迹',
-        subtitle: this.dateLabel(),
-        actionLabel: '为什么',
-        actionId: 'trace.why',
-        onAction: () => {
-          if (this.whyVisible) {
-            return;
-          }
-          if (this.moreVisible) {
-            this.moreVisible = false;
-          }
-          this.whyVisible = true;
-        }
-      })
+        HdsPageHeader({
+          title: '痕迹',
+          subtitle: this.dateLabel()
+        })
 
-      List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
-        ListItem() {
-          QuickCaptureBar({
-            inputId: 'trace_capture_input',
-            saveId: 'trace_capture_save',
-            actionLabel: '记下',
-            placeholder: '此刻发生了什么',
-            hint: '',
-            onSaved: () => {
-              this.loadNotes();
-            }
-          })
-            .margin({
-              left: OfficialTokens.size.pageStart,
-              right: OfficialTokens.size.pageEnd
-            })
-        }
-        ListItem() {
-          this.entryRow()
-        }
-        if (this.dueLine !== null || this.dueLetter !== null) {
+        List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
           ListItem() {
-            this.dueRow()
+            QuickCaptureBar({
+              inputId: 'trace_capture_input',
+              saveId: 'trace_capture_save',
+              actionLabel: '记下',
+              placeholder: '此刻发生了什么',
+              hint: '',
+              onSaved: () => {
+                this.loadNotes();
+              }
+            })
+              .margin({
+                left: OfficialTokens.size.pageStart,
+                right: OfficialTokens.size.pageEnd
+              })
+          }
+          ListItem() {
+            this.entryRow()
+          }
+          ListItem() {
+            this.recentCard()
+          }
+          .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+          ListItem() {
+            this.reReadCard()
           }
         }
-        ListItem() {
-          Column() {
-            OfficialSectionTitle({ title: '最近' })
-          }
-          .width('100%')
-          .padding({
-            left: OfficialTokens.size.pageStart,
-            right: OfficialTokens.size.pageEnd,
-            top: OfficialTokens.size.gapS
-          })
-        }
-        this.timelineItems()
-      }
-      .width('100%')
-      .layoutWeight(1)
-      .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapL })
-      .scrollBar(BarState.Off)
+        .width('100%')
+        .layoutWeight(1)
+        .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapL })
+        .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
-      .bindSheet($$this.whyVisible, this.whySheet(), {
-        detents: [OfficialTokens.metric.shortSheetHeight],
-        detentSelection: OfficialTokens.metric.shortSheetHeight,
-        dragBar: true,
-        showClose: true,
-        preferType: officialSheetType(this.getUIContext()),
-        maskColor: OfficialTokens.color.mask,
-        backgroundColor: OfficialTokens.color.sheet
-      })
     }
     .width('100%')
     .height('100%')
