@@ -4,7 +4,6 @@ import { officialSheetType } from '../components/OfficialSheets';
 import { AppTheme } from '../theme/AppTheme';
 import { SurfaceFace } from '../theme/Surface';
 import { ClaimInkSpec, claimInkSpec } from '../theme/ClaimInkSpec';
-import { STRENGTH_LIMITED } from '../analysis/evidence/StrengthMatrix';
 import { sharedElementMotion } from '../theme/Motion';
 import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
@@ -574,80 +573,53 @@ export struct OtherPage {
   detailHeader() {
     if (this.selected !== null) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
-        Column({ space: OfficialTokens.metric.gapVp }) {
-          Column({ space: OfficialTokens.metric.tightGapVp }) {
-            Text(this.selected.alias)
-              .id('other.detail.alias')
-              .fontSize(OfficialTokens.font.titleM)
-              .fontWeight(FontWeight.Bold)
-              .lineHeight(OfficialTokens.metric.lineSubtitle)
-              .fontColor(OfficialTokens.color.textPrimary)
-              .width('100%')
-              .geometryTransition(`other_shared_${this.selected.id}`)
-            Text('披露层级只描述范围，不产生任何推断许可。')
-              .fontSize(OfficialTokens.font.bodyS)
-              .lineHeight(OfficialTokens.metric.lineNote)
-              .fontColor(OfficialTokens.color.textTertiary)
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-
-          Row({ space: OfficialTokens.metric.gapVp }) {
-            SymbolGlyph($r('sys.symbol.lock'))
-              .id('other.privacy.lock')
-              .fontSize(OfficialTokens.size.rowIcon)
-              .fontColor([OfficialTokens.color.textTertiary])
-            Text('对方自述正文隐藏，不出本机')
-              .id('other.privacy.note')
-              .fontSize(OfficialTokens.font.bodyS)
-              .lineHeight(OfficialTokens.metric.lineNote)
-              .fontColor(OfficialTokens.color.textSecondary)
-              .layoutWeight(1)
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          Text(this.selected.alias)
+            .id('other.detail.alias')
+            .fontSize(OfficialTokens.font.titleM)
+            .fontWeight(FontWeight.Bold)
+            .lineHeight(OfficialTokens.metric.lineSubtitle)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .layoutWeight(1)
+            .geometryTransition(`other_shared_${this.selected.id}`)
+          Text(this.otherSummary(this.selected))
+            .id('other.disclosure.value')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .constraintSize({ minHeight: OfficialTokens.size.touch })
+            .onClick(() => {
+              if (this.sheetOpen()) {
+                return;
+              }
+              this.disclosureVisible = true;
+            })
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        .alignItems(VerticalAlign.Center)
+
+        Row({ space: OfficialTokens.metric.gapVp }) {
+          SymbolGlyph($r('sys.symbol.lock'))
+            .id('other.privacy.lock')
+            .fontSize(OfficialTokens.size.rowIcon)
+            .fontColor([OfficialTokens.color.iconSecondary])
+          Text('对方自述正文隐藏，不出本机')
+            .id('other.privacy.note')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .layoutWeight(1)
+        }
+        .id('other.privacy.card')
+        .width('100%')
+        .height(52)
+        .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+        .alignItems(VerticalAlign.Center)
+        .backgroundColor(OfficialTokens.color.card)
+        .borderRadius(OfficialTokens.metric.radiusCardVp)
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
-    }
-  }
-
-  /** The disclosure step as one summary row; the three choices live in a short sheet. */
-  @Builder
-  disclosureBlock() {
-    if (this.selected !== null) {
-      Row({ space: OfficialTokens.metric.gapVp }) {
-        Text('披露范围')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textSecondary)
-          .layoutWeight(1)
-        Text(tierLabel(this.selected.disclosure))
-          .id('other.disclosure.value')
-          .fontSize(OfficialTokens.font.bodyM)
-          .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.brand)
-        SymbolGlyph($r('sys.symbol.chevron_forward'))
-          .fontSize(OfficialTokens.size.rowIcon)
-          .fontColor([OfficialTokens.color.iconSecondary])
-      }
-      .id('other.disclosure.row')
-      .width('100%')
-      .height(OfficialTokens.metric.listRowVp)
-      .alignItems(VerticalAlign.Center)
-      .accessibilityText(`披露范围 ${tierLabel(this.selected.disclosure)}`)
-      .clickEffect({ level: ClickEffectLevel.LIGHT })
-      .onClick(() => {
-        if (this.sheetOpen()) {
-          return;
-        }
-        this.disclosureVisible = true;
-      })
     }
   }
 
@@ -661,7 +633,7 @@ export struct OtherPage {
         .lineHeight(OfficialTokens.metric.lineTitle)
         .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
-      Text('只描述范围，不产生任何推断许可。')
+      Text('披露层级只描述范围，不产生任何推断许可。')
         .fontSize(OfficialTokens.font.bodyS)
         .lineHeight(OfficialTokens.metric.lineNote)
         .fontColor(OfficialTokens.color.textSecondary)
@@ -685,15 +657,11 @@ export struct OtherPage {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text(this.zoneSummaryText())
           .id('other.zone.summary')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
+          .fontColor(OfficialTokens.color.textSecondary)
           .maxLines(1)
           .layoutWeight(1)
-        SymbolGlyph($r('sys.symbol.chevron_down'))
-          .fontSize(OfficialTokens.size.rowIcon)
-          .fontColor([OfficialTokens.color.iconSecondary])
-          .rotate({ angle: this.zoneOpen ? 180 : 0 })
       }
       .id('other.zone.toggle')
       .width('100%')
@@ -879,40 +847,66 @@ export struct OtherPage {
     }
   }
 
+  /** One white card holds the whole date-ordered timeline; days sit inside it. */
+  @Builder
+  timelineCard() {
+    Column({ space: OfficialTokens.metric.gapMVp }) {
+      ForEach(this.cappedDays(), (day: OtherTimelineDay, dayIndex: number) => {
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          this.dayHeader(day.date)
+          ForEach(day.entries, (entry: OtherTimelineEntry, entryIndex: number) => {
+            Column({ space: OfficialTokens.metric.gapMVp }) {
+              if (dayIndex > 0 || entryIndex > 0) {
+                Divider()
+                  .strokeWidth(OfficialTokens.metric.hairlineVp)
+                  .color(OfficialTokens.color.divider)
+              }
+              this.timelineRow(entry)
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }, (entry: OtherTimelineEntry) => this.entryKey(entry))
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }, (day: OtherTimelineDay) => day.date)
+    }
+    .id('other.timeline.card')
+    .width('100%')
+    .padding(OfficialTokens.metric.contentInsetVp)
+    .backgroundColor(OfficialTokens.color.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
+    .alignItems(HorizontalAlign.Start)
+  }
+
   @Builder
   dayHeader(date: string) {
     Text(date)
       .id(`other.day_${date}`)
-      .fontSize(OfficialTokens.font.bodyS)
+      .fontSize(OfficialTokens.font.bodyM)
       .lineHeight(OfficialTokens.metric.lineNote)
-      .fontColor(OfficialTokens.color.textTertiary)
+      .fontColor(OfficialTokens.color.textSecondary)
       .width('100%')
-      .padding({ top: OfficialTokens.size.gapS })
   }
 
   @Builder
   voiceRow(item: OtherVoice) {
-    SurfaceFace({ form: 'open', nodeId: `voice_face_${item.id}` }) {
+    Column() {
       Column({ space: OfficialTokens.metric.gapVp }) {
-        Text('对方自述')
-          .fontSize(OfficialTokens.font.bodyS)
-          .lineHeight(OfficialTokens.metric.lineNote)
-          .fontColor(OfficialTokens.color.textSecondary)
-          .width('100%')
-        Row({ space: OfficialTokens.metric.gapVp }) {
-          Text(formatDate(item.saidAt))
-            .fontSize(OfficialTokens.font.bodyS)
+        Row({ space: OfficialTokens.metric.gapSVp }) {
+          Text('对方自述')
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineNote)
-            .fontColor(OfficialTokens.color.textTertiary)
-          Text(securityLevelText(item.level))
-            .fontSize(OfficialTokens.font.bodyS)
+            .fontColor(OfficialTokens.color.textSecondary)
+          Text(`· ${securityLevelText(item.level)}`)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineNote)
-            .fontColor(OfficialTokens.color.textTertiary)
+            .fontColor(OfficialTokens.color.textSecondary)
         }
         .width('100%')
         Text('正文已隐藏')
-          .fontSize(OfficialTokens.font.bodyS)
-          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontSize(OfficialTokens.font.bodyL)
+          .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
@@ -920,19 +914,22 @@ export struct OtherPage {
       .width('100%')
       .alignItems(HorizontalAlign.Start)
     }
+    .id(`voice_face_${item.id}`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   factRow(item: JointPractice) {
-    SurfaceFace({ form: 'open', nodeId: `joint_face_${item.id}` }) {
+    Column() {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text('共同实践')
-          .fontSize(OfficialTokens.font.bodyS)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.task)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
@@ -944,7 +941,7 @@ export struct OtherPage {
           .width('100%')
         if (item.outcome.length > 0) {
           Text(item.outcome)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyL)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
@@ -959,26 +956,24 @@ export struct OtherPage {
         }
       })
     }
+    .id(`joint_face_${item.id}`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
   heldRow(item: MyInference) {
-    SurfaceFace({ form: 'held', nodeId: `inference_face_${item.id}` }) {
+    Column() {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text('我的推断')
-          .fontSize(OfficialTokens.font.bodyS)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.text)
-          .fontSize(this.claimFont(claimInkSpec(this.replyOf(item.id) === null ?
-            1 : STRENGTH_LIMITED)))
-          .fontWeight(this.claimWeight(claimInkSpec(this.replyOf(item.id) === null ?
-            1 : STRENGTH_LIMITED)))
-          .lineHeight(this.claimLine(claimInkSpec(this.replyOf(item.id) === null ?
-            1 : STRENGTH_LIMITED)))
-          .fontColor(this.claimInk(claimInkSpec(this.replyOf(item.id) === null ?
-            1 : STRENGTH_LIMITED)))
+          .fontSize(OfficialTokens.font.bodyL)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(inferenceStateText(item))
           .fontSize(OfficialTokens.font.bodyS)
@@ -988,7 +983,7 @@ export struct OtherPage {
         if (this.replyOf(item.id) !== null) {
           Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text('对方回应')
-              .fontSize(OfficialTokens.font.bodyS)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
@@ -998,7 +993,7 @@ export struct OtherPage {
               .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
             Text(this.replyTextOf(item.id))
-              .fontSize(OfficialTokens.font.bodyM)
+              .fontSize(OfficialTokens.font.bodyL)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
@@ -1016,6 +1011,9 @@ export struct OtherPage {
         }
       })
     }
+    .id(`inference_face_${item.id}`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   private replyTextOf(inferenceId: string): string {
@@ -1200,7 +1198,6 @@ export struct OtherPage {
       TextButton({
         label: '修订模型',
         buttonId: 'other_revise_model',
-        muted: true,
         onTap: () => {
           this.reviseModel();
         }
@@ -1246,9 +1243,6 @@ export struct OtherPage {
             this.emptyPersonState()
           }
         }
-        ListItem() {
-          this.disclosureBlock()
-        }
         if (this.cappedDays().length === 0 && this.timelineLoading()) {
           ListItem() {
             this.timelineSkeleton()
@@ -1263,16 +1257,9 @@ export struct OtherPage {
               this.timelineErrorRow()
             }
           }
-          ForEach(this.cappedDays(), (day: OtherTimelineDay) => {
-            ListItem() {
-              this.dayHeader(day.date)
-            }
-            ForEach(day.entries, (entry: OtherTimelineEntry) => {
-              ListItem() {
-                this.timelineRow(entry)
-              }
-            }, (entry: OtherTimelineEntry) => this.entryKey(entry))
-          }, (day: OtherTimelineDay) => day.date)
+          ListItem() {
+            this.timelineCard()
+          }
         }
         ListItem() {
           this.zoneBlock()

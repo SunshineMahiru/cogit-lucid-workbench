@@ -1,6 +1,7 @@
 import { AppTheme, FONT_WEIGHT } from '../theme/AppTheme';
-import { STRENGTH_FULL, STRENGTH_LIMITED } from '../analysis/evidence/StrengthMatrix';
+import { STRENGTH_FULL } from '../analysis/evidence/StrengthMatrix';
 import { roleLineHeight } from '../theme/SurfaceSpec';
+import { OfficialTokens } from '../theme/OfficialTokens';
 
 const LEVEL_LABELS: string[] = ['不支持', '线索', '有限结论', '可结论'];
 
@@ -39,18 +40,9 @@ export struct StrengthMeter {
     return LEVEL_LABELS[index];
   }
 
-  /** Reached cells carry the claim's own ink; unreached cells stay the empty heat. */
+  /** Reached cells carry the primary ink; unreached cells stay the empty divider grey. */
   private segmentFill(step: number): ResourceColor {
-    if (step > this.cap) {
-      return AppTheme.color.heatEmpty;
-    }
-    if (this.cap >= STRENGTH_FULL) {
-      return AppTheme.color.ink;
-    }
-    if (this.cap >= STRENGTH_LIMITED) {
-      return AppTheme.color.inkQuiet;
-    }
-    return AppTheme.color.inkFaint;
+    return step <= this.cap ? OfficialTokens.color.textPrimary : OfficialTokens.color.divider;
   }
 
   private reasonHint(): string {
@@ -74,7 +66,7 @@ export struct StrengthMeter {
           .width('100%')
       }
 
-      Row({ space: AppTheme.spacing.s4 }) {
+      Row({ space: AppTheme.spacing.s12 }) {
         Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
           .backgroundColor(this.segmentFill(1))
         Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
@@ -96,10 +88,10 @@ export struct StrengthMeter {
 
       if (this.reasonReadOnly && this.cap < STRENGTH_FULL && this.reason.length > 0) {
         Text(this.reason)
-          .fontSize(AppTheme.font.note)
+          .fontSize(AppTheme.font.body)
           .fontWeight(FONT_WEIGHT.note)
           .lineHeight(roleLineHeight('note'))
-          .fontColor(AppTheme.color.inkQuiet)
+          .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
 

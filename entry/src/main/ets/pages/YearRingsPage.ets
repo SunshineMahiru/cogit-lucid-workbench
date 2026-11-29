@@ -156,9 +156,9 @@ export struct YearRingsPage {
     this.weekRows = [];
   }
 
-  /** The empty-year line; hidden while reading or when the read failed. */
+  /** The empty-year line; hidden when the read failed. */
   private noticeText(): string {
-    if (this.isLoading || this.loadFailed) {
+    if (this.loadFailed) {
       return '';
     }
     return ringsNotice(this.figureData());
@@ -306,6 +306,11 @@ export struct YearRingsPage {
             this.openWeekSheet(ring);
           }
         })
+        Column()
+          .width(120)
+          .height(80)
+          .backgroundColor(OfficialTokens.color.page)
+          .borderRadius(12)
         Text(`${this.year}`)
           .id('rings_year')
           .fontSize(AppTheme.font.display)
@@ -350,10 +355,24 @@ export struct YearRingsPage {
     .alignItems(VerticalAlign.Center)
   }
 
-  /** The year's one sentence: an input, a save, and the sentence already kept. */
+  /** The year's one sentence: the saved line leads, the input and save stay in the same card. */
   @Builder
   sentenceBlock() {
     Column({ space: AppTheme.spacing.s8 }) {
+      Text('一年一句')
+        .id('rings.sentence.label')
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .width('100%')
+      if (this.savedSentence.length > 0) {
+        Text(this.savedSentence)
+          .id('rings.sentence.line')
+          .fontSize(OfficialTokens.font.titleS)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
+          .maxLines(3)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
       Row({ space: AppTheme.spacing.s8 }) {
         TextInput({ text: this.sentenceText, placeholder: '写一句这一年想留下的' })
           .id('rings.sentence.input')
@@ -402,28 +421,22 @@ export struct YearRingsPage {
           .fontColor(AppTheme.color.inkQuiet)
           .width('100%')
       }
-      if (this.savedSentence.length > 0) {
-        Text(this.savedSentence)
-          .id('rings.sentence.line')
-          .fontSize(AppTheme.font.note)
-          .lineHeight(LINE_HEIGHT.note)
-          .fontColor(AppTheme.color.ink)
-          .width('100%')
-          .maxLines(3)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-      }
     }
     .width('100%')
+    .padding(OfficialTokens.metric.contentInsetVp)
+    .backgroundColor(OfficialTokens.color.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
+    .constraintSize({ minHeight: 96 })
     .alignItems(HorizontalAlign.Start)
   }
 
-  /** One line into the week list; a week's traces live inside that list. */
+  /** One line into the week list; the export keeps the primary capsule at its side. */
   @Builder
   weekEntry() {
-    Row({ space: AppTheme.spacing.s24 }) {
+    Row({ space: AppTheme.spacing.s16 }) {
       Text('按周打开')
         .id('rings.week.open')
-        .fontSize(AppTheme.font.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontWeight(FONT_WEIGHT.bodyStrong)
         .fontColor(AppTheme.color.primary)
         .constraintSize({ minHeight: AppTheme.spacing.touch })
@@ -434,24 +447,39 @@ export struct YearRingsPage {
           }
           this.openWeekSheet(null);
         })
+      Blank()
       Text(this.exportLabel())
         .id('rings.export.open')
-        .fontSize(AppTheme.font.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyL)
         .fontWeight(FONT_WEIGHT.bodyStrong)
-        .fontColor(AppTheme.color.primary)
+        .fontColor(AppTheme.color.onPrimary)
+        .width(152)
+        .height(48)
+        .borderRadius(OfficialTokens.metric.radiusControlVp)
+        .backgroundColor(AppTheme.color.primary)
         .opacity(this.exportEnabled() ? 1 : 0.4)
-        .constraintSize({ minHeight: AppTheme.spacing.touch })
         .textAlign(TextAlign.Center)
         .onClick(() => {
           this.runExport();
         })
-      Blank()
     }
     .id('rings.actions')
     .width('100%')
-    .constraintSize({ minHeight: AppTheme.spacing.touch })
     .alignItems(VerticalAlign.Center)
     .margin({ top: AppTheme.spacing.s8 })
+  }
+
+  /** The picked week as one centred line under the actions. */
+  @Builder
+  weekLineRow() {
+    if (this.picked !== null) {
+      Text(`第 ${this.picked.week + 1} 周 · ${this.picked.count} 条痕迹`)
+        .id('rings.week.line')
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textTertiary)
+        .width('100%')
+        .textAlign(TextAlign.Center)
+    }
   }
 
   @Builder
@@ -688,16 +716,26 @@ export struct YearRingsPage {
           this.figureBlock()
           if (this.loadFailed) {
             this.loadError()
-          } else if (this.noticeText().length > 0) {
-            Text(this.noticeText())
+          } else {
+            Text(this.noticeText().length > 0 ? this.noticeText() :
+              `${this.figureData().rings.length} 周 · 圈宽来自痕迹数量`)
               .id('rings_notice')
-              .fontSize(AppTheme.font.body)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(LINE_HEIGHT.body)
-              .fontColor(AppTheme.color.inkQuiet)
+              .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
+              .textAlign(TextAlign.Center)
           }
           this.sentenceBlock()
           this.weekEntry()
+          this.weekLineRow()
+          Text('图形只表达时间与分布，不表示等级')
+            .id('rings.footnote')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(LINE_HEIGHT.body)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+            .textAlign(TextAlign.Center)
           if (this.exportError.length > 0) {
             Text(this.exportError)
               .id('rings.export.error')

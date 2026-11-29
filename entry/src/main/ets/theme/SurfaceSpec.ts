@@ -23,7 +23,7 @@ export interface SurfaceStyle {
 
 const OPEN: SurfaceStyle = { backgroundKey: 'surface', radius: 16, borderWidth: 0, maxFontKey: 'title' };
 const HELD: SurfaceStyle = { backgroundKey: 'surface', radius: 16, borderWidth: 0, maxFontKey: 'subtitle' };
-const SEALED: SurfaceStyle = { backgroundKey: 'page', radius: 8, borderWidth: 0.5, maxFontKey: '' };
+const SEALED: SurfaceStyle = { backgroundKey: 'page', radius: 2, borderWidth: 1, maxFontKey: '' };
 const READING: SurfaceStyle = { backgroundKey: '', radius: 0, borderWidth: 0, maxFontKey: 'reading' };
 
 /**

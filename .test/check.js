@@ -2748,10 +2748,10 @@ test('未定面与敞开面同底同圆角', () => {
     { backgroundKey: 'surface', radius: 16, borderWidth: 0, maxFontKey: 'subtitle' });
 });
 
-test('封存面取页面底八圆角半描边且无正文字阶', () => {
+test('封存面取页面底直角全描边且无正文字阶', () => {
   const { surfaceStyle } = require('./out2/theme/SurfaceSpec');
   assert.deepStrictEqual(surfaceStyle('sealed'),
-    { backgroundKey: 'page', radius: 8, borderWidth: 0.5, maxFontKey: '' });
+    { backgroundKey: 'page', radius: 2, borderWidth: 1, maxFontKey: '' });
 });
 
 test('读数面无底无圆角无描边', () => {
@@ -6821,17 +6821,18 @@ test('我的页首屏三块与三个半模态', () => {
     'mine_entry_lexicon', 'mine_entry_relation', 'mine_entry_rule', 'mine_entry_encounter']) {
     assert.strictEqual(view.includes(gone), false);
   }
-  // 五个入口：年轮、我的词典、数据与导出、设置、关于；计划与关系从其它位置进入。
+  // 三个入口：年轮、我的词典、数据与导出；设置由四宫格进入，关于移入设置页。
   assert.ok(view.includes("id: 'mine.entry.rings'"));
   assert.ok(view.includes("id: 'mine.entry.lexicon'"));
-  assert.ok(view.includes("id: 'mine.entry.settings'"));
   assert.ok(view.includes("id: 'mine.entry.data'"));
-  assert.ok(view.includes("id: 'mine.entry.about'"));
+  assert.strictEqual(view.includes("id: 'mine.entry.settings'"), false);
+  assert.strictEqual(view.includes("id: 'mine.entry.about'"), false);
   assert.strictEqual(view.includes("id: 'mine.entry.plan'"), false);
   assert.strictEqual(view.includes("id: 'mine.entry.relation'"), false);
   assert.ok(view.includes("label: '数据与导出'"));
-  assert.ok(view.includes('route: ROUTES.SETTINGS'));
+  assert.ok(view.includes('ROUTES.SETTINGS'));
   assert.ok(view.includes('route: ROUTES.ANALYTICS'));
+  assert.ok(settings.includes("'settings_entry_about'"));
   // 根位置页签用大标题，没有返回键；身份入口由整张卡承担。
   assert.ok(view.includes('HdsPageHeader({'));
   assert.strictEqual(view.includes("actionId: 'mine.why'"), false);
@@ -6840,7 +6841,7 @@ test('我的页首屏三块与三个半模态', () => {
   assert.ok(identity.includes("id('mine.identity')"));
   // 半模态互斥：任一半模态打开时首屏入口不响应。
   assert.ok(view.includes('private sheetOpen(): boolean'));
-  assert.ok(view.includes('return this.sheetVisible || this.shapeSheetOpen;'));
+  assert.ok(view.includes('return this.shapeSheetOpen;'));
   assert.ok(view.includes('if (this.sheetOpen()) {'));
   assert.ok(view.includes('this.shapeSheetOpen = open;'));
   // 这张图：图可点开，四个动作与空态都在。
@@ -6852,11 +6853,11 @@ test('我的页首屏三块与三个半模态', () => {
   assert.ok(card.includes("id('mine.shape.empty')"));
   assert.ok(card.includes('SHAPE_EMPTY_NOTICE'));
   assert.ok(card.includes('bindSheet($$this.sheetVisible'));
-  // 关于：版本、许可、隐私说明。
-  assert.ok(view.includes("id('mine.about.sheet')"));
-  assert.ok(view.includes('bundleManager.getBundleInfoForSelf'));
-  assert.ok(view.includes('AGPL-3.0'));
-  assert.ok(view.includes('所有记录留在本机，导出与备份由你逐次确认。'));
+  // 关于：版本、许可、隐私说明，都在设置页。
+  assert.ok(settings.includes("id('settings.about.sheet')"));
+  assert.ok(settings.includes('bundleManager.getBundleInfoForSelf'));
+  assert.ok(settings.includes('AGPL-3.0'));
+  assert.ok(settings.includes('所有记录留在本机，导出与备份由你逐次确认。'));
   // 图形解释从标题栏撤下，解释正文仍保留在 WhySheet 中。
   assert.strictEqual(view.includes('WHY_SHAPE_GROWS'), false);
   assert.strictEqual(view.includes("actionId: 'mine.why'"), false);
@@ -6879,15 +6880,15 @@ test('我的形状合成图取既定布局与字阶', () => {
   assert.strictEqual(shapeLayout().sentenceGap, 8);
   // 长句两行省略号。
   assert.deepStrictEqual(shapeSentenceSpec(),
-    { maxLines: 2, overflow: 'ellipsis', fontKey: 'body', colorKey: 'ink', lineHeight: 22 });
+    { maxLines: 2, overflow: 'ellipsis', fontKey: 'body', colorKey: 'ink', lineHeight: 24 });
   // 三个词取标签字阶淡墨。
   assert.deepStrictEqual(shapeWordSpec(),
-    { fontKey: 'label', colorKey: 'inkQuiet', lineHeight: 16, chip: false });
+    { fontKey: 'label', colorKey: 'inkQuiet', lineHeight: 18, chip: false });
   // 年轮有数据圈取主色空圈取热空。
   assert.deepStrictEqual(ringStrokeKeys(), { recorded: 'primary', empty: 'heatEmpty' });
-  // 中心年份取年轮字阶。
+  // 中心年份取正文字阶中等字重。
   assert.deepStrictEqual(shapeYearSpec(),
-    { fontKey: 'display', weight: 'Lighter', colorKey: 'primary', lineHeight: 44 });
+    { fontKey: 'body', weight: 'Medium', colorKey: 'primary', lineHeight: 22 });
 });
 
 test('我的形状导出排除封存与对方自述', () => {
@@ -7498,7 +7499,7 @@ test('省察运行首屏收口与提示默认收起', () => {
   const questionAt = form.indexOf("id('run.step.question')");
   assert.ok(questionAt > 0);
   const questionBlock = form.slice(questionAt, questionAt + 200);
-  assert.ok(questionBlock.includes('.fontSize(AppTheme.font.title)'));
+  assert.ok(questionBlock.includes('.fontSize(OfficialTokens.font.titleM)'));
   assert.ok(questionBlock.includes('.fontWeight(FONT_WEIGHT.title)'));
   assert.ok(form.includes("'run.rail.current'"));
   assert.ok(form.includes('STEP_NUMERALS[this.activeZone]'));
@@ -7569,8 +7570,8 @@ test('判断详情首屏与证据二级页', () => {
   // 判断正文按强度三档取字号，线索档前置「线索」标签。
   assert.ok(page.includes("nodeId: 'claim_face'"));
   assert.ok(page.includes("id('claim_body')"));
-  assert.ok(page.includes('this.claimStyle().fontSize'));
-  assert.ok(page.includes('claimInk(this.strengthCap())'));
+  assert.ok(page.includes('this.claimForm()'));
+  assert.ok(page.includes('private strengthCap(): number'));
   assert.ok(page.includes("if (this.strengthCap() < STRENGTH_LIMITED)"));
   assert.ok(page.includes("Text('线索')"));
   // 强度一档标签三值，理由只读显示，证据由下方卡承担。
@@ -7658,10 +7659,10 @@ test('他者首屏三块、模型摘要折叠与回应为什么半模态', () =>
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
   // 首屏三块按顺序：一人时间线、披露层级、禁推断；模型摘要折叠在最上方。
   assert.ok(page.includes('this.summaryFold(item)'));
-  assert.ok(page.includes('this.disclosureBlock()'));
+  assert.ok(page.includes("id('other.disclosure.value')"));
   assert.ok(page.includes('this.zoneBlock()'));
-  assert.ok(page.indexOf('this.summaryFold(item)') < page.indexOf('this.disclosureBlock()'));
-  assert.ok(page.indexOf('this.disclosureBlock()') < page.indexOf('this.zoneBlock()'));
+  assert.ok(page.indexOf("id('other.disclosure.value')") < page.indexOf('this.summaryFold(item)'));
+  assert.ok(page.indexOf('this.summaryFold(item)') < page.indexOf('this.zoneBlock()'));
   // 旧的三卡结构退出首屏。
   assert.strictEqual(page.includes('this.profileCard()'), false);
   assert.strictEqual(page.includes('this.summaryFace('), false);
@@ -7720,7 +7721,7 @@ test('门与刻字首屏三块与四层半模态', () => {
   assert.ok(page.includes('private conclusionDateLine(): string'));
   assert.ok(page.includes('private conclusionDue(): boolean'));
   assert.ok(page.includes("id('gate.conclusion.wait')"));
-  assert.ok(page.includes('disabled: !this.conclusionDue()'));
+  assert.ok(page.includes('allowsTap: this.conclusionDue()'));
   assert.ok(page.includes('private gateStatusLine(): string'));
   assert.ok(page.includes('已到可结论时间'));
   assert.ok(page.includes('private letterCountLine(): string'));
@@ -7791,7 +7792,7 @@ test('对话首屏三块、三档与半模态', () => {
   assert.ok(page.includes('id(`chat.provider.${tab.provider}`)'));
   assert.ok(page.includes('this.provider === tab.provider ? AppTheme.color.ink : AppTheme.color.inkQuiet'));
   assert.ok(page.includes("id('chat_send')"));
-  assert.ok(page.includes('HdsActionBar({'));
+  assert.ok(page.includes("id('chat_context_pick')"));
   // 骨架与错误都在消息流内；回退时输入文字保留。
   assert.ok(page.includes("id('chat.skeleton')"));
   assert.ok(page.indexOf('this.skeletonRow()') > page.indexOf('messageList()'));

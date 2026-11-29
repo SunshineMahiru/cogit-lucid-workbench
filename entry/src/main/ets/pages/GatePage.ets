@@ -8,7 +8,7 @@ import { showFeedback } from '../components/Feedback';
 import { AppDestination } from '../components/AppDestination';
 import { OfficialListCard, OfficialListRow, OfficialSectionTitle } from '../components/OfficialBlocks';
 import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
-import { SurfaceFace } from '../theme/Surface';
+import { OfficialPrimaryButton } from '../components/OfficialButtons';
 import { TextButton } from '../components/TextButton';
 import { ModelPicker } from '../components/ModelPicker';
 import { GateService } from '../gate/GateService';
@@ -280,6 +280,24 @@ export struct GatePage {
       return 'open';
     }
     return this.gateView !== null && this.gateView.open ? 'open' : 'sealed';
+  }
+
+  private faceSealed(): boolean {
+    return this.faceForm() === 'sealed';
+  }
+
+  /** The seal mark shows the shape of the newest sealed letter, or the picked shape. */
+  private sealMarkShape(): string {
+    let latest: Inscription | null = null;
+    for (const item of this.letters) {
+      if (item.sealedAt === 0) {
+        continue;
+      }
+      if (latest === null || item.sealedAt > latest.sealedAt) {
+        latest = item;
+      }
+    }
+    return latest === null ? this.sealShape : latest.sealShape;
   }
 
   private async ask(): Promise<void> {
@@ -618,7 +636,8 @@ export struct GatePage {
     if (item.status === 'answered') {
       return OfficialStatusTone.PASSED;
     }
-    return OfficialStatusTone.ACTIVE;
+    return daysRemaining(Date.now(), item.earliestConclusionAt) > 0 ?
+      OfficialStatusTone.UPCOMING : OfficialStatusTone.ACTIVE;
   }
 
   @Builder
@@ -1187,7 +1206,7 @@ export struct GatePage {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text(this.selected.question)
           .id('gate.detail.question')
-          .fontSize(OfficialTokens.font.titleS)
+          .fontSize(OfficialTokens.font.titleM)
           .fontWeight(FontWeight.Bold)
           .lineHeight(OfficialTokens.metric.lineTitle)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -1201,104 +1220,133 @@ export struct GatePage {
         }
         .id('gate.status.line')
         .width('100%')
-        SurfaceFace({ form: this.faceForm(), nodeId: 'gate.detail' }) {
-          Column({ space: OfficialTokens.metric.gapMVp }) {
-            Row({ space: OfficialTokens.metric.gapVp }) {
-              SymbolGlyph($r('sys.symbol.lock'))
-                .id('gate.seal.lock')
-                .fontSize(OfficialTokens.size.rowIcon)
-                .fontColor([OfficialTokens.color.textTertiary])
-              Text(this.conclusionDateLine())
-                .id('gate.seal.date')
-                .fontSize(OfficialTokens.font.bodyM)
-                .lineHeight(OfficialTokens.metric.lineBody)
-                .fontColor(OfficialTokens.color.textPrimary)
-                .layoutWeight(1)
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            Row({ space: OfficialTokens.metric.gapVp }) {
-              Text(this.letterCountLine())
-                .id('gate.letters.count')
-                .fontSize(OfficialTokens.font.bodyM)
-                .lineHeight(OfficialTokens.metric.lineBody)
-                .fontColor(this.letters.length === 0 ?
-                  OfficialTokens.color.textTertiary : OfficialTokens.color.textPrimary)
-                .constraintSize({ minHeight: OfficialTokens.size.touch })
-                .onClick(() => {
-                  if (this.sheetOpen()) {
-                    return;
-                  }
-                  this.openConclusion();
-                })
-              Blank()
-              if (this.latestReplyableLetter() !== null) {
-                TextButton({
-                  label: '回应',
-                  buttonId: 'gate.reply.entry',
-                  muted: true,
-                  onTap: () => {
-                    this.openReply();
-                  }
-                })
-              }
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            Text('时间到之前，不显示刻字正文。')
-              .id('gate.seal.note')
-              .fontSize(OfficialTokens.font.bodyS)
-              .lineHeight(OfficialTokens.metric.lineNote)
-              .fontColor(OfficialTokens.color.textTertiary)
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-        }
-
-        Row({ space: OfficialTokens.metric.gapMVp }) {
-          TextButton({
-            label: '补充一封刻字',
-            buttonId: 'gate.letter.add',
-            emphasized: true,
-            onTap: () => {
-              this.openConclusion();
-            }
-          })
-          Blank()
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-
-        Column({ space: OfficialTokens.metric.gapVp }) {
-          Row() {
-            TextButton({
-              label: '结论',
-              buttonId: 'gate.conclusion.entry',
-              emphasized: true,
-              disabled: !this.conclusionDue(),
-              onTap: () => {
-                this.openConclusion();
-              }
-            })
+        Column({ space: OfficialTokens.metric.gapMVp }) {
+          Row({ space: OfficialTokens.metric.gapVp }) {
+            SymbolGlyph($r('sys.symbol.lock'))
+              .id('gate.seal.lock')
+              .fontSize(OfficialTokens.size.rowIcon)
+              .fontColor([OfficialTokens.color.iconSecondary])
             Blank()
+            Column() {
+              Text(sealShapeLabel(this.sealMarkShape()))
+                .fontSize(OfficialTokens.font.titleM)
+                .fontColor(OfficialTokens.color.textSecondary)
+            }
+            .id('gate.seal.mark')
+            .width(56)
+            .height(56)
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Center)
+            .backgroundColor(OfficialTokens.color.divider)
+            .borderRadius(8)
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)
 
+          Text(this.conclusionDateLine())
+            .id('gate.seal.date')
+            .fontSize(OfficialTokens.font.bodyL)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+
+          Row({ space: OfficialTokens.metric.gapVp }) {
+            Text(this.letterCountLine())
+              .id('gate.letters.count')
+              .fontSize(OfficialTokens.font.subtitleL)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(this.letters.length === 0 ?
+                OfficialTokens.color.textTertiary : OfficialTokens.color.textPrimary)
+              .constraintSize({ minHeight: OfficialTokens.size.touch })
+              .onClick(() => {
+                if (this.sheetOpen()) {
+                  return;
+                }
+                this.openConclusion();
+              })
+            Blank()
+            if (this.latestReplyableLetter() !== null) {
+              TextButton({
+                label: '回应',
+                buttonId: 'gate.reply.entry',
+                muted: true,
+                onTap: () => {
+                  this.openReply();
+                }
+              })
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          Text('时间到之前，不显示刻字正文。')
+            .id('gate.seal.note')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+        }
+        .id('gate.detail')
+        .width('100%')
+        .padding(OfficialTokens.metric.contentInsetVp)
+        .alignItems(HorizontalAlign.Start)
+        .backgroundColor(this.faceSealed() ?
+          OfficialTokens.color.page : OfficialTokens.color.card)
+        .borderRadius(this.faceSealed() ? 2 : OfficialTokens.metric.radiusCardVp)
+        .border(this.faceSealed() ?
+          { width: 1, color: OfficialTokens.color.divider } : { width: 0, color: Color.Transparent })
+
+        Text('等待只表示时间经过，不表示完成。')
+          .id('gate.wait.note')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+
+        OfficialPrimaryButton({
+          label: '补充一封刻字',
+          buttonId: 'gate.letter.add',
+          fill: true,
+          onTap: () => {
+            this.openConclusion();
+          }
+        })
+
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          OfficialPrimaryButton({
+            label: '结论',
+            buttonId: 'gate.conclusion.entry',
+            fill: true,
+            allowsTap: this.conclusionDue(),
+            onTap: () => {
+              this.openConclusion();
+            }
+          })
+
           if (!this.conclusionDue()) {
             Text(`${this.conclusionDateLine()}之后开放`)
               .id('gate.conclusion.wait')
-              .fontSize(OfficialTokens.font.bodyS)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
+              .textAlign(TextAlign.Center)
           }
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
+
+        Text('为什么等待')
+          .id('gate.why.wait')
+          .fontSize(OfficialTokens.font.bodyL)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.brand)
+          .width('100%')
+          .textAlign(TextAlign.Center)
+          .constraintSize({ minHeight: OfficialTokens.size.touch })
+          .onClick(() => {
+            this.openSheet('more');
+          })
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)

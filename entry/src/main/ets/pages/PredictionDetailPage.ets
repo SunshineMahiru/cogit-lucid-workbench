@@ -21,7 +21,6 @@ import { StrengthMeter } from '../components/StrengthMeter';
 import { ClaimScope } from '../model/ClaimScope';
 import { AnalysisResult } from '../analysis/types';
 import { STRENGTH_FULL, STRENGTH_LIMITED, StrengthVerdict } from '../analysis/evidence/StrengthMatrix';
-import { claimInk, ClaimInkStyle } from '../theme/ClaimInk';
 import { SurfaceForm } from '../theme/SurfaceSpec';
 import { ClaimService } from '../claim/ClaimService';
 import { Claim } from '../model/Claim';
@@ -177,10 +176,6 @@ export struct PredictionDetailPage {
     return this.settledOutcome(item) === 'hold' ? OfficialStatusTone.PASSED : OfficialStatusTone.ENDED;
   }
 
-  private claimStyle(): ClaimInkStyle {
-    return claimInk(this.strengthCap());
-  }
-
   private claimForm(): SurfaceForm {
     return this.strengthCap() >= STRENGTH_FULL ? 'open' : 'held';
   }
@@ -282,7 +277,7 @@ export struct PredictionDetailPage {
           Row({ space: OfficialTokens.metric.gapVp }) {
             Text(this.detail.target)
               .id('claim_target')
-              .fontSize(OfficialTokens.font.captionL)
+              .fontSize(OfficialTokens.font.bodyM)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineCaption)
               .fontColor(OfficialTokens.color.textSecondary)
@@ -291,7 +286,7 @@ export struct PredictionDetailPage {
               .layoutWeight(1)
             if (this.strengthCap() < STRENGTH_LIMITED) {
               Text('线索')
-                .fontSize(OfficialTokens.font.captionL)
+                .fontSize(OfficialTokens.font.bodyM)
                 .fontWeight(FontWeight.Medium)
                 .lineHeight(OfficialTokens.metric.lineCaption)
                 .fontColor(OfficialTokens.color.textSecondary)
@@ -302,10 +297,10 @@ export struct PredictionDetailPage {
 
           Text(this.detail.judgment)
             .id('claim_body')
-            .fontSize(this.claimStyle().fontSize)
-            .fontWeight(this.claimStyle().fontWeight)
-            .lineHeight(this.claimStyle().lineHeight)
-            .fontColor(this.claimStyle().color)
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
         }
         .width('100%')
@@ -334,7 +329,7 @@ export struct PredictionDetailPage {
       })
       Text(this.strengthTierLabel())
         .id('claim_strength_label')
-        .fontSize(OfficialTokens.font.captionL)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontWeight(FontWeight.Medium)
         .lineHeight(OfficialTokens.metric.lineCaption)
         .fontColor(OfficialTokens.color.textSecondary)
@@ -351,9 +346,9 @@ export struct PredictionDetailPage {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text('概率')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textSecondary)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width(96)
         Text(this.probabilityText())
           .id('claim_probability')
@@ -368,9 +363,9 @@ export struct PredictionDetailPage {
 
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text('置信度')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textSecondary)
+          .fontColor(OfficialTokens.color.textPrimary)
           .width(96)
         Text(this.confidenceText())
           .id('claim_confidence')
@@ -385,15 +380,15 @@ export struct PredictionDetailPage {
 
       Text(`${`v${this.detail.version}`} · ${this.detail.createdAtLabel}`)
         .id('claim_version')
-        .fontSize(OfficialTokens.font.bodyS)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineNote)
-        .fontColor(OfficialTokens.color.textTertiary)
+        .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
     }
     .width('100%')
     .padding(OfficialTokens.size.gapL)
     .backgroundColor(OfficialTokens.color.listCard)
-    .borderRadius(OfficialTokens.radius.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .margin({ top: OfficialTokens.metric.gapMVp })
     .alignItems(HorizontalAlign.Start)
   }
@@ -404,7 +399,7 @@ export struct PredictionDetailPage {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text('证据')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.subtitleL)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -434,13 +429,13 @@ export struct PredictionDetailPage {
       } else {
         Text(`支持 · ${this.supportingCount()} 条`)
           .id('claim_evidence_support')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(`挑战 · ${this.challengingCount()} 条`)
           .id('claim_evidence_challenge')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
@@ -449,7 +444,7 @@ export struct PredictionDetailPage {
     .width('100%')
     .padding(OfficialTokens.size.gapL)
     .backgroundColor(OfficialTokens.color.listCard)
-    .borderRadius(OfficialTokens.radius.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .margin({ top: OfficialTokens.metric.gapMVp })
     .alignItems(HorizontalAlign.Start)
   }

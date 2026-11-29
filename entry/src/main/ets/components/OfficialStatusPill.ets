@@ -32,20 +32,33 @@ export struct OfficialStatusPill {
   @Builder
   softPill() {
     Stack({ alignContent: Alignment.Center }) {
-      Row()
-        .width('100%')
-        .height('100%')
-        .backgroundColor(OfficialTokens.color.brand)
-        .opacity(0.12)
-        .borderRadius(4)
       Text(this.label)
         .fontSize(OfficialTokens.font.bodyM)
         .fontWeight(FontWeight.Medium)
         .fontColor(OfficialTokens.color.brand)
         .maxLines(1)
     }
-    .constraintSize({ minHeight: 28, minWidth: 48 })
+    .height(28)
+    .constraintSize({ minWidth: 80 })
     .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+    .backgroundColor(OfficialTokens.color.emphasize)
+    .borderRadius(4)
+  }
+
+  /** Upcoming doors rest on the plain divider grey with secondary ink. */
+  @Builder
+  upcomingPill() {
+    Stack({ alignContent: Alignment.Center }) {
+      Text(this.label)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .maxLines(1)
+    }
+    .height(28)
+    .constraintSize({ minWidth: 100 })
+    .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
+    .backgroundColor(OfficialTokens.color.divider)
+    .borderRadius(4)
   }
 
   @Builder
@@ -77,6 +90,8 @@ export struct OfficialStatusPill {
     Row() {
       if (this.tone === OfficialStatusTone.ACTIVE) {
         this.softPill()
+      } else if (this.tone === OfficialStatusTone.UPCOMING) {
+        this.upcomingPill()
       } else if (this.isSolid()) {
         this.solidPill()
       } else {
