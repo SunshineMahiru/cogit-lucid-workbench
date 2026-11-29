@@ -600,7 +600,7 @@ export struct WorkbenchShell {
         }
         .barPosition(this.sideNav ? BarPosition.Start : BarPosition.End)
         .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : 328)
-        .barHeight(OfficialTokens.size.tabBarHeight)
+        .barHeight(OfficialTokens.metric.tabBarVp)
         .barBackgroundColor(this.sideNav ? OfficialTokens.color.tabBar : Color.Transparent)
         .barMode(BarMode.Fixed)
         .barOverlap(!this.sideNav)

@@ -142,6 +142,12 @@ export interface OfficialMetricTokens {
   groupDividerStartVp: number;
   /** Divider inset at the trailing edge of a grouped list. */
   groupDividerEndVp: number;
+  /** Floating bottom capsule height; measured on device at 57 vp. */
+  tabBarVp: number;
+  /** Identity card height: the 48 vp avatar plus the card's 12 vp padding on both sides. */
+  identityCardVp: number;
+  /** Four-shortcut card height; measured on device at 84 vp. */
+  shortcutCardVp: number;
 }
 
 /** The whole alias table; one bundle so a caller needs a single import. */
@@ -261,6 +267,9 @@ export const OfficialTokens: OfficialTokenBundle = {
     mediumSheetHeight: 320,
     listRowVp: 56,
     groupDividerStartVp: 36,
-    groupDividerEndVp: 6
+    groupDividerEndVp: 6,
+    tabBarVp: 57,
+    identityCardVp: 72,
+    shortcutCardVp: 84
   }
 };

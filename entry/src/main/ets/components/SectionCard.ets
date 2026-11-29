@@ -7,6 +7,8 @@ import { reduceMotionOn } from '../theme/MotionState';
 export struct SectionCard {
   @BuilderParam content: () => void = this.emptyContent;
   @Param contentPadding: Length = AppTheme.spacing.card;
+  /** Smallest card height, so a short body still matches the calibrated card size. */
+  @Param minHeight: Length = 0;
 
   @Builder
   emptyContent() {
@@ -18,6 +20,7 @@ export struct SectionCard {
     }
     .width('100%')
     .padding(this.contentPadding)
+    .constraintSize({ minHeight: this.minHeight })
     .backgroundColor(AppTheme.color.surface)
     .borderRadius(AppTheme.radius.card)
     .transition(reduceMotionOn() ? TransitionEffect.IDENTITY :

@@ -208,7 +208,7 @@ export struct MineView {
     }
     .id(shortcutId)
     .layoutWeight(1)
-    .padding({ top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
+    .justifyContent(FlexAlign.Center)
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
       if (this.sheetOpen()) {
@@ -231,13 +231,14 @@ export struct MineView {
           ROUTES.SETTINGS)
       }
       .width('100%')
+      .height(OfficialTokens.metric.shortcutCardVp)
       .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
     }
   }
 
   @Builder
   identityBlock() {
-    SectionCard() {
+    SectionCard({ minHeight: OfficialTokens.metric.identityCardVp }) {
       IdentityCard({
         showAvatar: true,
         refreshToken: this.identityVersion,
