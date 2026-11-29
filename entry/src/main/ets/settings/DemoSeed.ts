@@ -349,10 +349,13 @@ export const DEMO_SHAPE_SENTENCE_IDS: string[] = [
   DEMO_SEED_MATERIAL_ID, 'demo_material_feeling_001', 'demo_material_action_001'
 ];
 
+/** The three words the figure starts with: the demo renames three concepts in its own lexicon. */
+export const DEMO_SHAPE_WORD_KEYS: string[] = ['trace', 'review', 'act'];
+
 function claimVersion(version: number, id: string, judgment: string, revision: boolean): Prediction {
   return {
     id: id, rootId: 'demo_claim_review_001', version: version, target: '回复与表达',
-    judgment: judgment, confidence: 50, reason: '合成示例：用于演示一条判断的版本树',
+    judgment: judgment, confidence: 50, reason: '还缺一次后续结果的核对。',
     settlementDate: '', status: PredictionStatus.PENDING, actualResult: '', hit: null,
     revisionReason: revision ? '把回复速度当成了表达质量的直接信号。' : '',
     invalidated: revision ? '没有立即回复等于表达有问题。' : '',

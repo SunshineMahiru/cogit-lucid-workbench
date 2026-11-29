@@ -12,6 +12,7 @@ import { ShapeStore } from './ShapeStore';
 import {
   DEMO_SEED_ROW_COUNT,
   DEMO_SHAPE_SENTENCE_IDS,
+  DEMO_SHAPE_WORD_KEYS,
   DemoSeedPlan,
   demoDueGate,
   demoInscriptions,
@@ -112,6 +113,7 @@ export class DemoSeedService {
       inserted += await this.writeStatus();
       inserted += await this.writeReview();
       await this.writeShapeSentences(context);
+      await this.writeShapeWords(context);
     } catch (error) {
       const failure = error as Error;
       return {
@@ -285,6 +287,14 @@ export class DemoSeedService {
     const store = await ShapeStore.open(context);
     if ((await store.loadSentences()).length === 0) {
       await store.saveSentences(DEMO_SHAPE_SENTENCE_IDS);
+    }
+  }
+
+  /** Word slots start from three default concepts, so the lower edge is not empty on first read. */
+  private async writeShapeWords(context: common.Context): Promise<void> {
+    const store = await ShapeStore.open(context);
+    if ((await store.loadWords()) === null) {
+      await store.saveWords(DEMO_SHAPE_WORD_KEYS);
     }
   }
 }
