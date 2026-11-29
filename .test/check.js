@@ -6756,8 +6756,9 @@ test('我的形状挂在「我的」顶部，挑选页可挑可清空', () => {
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   assert.ok(routes.includes("SHAPE_PICK: 'shape_pick'"));
   assert.ok(index.includes('ShapePickPage()'));
-  // 形状在身份卡之前，是这一页的第一张卡。
-  assert.ok(view.indexOf('MyShapeCard({') < view.indexOf('IdentityCard({'));
+  // 身份卡在前，合成图在四入口之后，是这一页的第三块。
+  assert.ok(view.indexOf('this.identityBlock()') < view.indexOf('this.shapeBlock()'));
+  assert.ok(view.indexOf('this.shortcutsBlock()') < view.indexOf('this.shapeBlock()'));
   assert.ok(view.includes('refreshToken: this.shapeVersion'));
   assert.ok(view.includes('this.shapeVersion += 1;'));
   assert.ok(card.includes('diameter: THUMB'));
@@ -6804,18 +6805,23 @@ test('我的页首屏三块与三个半模态', () => {
     'mine_entry_lexicon', 'mine_entry_relation', 'mine_entry_rule', 'mine_entry_encounter']) {
     assert.strictEqual(view.includes(gone), false);
   }
-  // 三个入口：设置、数据、关于。
+  // 五个入口：年轮、我的词典、数据与导出、设置、关于；计划与关系从其它位置进入。
+  assert.ok(view.includes("id: 'mine.entry.rings'"));
+  assert.ok(view.includes("id: 'mine.entry.lexicon'"));
   assert.ok(view.includes("id: 'mine.entry.settings'"));
   assert.ok(view.includes("id: 'mine.entry.data'"));
   assert.ok(view.includes("id: 'mine.entry.about'"));
+  assert.strictEqual(view.includes("id: 'mine.entry.plan'"), false);
+  assert.strictEqual(view.includes("id: 'mine.entry.relation'"), false);
+  assert.ok(view.includes("label: '数据与导出'"));
   assert.ok(view.includes('route: ROUTES.SETTINGS'));
   assert.ok(view.includes('route: ROUTES.ANALYTICS'));
-  // 根位置页签用大标题，没有返回键；身份入口沿用原节点。
+  // 根位置页签用大标题，没有返回键；身份入口由整张卡承担。
   assert.ok(view.includes('HdsPageHeader({'));
-  assert.ok(view.includes("actionId: 'mine.why'"));
+  assert.strictEqual(view.includes("actionId: 'mine.why'"), false);
   assert.strictEqual(view.includes('showBack: true'), false);
   assert.strictEqual(view.includes('this.pathStack.pop()'), false);
-  assert.ok(identity.includes("id('identity_card_edit')"));
+  assert.ok(identity.includes("id('mine.identity')"));
   // 半模态互斥：任一半模态打开时首屏入口不响应。
   assert.ok(view.includes('private sheetOpen(): boolean'));
   assert.ok(view.includes('return this.sheetVisible || this.shapeSheetOpen;'));
@@ -6835,9 +6841,9 @@ test('我的页首屏三块与三个半模态', () => {
   assert.ok(view.includes('bundleManager.getBundleInfoForSelf'));
   assert.ok(view.includes('AGPL-3.0'));
   assert.ok(view.includes('所有记录留在本机，导出与备份由你逐次确认。'));
-  // 为什么：标题栏入口与固定正文。
-  assert.ok(view.includes("actionId: 'mine.why'"));
-  assert.ok(view.includes('WhySheet({ body: WHY_SHAPE_GROWS })'));
+  // 图形解释从标题栏撤下，解释正文仍保留在 WhySheet 中。
+  assert.strictEqual(view.includes('WHY_SHAPE_GROWS'), false);
+  assert.strictEqual(view.includes("actionId: 'mine.why'"), false);
   assert.ok(why.includes('图只由痕迹的量与分布长成。空着的时候，图仍然成立。它不评价你，也不催你。'));
   // 旧入口在设置页保留。
   assert.ok(settings.includes("'settings_entry_lexicon'"));

@@ -5,8 +5,6 @@ import { IdentityCard } from '../components/IdentityCard';
 import { MyShapeCard } from '../components/MyShapeCard';
 import { OfficialListCard, OfficialListRow, officialGroupDivider } from '../components/OfficialBlocks';
 import { officialSheetType } from '../components/OfficialSheets';
-import { SectionCard } from '../components/SectionCard';
-import { WhySheet, WHY_SHAPE_GROWS } from '../components/WhySheet';
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
@@ -23,11 +21,9 @@ interface MineEntry {
 
 /** The grouped rows below the shortcuts; about carries no route and opens its own sheet. */
 const MINE_ENTRIES: MineEntry[] = [
-  { id: 'mine.entry.plan', label: '计划', route: ROUTES.PLAN },
-  { id: 'mine.entry.relation', label: '关系', route: ROUTES.RELATION },
   { id: 'mine.entry.rings', label: '年轮', route: ROUTES.YEAR_RINGS },
   { id: 'mine.entry.lexicon', label: '我的词典', route: ROUTES.LEXICON },
-  { id: 'mine.entry.data', label: '数据', route: ROUTES.ANALYTICS },
+  { id: 'mine.entry.data', label: '数据与导出', route: ROUTES.ANALYTICS },
   { id: 'mine.entry.settings', label: '设置', route: ROUTES.SETTINGS },
   { id: 'mine.entry.about', label: '关于', route: '' }
 ];
@@ -106,7 +102,7 @@ export struct MineView {
   }
 
   private sheetHeight(): number {
-    return this.sheetKind === 'why' ? 220 : 240;
+    return 240;
   }
 
   private push(route: string, reloadIdentity: boolean): void {
@@ -143,18 +139,36 @@ export struct MineView {
   @Builder
   shapeBlock() {
     if (this.settings.shapeEnabled) {
-      MyShapeCard({
-        refreshToken: this.shapeVersion,
-        blocked: this.sheetVisible,
-        onSheetChange: (open: boolean) => {
-          this.shapeSheetOpen = open;
-        },
-        onPick: (section: string) => {
-          this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, { section: section }, () => {
-            this.shapeVersion += 1;
-          });
+      OfficialListCard({ cardId: 'mine.shape.card' }) {
+        Column({ space: OfficialTokens.metric.gapVp }) {
+          Text('由痕迹长成的图')
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .width('100%')
+          MyShapeCard({
+            refreshToken: this.shapeVersion,
+            blocked: this.sheetVisible,
+            onSheetChange: (open: boolean) => {
+              this.shapeSheetOpen = open;
+            },
+            onPick: (section: string) => {
+              this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, { section: section }, () => {
+                this.shapeVersion += 1;
+              });
+            }
+          })
         }
-      })
+        .width('100%')
+        .padding({
+          left: OfficialTokens.size.gapL,
+          right: OfficialTokens.size.gapL,
+          top: OfficialTokens.size.gapL,
+          bottom: OfficialTokens.size.gapL
+        })
+        .alignItems(HorizontalAlign.Start)
+      }
     }
   }
 
@@ -238,7 +252,7 @@ export struct MineView {
 
   @Builder
   identityBlock() {
-    SectionCard({ minHeight: OfficialTokens.metric.identityCardVp }) {
+    OfficialListCard({ cardId: 'mine.identity.card' }) {
       IdentityCard({
         showAvatar: true,
         refreshToken: this.identityVersion,
@@ -289,18 +303,9 @@ export struct MineView {
   }
 
   @Builder
-  whySheet() {
-    WhySheet({ body: WHY_SHAPE_GROWS })
-  }
-
-  @Builder
   sheetBody() {
     Column() {
-      if (this.sheetKind === 'why') {
-        this.whySheet()
-      } else {
-        this.aboutSheet()
-      }
+      this.aboutSheet()
     }
     .width('100%')
     .backgroundColor(sheetHex())
@@ -310,12 +315,7 @@ export struct MineView {
   build() {
     Column() {
       HdsPageHeader({
-        title: term('mine'),
-        actionLabel: '为什么',
-        actionId: 'mine.why',
-        onAction: () => {
-          this.openSheet('why');
-        }
+        title: term('mine')
       })
 
       List({ space: OfficialTokens.metric.gapMVp, scroller: this.pageScroller }) {

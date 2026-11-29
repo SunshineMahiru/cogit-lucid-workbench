@@ -1,12 +1,12 @@
 import { fileUri } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
-import { AppTheme, avatarGlyphSize } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { profileCache } from '../profile/ProfileCache';
 import { Profile } from '../profile/Profile';
 import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
 
 /**
- * Read-only identity card: avatar, nickname, title and signature, plus one edit entry.
+ * Read-only identity card: avatar, nickname, label and signature, plus one chevron into the editor.
  * It never navigates on its own; the host decides where the edit entry goes.
  */
 @ComponentV2
@@ -63,6 +63,7 @@ export struct IdentityCard {
     this.profile = profileCache.profile;
   }
 
+  /** Either the chosen picture or a neutral person glyph; the label keeps its own colour. */
   @Builder
   avatar(size: number) {
     if (this.profile.avatarPath.length > 0) {
@@ -71,7 +72,6 @@ export struct IdentityCard {
         .height(size)
         .objectFit(ImageFit.Cover)
         .borderRadius(size / 2)
-        .border({ width: 1, color: AppTheme.color.borderStrong })
         .accessibilityText('头像')
         .onError(() => {
           this.profile = {
@@ -83,78 +83,81 @@ export struct IdentityCard {
           profileCache.set(this.profile);
         })
     } else {
-      Column() {
-        Text(this.profile.nickname.slice(0, 1))
-          .fontSize(avatarGlyphSize(size))
-          .fontColor(AppTheme.color.primary)
+      Stack({ alignContent: Alignment.Center }) {
+        Row()
+          .width(size)
+          .height(size)
+          .backgroundColor(OfficialTokens.color.brand)
+          .opacity(0.12)
+          .borderRadius(size / 2)
+        SymbolGlyph($r('sys.symbol.person_fill'))
+          .fontSize(OfficialTokens.size.tabIcon)
+          .fontColor([OfficialTokens.color.brand])
       }
       .width(size)
       .height(size)
-      .justifyContent(FlexAlign.Center)
-      .backgroundColor(AppTheme.color.tint)
-      .borderRadius(size / 2)
-      .border({ width: 1, color: AppTheme.color.borderSelected })
       .accessibilityText('头像占位')
     }
   }
 
   build() {
-    Column({ space: AppTheme.spacing.s4 }) {
-      Row({ space: AppTheme.spacing.s12 }) {
-        if (this.showAvatar) {
-          this.avatar(48)
-        }
-        Column({ space: AppTheme.spacing.s2 }) {
-          Row({ space: AppTheme.spacing.s6 }) {
-            if (this.profile.nickname.length > 0) {
-              Text(this.profile.nickname)
-                .fontSize(AppTheme.font.title)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(AppTheme.color.text)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .flexShrink(1)
-            }
-            Text(this.profile.title)
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.accentGold)
-              .padding({
-                left: AppTheme.spacing.s6,
-                right: AppTheme.spacing.s6,
-                top: AppTheme.spacing.s2,
-                bottom: AppTheme.spacing.s2
-              })
-              .backgroundColor(AppTheme.color.surfaceWarm)
-              .borderRadius(AppTheme.radius.sm)
-              .flexShrink(0)
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
+    Row({ space: OfficialTokens.metric.gapMVp }) {
+      if (this.showAvatar) {
+        this.avatar(48)
+      }
 
-          Text(this.profile.signature.length > 0 ? this.profile.signature : '写一句留给自己的话')
-            .fontSize(AppTheme.font.body)
-            .fontColor(AppTheme.color.textSecondary)
-            .maxLines(2)
+      Column({ space: OfficialTokens.metric.tightGapVp }) {
+        if (this.profile.nickname.length > 0) {
+          Text(this.profile.nickname)
+            .fontSize(OfficialTokens.font.titleS)
+            .fontWeight(FontWeight.Bold)
+            .lineHeight(OfficialTokens.metric.lineTitle)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
         }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
 
-        Text('编辑')
-          .id('identity_card_edit')
-          .fontSize(AppTheme.font.body)
-          .fontColor(AppTheme.color.primary)
-          .padding({ left: AppTheme.spacing.s8, right: AppTheme.spacing.s4 })
-          .flexShrink(0)
-          .accessibilityText('编辑身份信息')
-          .onClick(() => {
-            this.onEdit();
-          })
+        if (this.profile.title.length > 0) {
+          Text(this.profile.title)
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .maxLines(1)
+            .padding({
+              left: OfficialTokens.size.gapS,
+              right: OfficialTokens.size.gapS,
+              top: OfficialTokens.metric.tightGapVp,
+              bottom: OfficialTokens.metric.tightGapVp
+            })
+            .backgroundColor(OfficialTokens.color.secondary)
+            .borderRadius(OfficialTokens.radius.small)
+        }
+
+        Text(this.profile.signature.length > 0 ? this.profile.signature : '写一句留给自己的话')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
       }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      SymbolGlyph($r('sys.symbol.chevron_forward'))
+        .fontSize(OfficialTokens.size.rowIcon)
+        .fontColor([OfficialTokens.color.iconSecondary])
     }
+    .id('mine.identity')
     .width('100%')
+    .constraintSize({ minHeight: OfficialTokens.metric.identityCardVp })
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText('身份信息，打开编辑')
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      this.onEdit();
+    })
   }
 }
