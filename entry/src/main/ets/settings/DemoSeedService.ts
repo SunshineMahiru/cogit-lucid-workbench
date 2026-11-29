@@ -9,6 +9,7 @@ import { PredictionDao } from '../db/dao/PredictionDao';
 import { ReviewResultDao } from '../db/dao/ReviewResultDao';
 import { StatusRecordDao } from '../db/dao/StatusRecordDao';
 import { ShapeStore } from './ShapeStore';
+import { ProfileStore } from '../profile/ProfileStore';
 import {
   DEMO_SEED_ROW_COUNT,
   DEMO_SHAPE_SENTENCE_IDS,
@@ -114,6 +115,7 @@ export class DemoSeedService {
       inserted += await this.writeReview();
       await this.writeShapeSentences(context);
       await this.writeShapeWords(context);
+      await this.writeProfile(context);
     } catch (error) {
       const failure = error as Error;
       return {
@@ -296,5 +298,20 @@ export class DemoSeedService {
     if ((await store.loadWords()) === null) {
       await store.saveWords(DEMO_SHAPE_WORD_KEYS);
     }
+  }
+
+  /** A synthetic name fills the identity card only when the author has not named themselves. */
+  private async writeProfile(context: common.Context): Promise<void> {
+    const store = await ProfileStore.open(context);
+    const current = await store.load();
+    if (current.nickname.length > 0) {
+      return;
+    }
+    await store.save({
+      nickname: '拾光',
+      signature: current.signature,
+      title: current.title,
+      avatarPath: ''
+    });
   }
 }

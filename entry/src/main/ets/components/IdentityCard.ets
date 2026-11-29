@@ -118,7 +118,7 @@ export struct IdentityCard {
             .width('100%')
         }
 
-        if (this.profile.title.length > 0) {
+        if (this.profile.title.length > 0 && this.profile.title !== '未命名') {
           Text(this.profile.title)
             .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineNote)
