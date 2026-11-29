@@ -1,4 +1,3 @@
-import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppTheme, FONT_WEIGHT, LINE_HEIGHT, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
@@ -187,21 +186,6 @@ export struct YearRingsPage {
       return 400;
     }
     return 640;
-  }
-
-  private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    return [
-      {
-        content: {
-          label: '更多',
-          type: TextStyleMode.NORMAL,
-          componentId: 'rings.more.entry',
-          action: () => {
-            this.openSheet('more');
-          }
-        }
-      }
-    ];
   }
 
   private exportEnabled(): boolean {
@@ -765,7 +749,12 @@ export struct YearRingsPage {
       content: () => {
         this.pageBody();
       },
-      menuItems: this.pageMenuItems(),
+      actionLabel: '更多',
+      actionId: 'rings.more.entry',
+      actionSymbol: $r('sys.symbol.more'),
+      onAction: () => {
+        this.openSheet('more');
+      },
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
       }

@@ -16,7 +16,13 @@ export struct AppDestination {
   /** Routes with a fully custom layout keep the bar hidden. */
   @Param hideTitleBar: boolean = false;
   @BuilderParam content: () => void = this.emptyContent;
+  /** Legacy text actions; new pages pass one round symbol action instead. */
   @Param menuItems: Array<HdsNavigationMenuItemOptions> = [];
+  @Param actionLabel: string = '';
+  @Param actionId: string = '';
+  @Param actionSymbol: Resource | undefined = undefined;
+  @Event onAction: () => void = () => {
+  };
   @Event onDestinationReady: (context: NavDestinationContext) => void = () => {
   };
   @Event onDestinationShown: () => void = () => {
@@ -48,6 +54,12 @@ export struct AppDestination {
       backId: 'nav.destination.back',
       onBack: () => {
         this.goBack();
+      },
+      actionLabel: this.actionLabel,
+      actionId: this.actionId,
+      actionSymbol: this.actionSymbol,
+      onAction: () => {
+        this.onAction();
       },
       menuItems: this.menuItems
     })

@@ -7618,7 +7618,11 @@ test('判断详情首屏与证据二级页', () => {
   assert.ok(why.includes('WHY_WEAK_SOURCES'));
   assert.ok(why.includes('两个弱来源不构成一个强来源。组合上限取最大值，不取和。证据类别决定结论能有多强，改不了这一点。'));
   assert.ok(why.includes("id('why.sheet')"));
-  assert.strictEqual(page.split('bindSheet(').length - 1, 0);
+  // 标题栏只留一个图标溢出键，计划与修改收进半模态。
+  assert.ok(page.includes("actionSymbol: $r('sys.symbol.more')"));
+  assert.ok(page.includes("'claim.menu.plan'"));
+  assert.ok(page.includes("'claim.menu.revise'"));
+  assert.strictEqual(page.split('bindSheet(').length - 1, 1);
   // 证据入口进入二级页，返回回到详情。
   assert.ok(page.includes('this.navStack.pushPathByName(ROUTES.PREDICTION_INFO, params)'));
   assert.ok(routes.includes("PREDICTION_INFO: 'prediction_info'"));
@@ -7832,7 +7836,7 @@ test('对话首屏三块、三档与半模态', () => {
   const nextMonth = countTurn(modeled, '2026-12', 'template');
   assert.deepStrictEqual(nextMonth, { month: '2026-12', turns: 1, usedModel: false });
   // 为什么默认用模板：解释入口按设计撤下，固定正文仍在 WhySheet。
-  assert.ok(page.includes("label: '更多'"));
+  assert.ok(page.includes("actionLabel: '更多'"));
   assert.strictEqual(page.includes("label: '为什么'"), false);
   assert.strictEqual(page.includes('WHY_CHAT_TEMPLATE'), false);
   assert.ok(why.includes('WHY_CHAT_TEMPLATE'));

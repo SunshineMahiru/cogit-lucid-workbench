@@ -1,5 +1,4 @@
 import { curves } from '@kit.ArkUI';
-import { HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
@@ -183,11 +182,7 @@ export struct GatePage {
   }
 
   private sheetHeight(): number {
-    return 640;
-  }
-
-  private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    return [];
+    return this.sheetKind === 'menu' ? 200 : 640;
   }
 
   /** The one line of state under the question. */
@@ -1105,47 +1100,6 @@ export struct GatePage {
     }
   }
 
-  /** Two quiet entries at the top right: every door, and the drift panel. */
-  @Builder
-  iconAction(kind: string) {
-    Stack() {
-      if (kind === 'all') {
-        Column({ space: 4 }) {
-          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
-          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
-          Row().width(16).height(1.5).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
-        }
-      } else {
-        Row({ space: 5 }) {
-          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
-          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
-          Row().width(3).height(3).backgroundColor(AppTheme.color.inkQuiet).borderRadius(AppTheme.radius.xs)
-        }
-      }
-    }
-    .id(kind === 'all' ? 'gate.all.entry' : 'gate.more.entry')
-    .width(AppTheme.spacing.touch)
-    .height(AppTheme.spacing.touch)
-    .accessibilityText(kind === 'all' ? '全部门' : '更多')
-    .onClick(() => {
-      if (this.sheetOpen()) {
-        return;
-      }
-      this.openSheet(kind);
-    })
-  }
-
-  @Builder
-  toolRow() {
-    Row() {
-      Blank()
-      this.iconAction('all')
-      this.iconAction('more')
-    }
-    .width('100%')
-    .alignItems(VerticalAlign.Center)
-  }
-
   @Builder
   loadSkeleton() {
     Column({ space: OfficialTokens.metric.gapVp }) {
@@ -1356,7 +1310,6 @@ export struct GatePage {
   body() {
     Scroll(this.scroller) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
-        this.toolRow()
         if (this.isLoading) {
           this.loadSkeleton()
         } else if (this.loadFailed) {
@@ -1518,13 +1471,48 @@ export struct GatePage {
 
   @Builder
   sheetBody() {
-    if (this.sheetKind === 'all') {
+    if (this.sheetKind === 'menu') {
+      this.menuSheet()
+    } else if (this.sheetKind === 'all') {
       this.allGatesSheet()
     } else if (this.sheetKind === 'conclusion') {
       this.conclusionSheet()
     } else if (this.sheetKind === 'more') {
       this.moreSheet()
     }
+  }
+
+  /** The title bar's one icon: every door, or the drift note that used to sit beside it. */
+  @Builder
+  menuSheet() {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      this.menuRow('gate.menu.all', '全部门', 'all')
+      this.menuRow('gate.menu.more', '更多', 'more')
+    }
+    .width('100%')
+    .padding({ top: OfficialTokens.size.gapL, bottom: OfficialTokens.size.gapL })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  menuRow(rowId: string, label: string, kind: string) {
+    Row() {
+      Text(label)
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .layoutWeight(1)
+    }
+    .id(rowId)
+    .width('100%')
+    .height(OfficialTokens.metric.listRowVp)
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(label)
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      this.sheetKind = kind;
+    })
   }
 
   @Builder
@@ -1557,7 +1545,12 @@ export struct GatePage {
       content: () => {
         this.pageBody();
       },
-      menuItems: this.pageMenuItems(),
+      actionLabel: '更多',
+      actionId: 'gate.more.entry',
+      actionSymbol: $r('sys.symbol.more'),
+      onAction: () => {
+        this.openSheet('menu');
+      },
       onDestinationReady: (context: NavDestinationContext) => {
         if (context.pathInfo.param === undefined) {
           return;

@@ -3,7 +3,6 @@ import { MetaStateStore } from '../settings/MetaStateStore';
 import { ReviewForm } from '../components/ReviewForm';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
-import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { AppDestination } from '../components/AppDestination';
 import { ROUTES } from '../navigation/Routes';
 import { ChatEntryParams, PlanNodeParams, ReviewRouteParams } from '../navigation/RouteParams';
@@ -57,19 +56,6 @@ export struct ReviewPage {
     }
   }
 
-  private actionsMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    return [{
-      content: {
-        label: '更多',
-        type: TextStyleMode.NORMAL,
-        componentId: 'review_menu_more',
-        action: () => {
-          this.actionsVisible = true;
-        }
-      }
-    }];
-  }
-
   private openRoute(route: string, params: ReviewEntryParams = {}): void {
     if (this.navStack === null) {
       return;
@@ -120,7 +106,12 @@ export struct ReviewPage {
       content: () => {
         this.reviewBody();
       },
-      menuItems: this.actionsMenuItems(),
+      actionLabel: '更多',
+      actionId: 'review.more.entry',
+      actionSymbol: $r('sys.symbol.more'),
+      onAction: () => {
+        this.actionsVisible = true;
+      },
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         this.planId = '';

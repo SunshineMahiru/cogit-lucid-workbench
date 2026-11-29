@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { AppTheme, sheetHex } from '../theme/AppTheme';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
-import { HdsActionBar, ActionBarStyle, HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
+import { HdsActionBar, ActionBarStyle } from '@kit.UIDesignKit';
 import { ColorMetrics, LengthMetrics } from '@kit.ArkUI';
 import { actionBarStyle } from '../theme/HdsStyle';
 import { AppDestination } from '../components/AppDestination';
@@ -311,22 +311,6 @@ export struct ChatPage {
       return 320;
     }
     return 420;
-  }
-
-  /** One page action: the ledger, the reply tier and the material that rides along. */
-  private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    return [
-      {
-        content: {
-          label: '更多',
-          type: TextStyleMode.NORMAL,
-          componentId: 'chat.more',
-          action: () => {
-            this.openSheet('more');
-          }
-        }
-      }
-    ];
   }
 
   /** The tab row switches the answering provider; a switch asks for confirmation again. */
@@ -1271,7 +1255,12 @@ export struct ChatPage {
       content: () => {
         this.pageBody();
       },
-      menuItems: this.pageMenuItems(),
+      actionLabel: '更多',
+      actionId: 'chat.more.entry',
+      actionSymbol: $r('sys.symbol.more'),
+      onAction: () => {
+        this.openSheet('more');
+      },
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param !== undefined) {

@@ -10,9 +10,9 @@ import { PredictionDetailParams, PredictionSettleParams, PredictionCreateParams,
 import { PlanLinkModule } from '../model/PlanLinkModule';
 import { ROUTES } from '../navigation/Routes';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { officialSheetType } from '../components/OfficialSheets';
 import { SurfaceFace } from '../theme/Surface';
 import { OfficialStatusPill, OfficialStatusTone } from '../components/OfficialStatusPill';
-import { HdsNavigationMenuItemOptions, TextStyleMode } from '@kit.UIDesignKit';
 import { common } from '@kit.AbilityKit';
 import { AppDestination } from '../components/AppDestination';
 import { OfficialPrimaryButton } from '../components/OfficialButtons';
@@ -52,6 +52,7 @@ export struct PredictionDetailPage {
   /** The claim projected from this prediction, when one exists; carries the probability band. */
   @Local claim: Claim | null = null;
   @Local evidence: EvidenceItem[] = [];
+  @Local actionsVisible: boolean = false;
   private claimScope: ClaimScope = 'my_model';
   private navStack: NavPathStack | null = null;
   private lastId: string = '';
@@ -93,13 +94,6 @@ export struct PredictionDetailPage {
       label: this.detail.target
     };
     this.navStack.pushPathByName(ROUTES.PLAN_ATTACH, params);
-  }
-
-  private pageMenuItems(): Array<HdsNavigationMenuItemOptions> {
-    return [
-      { content: { label: '计划', type: TextStyleMode.NORMAL, componentId: 'prediction_detail_menu_plan', action: () => { this.openAttach(); } } },
-      { content: { label: '修改', type: TextStyleMode.NORMAL, componentId: 'prediction_detail_menu_revise', action: () => { this.openRevise(); } } }
-    ];
   }
 
   private async load(id: string): Promise<void> {
@@ -244,7 +238,12 @@ export struct PredictionDetailPage {
       content: () => {
         this.predictionDetailBody();
       },
-      menuItems: this.pageMenuItems(),
+      actionLabel: '更多',
+      actionId: 'claim.more.entry',
+      actionSymbol: $r('sys.symbol.more'),
+      onAction: () => {
+        this.actionsVisible = true;
+      },
       onDestinationReady: (context: NavDestinationContext) => {
         this.navStack = context.pathStack;
         if (context.pathInfo.param === undefined) {
@@ -525,6 +524,52 @@ export struct PredictionDetailPage {
     .margin({ top: OfficialTokens.size.gapL })
   }
 
+  /** The title bar's one icon opens the two management actions that used to sit beside it. */
+  @Builder
+  actionsSheet() {
+    Column({ space: OfficialTokens.metric.gapVp }) {
+      Text('更多')
+        .fontSize(OfficialTokens.font.titleS)
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+      this.actionRow('claim.menu.plan', '加入计划', () => {
+        this.actionsVisible = false;
+        this.openAttach();
+      })
+      this.actionRow('claim.menu.revise', '修改这条判断', () => {
+        this.actionsVisible = false;
+        this.openRevise();
+      })
+    }
+    .width('100%')
+    .padding({ top: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapL })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  actionRow(rowId: string, label: string, action: () => void) {
+    Row() {
+      Text(label)
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .layoutWeight(1)
+    }
+    .id(rowId)
+    .width('100%')
+    .height(OfficialTokens.metric.listRowVp)
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityText(label)
+    .clickEffect({ level: ClickEffectLevel.LIGHT })
+    .onClick(() => {
+      action();
+    })
+  }
+
   @Builder
   predictionDetailBody() {
     Stack({ alignContent: Alignment.Bottom }) {
@@ -627,5 +672,14 @@ export struct PredictionDetailPage {
     }
     .width('100%')
     .height('100%')
+    .bindSheet($$this.actionsVisible, this.actionsSheet(), {
+      detents: [220],
+      detentSelection: 220,
+      dragBar: true,
+      showClose: true,
+      preferType: officialSheetType(this.getUIContext()),
+      maskColor: OfficialTokens.color.mask,
+      backgroundColor: OfficialTokens.color.sheet
+    })
   }
 }
