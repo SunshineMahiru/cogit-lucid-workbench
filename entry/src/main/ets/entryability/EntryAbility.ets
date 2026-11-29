@@ -3,7 +3,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { DbHelper } from '../db/DbHelper';
 import { appHealth } from '../app/AppHealth';
-import { applyInk, applyTheme, AppTheme, canvasHex, resolveColorHex, THEME_FALLBACK, withAlpha } from '../theme/AppTheme';
+import { applyInk, applyTheme, AppTheme, canvasHex, resolveColorHex, THEME_FALLBACK } from '../theme/AppTheme';
 import { notifyPageBackgroundChanged } from '../settings/PageBackgroundBus';
 import { DebugFaults } from '../app/DebugFaults';
 import BuildProfile from 'BuildProfile';
@@ -65,9 +65,10 @@ export default class EntryAbility extends UIAbility {
     });
     windowStage.getMainWindow().then((mainWindow: window.Window) => {
       this.mainWindow = mainWindow;
-      // The page owns the surface colour, so the window itself stays transparent.
+      // The window carries the page colour itself: the custom page background is gone, and an
+      // opaque base keeps the task snapshot free of an unpainted strip above the gesture bar.
       const windowBase = canvasHex(AppTheme.color.page, this.context, THEME_FALLBACK.page, THEME_FALLBACK.pageDark);
-      mainWindow.setWindowBackgroundColor(withAlpha(windowBase, 0));
+      mainWindow.setWindowBackgroundColor(windowBase);
       // Shrink the page instead of shifting it, so fixed bottom actions stay above the keyboard.
       mainWindow.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
       this.applySystemBar(this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
