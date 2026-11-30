@@ -13,8 +13,6 @@ export struct HdsPageHeader {
   @Param title: string = '';
   /** Secondary pages use the default bar height and the secondary title size. */
   @Param secondary: boolean = false;
-  /** Extra line under a primary title; the trace page shows today's date here. */
-  @Param subtitle: string = '';
   @Param showBack: boolean = false;
   @Param backId: string = 'nav.destination.back';
   @Event onBack: () => void = () => {
@@ -105,25 +103,19 @@ export struct HdsPageHeader {
   }
 
   build() {
-    Column() {
-      Row({ space: OfficialTokens.metric.gapVp }) {
+    Row({ space: OfficialTokens.metric.gapVp }) {
       if (this.showBack) {
         this.backControl()
       }
-      Column({ space: OfficialTokens.metric.tightGapVp }) {
-        Text(this.title)
-          .id('nav.destination.title')
-          .fontSize(this.titleSize())
-          .fontWeight(FontWeight.Bold)
-          .lineHeight(OfficialTokens.metric.lineTitle)
-          .fontColor(OfficialTokens.color.titleBarText)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-      .justifyContent(FlexAlign.Center)
+      Text(this.title)
+        .id('nav.destination.title')
+        .fontSize(this.titleSize())
+        .fontWeight(FontWeight.Bold)
+        .lineHeight(OfficialTokens.metric.lineTitle)
+        .fontColor(OfficialTokens.color.titleBarText)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
 
       if (this.actionLabel.length > 0) {
         this.actionControl(this.actionId, this.actionLabel, this.actionSymbol, this.onAction)
@@ -131,27 +123,14 @@ export struct HdsPageHeader {
       ForEach(this.menuItems, (item: HdsNavigationMenuItemOptions) => {
         this.actionControl(item.content?.componentId ?? '', this.menuLabel(item), undefined, item.content?.action)
       }, (item: HdsNavigationMenuItemOptions, index: number) => `${item.content?.componentId ?? ''}_${index}`)
-      }
-      .width('100%')
-      .height(this.barHeight())
-      .alignItems(VerticalAlign.Center)
-
-      if (!this.secondary && this.subtitle.length > 0) {
-        Text(this.subtitle)
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(24)
-          .fontColor(OfficialTokens.color.textSecondary)
-          .maxLines(1)
-          .width('100%')
-          .margin({ top: 4 })
-      }
     }
     .width('100%')
+    .height(this.barHeight())
     .padding({
-      left: OfficialTokens.metric.contentInsetVp,
-      right: OfficialTokens.metric.contentInsetVp
+      left: OfficialTokens.size.pageStart,
+      right: OfficialTokens.size.pageEnd
     })
-    .alignItems(HorizontalAlign.Start)
+    .alignItems(VerticalAlign.Center)
     .backgroundBlurStyle(this.barBlur())
     .backgroundColor(Color.Transparent)
   }

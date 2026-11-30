@@ -33,6 +33,8 @@ export struct WorkbenchShell {
   @Local backgroundKey: string = tabItemAt(0).backgroundKey;
   /** Height of the bottom gesture bar in vp; the bar grows by it so labels stay above it. */
   @Local bottomInset: number = 0;
+  /** Floating capsule width: the window width minus the design's 16 vp side margins. */
+  @Local barWidthVp: number = 328;
   @Local tabLabels: string[] = TAB_ITEMS.map((item: TabItem): string => item.label);
   /** Content index of the two-content tab container, mirrored from the position index. */
   @Local contentIndex: number = 0;
@@ -105,6 +107,9 @@ export struct WorkbenchShell {
       const area = host.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
       const height = this.getUIContext().px2vp(area.bottomRect.height);
       this.bottomInset = height > 0 ? height : 0;
+      const rect = host.getWindowProperties().windowRect;
+      const width = this.getUIContext().px2vp(rect.width);
+      this.barWidthVp = width > 64 ? width - 32 : 328;
     } catch (error) {
       this.bottomInset = 0;
     }
@@ -254,14 +259,19 @@ export struct WorkbenchShell {
           .tabBar(this.tabCell(tabIndex(TabKey.MINE), 'shell.tab.mine'))
         }
         .barPosition(this.sideNav ? BarPosition.Start : BarPosition.End)
-        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : '100%')
+        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : this.barWidthVp)
         .barHeight(OfficialTokens.metric.tabBarVp)
         .barBackgroundColor(this.sideNav ? OfficialTokens.color.tabBar : Color.Transparent)
         .barMode(BarMode.Fixed)
         .barOverlap(!this.sideNav)
         .barFloatingStyle(this.sideNav ? undefined : {
           barSideMargin: OfficialTokens.size.gapL,
-          barBottomMargin: this.bottomInset + OfficialTokens.metric.gapVp,
+          barBottomMargin: this.bottomInset + 19,
+          barWidth: {
+            smallWidth: this.barWidthVp,
+            mediumWidth: this.barWidthVp,
+            largeWidth: this.barWidthVp
+          },
           systemMaterialEffect: {
             materialType: hdsMaterial.MaterialType.IMMERSIVE,
             materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE

@@ -622,12 +622,17 @@ export struct LimitView {
   build() {
     Column() {
       HdsPageHeader({
-        title: '限度',
-        subtitle: '先看清现在还能承受多少'
+        title: '限度'
       })
 
       Scroll(this.pageScroller) {
         Column({ space: OfficialTokens.metric.gapLVp }) {
+          Text('先看清现在还能承受多少')
+            .id('limit.header.note')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(24)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
           if (this.splitWide) {
             GridRow({
               columns: 12,

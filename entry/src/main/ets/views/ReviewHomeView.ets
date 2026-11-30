@@ -42,12 +42,18 @@ export struct ReviewHomeView {
   build() {
     Column() {
       HdsPageHeader({
-        title: term('review'),
-        subtitle: '一次只回答一个问题'
+        title: term('review')
       })
 
       Scroll(this.pageScroller) {
         Column() {
+          Text('一次只回答一个问题')
+            .id('review.header.note')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(24)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+            .margin({ bottom: OfficialTokens.metric.gapMVp })
           ReviewStartCard({
             onStart: () => {
               this.startRun();
