@@ -109,7 +109,7 @@ export struct MineView {
       OfficialListCard({ cardId: 'mine.shape.card' }) {
         Column({ space: OfficialTokens.metric.gapMVp }) {
           Text('由痕迹长成的图')
-            .fontSize(OfficialTokens.font.subtitleL)
+            .fontSize(OfficialTokens.font.subtitleM)
             .fontWeight(FontWeight.Medium)
             .lineHeight(OfficialTokens.metric.lineSubtitle)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -156,9 +156,8 @@ export struct MineView {
             }
           }) {
             Text(entry.label)
-              .fontSize(OfficialTokens.font.subtitleL)
-              .fontWeight(FontWeight.Medium)
-              .lineHeight(OfficialTokens.metric.lineSubtitle)
+              .fontSize(OfficialTokens.font.bodyM)
+              .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -240,11 +239,7 @@ export struct MineView {
   }
 
   build() {
-    Column() {
-      HdsPageHeader({
-        title: term('mine')
-      })
-
+    Stack() {
       List({ space: OfficialTokens.metric.gapLVp, scroller: this.pageScroller }) {
         ListItem() {
           this.identityBlock()
@@ -260,18 +255,23 @@ export struct MineView {
         this.entriesRow()
       }
       .width('100%')
-      .layoutWeight(1)
+      .height('100%')
       .padding({
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
-        top: OfficialTokens.metric.contentInsetVp,
+        top: 60,
         bottom: this.bottomInset
       })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Auto)
+
+      HdsPageHeader({
+        title: term('mine')
+      })
     }
     .width('100%')
     .height('100%')
+    .alignContent(Alignment.Top)
     .backgroundColor(Color.Transparent)
   }
 }

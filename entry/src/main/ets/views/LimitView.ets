@@ -346,7 +346,6 @@ export struct LimitView {
       Text('重试')
         .id(retryId)
         .fontSize(OfficialTokens.font.bodyM)
-        .fontWeight(FontWeight.Medium)
         .fontColor(OfficialTokens.color.brand)
         .constraintSize({ minHeight: OfficialTokens.size.touch })
         .clickEffect({ level: ClickEffectLevel.LIGHT })
@@ -363,15 +362,14 @@ export struct LimitView {
   bodyReadingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
     Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(this.readingValue(kind))
-        .fontSize(OfficialTokens.font.bodyL)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
       Text(label)
         .id('limit.body.reading.column')
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -396,7 +394,7 @@ export struct LimitView {
     }) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text('身体')
-          .fontSize(OfficialTokens.font.subtitleL)
+          .fontSize(OfficialTokens.font.subtitleM)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -430,7 +428,7 @@ export struct LimitView {
                 .fontColor([OfficialTokens.color.alert])
               Text(this.bodyAlertLine())
                 .id('limit.card.body.state')
-                .fontSize(OfficialTokens.font.bodyM)
+                .fontSize(OfficialTokens.font.bodyS)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.alert)
                 .maxLines(1)
@@ -452,14 +450,13 @@ export struct LimitView {
   costColumn(dimension: CostDimension) {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(costDimensionText(dimension))
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       Text(this.dimensionValue(dimension))
-        .fontSize(OfficialTokens.font.bodyL)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -484,7 +481,7 @@ export struct LimitView {
     }) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text('代价')
-          .fontSize(OfficialTokens.font.subtitleL)
+          .fontSize(OfficialTokens.font.subtitleM)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -559,7 +556,7 @@ export struct LimitView {
               .fontColor([OfficialTokens.color.iconSecondary])
             Text(this.gateHeadline())
               .id('limit.card.gate.headline')
-              .fontSize(OfficialTokens.font.subtitleL)
+              .fontSize(OfficialTokens.font.subtitleM)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)
@@ -572,7 +569,7 @@ export struct LimitView {
 
           Text(this.gateSubline())
             .id('limit.card.gate.subline')
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textSecondary)
             .maxLines(1)
@@ -581,7 +578,7 @@ export struct LimitView {
 
           Text('到期后会出现在痕迹里')
             .id('limit.card.gate.note')
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textTertiary)
             .maxLines(1)
@@ -598,13 +595,12 @@ export struct LimitView {
   monitorEntry() {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text('监控强度')
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textSecondary)
         .layoutWeight(1)
       Text(this.meta === null ? '完整' : monitorLevelText(this.meta.monitorLevel))
-        .fontSize(OfficialTokens.font.bodyL)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.brand)
     }
@@ -620,11 +616,7 @@ export struct LimitView {
   }
 
   build() {
-    Column() {
-      HdsPageHeader({
-        title: '限度'
-      })
-
+    Stack() {
       Scroll(this.pageScroller) {
         Column({ space: OfficialTokens.metric.gapLVp }) {
           Text('先看清现在还能承受多少')
@@ -667,19 +659,24 @@ export struct LimitView {
         .width('100%')
       }
       .width('100%')
-      .layoutWeight(1)
+      .height('100%')
       .scrollBar(BarState.Auto)
       .align(Alignment.Top)
       .padding({
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
-        top: OfficialTokens.size.gapM,
+        top: 60,
         bottom: this.bottomInset
       })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+
+      HdsPageHeader({
+        title: '限度'
+      })
     }
     .width('100%')
     .height('100%')
+    .alignContent(Alignment.Top)
     .backgroundColor(Color.Transparent)
     .onAreaChange((_oldArea: Area, _newArea: Area) => {
       this.applyWindowBand();

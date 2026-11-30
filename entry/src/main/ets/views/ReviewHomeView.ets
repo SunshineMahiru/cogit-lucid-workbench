@@ -40,11 +40,7 @@ export struct ReviewHomeView {
   }
 
   build() {
-    Column() {
-      HdsPageHeader({
-        title: term('review')
-      })
-
+    Stack() {
       Scroll(this.pageScroller) {
         Column() {
           Text('一次只回答一个问题')
@@ -70,12 +66,18 @@ export struct ReviewHomeView {
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
-      .layoutWeight(1)
+      .height('100%')
+      .padding({ top: 60 })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Off)
       .align(Alignment.Top)
+
+      HdsPageHeader({
+        title: term('review')
+      })
     }
     .width('100%')
     .height('100%')
+    .alignContent(Alignment.Top)
   }
 }

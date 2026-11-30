@@ -197,7 +197,7 @@ export struct TraceView {
     Row() {
       Text('今天')
         .id('trace.entry.today')
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.textSecondary)
         .height(OfficialTokens.size.touch)
         .accessibilityText('今天的读数')
@@ -210,7 +210,7 @@ export struct TraceView {
       Blank()
       Text('更多')
         .id('trace.entry.more')
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.textSecondary)
         .height(OfficialTokens.size.touch)
         .accessibilityText('更多入口')
@@ -230,7 +230,7 @@ export struct TraceView {
   dueRow() {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.dueLabel())
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -282,7 +282,6 @@ export struct TraceView {
           .fontColor([OfficialTokens.color.textTertiary])
         Text(`${securityLevelText(item.level)} · 仅显示日期`)
           .fontSize(OfficialTokens.font.bodyM)
-          .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
         Blank()
@@ -302,7 +301,7 @@ export struct TraceView {
           .width(OfficialTokens.metric.timeColumnVp)
           .maxLines(1)
         Text(item.summary.length > 0 ? item.summary : item.title)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(1)
@@ -391,7 +390,7 @@ export struct TraceView {
       Column() {
         Text('最近痕迹')
           .id('trace.recent.title')
-          .fontSize(18)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -436,8 +435,7 @@ export struct TraceView {
         if (this.dueLine === null && this.dueLetterCount > 0) {
           Text(this.dueLabel())
             .id('trace.due.letter')
-            .fontSize(OfficialTokens.font.bodyL)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(24)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
@@ -487,63 +485,60 @@ export struct TraceView {
 
   build() {
     Stack() {
-      Column() {
-        HdsPageHeader({
-          title: '痕迹'
-        })
-
-        List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
-          ListItem() {
-            Text(this.dateLabel())
-              .id('trace.header.date')
-              .fontSize(OfficialTokens.font.bodyM)
-              .lineHeight(24)
-              .fontColor(OfficialTokens.color.textSecondary)
-              .width('100%')
-              .padding({
-                left: OfficialTokens.metric.contentInsetVp,
-                right: OfficialTokens.metric.contentInsetVp
-              })
-          }
-          ListItem() {
-            QuickCaptureBar({
-              inputId: 'trace_capture_input',
-              saveId: 'trace_capture_save',
-              actionLabel: '记下',
-              placeholder: '此刻发生了什么',
-              hint: '',
-              onSaved: () => {
-                this.loadNotes();
-              }
+      List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
+        ListItem() {
+          Text(this.dateLabel())
+            .id('trace.header.date')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(24)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+            .padding({
+              left: OfficialTokens.metric.contentInsetVp,
+              right: OfficialTokens.metric.contentInsetVp
             })
-              .margin({
-                left: OfficialTokens.metric.contentInsetVp,
-                right: OfficialTokens.metric.contentInsetVp
-              })
-          }
-          ListItem() {
-            this.entryRow()
-          }
-          ListItem() {
-            this.recentCard()
-          }
-          .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
-          ListItem() {
-            this.reReadCard()
-          }
-          .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
         }
-        .width('100%')
-        .layoutWeight(1)
-        .padding({ top: 4, bottom: this.bottomInset })
-        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
-        .scrollBar(BarState.Off)
+        ListItem() {
+          QuickCaptureBar({
+            inputId: 'trace_capture_input',
+            saveId: 'trace_capture_save',
+            actionLabel: '记下',
+            placeholder: '此刻发生了什么',
+            hint: '',
+            onSaved: () => {
+              this.loadNotes();
+            }
+          })
+            .margin({
+              left: OfficialTokens.metric.contentInsetVp,
+              right: OfficialTokens.metric.contentInsetVp
+            })
+        }
+        ListItem() {
+          this.entryRow()
+        }
+        ListItem() {
+          this.recentCard()
+        }
+        .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+        ListItem() {
+          this.reReadCard()
+        }
+        .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
       }
       .width('100%')
       .height('100%')
+      .padding({ top: 60, bottom: this.bottomInset })
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      .scrollBar(BarState.Off)
+
+      HdsPageHeader({
+        title: '痕迹'
+      })
     }
     .width('100%')
     .height('100%')
+    .alignContent(Alignment.Top)
     .bindSheet($$this.moreVisible, this.moreSheet(), {
       detents: [OfficialTokens.metric.mediumSheetHeight, SheetSize.LARGE],
       detentSelection: OfficialTokens.metric.mediumSheetHeight,
