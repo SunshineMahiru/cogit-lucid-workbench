@@ -340,6 +340,7 @@ export struct WorkbenchShell {
     .width('100%')
     .height('100%')
     .backgroundColor(OfficialTokens.color.page)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     .onAreaChange((_oldArea: Area, _newArea: Area) => {
       this.applyNavPlacement();
     })
