@@ -18,6 +18,9 @@ import { windowBand } from '../theme/WindowMetrics';
 
 const TAB_BAR = tabBarStyle();
 
+/** Cell ids of the self-drawn capsule, in content order. */
+const TAB_CELL_IDS: string[] = ['trace', 'run', 'limit', 'mine'];
+
 /**
  * Shell of the four root positions: trace, review, limit and mine share the bottom bar equally.
  * Each position owns its page; the selected index is owned by the host so a page-level back press
@@ -105,9 +108,11 @@ export struct WorkbenchShell {
     try {
       const host = await window.getLastWindow(context);
       const area = host.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
-      const height = this.getUIContext().px2vp(area.bottomRect.height);
-      this.bottomInset = height > 0 ? height : 0;
       const rect = host.getWindowProperties().windowRect;
+      const screenVp = this.getUIContext().px2vp(rect.height);
+      const indicatorTop = area.bottomRect.top > 0 ? this.getUIContext().px2vp(area.bottomRect.top) : screenVp;
+      const reserve = screenVp - indicatorTop;
+      this.bottomInset = reserve >= 0 && reserve < screenVp ? reserve : 0;
       const width = this.getUIContext().px2vp(rect.width);
       this.barWidthVp = width > 64 ? width - 32 : 328;
     } catch (error) {
@@ -196,6 +201,41 @@ export struct WorkbenchShell {
     this.tabLabels = TAB_ITEMS.map((item: TabItem): string => term(item.termKey));
   }
 
+  /** The design's floating capsule, drawn by the shell so its bottom gap follows the sheet. */
+  @Builder
+  bottomCapsule() {
+    Row() {
+      ForEach(TAB_CELL_IDS, (id: string, index: number) => {
+        Column({ space: 2 }) {
+          SymbolGlyph(this.tabIcon(index))
+            .fontSize(18)
+            .fontColor([this.contentIndex === index ? OfficialTokens.color.brand : OfficialTokens.color.tabIconOff])
+          Text(this.tabLabel(index))
+            .fontSize(12)
+            .fontColor(this.contentIndex === index ? OfficialTokens.color.brand : OfficialTokens.color.tabTextOff)
+            .maxLines(1)
+        }
+        .id(`shell.tab.${id}`)
+        .layoutWeight(1)
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .accessibilityText(this.tabLabel(index))
+        .onClick(() => {
+          if (index === this.contentIndex) {
+            requestTabTop(keyAtContentIndex(index));
+            return;
+          }
+          this.controller.changeIndex(index);
+        })
+      }, (id: string) => id)
+    }
+    .width(this.barWidthVp)
+    .height(OfficialTokens.metric.tabBarVp)
+    .backgroundColor(OfficialTokens.color.tabBar)
+    .borderRadius(OfficialTokens.metric.tabBarVp / 2)
+    .margin({ bottom: 19 })
+  }
+
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       PageBackground({ route: this.backgroundKey })
@@ -259,24 +299,11 @@ export struct WorkbenchShell {
           .tabBar(this.tabCell(tabIndex(TabKey.MINE), 'shell.tab.mine'))
         }
         .barPosition(this.sideNav ? BarPosition.Start : BarPosition.End)
-        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : this.barWidthVp)
-        .barHeight(OfficialTokens.metric.tabBarVp)
+        .barWidth(this.sideNav ? OfficialTokens.metric.sideTabWidth : 0)
+        .barHeight(this.sideNav ? '100%' : 0)
         .barBackgroundColor(this.sideNav ? OfficialTokens.color.tabBar : Color.Transparent)
         .barMode(BarMode.Fixed)
-        .barOverlap(!this.sideNav)
-        .barFloatingStyle(this.sideNav ? undefined : {
-          barSideMargin: OfficialTokens.size.gapL,
-          barBottomMargin: this.bottomInset + 19,
-          barWidth: {
-            smallWidth: this.barWidthVp,
-            mediumWidth: this.barWidthVp,
-            largeWidth: this.barWidthVp
-          },
-          systemMaterialEffect: {
-            materialType: hdsMaterial.MaterialType.IMMERSIVE,
-            materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
-          }
-        })
+        .barOverlap(false)
         .divider({
           mode: DividerMode.VISIBLE,
           style: { strokeWidth: OfficialTokens.size.hairline, color: OfficialTokens.color.divider }
@@ -305,6 +332,10 @@ export struct WorkbenchShell {
       .width('100%')
       .height('100%')
       .id('shell.bar')
+
+      if (!this.sideNav) {
+        this.bottomCapsule()
+      }
     }
     .width('100%')
     .height('100%')

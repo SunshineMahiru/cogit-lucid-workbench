@@ -3920,7 +3920,7 @@ test('底栏按手势条高度留出安全区', () => {
   const shell = fs.readFileSync('entry/src/main/ets/pages/WorkbenchShell.ets', 'utf8');
   assert.ok(shell.includes('window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR'));
   assert.ok(shell.includes('getWindowAvoidArea'));
-  assert.ok(shell.includes('px2vp(area.bottomRect.height)'));
+  assert.ok(shell.includes('px2vp(area.bottomRect.top)'));
   assert.ok(shell.includes(".id('shell.bar')"));
   assert.ok(shell.includes('.height(this.bottomInset)'));
   assert.strictEqual(shell.includes('shell.runkey'), false);
