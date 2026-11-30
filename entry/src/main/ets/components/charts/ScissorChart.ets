@@ -84,8 +84,8 @@ export struct ScissorChart {
       return;
     }
     this.context.fillStyle =
-      canvasHex(AppTheme.color.strainWash, this.getUIContext().getHostContext(), THEME_FALLBACK.warning,
-        THEME_FALLBACK.warningDark);
+      canvasHex(OfficialTokens.color.alertSoft, this.getUIContext().getHostContext(), '#FDECEA',
+        '#3E221F');
     this.context.beginPath();
     for (let index = 0; index < functionValues.length; index += 1) {
       const x = this.xAt(index, width);

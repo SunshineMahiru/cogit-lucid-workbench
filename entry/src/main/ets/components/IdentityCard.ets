@@ -117,22 +117,6 @@ export struct IdentityCard {
             .width('100%')
         }
 
-        if (this.profile.title.length > 0 && this.profile.title !== '未命名') {
-          Text(this.profile.title)
-            .fontSize(OfficialTokens.font.bodyS)
-            .lineHeight(OfficialTokens.metric.lineNote)
-            .fontColor(OfficialTokens.color.textSecondary)
-            .maxLines(1)
-            .padding({
-              left: OfficialTokens.size.gapS,
-              right: OfficialTokens.size.gapS,
-              top: OfficialTokens.metric.tightGapVp,
-              bottom: OfficialTokens.metric.tightGapVp
-            })
-            .backgroundColor(OfficialTokens.color.secondary)
-            .borderRadius(OfficialTokens.radius.small)
-        }
-
         Text(this.profile.signature.length > 0 ? this.profile.signature : '写一句留给自己的话')
           .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineNote)

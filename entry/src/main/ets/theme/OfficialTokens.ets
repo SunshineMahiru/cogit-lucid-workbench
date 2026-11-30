@@ -27,6 +27,8 @@ export interface OfficialColorTokens {
   selected: ResourceColor;
   warning: ResourceColor;
   alert: ResourceColor;
+  /** Pale warning wash behind the scissor chart's strain band. */
+  alertSoft: ResourceColor;
   confirm: ResourceColor;
   skeleton: ResourceColor;
   tabBar: ResourceColor;
@@ -191,6 +193,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     selected: $r('sys.color.interactive_select'),
     warning: $r('sys.color.warning'),
     alert: '#E84026',
+    alertSoft: '#FDECEA',
     confirm: $r('sys.color.confirm'),
     skeleton: $r('sys.color.comp_background_gray'),
     tabBar: '#FFFFFF',
@@ -312,6 +315,7 @@ export function applyOfficialTokenMode(dark: boolean): void {
   c.iconPrimary = $r('sys.color.icon_primary');
   c.iconSecondary = $r('sys.color.icon_secondary');
   c.alert = $r('sys.color.alert');
+  c.alertSoft = '#3E221F';
   c.tabBar = $r('sys.color.ohos_id_color_bottom_tab_bg');
   c.tabIconOn = $r('sys.color.ohos_id_color_bottom_tab_icon');
   c.tabIconOff = $r('sys.color.ohos_id_color_bottom_tab_icon_off');
