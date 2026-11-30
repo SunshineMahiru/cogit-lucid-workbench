@@ -1229,7 +1229,7 @@ export struct GatePage {
             Blank()
             Column() {
               Text(sealShapeLabel(this.sealMarkShape()))
-                .fontSize(OfficialTokens.font.titleM)
+                .fontSize(sealShapeLabel(this.sealMarkShape()).length > 1 ? 18 : OfficialTokens.font.titleM)
                 .fontColor(OfficialTokens.color.textSecondary)
             }
             .id('gate.seal.mark')

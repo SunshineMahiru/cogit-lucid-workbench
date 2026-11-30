@@ -328,7 +328,7 @@ export struct TraceView {
       }
       .id(`trace.timeline.${item.id}`)
       .width('100%')
-      .height(OfficialTokens.metric.listRowVp)
+      .height(61)
       .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
       .alignItems(VerticalAlign.Center)
       .accessibilityText(this.rowAccessibility(item))
@@ -420,17 +420,32 @@ export struct TraceView {
               bottom: OfficialTokens.size.gapL
             })
         } else {
-          ForEach(this.notes.slice(0, 2), (item: NoteListItem, index: number) => {
+          ForEach(this.notes.slice(0, 3), (item: NoteListItem, index: number) => {
             this.timelineRow(item, index > 0)
           }, (item: NoteListItem) => item.id)
         }
 
-        if (this.dueLine !== null || this.dueLetter !== null) {
+        if (this.dueLine !== null) {
           Divider()
             .strokeWidth(OfficialTokens.metric.hairlineVp)
             .color(OfficialTokens.color.divider)
             .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
           this.dueRow()
+        }
+
+        if (this.dueLine === null && this.dueLetterCount > 0) {
+          Text(this.dueLabel())
+            .id('trace.due.letter')
+            .fontSize(OfficialTokens.font.bodyL)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(24)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .width('100%')
+            .padding({
+              left: OfficialTokens.size.gapL,
+              right: OfficialTokens.size.gapL,
+              top: OfficialTokens.size.gapS
+            })
         }
       }
       .width('100%')
