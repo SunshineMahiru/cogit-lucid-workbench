@@ -148,7 +148,7 @@ export struct MaterialPicker {
       ForEach(group.items, (material: ExperienceMaterial) => {
         Column({ space: 4 }) {
           Text(summaryOf(material.text))
-            .fontSize(AppTheme.font.bodyStrong)
+            .fontSize(AppTheme.font.body)
             .lineHeight(roleLineHeight('body'))
             .fontColor(this.isSelected(material.id) ? AppTheme.color.primaryDeep : AppTheme.color.text)
             .maxLines(2)

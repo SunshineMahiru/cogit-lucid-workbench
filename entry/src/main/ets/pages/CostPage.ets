@@ -111,7 +111,7 @@ export struct CostPage {
   choiceChip(chipId: string, label: string, chosen: boolean, onPick: () => void) {
     Text(label)
       .id(chipId)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapM,
@@ -399,8 +399,7 @@ export struct CostPage {
       }) {
         Column({ space: OfficialTokens.metric.gapVp }) {
           Text(`建议：${adviceText(this.verdict().advice)}`)
-            .fontSize(OfficialTokens.font.bodyL)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')

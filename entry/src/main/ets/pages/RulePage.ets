@@ -172,7 +172,7 @@ export struct RulePage {
             dividerTop: index > 0
           }) {
             Text(this.rungText(rung))
-              .fontSize(OfficialTokens.font.bodyL)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
@@ -348,7 +348,7 @@ export struct RulePage {
             dividerTop: true
           }) {
             Text(`${item.whatIDid}${item.outcome.length > 0 ? ` → ${item.outcome}` : ''}`)
-              .fontSize(OfficialTokens.font.bodyL)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')

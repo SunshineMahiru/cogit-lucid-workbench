@@ -121,7 +121,7 @@ export struct LexiconPage {
         }) {
           Column({ space: OfficialTokens.metric.gapVp }) {
             Text('换成你的说法')
-              .fontSize(OfficialTokens.font.subtitleL)
+              .fontSize(OfficialTokens.font.subtitleM)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)

@@ -73,7 +73,7 @@ export struct QuietRoomPage {
   body() {
     Column({ space: OfficialTokens.metric.gapLVp }) {
       Text('今天不讲道理。')
-        .fontSize(OfficialTokens.font.titleS)
+        .fontSize(OfficialTokens.font.subtitleL)
         .fontWeight(FontWeight.Bold)
         .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')

@@ -114,7 +114,7 @@ export struct QuickCaptureBar {
       Row({ space: OfficialTokens.size.gapM }) {
         TextInput({ text: this.captureText, placeholder: this.placeholder })
           .id(this.inputId)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .height(OfficialTokens.size.touch)
           .backgroundColor(Color.Transparent)
           .accessibilityText('快速速记输入框')
@@ -125,8 +125,7 @@ export struct QuickCaptureBar {
 
         Button() {
           Text(this.saving ? '保存中' : this.actionLabel)
-            .fontSize(OfficialTokens.font.bodyL)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(OfficialTokens.font.bodyM)
             .fontColor(OfficialTokens.color.onBrand)
             .opacity(this.canSave() ? 1 : 0.4)
         }

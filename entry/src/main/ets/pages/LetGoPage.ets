@@ -63,7 +63,7 @@ export struct LetGoPage {
         .width('100%')
       Text(item.discardReason.trim().length > 0 ? item.discardReason : '没有写原因，也可以。')
         .id(`let_go_reason_${item.id}`)
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
@@ -83,7 +83,7 @@ export struct LetGoPage {
         OfficialListCard() {
           Column({ space: OfficialTokens.metric.gapVp }) {
             Text('已放下')
-              .fontSize(OfficialTokens.font.subtitleL)
+              .fontSize(OfficialTokens.font.subtitleM)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)

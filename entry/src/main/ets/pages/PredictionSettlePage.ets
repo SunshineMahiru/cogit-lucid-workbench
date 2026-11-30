@@ -155,7 +155,6 @@ export struct PredictionSettlePage {
   outcomeChip(label: string, value: string) {
     Text(label)
       .fontSize(OfficialTokens.font.bodyM)
-      .fontWeight(FontWeight.Medium)
       .fontColor(this.outcomeChoice === value ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapL,
@@ -270,7 +269,7 @@ export struct PredictionSettlePage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text(this.detail.target)
-                  .fontSize(OfficialTokens.font.titleS)
+                  .fontSize(OfficialTokens.font.subtitleL)
                   .fontWeight(FontWeight.Bold)
                   .lineHeight(OfficialTokens.metric.lineTitle)
                   .fontColor(OfficialTokens.color.textPrimary)

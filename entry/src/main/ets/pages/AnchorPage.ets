@@ -285,7 +285,7 @@ export struct AnchorPage {
   reviseSheet() {
     Column({ space: AppTheme.spacing.s8 }) {
       Text('修订锚点')
-        .fontSize(AppTheme.font.title)
+        .fontSize(AppTheme.font.bodyStrong)
         .fontWeight(FontWeight.Medium)
         .fontColor(AppTheme.color.text)
       TextArea({ text: this.reviseText, placeholder: '句子（必填）' })
@@ -375,7 +375,7 @@ export struct AnchorPage {
   retireSheet() {
     Column({ space: AppTheme.spacing.s8 }) {
       Text('停用这条锚点？')
-        .fontSize(AppTheme.font.title)
+        .fontSize(AppTheme.font.bodyStrong)
         .fontWeight(FontWeight.Medium)
         .fontColor(AppTheme.color.text)
       Text('停用后不再出现在新复盘里，历史复盘仍保留这句话。')

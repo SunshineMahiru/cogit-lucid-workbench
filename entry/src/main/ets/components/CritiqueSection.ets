@@ -176,7 +176,7 @@ export struct CritiqueSection {
     OfficialListCard() {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text(`凡事先${term('critique')}`)
-          .fontSize(18)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')

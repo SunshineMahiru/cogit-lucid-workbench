@@ -57,7 +57,7 @@ export struct MediaFeatureCard {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text(this.title)
           .id(`${this.cardId}_title`)
-          .fontSize(18)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -81,7 +81,6 @@ export struct MediaFeatureCard {
           Button() {
             Text(this.actionLabel)
               .fontSize(OfficialTokens.font.bodyM)
-              .fontWeight(FontWeight.Medium)
               .fontColor(OfficialTokens.color.onBrand)
               .opacity(this.actionEnabled ? 1 : 0.4)
           }

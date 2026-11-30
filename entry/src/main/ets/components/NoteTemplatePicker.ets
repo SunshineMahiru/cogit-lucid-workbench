@@ -20,7 +20,7 @@ export struct NoteTemplatePicker {
   @Builder
   chip(label: string, templateId: NoteTemplateId | null) {
     Text(label)
-      .fontSize(OfficialTokens.font.bodyL)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.activeId === templateId ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapL,

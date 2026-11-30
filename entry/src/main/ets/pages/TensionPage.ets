@@ -229,7 +229,7 @@ export struct TensionPage {
   choiceChip(chipId: string, label: string, chosen: boolean, onPick: () => void) {
     Text(label)
       .id(chipId)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapM,
@@ -262,8 +262,7 @@ export struct TensionPage {
     }) {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text(tensionLabel(item))
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(2)
@@ -299,7 +298,7 @@ export struct TensionPage {
         }) {
           Column({ space: OfficialTokens.metric.gapVp }) {
             Text(tensionLabel(this.selected))
-              .fontSize(18)
+              .fontSize(16)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
@@ -360,7 +359,7 @@ export struct TensionPage {
             ForEach(this.conditions, (item: TensionCondition) => {
               Row({ space: OfficialTokens.metric.gapVp }) {
                 Text(item.text)
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
                   .layoutWeight(1)

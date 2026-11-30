@@ -624,7 +624,7 @@ export struct ChatPage {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text(this.contextBarLabel())
           .id('chat_context_bar')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(1)
@@ -661,7 +661,7 @@ export struct ChatPage {
   emptyState() {
     Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('可以就一条记录问一句，也可以直接问。')
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
@@ -697,7 +697,7 @@ export struct ChatPage {
             Column({ space: OfficialTokens.metric.gapMVp }) {
               Column({ space: OfficialTokens.metric.gapMVp }) {
                 Text(turn.text)
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .fontColor(OfficialTokens.color.textPrimary)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .width('100%')
@@ -724,7 +724,7 @@ export struct ChatPage {
           } else {
             Column({ space: OfficialTokens.metric.tightGapVp }) {
               Text(turn.text)
-                .fontSize(OfficialTokens.font.bodyL)
+                .fontSize(OfficialTokens.font.bodyM)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .width('100%')
@@ -858,7 +858,7 @@ export struct ChatPage {
                 .fontColor(OfficialTokens.color.textSecondary)
                 .width('100%')
               Text(item.candidate.prompt)
-                .fontSize(OfficialTokens.font.bodyL)
+                .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
@@ -886,7 +886,7 @@ export struct ChatPage {
               Row({ space: OfficialTokens.metric.gapVp }) {
                 Text('接受')
                   .id(`chat_candidate_${item.index}_accept`)
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .fontColor(OfficialTokens.color.brand)
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .onClick(() => {
@@ -894,7 +894,7 @@ export struct ChatPage {
                   })
                 Text('改写')
                   .id(`chat_candidate_${item.index}_rewrite`)
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .fontColor(OfficialTokens.color.brand)
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .onClick(() => {
@@ -903,7 +903,7 @@ export struct ChatPage {
                 Blank()
                 Text('忽略')
                   .id(`chat_candidate_${item.index}_ignore`)
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .fontColor(OfficialTokens.color.textSecondary)
                   .constraintSize({ minHeight: OfficialTokens.size.touch })
                   .onClick(() => {
@@ -1022,7 +1022,6 @@ export struct ChatPage {
         Text(tab.label)
           .id(`chat.provider.${tab.provider}`)
           .fontSize(OfficialTokens.font.bodyM)
-          .fontWeight(this.provider === tab.provider ? FontWeight.Medium : FontWeight.Regular)
           .fontColor(this.provider === tab.provider ? AppTheme.color.ink : AppTheme.color.inkQuiet)
           .constraintSize({ minHeight: OfficialTokens.size.touch })
           .onClick(() => {
@@ -1049,8 +1048,8 @@ export struct ChatPage {
         })
       TextInput({ text: this.inputText, placeholder: '问一句…' })
         .id('chat_input')
-        .fontSize(OfficialTokens.font.bodyL)
-        .placeholderFont({ size: OfficialTokens.font.bodyL, weight: FontWeight.Regular })
+        .fontSize(OfficialTokens.font.bodyM)
+        .placeholderFont({ size: OfficialTokens.font.bodyM, weight: FontWeight.Regular })
         .placeholderColor(OfficialTokens.color.textTertiary)
         .layoutWeight(1)
         .height(57)

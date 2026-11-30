@@ -108,7 +108,7 @@ export struct IdentityCard {
       Column({ space: OfficialTokens.metric.tightGapVp }) {
         if (this.profile.nickname.length > 0) {
           Text(this.profile.nickname)
-            .fontSize(OfficialTokens.font.titleS)
+            .fontSize(OfficialTokens.font.subtitleM)
             .fontWeight(FontWeight.Bold)
             .lineHeight(OfficialTokens.metric.lineSubtitle)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -118,7 +118,7 @@ export struct IdentityCard {
         }
 
         Text(this.profile.signature.length > 0 ? this.profile.signature : '写一句留给自己的话')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .maxLines(1)

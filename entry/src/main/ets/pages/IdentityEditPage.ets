@@ -309,7 +309,7 @@ export struct IdentityEditPage {
     } else {
       Column() {
         Text(this.draftNickname.slice(0, 1))
-          .fontSize(OfficialTokens.font.titleM)
+          .fontSize(OfficialTokens.font.titleS)
           .fontColor(OfficialTokens.color.textPrimary)
       }
       .width(AVATAR_SIZE)
@@ -324,7 +324,7 @@ export struct IdentityEditPage {
   @Builder
   sourceChip(label: string, source: BackgroundImageSource) {
     Text(label)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(OfficialTokens.color.brand)
       .padding({
         left: OfficialTokens.size.gapM,
@@ -350,7 +350,7 @@ export struct IdentityEditPage {
         .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
       TextInput({ text: value })
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .maxLength(limit)
         .backgroundColor(OfficialTokens.color.secondary)
         .onChange((text: string) => {

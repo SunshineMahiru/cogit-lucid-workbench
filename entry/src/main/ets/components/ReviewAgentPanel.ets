@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { LengthMetrics } from '@kit.ArkUI';
 import { Anchor } from '../model/Anchor';
 import { SecurityLevel, securityRank } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
@@ -313,7 +314,8 @@ export struct ReviewAgentPanel {
       }
       .width('100%')
 
-      Row({ space: 6 }) {
+      // Chip groups wrap so a large system font scale cannot push them past the card width.
+      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) } }) {
         Text('事实密级')
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textSecondary)
@@ -358,7 +360,7 @@ export struct ReviewAgentPanel {
       }
       .width('100%')
 
-      Row({ space: 6 }) {
+      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) } }) {
         Text('解释密级')
           .fontSize(AppTheme.font.caption)
           .fontColor(AppTheme.color.textSecondary)
@@ -513,12 +515,16 @@ export struct ReviewAgentPanel {
               .fontSize(AppTheme.font.bodyStrong)
               .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.text)
+              .maxLines(3)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
             if ((candidate.basis ?? '').trim().length > 0) {
               Text(`依据：${(candidate.basis as string).trim()}`)
                 .fontSize(AppTheme.font.caption)
                 .lineHeight(roleLineHeight('note'))
                 .fontColor(AppTheme.color.textMuted)
+                .maxLines(3)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .width('100%')
             }
             if ((candidate.unknowns ?? '').trim().length > 0) {
@@ -526,14 +532,18 @@ export struct ReviewAgentPanel {
                 .fontSize(AppTheme.font.caption)
                 .lineHeight(roleLineHeight('note'))
                 .fontColor(AppTheme.color.warning)
+                .maxLines(3)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .width('100%')
             }
             Text(candidate.prompt)
               .fontSize(AppTheme.font.body)
               .lineHeight(roleLineHeight('body'))
               .fontColor(AppTheme.color.textSecondary)
+              .maxLines(3)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
-            Row({ space: 6 }) {
+            Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) } }) {
               if (this.uncertaintyText(candidate.uncertainty).length > 0) {
                 Text(`不确定度 ${this.uncertaintyText(candidate.uncertainty)}`)
                   .fontSize(AppTheme.font.caption)

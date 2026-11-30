@@ -316,7 +316,7 @@ export struct NoteDetailPage {
     if ((material.reasonText ?? '').trim().length > 0) {
       Text(material.reasonText ?? '')
         .id(`note_action_reason_${material.id}`)
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyS)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
@@ -382,7 +382,6 @@ export struct NoteDetailPage {
       Column({ space: OfficialTokens.metric.gapSVp }) {
         Text(title)
           .fontSize(OfficialTokens.font.captionL)
-          .fontWeight(FontWeight.Medium)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
         ForEach(this.trackMaterials(kind), (material: ExperienceMaterial) => {
@@ -393,12 +392,10 @@ export struct NoteDetailPage {
                 Text(formatMonthDayTime(material.observedAt))
                   .id('trace.detail.fact.stamp')
                   .fontSize(OfficialTokens.font.captionL)
-                  .fontWeight(FontWeight.Medium)
                   .fontColor(OfficialTokens.color.textTertiary)
                 if (this.trackGap(material).length > 0) {
                   Text(this.trackGap(material))
                     .fontSize(OfficialTokens.font.captionL)
-                    .fontWeight(FontWeight.Medium)
                     .fontColor(OfficialTokens.color.textTertiary)
                 }
               }
@@ -414,8 +411,7 @@ export struct NoteDetailPage {
             } else if (kind === 'feeling') {
               Text(material.text)
                 .id('trace.detail.feeling')
-                .fontSize(OfficialTokens.font.bodyL)
-                .fontWeight(FontWeight.Medium)
+                .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(this.trackLineHeight(kind))
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
@@ -423,8 +419,7 @@ export struct NoteDetailPage {
               Row() {
                 Text(material.text)
                   .id('trace.detail.body.reading')
-                  .fontSize(OfficialTokens.font.subtitleS)
-                  .fontWeight(FontWeight.Medium)
+                  .fontSize(OfficialTokens.font.bodyS)
                   .lineHeight(LINE_HEIGHT.reading)
                   .fontColor(OfficialTokens.color.textPrimary)
                   .width(200)
@@ -434,8 +429,7 @@ export struct NoteDetailPage {
               .justifyContent(FlexAlign.End)
             } else {
               Text(material.text)
-                .fontSize(OfficialTokens.font.bodyL)
-                .fontWeight(FontWeight.Medium)
+                .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(this.trackLineHeight(kind))
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
@@ -641,14 +635,12 @@ export struct NoteDetailPage {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.sourceText())
         .fontSize(OfficialTokens.font.captionL)
-        .fontWeight(FontWeight.Medium)
         .fontColor(OfficialTokens.color.textTertiary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .layoutWeight(1)
       Text(securityLevelText(level))
         .fontSize(OfficialTokens.font.captionL)
-        .fontWeight(FontWeight.Medium)
         .fontColor(OfficialTokens.color.textTertiary)
       SymbolGlyph($r('sys.symbol.chevron_forward'))
         .fontSize(OfficialTokens.size.rowIcon)
@@ -665,12 +657,10 @@ export struct NoteDetailPage {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(`v${this.currentVersion()}`)
         .fontSize(OfficialTokens.font.captionL)
-        .fontWeight(FontWeight.Medium)
         .fontColor(OfficialTokens.color.textTertiary)
       if (this.isRevision()) {
         Text(`基于 v${this.baseVersion()}`)
           .fontSize(OfficialTokens.font.captionL)
-          .fontWeight(FontWeight.Medium)
           .fontColor(OfficialTokens.color.textTertiary)
       }
       Blank()
@@ -751,13 +741,13 @@ export struct NoteDetailPage {
     } else if (this.isDeleted) {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text(DELETED_NOTE_TITLE)
-          .fontSize(OfficialTokens.font.titleM)
+          .fontSize(OfficialTokens.font.titleS)
           .fontWeight(FontWeight.Bold)
           .lineHeight(OfficialTokens.metric.lineTitle)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(this.detail.timeLabel)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')

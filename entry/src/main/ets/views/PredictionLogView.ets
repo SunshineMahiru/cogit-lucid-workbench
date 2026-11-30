@@ -364,8 +364,7 @@ export struct PredictionLogView {
   summaryCell(value: string, label: string, brandValue: boolean) {
     Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(value)
-        .fontSize(OfficialTokens.font.titleM)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.subtitleL)
         .lineHeight(OfficialTokens.metric.lineTitle)
         .fontColor(brandValue ? OfficialTokens.color.brand : OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -439,7 +438,6 @@ export struct PredictionLogView {
         Text('写一条')
           .id('prediction.list.empty_create')
           .fontSize(OfficialTokens.font.bodyM)
-          .fontWeight(FontWeight.Medium)
           .fontColor(OfficialTokens.color.brand)
           .constraintSize({ minHeight: OfficialTokens.size.touch })
           .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })

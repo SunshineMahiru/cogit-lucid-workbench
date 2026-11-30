@@ -31,8 +31,7 @@ export struct MoreSheet {
   entryRow(entry: MoreEntry) {
     Row() {
       Text(entry.label)
-        .fontSize(AppTheme.font.subtitle)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(AppTheme.font.body)
         .lineHeight(LINE_HEIGHT.bodyStrong)
         .fontColor(AppTheme.color.ink)
         .width('100%')

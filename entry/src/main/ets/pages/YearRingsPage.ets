@@ -314,7 +314,7 @@ export struct YearRingsPage {
           .hitTestBehavior(HitTestMode.Transparent)
         Text(`${this.year}`)
           .id('rings_year')
-          .fontSize(AppTheme.font.display)
+          .fontSize(AppTheme.font.subtitle)
           .fontWeight(FONT_WEIGHT.display)
           .fontColor(AppTheme.color.primary)
           .lineHeight(LINE_HEIGHT.display)
@@ -346,7 +346,7 @@ export struct YearRingsPage {
       Text('重试')
         .id('rings.retry')
         .fontSize(AppTheme.font.body)
-        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontWeight(FONT_WEIGHT.body)
         .fontColor(AppTheme.color.primary)
         .constraintSize({ minHeight: AppTheme.spacing.touchMin })
         .onClick(() => {
@@ -369,7 +369,7 @@ export struct YearRingsPage {
       if (this.savedSentence.length > 0) {
         Text(this.savedSentence)
           .id('rings.sentence.line')
-          .fontSize(OfficialTokens.font.titleS)
+          .fontSize(OfficialTokens.font.subtitleL)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
           .maxLines(3)
@@ -393,7 +393,7 @@ export struct YearRingsPage {
         Text(this.sentenceSaving ? '保存中' : '保存')
           .id('rings.sentence.save')
           .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.bodyStrong)
+          .fontWeight(FONT_WEIGHT.body)
           .fontColor(this.sentenceText.trim().length > 0 && !this.sentenceSaving ?
             AppTheme.color.onPrimary : AppTheme.color.onPrimaryDisabled)
           .padding({
@@ -438,8 +438,8 @@ export struct YearRingsPage {
     Row({ space: AppTheme.spacing.s16 }) {
       Text('按周打开')
         .id('rings.week.open')
-        .fontSize(OfficialTokens.font.bodyL)
-        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontWeight(FONT_WEIGHT.body)
         .fontColor(AppTheme.color.primary)
         .constraintSize({ minHeight: AppTheme.spacing.touch })
         .textAlign(TextAlign.Center)
@@ -452,8 +452,8 @@ export struct YearRingsPage {
       Blank()
       Text(this.exportLabel())
         .id('rings.export.open')
-        .fontSize(OfficialTokens.font.bodyL)
-        .fontWeight(FONT_WEIGHT.bodyStrong)
+        .fontSize(OfficialTokens.font.bodyM)
+        .fontWeight(FONT_WEIGHT.body)
         .fontColor(AppTheme.color.onPrimary)
         .width(152)
         .height(48)
@@ -547,8 +547,8 @@ export struct YearRingsPage {
   moreSheet() {
     Column({ space: AppTheme.spacing.s16 }) {
       Text('更多')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FONT_WEIGHT.title)
+        .fontSize(AppTheme.font.subtitle)
+        .fontWeight(FONT_WEIGHT.subtitle)
         .lineHeight(LINE_HEIGHT.title)
         .fontColor(AppTheme.color.ink)
         .width('100%')
@@ -583,7 +583,7 @@ export struct YearRingsPage {
         Text(this.exportLabel())
           .id('rings.export')
           .fontSize(AppTheme.font.body)
-          .fontWeight(FONT_WEIGHT.bodyStrong)
+          .fontWeight(FONT_WEIGHT.body)
           .fontColor(this.exportEnabled() ? AppTheme.color.ink : AppTheme.color.inkFaint)
           .layoutWeight(1)
           .constraintSize({ minHeight: AppTheme.spacing.touch })
@@ -626,8 +626,8 @@ export struct YearRingsPage {
   weekSheet() {
     Column({ space: AppTheme.spacing.s12 }) {
       Text('五十二周')
-        .fontSize(AppTheme.font.title)
-        .fontWeight(FONT_WEIGHT.title)
+        .fontSize(AppTheme.font.subtitle)
+        .fontWeight(FONT_WEIGHT.subtitle)
         .lineHeight(LINE_HEIGHT.title)
         .fontColor(AppTheme.color.ink)
         .width('100%')

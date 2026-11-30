@@ -477,8 +477,7 @@ export struct PredictionCreatePage {
                       .fontColor(OfficialTokens.color.textSecondary)
                     Blank()
                     Text(this.confidenceUnknown ? '无法量化' : `${this.confidence}%`)
-                      .fontSize(OfficialTokens.font.bodyL)
-                      .fontWeight(FontWeight.Medium)
+                      .fontSize(OfficialTokens.font.bodyM)
                       .fontColor(OfficialTokens.color.brand)
                   }
                   .width('100%')

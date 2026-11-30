@@ -203,7 +203,7 @@ export struct ModelPage {
   scopeChip(scope: ClaimScope) {
     Text(claimScopeText(scope))
       .id(`model_scope_${scope}`)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.selected !== null && this.selected.scope === scope ?
         OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
@@ -259,7 +259,7 @@ export struct ModelPage {
           }) {
             Column({ space: OfficialTokens.metric.tightGapVp }) {
               Text(vetoSourceLabel(item.source))
-                .fontSize(OfficialTokens.font.bodyL)
+                .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.warning)
                 .width('100%')

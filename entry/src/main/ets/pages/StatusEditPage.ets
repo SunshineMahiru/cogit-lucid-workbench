@@ -401,8 +401,7 @@ export struct StatusEditPage {
   @Builder
   capacityChip(value: CapacityJudgment) {
     Text(capacityText(value))
-      .fontSize(OfficialTokens.font.bodyM)
-      .fontWeight(FontWeight.Medium)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.capacity === value ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapM,
@@ -426,7 +425,7 @@ export struct StatusEditPage {
   pauseSheet() {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Text('暂停哪个目标')
-        .fontSize(OfficialTokens.font.titleS)
+        .fontSize(OfficialTokens.font.subtitleM)
         .fontWeight(FontWeight.Bold)
         .lineHeight(OfficialTokens.metric.lineTitle)
         .fontColor(OfficialTokens.color.textPrimary)
@@ -613,7 +612,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('两次点击')
-                  .fontSize(18)
+                  .fontSize(16)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -643,7 +642,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('事实读数')
-                  .fontSize(18)
+                  .fontSize(16)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -677,7 +676,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('你怎么判断今天的承受能力')
-                  .fontSize(18)
+                  .fontSize(16)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -729,7 +728,7 @@ export struct StatusEditPage {
               }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text(`${term('body')}与当下`)
-                    .fontSize(18)
+                    .fontSize(16)
                     .fontWeight(FontWeight.Medium)
                     .lineHeight(OfficialTokens.metric.lineBody)
                     .fontColor(OfficialTokens.color.textPrimary)
@@ -762,7 +761,7 @@ export struct StatusEditPage {
               }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text('这次高负荷的成对记录')
-                    .fontSize(18)
+                    .fontSize(16)
                     .fontWeight(FontWeight.Medium)
                     .lineHeight(OfficialTokens.metric.lineBody)
                     .fontColor(OfficialTokens.color.textPrimary)

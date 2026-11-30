@@ -53,7 +53,7 @@ export struct DataManagementCard {
     OfficialListCard() {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text('数据管理')
-          .fontSize(OfficialTokens.font.subtitleL)
+          .fontSize(OfficialTokens.font.subtitleM)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)

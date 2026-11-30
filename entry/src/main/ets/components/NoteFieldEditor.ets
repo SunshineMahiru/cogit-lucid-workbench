@@ -19,11 +19,11 @@ export struct NoteFieldEditor {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Row({ space: OfficialTokens.metric.gapSVp }) {
         Text(this.field.label)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontColor(OfficialTokens.color.textSecondary)
         if (this.field.required) {
           Text('*')
-            .fontSize(OfficialTokens.font.bodyL)
+            .fontSize(OfficialTokens.font.bodyM)
             .fontColor(OfficialTokens.color.warning)
         }
       }
@@ -43,7 +43,7 @@ export struct NoteFieldEditor {
           })
       } else {
         TextInput({ text: this.value, placeholder: this.field.placeholder })
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .height(OfficialTokens.size.touch)
           .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
           .backgroundColor(OfficialTokens.color.secondary)
@@ -57,7 +57,7 @@ export struct NoteFieldEditor {
 
       if (this.error.length > 0) {
         Text(this.error)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .fontColor(OfficialTokens.color.warning)
           .width('100%')
       }

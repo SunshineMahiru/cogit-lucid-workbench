@@ -90,8 +90,7 @@ export struct TodayReading {
   scoreCell(kind: 'function' | 'pleasure', step: number) {
     Row({ space: OfficialTokens.metric.gapSVp }) {
       Text(`${step}`)
-        .fontSize(OfficialTokens.font.subtitleS)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.bodyS)
         .lineHeight(OfficialTokens.metric.lineReading)
         .fontColor(this.isSelected(kind, step) ? OfficialTokens.color.brand : OfficialTokens.color.textPrimary)
       if (this.isSelected(kind, step)) {
@@ -116,7 +115,6 @@ export struct TodayReading {
   rowLabel(text: string) {
     Text(text)
       .fontSize(OfficialTokens.font.captionL)
-      .fontWeight(FontWeight.Medium)
       .lineHeight(ROLE_LINE_HEIGHT.label)
       .fontColor(OfficialTokens.color.textSecondary)
       .width('100%')

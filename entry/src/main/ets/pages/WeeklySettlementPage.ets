@@ -106,8 +106,7 @@ export struct WeeklySettlementPage {
   metric(value: string, label: string) {
     Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(value)
-        .fontSize(OfficialTokens.font.titleM)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.subtitleL)
         .lineHeight(OfficialTokens.metric.lineTitle)
         .fontColor(OfficialTokens.color.textPrimary)
       Text(label)
@@ -185,8 +184,7 @@ export struct WeeklySettlementPage {
                       .fontColor(OfficialTokens.color.textSecondary)
                     Blank()
                     Text(`${this.stats.pendingPredictions} 条`)
-                      .fontSize(OfficialTokens.font.bodyL)
-                      .fontWeight(FontWeight.Medium)
+                      .fontSize(OfficialTokens.font.bodyM)
                       .lineHeight(OfficialTokens.metric.lineBody)
                       .fontColor(OfficialTokens.color.textPrimary)
                   }
@@ -198,8 +196,7 @@ export struct WeeklySettlementPage {
                       .fontColor(OfficialTokens.color.textSecondary)
                     Blank()
                     Text(`${this.stats.anchorCount} 条`)
-                      .fontSize(OfficialTokens.font.bodyL)
-                      .fontWeight(FontWeight.Medium)
+                      .fontSize(OfficialTokens.font.bodyM)
                       .lineHeight(OfficialTokens.metric.lineBody)
                       .fontColor(OfficialTokens.color.textPrimary)
                   }

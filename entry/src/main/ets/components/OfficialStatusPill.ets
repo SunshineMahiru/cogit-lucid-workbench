@@ -33,8 +33,7 @@ export struct OfficialStatusPill {
   softPill() {
     Stack({ alignContent: Alignment.Center }) {
       Text(this.label)
-        .fontSize(OfficialTokens.font.bodyM)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.bodyS)
         .fontColor(OfficialTokens.color.brand)
         .maxLines(1)
     }
@@ -50,7 +49,7 @@ export struct OfficialStatusPill {
   upcomingPill() {
     Stack({ alignContent: Alignment.Center }) {
       Text(this.label)
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyS)
         .fontColor(OfficialTokens.color.textSecondary)
         .maxLines(1)
     }

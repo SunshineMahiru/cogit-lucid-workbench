@@ -16,7 +16,7 @@ export struct MetricBar {
   build() {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.label)
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.textSecondary)
         .layoutWeight(1)
       Stack({ alignContent: Alignment.Start }) {
@@ -33,7 +33,7 @@ export struct MetricBar {
       }
       .layoutWeight(2)
       Text(this.caption)
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.textTertiary)
         .layoutWeight(1)
         .textAlign(TextAlign.End)

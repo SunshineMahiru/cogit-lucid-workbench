@@ -721,7 +721,7 @@ export struct SettingsPage {
   providerChip(label: string, provider: LlmProvider) {
     Text(label)
       .id(`settings_provider_${provider}`)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.settings.llmProvider === provider ?
         OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
@@ -741,7 +741,7 @@ export struct SettingsPage {
   @Builder
   modelChip(option: ModelOption) {
     Text(option.label)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.settings.llmModel === option.id ?
         OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
@@ -762,7 +762,7 @@ export struct SettingsPage {
   @Builder
   levelChip(level: SecurityLevel) {
     Text(securityLevelText(level))
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.settings.defaultLevel === level ?
         OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
@@ -847,7 +847,7 @@ export struct SettingsPage {
   aboutSheet() {
     Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('关于')
-        .fontSize(OfficialTokens.font.subtitleL)
+        .fontSize(OfficialTokens.font.subtitleM)
         .fontWeight(FontWeight.Medium)
         .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')

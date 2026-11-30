@@ -204,7 +204,7 @@ export struct StatusPage {
   ruleSheet() {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Text('观察规则')
-        .fontSize(OfficialTokens.font.titleS)
+        .fontSize(OfficialTokens.font.subtitleM)
         .fontWeight(FontWeight.Bold)
         .lineHeight(OfficialTokens.metric.lineTitle)
         .fontColor(OfficialTokens.color.textPrimary)
@@ -328,8 +328,7 @@ export struct StatusPage {
   statItem(value: string, label: string) {
     Column({ space: OfficialTokens.metric.tightGapVp }) {
       Text(value)
-        .fontSize(OfficialTokens.font.titleM)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.titleS)
         .lineHeight(OfficialTokens.metric.lineTitle)
         .fontColor(OfficialTokens.color.textPrimary)
       Text(label)
@@ -400,14 +399,12 @@ export struct StatusPage {
         Row({ space: OfficialTokens.metric.gapVp }) {
           if (this.overview.latest!.unknownReadings.indexOf('sleep') >= 0) {
             Text('睡眠未记录')
-              .fontSize(OfficialTokens.font.titleS)
-              .fontWeight(FontWeight.Medium)
+              .fontSize(OfficialTokens.font.subtitleM)
               .lineHeight(OfficialTokens.metric.lineTitle)
               .fontColor(OfficialTokens.color.textTertiary)
           } else {
             Text(`${this.overview.latest!.sleepHours}`)
-              .fontSize(OfficialTokens.font.titleM)
-              .fontWeight(FontWeight.Medium)
+              .fontSize(OfficialTokens.font.titleS)
               .lineHeight(OfficialTokens.metric.lineReading)
               .fontColor(this.overview.latest!.flags.length > 0 ?
                 OfficialTokens.color.warning : OfficialTokens.color.textPrimary)
@@ -458,7 +455,7 @@ export struct StatusPage {
 
         if (this.overview.latest!.capacity.length > 0) {
           Text(`我的判断：${capacityText(this.overview.latest!.capacity)}`)
-            .fontSize(OfficialTokens.font.bodyL)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.brand)
             .width('100%')
@@ -466,7 +463,7 @@ export struct StatusPage {
 
         if (this.overview.latest!.bodySignals.length > 0) {
           Text(`身体信号：${this.overview.latest!.bodySignals}`)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
@@ -474,7 +471,7 @@ export struct StatusPage {
 
         if (this.overview.latest!.functionState.length > 0) {
           Text(`当下功能：${this.overview.latest!.functionState}`)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
@@ -482,12 +479,12 @@ export struct StatusPage {
 
         if (this.overview.latest!.functionGain.length > 0 || this.overview.latest!.costPaid.length > 0) {
           Text(`功能：${this.overview.latest!.functionGain.length > 0 ? this.overview.latest!.functionGain : '未填写'}`)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
           Text(`成本：${this.overview.latest!.costPaid.length > 0 ? this.overview.latest!.costPaid : '未填写'}`)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
@@ -495,7 +492,7 @@ export struct StatusPage {
 
         if (this.overview.latest!.note.length > 0) {
           Text(this.overview.latest!.note)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textTertiary)
             .width('100%')
@@ -514,7 +511,7 @@ export struct StatusPage {
       }) {
         Row() {
           Text('观察规则')
-            .fontSize(18)
+            .fontSize(16)
             .fontWeight(FontWeight.Medium)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -587,7 +584,7 @@ export struct StatusPage {
       }) {
         Row() {
           Text('最近记录')
-            .fontSize(18)
+            .fontSize(16)
             .fontWeight(FontWeight.Medium)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)

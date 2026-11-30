@@ -215,8 +215,7 @@ export struct OfficialListRow {
       }
       Column({ space: OfficialTokens.metric.tightGapVp }) {
         Text(this.primaryText)
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(1)
@@ -246,7 +245,7 @@ export struct OfficialListRow {
 
       if (this.operateText.length > 0) {
         Text(this.operateText)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textTertiary)
           .maxLines(1)

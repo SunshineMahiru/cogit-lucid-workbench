@@ -100,7 +100,7 @@ export struct AbstractionSection {
     OfficialListCard() {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text('从现场里提取重复出现的关系')
-          .fontSize(18)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')

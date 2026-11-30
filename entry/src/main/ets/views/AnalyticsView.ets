@@ -705,7 +705,7 @@ export struct AnalyticsView {
   demoBanner() {
     Column({ space: AppTheme.spacing.s4 }) {
       Text('演示数据·非真实记录')
-        .fontSize(AppTheme.font.bodyStrong)
+        .fontSize(AppTheme.font.body)
         .fontColor(AppTheme.color.warning)
         .width('100%')
       Text('本地还没有可统计的记录。图表来自内置脱敏样例；写入任意速记、预测或关系后会自动切换为真实数据。')
@@ -770,7 +770,7 @@ export struct AnalyticsView {
       SectionCard() {
         Column({ space: AppTheme.spacing.s6 }) {
           Text('本地还没有可统计的记录')
-            .fontSize(AppTheme.font.bodyStrong)
+            .fontSize(AppTheme.font.body)
             .fontColor(AppTheme.color.text)
             .width('100%')
           Text('写入速记、预测、关系或证据后，图表会自动出现。也可以打开上方「显示演示数据」查看样例。')

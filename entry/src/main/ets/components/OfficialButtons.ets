@@ -17,8 +17,7 @@ export struct OfficialPrimaryButton {
   build() {
     Button() {
       Text(this.label)
-        .fontSize(OfficialTokens.font.bodyL)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.onBrand)
         .opacity(this.allowsTap ? 1 : 0.4)
     }

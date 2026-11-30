@@ -123,7 +123,7 @@ export struct ShapePickPage {
   choiceChip(chipId: string, label: string, chosen: boolean, onPick: () => void) {
     Text(label)
       .id(chipId)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.brand)
       .padding({
         left: OfficialTokens.size.gapM,
@@ -185,8 +185,7 @@ export struct ShapePickPage {
             .width('100%')
           Text(`已挑 ${this.sentenceIds.length} / ${SHAPE_SENTENCE_COUNT}`)
             .id('shape_sentence_count')
-            .fontSize(OfficialTokens.font.bodyM)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
@@ -259,8 +258,7 @@ export struct ShapePickPage {
             .width('100%')
           Text(`已挑 ${this.wordKeys.length} / ${SHAPE_WORD_COUNT}`)
             .id('shape_word_count')
-            .fontSize(OfficialTokens.font.bodyM)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(OfficialTokens.font.bodyS)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')

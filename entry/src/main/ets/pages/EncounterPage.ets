@@ -97,7 +97,7 @@ export struct EncounterPage {
         .lineHeight(OfficialTokens.metric.lineCaption)
         .fontColor(OfficialTokens.color.textTertiary)
       Text(item.text)
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .width('100%')
@@ -162,7 +162,7 @@ export struct EncounterPage {
         OfficialListCard() {
           Column({ space: OfficialTokens.metric.gapMVp }) {
             Text('偶然相遇')
-              .fontSize(OfficialTokens.font.subtitleL)
+              .fontSize(OfficialTokens.font.subtitleM)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)
@@ -192,7 +192,7 @@ export struct EncounterPage {
               .alignItems(VerticalAlign.Top)
               Text('它们有关系吗？')
                 .id('encounter_question')
-                .fontSize(OfficialTokens.font.subtitleL)
+                .fontSize(OfficialTokens.font.subtitleM)
                 .lineHeight(OfficialTokens.metric.lineSubtitle)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')

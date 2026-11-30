@@ -81,7 +81,7 @@ export struct FreeWritePage {
         }) {
           Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text('留下还是丢掉？')
-              .fontSize(OfficialTokens.font.subtitleL)
+              .fontSize(OfficialTokens.font.subtitleM)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)

@@ -59,7 +59,7 @@ export struct AnchorCard {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Row({ space: OfficialTokens.metric.gapMVp }) {
           Text(this.index < 10 ? `0${this.index}` : `${this.index}`)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyS)
             .fontColor(OfficialTokens.color.brand)
             .width(OfficialTokens.size.titleIcon)
             .height(OfficialTokens.size.titleIcon)
@@ -69,13 +69,12 @@ export struct AnchorCard {
 
           Column({ space: OfficialTokens.metric.tightGapVp }) {
             Text(this.anchor.text)
-              .fontSize(OfficialTokens.font.bodyL)
-              .fontWeight(FontWeight.Medium)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             Text(this.anchor.source)
-              .fontSize(OfficialTokens.font.bodyM)
+              .fontSize(OfficialTokens.font.bodyS)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')

@@ -598,8 +598,7 @@ export struct GatePage {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Column({ space: OfficialTokens.metric.tightGapVp }) {
           Text(item.question)
-            .fontSize(OfficialTokens.font.bodyL)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .maxLines(2)
@@ -646,7 +645,6 @@ export struct GatePage {
       Row({ space: OfficialTokens.metric.gapSVp }) {
         Text(item.title)
           .fontSize(OfficialTokens.font.bodyM)
-          .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .layoutWeight(1)
@@ -1163,8 +1161,7 @@ export struct GatePage {
     Column({ space: OfficialTokens.metric.gapMVp }) {
       Column({ space: OfficialTokens.metric.tightGapVp }) {
         Text('还没有门。')
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
@@ -1206,7 +1203,7 @@ export struct GatePage {
       Column({ space: OfficialTokens.metric.gapMVp }) {
         Text(this.selected.question)
           .id('gate.detail.question')
-          .fontSize(OfficialTokens.font.titleM)
+          .fontSize(OfficialTokens.font.subtitleL)
           .fontWeight(FontWeight.Bold)
           .lineHeight(OfficialTokens.metric.lineTitle)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -1229,7 +1226,7 @@ export struct GatePage {
             Blank()
             Column() {
               Text(sealShapeLabel(this.sealMarkShape()))
-                .fontSize(sealShapeLabel(this.sealMarkShape()).length > 1 ? 18 : OfficialTokens.font.titleM)
+                .fontSize(sealShapeLabel(this.sealMarkShape()).length > 1 ? 16 : OfficialTokens.font.subtitleL)
                 .fontColor(OfficialTokens.color.textSecondary)
             }
             .id('gate.seal.mark')
@@ -1245,7 +1242,7 @@ export struct GatePage {
 
           Text(this.conclusionDateLine())
             .id('gate.seal.date')
-            .fontSize(OfficialTokens.font.bodyL)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
@@ -1253,7 +1250,7 @@ export struct GatePage {
           Row({ space: OfficialTokens.metric.gapVp }) {
             Text(this.letterCountLine())
               .id('gate.letters.count')
-              .fontSize(OfficialTokens.font.subtitleL)
+              .fontSize(OfficialTokens.font.subtitleM)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(this.letters.length === 0 ?
                 OfficialTokens.color.textTertiary : OfficialTokens.color.textPrimary)
@@ -1338,7 +1335,7 @@ export struct GatePage {
 
         Text('为什么等待')
           .id('gate.why.wait')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.brand)
           .width('100%')
@@ -1545,7 +1542,7 @@ export struct GatePage {
   menuRow(rowId: string, label: string, kind: string) {
     Row() {
       Text(label)
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .layoutWeight(1)

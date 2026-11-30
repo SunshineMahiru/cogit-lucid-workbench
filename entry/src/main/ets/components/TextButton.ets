@@ -29,7 +29,7 @@ export struct TextButton {
   build() {
     Row() {
       Text(this.label)
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontColor(this.labelColor())
         .opacity(this.disabled ? 0.4 : 1)
         .textAlign(TextAlign.Center)

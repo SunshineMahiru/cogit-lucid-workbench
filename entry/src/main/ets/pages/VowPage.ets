@@ -442,7 +442,7 @@ export struct VowPage {
             }) {
               Text(this.fatigue.decision.notice)
                 .id('limit.fatigue.notice')
-                .fontSize(OfficialTokens.font.bodyL)
+                .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
@@ -601,7 +601,7 @@ export struct VowPage {
             inGroup: true
           }) {
             Text(this.cycleState(item))
-              .fontSize(OfficialTokens.font.bodyL)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
@@ -680,7 +680,7 @@ export struct VowPage {
             Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(READY_NARRATIVES, (item: string) => {
                 Text(item)
-                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontSize(OfficialTokens.font.bodyS)
                   .fontColor(OfficialTokens.color.textSecondary)
                   .padding({
                     left: OfficialTokens.size.gapM,
@@ -696,7 +696,7 @@ export struct VowPage {
               }, (item: string) => item)
               Text('都不适用')
                 .id('vow_reject_templates')
-                .fontSize(OfficialTokens.font.bodyM)
+                .fontSize(OfficialTokens.font.bodyS)
                 .fontColor(this.rejectedTemplates ?
                   OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
                 .padding({

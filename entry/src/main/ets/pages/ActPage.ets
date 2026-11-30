@@ -454,7 +454,7 @@ export struct ActPage {
               dividerTop: index > 0
             }) {
               Text(this.rowText(row))
-                .fontSize(OfficialTokens.font.bodyL)
+                .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')

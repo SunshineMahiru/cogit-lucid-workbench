@@ -27,7 +27,7 @@ export struct ChoiceChip {
   build() {
     Text(this.label)
       .id(this.chipId)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.tone())
       .backgroundColor(this.surface())
       .padding({

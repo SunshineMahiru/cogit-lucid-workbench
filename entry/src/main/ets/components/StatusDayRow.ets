@@ -35,7 +35,7 @@ export struct StatusDayRow {
     Column({ space: OfficialTokens.metric.gapSVp }) {
       Row() {
         Text(this.row.date)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         if (this.row.capacity.length > 0) {
@@ -53,8 +53,7 @@ export struct StatusDayRow {
             .margin({ right: OfficialTokens.metric.gapSVp })
         }
         Text(this.sleepText())
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontColor(this.row.flags.length > 0 ? OfficialTokens.color.warning :
             (isReadingUnknown(this.row.unknownReadings, 'sleep') ?
               OfficialTokens.color.textTertiary : OfficialTokens.color.textPrimary))
@@ -70,10 +69,10 @@ export struct StatusDayRow {
 
       Row({ space: OfficialTokens.metric.gapMVp }) {
         Text(isReadingUnknown(this.row.unknownReadings, 'exercise') ? '运动未记录' : `运动 ${this.row.exerciseCount} 次`)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .fontColor(OfficialTokens.color.textSecondary)
         Text(isReadingUnknown(this.row.unknownReadings, 'alert') ? '报警未记录' : `报警 ${this.row.alertCount} 次`)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         if (this.row.flags.length > 0) {
@@ -101,7 +100,7 @@ export struct StatusDayRow {
 
       if (!this.compact && this.row.bodySignals.length > 0) {
         Text(`身体信号：${this.row.bodySignals}`)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
           .maxLines(2)
@@ -110,7 +109,7 @@ export struct StatusDayRow {
 
       if (!this.compact && this.row.note.length > 0) {
         Text(this.row.note)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
           .maxLines(1)

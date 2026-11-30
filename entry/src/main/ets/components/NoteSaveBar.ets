@@ -15,13 +15,12 @@ export struct NoteSaveBar {
           .color(OfficialTokens.color.onBrand)
           .opacity(this.saving ? 0.4 : 1)
         Text('保存中')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontColor(OfficialTokens.color.onBrand)
           .opacity(this.saving ? 0.4 : 1)
       } else {
         Text('保存')
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontColor(OfficialTokens.color.onBrand)
       }
     }

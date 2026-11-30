@@ -18,7 +18,7 @@ export struct StatusTrendCard {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Row() {
         Text('睡眠趋势')
-          .fontSize(18)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor(OfficialTokens.color.textPrimary)
         Blank()

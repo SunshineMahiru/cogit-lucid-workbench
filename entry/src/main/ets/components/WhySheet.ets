@@ -37,7 +37,7 @@ export struct WhySheet {
   build() {
     Column({ space: AppTheme.spacing.s8 }) {
       Text('为什么')
-        .fontSize(AppTheme.font.subtitle)
+        .fontSize(AppTheme.font.bodyStrong)
         .fontWeight(FontWeight.Bold)
         .lineHeight(LINE_HEIGHT.title)
         .fontColor(AppTheme.color.ink)

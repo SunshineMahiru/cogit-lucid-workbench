@@ -34,7 +34,7 @@ export struct NoteEmptyState {
     Column({ space: 8 }) {
       if (this.plain) {
         Text(this.hint)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontWeight(FontWeight.Regular)
           .lineHeight(LINE_HEIGHT.body)
           .fontColor(OfficialTokens.color.textTertiary)
@@ -42,7 +42,7 @@ export struct NoteEmptyState {
           .textAlign(TextAlign.Center)
       } else {
         Text(this.title)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontColor(OfficialTokens.color.textPrimary)
         Text(this.hint)
           .fontSize(OfficialTokens.font.captionL)

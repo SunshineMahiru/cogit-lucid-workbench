@@ -535,7 +535,7 @@ export struct NoteEditPage {
   @Builder
   levelChip(level: SecurityLevel) {
     Text(securityLevelText(level))
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.draft.level === level ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapM,
@@ -556,7 +556,7 @@ export struct NoteEditPage {
   @Builder
   depthChip(depth: NoteDepth, id: string, label: string) {
     Text(label)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.currentDepth() === depth ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapL,
@@ -577,7 +577,7 @@ export struct NoteEditPage {
   @Builder
   quickKindChip(kind: string, label: string, id: string) {
     Text(label)
-      .fontSize(OfficialTokens.font.bodyM)
+      .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.quickKind === kind ? OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
       .padding({
         left: OfficialTokens.size.gapM,
@@ -1238,13 +1238,13 @@ export struct NoteEditPage {
         if (this.isDeleted) {
           Column({ space: OfficialTokens.metric.gapMVp }) {
             Text(DELETED_NOTE_TITLE)
-              .fontSize(OfficialTokens.font.titleM)
+              .fontSize(OfficialTokens.font.titleS)
               .fontWeight(FontWeight.Bold)
               .lineHeight(OfficialTokens.metric.lineTitle)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')
             Text(formatNoteTime(this.deletedAt))
-              .fontSize(OfficialTokens.font.bodyM)
+              .fontSize(OfficialTokens.font.bodyS)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
@@ -1293,7 +1293,7 @@ export struct NoteEditPage {
             Column({ space: OfficialTokens.metric.gapVp }) {
               Row({ space: OfficialTokens.metric.gapVp }) {
                 Text(this.isQuick() ? '现场 *' : (!this.isQuick() && this.draft.templateId !== null ? '正文（可选）' : '正文 *'))
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .fontColor(OfficialTokens.color.textSecondary)
               }
               .width('100%')
@@ -1312,7 +1312,7 @@ export struct NoteEditPage {
 
               if (this.errorFor(null).length > 0) {
                 Text(this.errorFor(null))
-                  .fontSize(OfficialTokens.font.bodyM)
+                  .fontSize(OfficialTokens.font.bodyS)
                   .fontColor(OfficialTokens.color.warning)
                   .width('100%')
               }
@@ -1416,7 +1416,7 @@ if (this.isQuick()) {
                       .width('100%')
                     TextInput({ text: this.quickClaimEvidence, placeholder: '支撑这条主张的资料或证据（可空）' })
                       .id('note_claim_evidence')
-                      .fontSize(OfficialTokens.font.bodyL)
+                      .fontSize(OfficialTokens.font.bodyM)
                       .padding(OfficialTokens.size.gapM)
                       .backgroundColor(OfficialTokens.color.listCard)
                       .borderRadius(OfficialTokens.radius.small)
@@ -1453,7 +1453,7 @@ if (this.isQuick()) {
                 Flex({ wrap: FlexWrap.Wrap }) {
                   ForEach(INTERACTION_SOURCE_OPTIONS, (option: MetaOption) => {
                     Text(option.label)
-                      .fontSize(OfficialTokens.font.bodyM)
+                      .fontSize(OfficialTokens.font.bodyS)
                       .fontColor(this.interactionSource === option.value ?
                         OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
                       .padding({
@@ -1499,7 +1499,7 @@ if (this.isQuick()) {
             if (this.isDeep()) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('关联关系（可选）')
-                  .fontSize(OfficialTokens.font.bodyL)
+                  .fontSize(OfficialTokens.font.bodyM)
                   .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
                 if (this.relations.length === 0) {
@@ -1511,7 +1511,7 @@ if (this.isQuick()) {
                   Flex({ wrap: FlexWrap.Wrap }) {
                     ForEach(this.relations, (relation: RelationListItem) => {
                       Text(relation.name)
-                        .fontSize(OfficialTokens.font.bodyM)
+                        .fontSize(OfficialTokens.font.bodyS)
                         .fontColor(this.draft.relatedRelationIds.includes(relation.id) ?
                           OfficialTokens.color.onBrand : OfficialTokens.color.textPrimary)
                         .padding({
@@ -1609,11 +1609,11 @@ if (this.isQuick()) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Row() {
                   Text('密级')
-                    .fontSize(OfficialTokens.font.bodyL)
+                    .fontSize(OfficialTokens.font.bodyM)
                     .fontColor(OfficialTokens.color.textSecondary)
                   Blank()
                   Text(this.draft.level === this.defaultLevel ? '跟随设置' : '本条独立指定')
-                    .fontSize(OfficialTokens.font.bodyM)
+                    .fontSize(OfficialTokens.font.bodyS)
                     .fontColor(OfficialTokens.color.textTertiary)
                 }
                 .width('100%')

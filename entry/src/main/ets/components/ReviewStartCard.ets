@@ -32,13 +32,12 @@ export struct ReviewStartCard {
       }
       Column({ space: OfficialTokens.metric.tightGapVp }) {
         Text(runEntryLabel(entry))
-          .fontSize(OfficialTokens.font.titleS)
-          .fontWeight(FontWeight.Medium)
+          .fontSize(OfficialTokens.font.subtitleM)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(this.hint(entry))
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
@@ -67,8 +66,7 @@ export struct ReviewStartCard {
               .backgroundColor(OfficialTokens.color.emphasize)
               .borderRadius(2)
             Text('现在')
-              .fontSize(OfficialTokens.font.bodyM)
-              .fontWeight(FontWeight.Medium)
+              .fontSize(OfficialTokens.font.bodyS)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.brand)
           }
@@ -77,7 +75,7 @@ export struct ReviewStartCard {
 
           Text('从一段现场开始')
             .id('review.home.title')
-            .fontSize(OfficialTokens.font.titleM)
+            .fontSize(OfficialTokens.font.titleS)
             .fontWeight(FontWeight.Bold)
             .lineHeight(OfficialTokens.metric.lineTitle)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -85,7 +83,7 @@ export struct ReviewStartCard {
             .margin({ top: 28 })
 
           Text('选择起手，应用会带上相关材料。')
-            .fontSize(OfficialTokens.font.bodyL)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
@@ -125,7 +123,7 @@ export struct ReviewStartCard {
 
       Text('三种起手都可以换材料')
         .id('run.start.change')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.font.bodyS)
         .lineHeight(OfficialTokens.metric.lineNote)
         .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')

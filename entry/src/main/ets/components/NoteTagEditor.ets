@@ -38,7 +38,7 @@ export struct NoteTagEditor {
   build() {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Text('添加标签')
-        .fontSize(OfficialTokens.font.bodyL)
+        .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
 
@@ -46,7 +46,7 @@ export struct NoteTagEditor {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(this.tags, (tag: string) => {
             Text(`${tag} ×`)
-              .fontSize(OfficialTokens.font.bodyM)
+              .fontSize(OfficialTokens.font.bodyS)
               .fontColor(OfficialTokens.color.brand)
               .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL,
                 top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
@@ -65,7 +65,7 @@ export struct NoteTagEditor {
         TextInput({ text: this.draftTag, placeholder: '输入标签，回车添加' })
           .layoutWeight(1)
           .height(OfficialTokens.size.touch)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
           .backgroundColor(OfficialTokens.color.secondary)
           .borderRadius(OfficialTokens.radius.small)
@@ -79,8 +79,7 @@ export struct NoteTagEditor {
             this.submit();
           })
         Text('添加')
-          .fontSize(OfficialTokens.font.bodyL)
-          .fontWeight(FontWeight.Medium)
+          .fontSize(OfficialTokens.font.bodyM)
           .fontColor(OfficialTokens.color.onBrand)
           .opacity(this.canSubmit() ? 1 : 0.4)
           .height(OfficialTokens.metric.captureActionVp)

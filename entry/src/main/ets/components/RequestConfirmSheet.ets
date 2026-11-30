@@ -24,7 +24,7 @@ export struct RequestConfirmSheet {
     if (this.visible) {
       Column({ space: AppTheme.spacing.s8 }) {
         Text('确认发送范围')
-          .fontSize(AppTheme.font.title)
+          .fontSize(AppTheme.font.subtitle)
           .fontWeight(FontWeight.Medium)
           .fontColor(AppTheme.color.text)
         Text('只发送下列可分析内容；本地与封存内容不会离开本机')

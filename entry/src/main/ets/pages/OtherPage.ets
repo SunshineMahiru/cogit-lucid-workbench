@@ -576,7 +576,7 @@ export struct OtherPage {
         Row({ space: OfficialTokens.metric.gapVp }) {
           Text(this.selected.alias)
             .id('other.detail.alias')
-            .fontSize(OfficialTokens.font.titleM)
+            .fontSize(OfficialTokens.font.subtitleL)
             .fontWeight(FontWeight.Bold)
             .lineHeight(OfficialTokens.metric.lineSubtitle)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -628,7 +628,7 @@ export struct OtherPage {
   disclosureSheet() {
     Column({ space: OfficialTokens.metric.gapMVp }) {
       Text('披露范围')
-        .fontSize(OfficialTokens.font.titleS)
+        .fontSize(OfficialTokens.font.subtitleL)
         .fontWeight(FontWeight.Bold)
         .lineHeight(OfficialTokens.metric.lineTitle)
         .fontColor(OfficialTokens.color.textPrimary)
@@ -657,7 +657,7 @@ export struct OtherPage {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text(this.zoneSummaryText())
           .id('other.zone.summary')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textSecondary)
           .maxLines(1)
@@ -905,7 +905,7 @@ export struct OtherPage {
         }
         .width('100%')
         Text('正文已隐藏')
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
@@ -929,7 +929,7 @@ export struct OtherPage {
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.task)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
@@ -941,7 +941,7 @@ export struct OtherPage {
           .width('100%')
         if (item.outcome.length > 0) {
           Text(item.outcome)
-            .fontSize(OfficialTokens.font.bodyL)
+            .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
@@ -971,7 +971,7 @@ export struct OtherPage {
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.text)
-          .fontSize(OfficialTokens.font.bodyL)
+          .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
@@ -993,7 +993,7 @@ export struct OtherPage {
               .fontColor(OfficialTokens.color.textTertiary)
               .width('100%')
             Text(this.replyTextOf(item.id))
-              .fontSize(OfficialTokens.font.bodyL)
+              .fontSize(OfficialTokens.font.bodyM)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .width('100%')

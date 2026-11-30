@@ -96,8 +96,7 @@ export struct PredictionListCard {
         Column({ space: AppTheme.spacing.s8 }) {
           Row({ space: AppTheme.spacing.s6 }) {
             Text(this.item.target)
-              .fontSize(AppTheme.font.bodyStrong)
-              .fontWeight(FontWeight.Medium)
+              .fontSize(AppTheme.font.body)
               .fontColor(AppTheme.color.text)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })

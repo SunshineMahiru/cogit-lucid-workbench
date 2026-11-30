@@ -159,7 +159,6 @@ export struct TraceInfoPage {
           if (this.detail !== null && item.id === this.detail.id) {
             Text('当前')
               .fontSize(OfficialTokens.font.captionL)
-              .fontWeight(FontWeight.Medium)
               .fontColor(OfficialTokens.color.onBrand)
               .padding({
                 left: OfficialTokens.size.gapS,
