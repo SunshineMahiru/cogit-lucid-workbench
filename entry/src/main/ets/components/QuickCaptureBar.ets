@@ -16,6 +16,7 @@ export struct QuickCaptureBar {
   @Param placeholder: string = '此刻发生了什么';
   @Param hint: string = '';
   /** Element ids; hosts sharing the screen pass distinct values. */
+  @Param cardId: string = 'quick_capture_card';
   @Param inputId: string = 'quick_capture_input';
   @Param saveId: string = 'quick_capture_save';
   /** Visible action word; the trace screen uses 记下, the workbench keeps 保存. */
@@ -114,7 +115,7 @@ export struct QuickCaptureBar {
       Row({ space: OfficialTokens.size.gapM }) {
         TextInput({ text: this.captureText, placeholder: this.placeholder })
           .id(this.inputId)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.type.s16)
           .height(OfficialTokens.size.touch)
           .backgroundColor(Color.Transparent)
           .accessibilityText('快速速记输入框')
@@ -125,14 +126,14 @@ export struct QuickCaptureBar {
 
         Button() {
           Text(this.saving ? '保存中' : this.actionLabel)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.type.s16)
             .fontColor(OfficialTokens.color.onBrand)
             .opacity(this.canSave() ? 1 : 0.4)
         }
         .id(this.saveId)
         .type(ButtonType.Capsule)
+        .width(62)
         .height(OfficialTokens.metric.captureActionVp)
-        .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
         .backgroundColor(OfficialTokens.color.brand)
         .accessibilityText('保存这条速记')
         .clickEffect({ level: ClickEffectLevel.LIGHT })
@@ -142,9 +143,10 @@ export struct QuickCaptureBar {
       }
       .width('100%')
       .height(OfficialTokens.metric.captureBarVp)
-      .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapS })
+      .padding({ left: OfficialTokens.size.gapL, right: 14 })
       .backgroundColor(OfficialTokens.color.listCard)
-      .borderRadius(OfficialTokens.radius.card)
+      .borderRadius(OfficialTokens.metric.radiusCardVp)
+      .id(this.cardId)
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')

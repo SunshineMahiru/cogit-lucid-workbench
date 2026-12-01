@@ -101,9 +101,19 @@ export interface OfficialFontTokens {
   sectionTitle: Resource;
 }
 
+/** The sheet's six size steps, numeric so padding and type share one scale. */
+export interface OfficialTypeTokens {
+  s12: number;
+  s14: number;
+  s16: number;
+  s18: number;
+  s20: number;
+  s24: number;
+  s38: number;
+}
+
 /** Numeric metrics for arithmetic and for constructs the platform sizes with numbers. */
-export interface OfficialMetricTokens {
-  /** Paired line heights: the platform ships only line-space increments, so each follows its size. */
+export interface OfficialMetricTokens {  /** Paired line heights: the platform ships only line-space increments, so each follows its size. */
   lineCaption: number;
   lineNote: number;
   lineBody: number;
@@ -169,6 +179,7 @@ export interface OfficialTokenBundle {
   size: OfficialSizeTokens;
   radius: OfficialRadiusTokens;
   font: OfficialFontTokens;
+  type: OfficialTypeTokens;
   metric: OfficialMetricTokens;
 }
 
@@ -257,6 +268,15 @@ export const OfficialTokens: OfficialTokenBundle = {
     titleSecondary: $r('sys.float.titlebar_title_secondary_size'),
     sectionTitle: $r('sys.float.subheader_title_font_size')
   },
+  type: {
+    s12: 12,
+    s14: 14,
+    s16: 16,
+    s18: 18,
+    s20: 20,
+    s24: 24,
+    s38: 38
+  },
   metric: {
     lineCaption: 18,
     lineNote: 18,
@@ -274,7 +294,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     gapMVp: 12,
     gapLVp: 16,
     tightGapVp: 2,
-    timeColumnVp: 60,
+    timeColumnVp: 52,
     shortSheetHeight: 220,
     mediumSheetHeight: 320,
     listRowVp: 56,
@@ -288,8 +308,8 @@ export const OfficialTokens: OfficialTokenBundle = {
     compactActionVp: 28,
     dimensionRowVp: 26,
     contentInsetVp: 20,
-    radiusCardVp: 16,
-    radiusControlVp: 20
+    radiusCardVp: 12,
+    radiusControlVp: 18
   }
 };
 

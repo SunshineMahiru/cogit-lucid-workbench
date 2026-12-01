@@ -51,19 +51,20 @@ export struct MediaFeatureCard {
   }
 
   build() {
-    Row({ space: OfficialTokens.size.gapM }) {
+    Row({ space: OfficialTokens.size.gapL }) {
       this.figure()
 
-      Column({ space: OfficialTokens.metric.gapVp }) {
+      Column() {
         Text(this.title)
           .id(`${this.cardId}_title`)
-          .fontSize(16)
+          .fontSize(OfficialTokens.type.s18)
           .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineBody)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
+          .margin({ top: 2 })
 
         if (this.description.length > 0) {
           Text(this.description)
@@ -73,9 +74,8 @@ export struct MediaFeatureCard {
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
+            .margin({ top: 8 })
         }
-
-        Blank()
 
         if (this.actionLabel.length > 0) {
           Button() {
@@ -88,6 +88,7 @@ export struct MediaFeatureCard {
           .type(ButtonType.Capsule)
           .width(84)
           .height(OfficialTokens.metric.compactActionVp)
+          .margin({ top: 10 })
           .backgroundColor(OfficialTokens.color.brand)
           .clickEffect({ level: ClickEffectLevel.LIGHT })
           .onClick(() => {
@@ -97,12 +98,16 @@ export struct MediaFeatureCard {
           })
         }
       }
-      .height(108)
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .padding(OfficialTokens.size.gapL)
+    .padding({
+      left: OfficialTokens.size.gapL,
+      right: OfficialTokens.size.gapL,
+      top: OfficialTokens.size.gapL,
+      bottom: OfficialTokens.metric.gapMVp
+    })
     .backgroundColor(OfficialTokens.color.listCard)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
     .id(this.cardId)

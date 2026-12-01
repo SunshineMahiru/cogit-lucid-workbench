@@ -197,7 +197,7 @@ export struct TraceView {
     Row() {
       Text('今天')
         .id('trace.entry.today')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.type.s16)
         .fontColor(OfficialTokens.color.textSecondary)
         .height(OfficialTokens.size.touch)
         .accessibilityText('今天的读数')
@@ -210,7 +210,7 @@ export struct TraceView {
       Blank()
       Text('更多')
         .id('trace.entry.more')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.type.s16)
         .fontColor(OfficialTokens.color.textSecondary)
         .height(OfficialTokens.size.touch)
         .accessibilityText('更多入口')
@@ -222,7 +222,7 @@ export struct TraceView {
         })
     }
     .width('100%')
-    .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+    .padding({ left: 24, right: 24 })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -230,7 +230,8 @@ export struct TraceView {
   dueRow() {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(this.dueLabel())
-        .fontSize(OfficialTokens.font.bodyM)
+        .id('trace.due.text')
+        .fontSize(OfficialTokens.type.s16)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -239,9 +240,13 @@ export struct TraceView {
     }
     .id(this.dueLine !== null ? 'trace.gate.due' : 'trace.inscription.due')
     .width('100%')
-    .height(OfficialTokens.metric.listRowVp)
-    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
-    .alignItems(VerticalAlign.Center)
+    .height(51)
+    .padding({
+      left: OfficialTokens.size.gapL,
+      right: OfficialTokens.size.gapL,
+      top: 9
+    })
+    .alignItems(VerticalAlign.Top)
     .accessibilityText(this.dueAccessibility())
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
@@ -273,7 +278,7 @@ export struct TraceView {
 
   /** Row body inside the recent card; the card owns the backboard and the hairlines. */
   @Builder
-  timelineRowContent(item: NoteListItem) {
+  timelineRowContent(item: NoteListItem, index: number) {
     if (item.level === SecurityLevel.SEALED) {
       // A sealed row states only that it exists, how it is held and when.
       Row({ space: OfficialTokens.metric.gapVp }) {
@@ -281,27 +286,33 @@ export struct TraceView {
           .fontSize(OfficialTokens.size.rowIcon)
           .fontColor([OfficialTokens.color.textTertiary])
         Text(`${securityLevelText(item.level)} · 仅显示日期`)
+          .id(`trace.row.${index}.text`)
           .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
         Blank()
         Text(item.timeLabel)
+          .id(`trace.row.${index}.date`)
           .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textTertiary)
+          .margin({ top: 2 })
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
     } else {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text(item.timeLabel)
+          .id(`trace.row.${index}.date`)
           .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textTertiary)
+          .margin({ top: index === 0 ? 2 : 5 })
           .width(OfficialTokens.metric.timeColumnVp)
           .maxLines(1)
         Text(item.summary.length > 0 ? item.summary : item.title)
-          .fontSize(OfficialTokens.font.bodyM)
+          .id(`trace.row.${index}.text`)
+          .fontSize(OfficialTokens.type.s16)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .maxLines(1)
@@ -314,7 +325,7 @@ export struct TraceView {
   }
 
   @Builder
-  timelineRow(item: NoteListItem, divider: boolean) {
+  timelineRow(item: NoteListItem, divider: boolean, index: number) {
     Column() {
       if (divider) {
         Divider()
@@ -323,13 +334,17 @@ export struct TraceView {
           .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
       }
       Row() {
-        this.timelineRowContent(item)
+        this.timelineRowContent(item, index)
       }
       .id(`trace.timeline.${item.id}`)
       .width('100%')
-      .height(61)
-      .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
-      .alignItems(VerticalAlign.Center)
+      .height(index === 0 ? 63 : 52)
+      .padding({
+        left: OfficialTokens.size.gapL,
+        right: OfficialTokens.size.gapL,
+        top: index === 0 ? 9.5 : 11
+      })
+      .alignItems(VerticalAlign.Top)
       .accessibilityText(this.rowAccessibility(item))
       .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
@@ -388,19 +403,22 @@ export struct TraceView {
   recentCard() {
     OfficialListCard({ cardId: 'trace.recent' }) {
       Column() {
-        Text('最近痕迹')
-          .id('trace.recent.title')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .width('100%')
-          .padding({
-            left: OfficialTokens.size.gapL,
-            right: OfficialTokens.size.gapL,
-            top: OfficialTokens.size.gapM,
-            bottom: OfficialTokens.size.gapS
-          })
+        Row() {
+          Text('最近痕迹')
+            .id('trace.recent.title')
+            .fontSize(OfficialTokens.type.s18)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineSubtitle)
+            .fontColor(OfficialTokens.color.textPrimary)
+            .width('100%')
+        }
+        .width('100%')
+        .padding({
+          left: OfficialTokens.size.gapL,
+          right: OfficialTokens.size.gapL,
+          top: OfficialTokens.size.gapM,
+          bottom: 0
+        })
 
         if (this.loading) {
           this.loadingRows()
@@ -420,7 +438,7 @@ export struct TraceView {
             })
         } else {
           ForEach(this.notes.slice(0, 3), (item: NoteListItem, index: number) => {
-            this.timelineRow(item, index > 0)
+            this.timelineRow(item, index > 0, index)
           }, (item: NoteListItem) => item.id)
         }
 
@@ -485,21 +503,24 @@ export struct TraceView {
 
   build() {
     Stack() {
-      List({ space: OfficialTokens.metric.gapMVp, scroller: this.listScroller }) {
+      List({ space: 0, scroller: this.listScroller }) {
         ListItem() {
-          Text(this.dateLabel())
-            .id('trace.header.date')
-            .fontSize(OfficialTokens.font.bodyS)
-            .lineHeight(24)
-            .fontColor(OfficialTokens.color.textSecondary)
-            .width('100%')
-            .padding({
-              left: OfficialTokens.metric.contentInsetVp,
-              right: OfficialTokens.metric.contentInsetVp
-            })
+          Row() {
+            Text(this.dateLabel())
+              .id('trace.header.date')
+              .fontSize(OfficialTokens.type.s14)
+              .lineHeight(24)
+              .fontColor(OfficialTokens.color.textSecondary)
+          }
+          .width('100%')
+          .padding({
+            left: OfficialTokens.metric.contentInsetVp,
+            right: OfficialTokens.metric.contentInsetVp
+          })
         }
         ListItem() {
           QuickCaptureBar({
+            cardId: 'trace.capture.card',
             inputId: 'trace_capture_input',
             saveId: 'trace_capture_save',
             actionLabel: '记下',
@@ -511,24 +532,28 @@ export struct TraceView {
           })
             .margin({
               left: OfficialTokens.metric.contentInsetVp,
-              right: OfficialTokens.metric.contentInsetVp
+              right: OfficialTokens.metric.contentInsetVp,
+              top: 12
             })
         }
         ListItem() {
           this.entryRow()
         }
+        .margin({ top: 6 })
         ListItem() {
           this.recentCard()
         }
         .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+        .margin({ top: 8 })
         ListItem() {
           this.reReadCard()
         }
         .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+        .margin({ top: 16 })
       }
       .width('100%')
       .height('100%')
-      .padding({ top: 60, bottom: this.bottomInset })
+      .padding({ top: 58, bottom: this.bottomInset })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Off)
 
