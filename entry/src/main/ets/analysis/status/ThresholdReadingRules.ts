@@ -24,7 +24,7 @@ export class ThresholdReadingRules implements ReadingRules {
     if (!isReadingUnknown(unknown, 'sleep') && sample.sleepHours < this.rule.sleepMinHours) {
       flags.push({
         code: 'sleep_low',
-        message: `睡眠 ${formatHours(sample.sleepHours)} 小时，低于观察下限 ${this.rule.sleepMinHours} 小时`
+        message: '睡眠低于本人阈值'
       });
     }
     if (!isReadingUnknown(unknown, 'exercise') && sample.exerciseCount === 0) {
