@@ -298,7 +298,7 @@ export struct TensionPage {
         }) {
           Column({ space: OfficialTokens.metric.gapVp }) {
             Text(tensionLabel(this.selected))
-              .fontSize(16)
+              .fontSize(OfficialTokens.font.bodyL)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)

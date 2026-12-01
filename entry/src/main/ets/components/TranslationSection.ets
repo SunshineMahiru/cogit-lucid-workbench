@@ -410,7 +410,7 @@ export struct TranslationSection {
     OfficialListCard() {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text(term('translation'))
-          .fontSize(16)
+          .fontSize(OfficialTokens.font.bodyL)
           .fontWeight(FontWeight.Medium)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')

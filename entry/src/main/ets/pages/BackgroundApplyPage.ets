@@ -395,7 +395,7 @@ export struct BackgroundApplyPage {
                       .width('100%')
                       .height(190)
                       .objectFit(ImageFit.Cover)
-                      .borderRadius(AppTheme.radius.md)
+                      .borderRadius(OfficialTokens.metric.radiusCardVp)
                       .opacity(this.imageOpacity + 0.35)
                       .accessibilityText('待应用的页面背景预览')
                       .onError(() => {
@@ -415,7 +415,7 @@ export struct BackgroundApplyPage {
                     .height(96)
                     .justifyContent(FlexAlign.Center)
                     .backgroundColor(AppTheme.color.surfaceAlt)
-                    .borderRadius(AppTheme.radius.md)
+                    .borderRadius(OfficialTokens.metric.radiusCardVp)
                   }
                   Row({ space: 8 }) {
                     Text(this.busyKey === 'pick' ? '读取中…' : '重新选择图片')

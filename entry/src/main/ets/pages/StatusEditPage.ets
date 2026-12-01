@@ -612,7 +612,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('两次点击')
-                  .fontSize(16)
+                  .fontSize(OfficialTokens.font.bodyL)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -642,7 +642,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('事实读数')
-                  .fontSize(16)
+                  .fontSize(OfficialTokens.font.bodyL)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -676,7 +676,7 @@ export struct StatusEditPage {
             }) {
               Column({ space: OfficialTokens.metric.gapVp }) {
                 Text('你怎么判断今天的承受能力')
-                  .fontSize(16)
+                  .fontSize(OfficialTokens.font.bodyL)
                   .fontWeight(FontWeight.Medium)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .fontColor(OfficialTokens.color.textPrimary)
@@ -728,7 +728,7 @@ export struct StatusEditPage {
               }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text(`${term('body')}与当下`)
-                    .fontSize(16)
+                    .fontSize(OfficialTokens.font.bodyL)
                     .fontWeight(FontWeight.Medium)
                     .lineHeight(OfficialTokens.metric.lineBody)
                     .fontColor(OfficialTokens.color.textPrimary)
@@ -761,7 +761,7 @@ export struct StatusEditPage {
               }) {
                 Column({ space: OfficialTokens.metric.gapMVp }) {
                   Text('这次高负荷的成对记录')
-                    .fontSize(16)
+                    .fontSize(OfficialTokens.font.bodyL)
                     .fontWeight(FontWeight.Medium)
                     .lineHeight(OfficialTokens.metric.lineBody)
                     .fontColor(OfficialTokens.color.textPrimary)

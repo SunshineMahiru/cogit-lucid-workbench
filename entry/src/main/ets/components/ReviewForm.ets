@@ -2006,7 +2006,7 @@ export struct ReviewForm {
       .height(140)
       .padding(AppTheme.spacing.s12)
       .border({ width: 0.5, color: AppTheme.color.border })
-      .borderRadius(AppTheme.radius.md)
+      .borderRadius(OfficialTokens.metric.radiusCardVp)
       .alignItems(HorizontalAlign.Start)
       Row()
         .width('84%')
@@ -2409,7 +2409,7 @@ export struct ReviewForm {
           .width('100%')
           .padding(AppTheme.spacing.s16)
           .backgroundColor(AppTheme.color.surfaceAlt)
-          .borderRadius(AppTheme.radius.md)
+          .borderRadius(OfficialTokens.metric.radiusCardVp)
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
@@ -2512,7 +2512,7 @@ export struct ReviewForm {
       .width('100%')
       .padding(AppTheme.spacing.s16)
       .backgroundColor(AppTheme.color.surfaceWarm)
-      .borderRadius(AppTheme.radius.md)
+      .borderRadius(OfficialTokens.metric.radiusCardVp)
       .alignItems(HorizontalAlign.Start)
     }
   }
@@ -2853,7 +2853,7 @@ export struct ReviewForm {
         .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12,
           top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
         .backgroundColor(AppTheme.color.tint)
-        .borderRadius(AppTheme.radius.lg)
+        .borderRadius(OfficialTokens.metric.radiusControlVp)
         .onClick(() => {
           this.addEvidence();
         })
@@ -3332,7 +3332,7 @@ export struct ReviewForm {
             .width('100%')
             .padding(AppTheme.spacing.s10)
             .backgroundColor(AppTheme.color.surfaceAlt)
-            .borderRadius(AppTheme.radius.md)
+            .borderRadius(OfficialTokens.metric.radiusCardVp)
           }, (draft: CostDraft, index: number) => `${this.costRevision}_${index}_${draft.dimension}_${draft.bearable ? 1 : 0}`)
         }
         .width('100%')
@@ -3343,7 +3343,7 @@ export struct ReviewForm {
         .fontColor(AppTheme.color.primary)
         .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
         .backgroundColor(AppTheme.color.tint)
-        .borderRadius(AppTheme.radius.lg)
+        .borderRadius(OfficialTokens.metric.radiusControlVp)
         .id('cost_add')
         .onClick(() => {
           this.addCost();
@@ -3484,7 +3484,7 @@ export struct ReviewForm {
     .width('100%')
     .padding(AppTheme.spacing.s16)
     .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -3557,7 +3557,7 @@ export struct ReviewForm {
     .width('100%')
     .padding(AppTheme.spacing.s16)
     .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -3731,7 +3731,7 @@ export struct ReviewForm {
     .width('100%')
     .padding(AppTheme.spacing.s16)
     .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -3811,7 +3811,7 @@ export struct ReviewForm {
             .fontColor(AppTheme.color.primary)
             .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
             .backgroundColor(AppTheme.color.tint)
-            .borderRadius(AppTheme.radius.lg)
+            .borderRadius(OfficialTokens.metric.radiusControlVp)
             .margin({ top: AppTheme.spacing.s8 })
             .onClick(() => {
               this.restart();

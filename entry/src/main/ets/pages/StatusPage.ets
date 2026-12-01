@@ -511,7 +511,7 @@ export struct StatusPage {
       }) {
         Row() {
           Text('观察规则')
-            .fontSize(16)
+            .fontSize(OfficialTokens.font.bodyL)
             .fontWeight(FontWeight.Medium)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -584,7 +584,7 @@ export struct StatusPage {
       }) {
         Row() {
           Text('最近记录')
-            .fontSize(16)
+            .fontSize(OfficialTokens.font.bodyL)
             .fontWeight(FontWeight.Medium)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
