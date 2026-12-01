@@ -651,7 +651,7 @@ export struct ChatPage {
     .width('100%')
     .height(68)
     .justifyContent(FlexAlign.Center)
-    .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
     .backgroundColor(OfficialTokens.color.card)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(HorizontalAlign.Start)
@@ -1068,7 +1068,7 @@ export struct ChatPage {
     .backgroundColor(OfficialTokens.color.listCard)
     .borderRadius(28.5)
     .alignItems(VerticalAlign.Center)
-    .margin({ left: 16, right: 16, bottom: OfficialTokens.metric.gapMVp })
+    .margin({ left: 16, right: 16, bottom: 19 })
   }
 
   @Builder
@@ -1085,7 +1085,7 @@ export struct ChatPage {
       }
       .width('100%')
       .layoutWeight(1)
-      .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
+      .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd, top: 8 })
       .alignItems(HorizontalAlign.Start)
       this.inputBar()
     }
