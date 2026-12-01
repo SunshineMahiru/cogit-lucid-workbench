@@ -199,6 +199,12 @@ export struct PredictionDetailPage {
     return this.detail.settlementDate.length === 0 || todayDateString() >= this.detail.settlementDate;
   }
 
+  /** The downgrade reason saved on the projected claim, or the prediction's own reason. */
+  private reasonText(): string {
+    return this.claim !== null && this.claim.downgradeReason.length > 0 ?
+      this.claim.downgradeReason : this.detail.reason;
+  }
+
   /** Verbal band when the claim states one; the numeric value otherwise. */
   private probabilityText(): string {
     if (this.claim === null) {
@@ -268,177 +274,173 @@ export struct PredictionDetailPage {
       .borderRadius(OfficialTokens.radius.small)
   }
 
-  /** The judgment is the visual centre: size, weight and ink all follow the evidence cap. */
+  /** The judgment card: one line of the claim, the strength scale, the tier and the reason. */
   @Builder
   claimBlock() {
-    Column() {
-      SurfaceFace({ form: this.claimForm(), nodeId: 'claim_face', contentPadding: OfficialTokens.size.gapL }) {
-        Column({ space: OfficialTokens.metric.gapVp }) {
-          Row({ space: OfficialTokens.metric.gapVp }) {
-            Text(this.detail.target)
-              .id('claim_target')
-              .fontSize(OfficialTokens.font.bodyM)
-              .lineHeight(OfficialTokens.metric.lineCaption)
-              .fontColor(OfficialTokens.color.textSecondary)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
-            if (this.strengthCap() < STRENGTH_LIMITED) {
-              Text('线索')
-                .fontSize(OfficialTokens.font.bodyM)
-                .lineHeight(OfficialTokens.metric.lineCaption)
-                .fontColor(OfficialTokens.color.textSecondary)
-            }
-          }
+    SurfaceFace({
+      form: this.claimForm(),
+      nodeId: 'claim_face',
+      contentPadding: OfficialTokens.size.gapL,
+      cornerRadius: OfficialTokens.metric.radiusCardVp
+    }) {
+      Column() {
+        Text(this.detail.judgment)
+          .id('claim_body')
+          .fontSize(OfficialTokens.font.subtitleL)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
+          .height(OfficialTokens.metric.lineSubtitle)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
-          .alignItems(VerticalAlign.Center)
 
-          Text(this.detail.judgment)
-            .id('claim_body')
-            .fontSize(OfficialTokens.font.bodyL)
-            .lineHeight(OfficialTokens.metric.lineBody)
-            .fontColor(OfficialTokens.color.textPrimary)
-            .width('100%')
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
+        StrengthMeter({
+          cap: this.strengthCap(),
+          meterId: 'claim_scale',
+          reasonId: 'claim_strength_reason',
+          reasonReadOnly: true,
+          showReason: true,
+          showEvidence: false,
+          showScopeLabel: false,
+          showLabel: false,
+          showNotes: false
+        })
+          .margin({ top: 60 })
+
+        Text(this.strengthTierLabel())
+          .id('claim_strength_label')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .height(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .width('100%')
+          .margin({ top: OfficialTokens.metric.gapVp })
+
+        Text(this.reasonText())
+          .id('claim_strength_reason')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineBody)
+          .height(OfficialTokens.metric.lineBody)
+          .fontColor(OfficialTokens.color.textTertiary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+          .margin({ top: 14 })
       }
+      .width('100%')
+      .height(180)
+      .alignItems(HorizontalAlign.Start)
     }
-    .width('100%')
   }
 
-  /** One three-step scale, the tier word and the downgrade reason; the evidence card follows. */
-  @Builder
-  strengthCard() {
-    Column({ space: OfficialTokens.metric.gapVp }) {
-      StrengthMeter({
-        cap: this.strengthCap(),
-        meterId: `claim_scale_${this.detail.id}`,
-        reason: this.claim !== null && this.claim.downgradeReason.length > 0 ?
-          this.claim.downgradeReason : this.detail.reason,
-        reasonId: 'claim_strength_reason',
-        reasonReadOnly: true,
-        showReason: true,
-        showEvidence: false,
-        showScopeLabel: false,
-        showLabel: false,
-        showNotes: false
-      })
-      Text(this.strengthTierLabel())
-        .id('claim_strength_label')
-        .fontSize(OfficialTokens.font.bodyM)
-        .lineHeight(OfficialTokens.metric.lineCaption)
-        .fontColor(OfficialTokens.color.textSecondary)
-        .width('100%')
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Start)
-    .margin({ top: OfficialTokens.size.gapL })
-  }
-
-  /** Status tag, probability, confidence and the revision date; one card under the scale. */
+  /** Probability, confidence and the revision date, one line each. */
   @Builder
   metaCard() {
-    Column({ space: OfficialTokens.metric.gapVp }) {
-      Row({ space: OfficialTokens.metric.gapVp }) {
-        Text('概率')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .width(96)
-        Text(this.probabilityText())
-          .id('claim_probability')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
+    Column() {
+      Text(`概率 ${this.probabilityText()}`)
+        .id('claim_probability')
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .height(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .margin({ top: 12 })
 
-      Row({ space: OfficialTokens.metric.gapVp }) {
-        Text('置信度')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .width(96)
-        Text(this.confidenceText())
-          .id('claim_confidence')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
+      Text(`置信度 ${this.confidenceText()}`)
+        .id('claim_confidence')
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .height(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .margin({ top: 10 })
 
-      Text(`${`v${this.detail.version}`} · ${this.detail.createdAtLabel}`)
+      Text(`v${this.detail.version} · ${this.detail.createdAtLabel}`)
         .id('claim_version')
         .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineNote)
+        .height(OfficialTokens.metric.lineNote)
         .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
+        .margin({ top: 10 })
     }
+    .id('claim.meta.card')
     .width('100%')
-    .padding(OfficialTokens.size.gapL)
+    .height(112)
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
     .backgroundColor(OfficialTokens.color.listCard)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
-    .margin({ top: OfficialTokens.metric.gapMVp })
+    .margin({ top: OfficialTokens.metric.gapLVp })
     .alignItems(HorizontalAlign.Start)
   }
 
   /** Evidence in two equal counts; the full list opens the evidence page. */
   @Builder
   evidenceCard() {
-    Column({ space: OfficialTokens.metric.gapVp }) {
+    Column() {
+      Text('证据')
+        .id('claim.evidence.title')
+        .fontSize(OfficialTokens.font.subtitleL)
+        .fontWeight(FontWeight.Medium)
+        .lineHeight(OfficialTokens.metric.lineSubtitle)
+        .height(OfficialTokens.metric.lineSubtitle)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .margin({ top: 10 })
+
+      Text(`支持 · ${this.supportingCount()} 条`)
+        .id('claim_evidence_support')
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .height(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .margin({ top: OfficialTokens.metric.gapVp })
+
+      Text(`挑战 · ${this.challengingCount()} 条`)
+        .id('claim_evidence_challenge')
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .height(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .margin({ top: OfficialTokens.metric.gapVp })
+
       Row({ space: OfficialTokens.metric.gapVp }) {
-        Text('证据')
-          .fontSize(OfficialTokens.font.subtitleL)
-          .fontWeight(FontWeight.Medium)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .layoutWeight(1)
+        if (this.evidenceEmpty()) {
+          Text('还没有证据。可以先保留为线索。')
+            .id('claim_evidence_empty')
+            .fontSize(OfficialTokens.font.bodyS)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+        } else {
+          Blank()
+        }
         Text('查看全部')
           .id('prediction.info.entry')
           .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
+          .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.brand)
-          .constraintSize({ minHeight: OfficialTokens.size.touch })
           .textAlign(TextAlign.End)
           .onClick(() => {
             this.openInfo();
           })
       }
       .width('100%')
+      .height(OfficialTokens.metric.lineNote)
+      .margin({ top: 10 })
       .alignItems(VerticalAlign.Center)
-
-      if (this.evidenceEmpty()) {
-        Text('还没有证据。可以先保留为线索。')
-          .id('claim_evidence_empty')
-          .fontSize(OfficialTokens.font.bodyS)
-          .lineHeight(OfficialTokens.metric.lineNote)
-          .fontColor(OfficialTokens.color.textSecondary)
-          .width('100%')
-      } else {
-        Text(`支持 · ${this.supportingCount()} 条`)
-          .id('claim_evidence_support')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .width('100%')
-        Text(`挑战 · ${this.challengingCount()} 条`)
-          .id('claim_evidence_challenge')
-          .fontSize(OfficialTokens.font.bodyM)
-          .lineHeight(OfficialTokens.metric.lineBody)
-          .fontColor(OfficialTokens.color.textPrimary)
-          .width('100%')
-      }
     }
+    .id('claim.evidence.card')
     .width('100%')
-    .padding(OfficialTokens.size.gapL)
+    .height(136)
+    .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
     .backgroundColor(OfficialTokens.color.listCard)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
-    .margin({ top: OfficialTokens.metric.gapMVp })
+    .margin({ top: OfficialTokens.metric.gapLVp })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -458,19 +460,17 @@ export struct PredictionDetailPage {
     .margin({ bottom: OfficialTokens.size.gapL })
   }
 
-  @Builder
-  /** Bottom actions: add evidence on the left, settle on the right while it is due. */
+  /** Bottom actions: the evidence entry on the left, settle on the right while it is due. */
   @Builder
   actionsBlock() {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Row({ space: OfficialTokens.metric.gapMVp }) {
         Text('补充证据')
           .id('claim.add_evidence')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.brand)
-          .constraintSize({ minHeight: OfficialTokens.size.touch })
-          .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
+          .margin({ left: 42 })
           .onClick(() => {
             this.openInfo();
           })
@@ -480,6 +480,7 @@ export struct PredictionDetailPage {
             OfficialPrimaryButton({
               label: '结算',
               buttonId: 'claim_settle',
+              labelId: 'claim_settle_label',
               onTap: () => {
                 this.openSettle();
               }
@@ -488,6 +489,7 @@ export struct PredictionDetailPage {
         }
       }
       .width('100%')
+      .height(48)
       .alignItems(VerticalAlign.Center)
 
       if (this.detail.status === PredictionStatus.PENDING && !this.settlementDue()) {
@@ -508,7 +510,7 @@ export struct PredictionDetailPage {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .margin({ top: OfficialTokens.size.gapL })
+    .margin({ top: 56 })
   }
 
   /** The title bar's one icon opens the two management actions that used to sit beside it. */
@@ -634,7 +636,6 @@ export struct PredictionDetailPage {
           Column() {
             this.statusRow()
             this.claimBlock()
-            this.strengthCard()
             this.metaCard()
             this.evidenceCard()
             this.actionsBlock()

@@ -66,13 +66,16 @@ export struct StrengthMeter {
           .width('100%')
       }
 
-      Row({ space: AppTheme.spacing.s12 }) {
+      Row({ space: OfficialTokens.metric.gapMVp }) {
         Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
           .backgroundColor(this.segmentFill(1))
+          .id(`${this.meterId}_seg1`)
         Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
           .backgroundColor(this.segmentFill(2))
+          .id(`${this.meterId}_seg2`)
         Row().layoutWeight(1).height(8).borderRadius(AppTheme.radius.xs)
           .backgroundColor(this.segmentFill(3))
+          .id(`${this.meterId}_seg3`)
       }
       .width('100%')
       .accessibilityText(`证据强度 ${this.levelLabel()}`)

@@ -15,6 +15,8 @@ export struct SurfaceFace {
   @Param nodeId: string = '';
   /** Inner padding; a negative number keeps the face's own default. */
   @Param contentPadding: Length = -1;
+  /** Corner radius override in vp; a negative number keeps the face's own radius. */
+  @Param cornerRadius: number = -1;
   @BuilderParam content: () => void = this.emptyContent;
 
   @Builder
@@ -67,7 +69,7 @@ export struct SurfaceFace {
       .alignItems(HorizontalAlign.Start)
       .padding(this.paddingOf())
       .backgroundColor(AppTheme.color.surface)
-      .borderRadius(this.style().radius)
+      .borderRadius(this.cornerRadius >= 0 ? this.cornerRadius : this.style().radius)
       .id(this.nodeId)
     }
   }

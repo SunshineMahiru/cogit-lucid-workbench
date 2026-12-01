@@ -3133,7 +3133,7 @@ test('判断详情接入强度尺与范围选择', () => {
   const info = fs.readFileSync('entry/src/main/ets/pages/PredictionInfoPage.ets', 'utf8');
   const meter = fs.readFileSync('entry/src/main/ets/components/StrengthMeter.ets', 'utf8');
   const service = fs.readFileSync('entry/src/main/ets/prediction/PredictionService.ts', 'utf8');
-  assert.ok(page.includes('this.strengthCard()'));
+  assert.ok(page.includes('this.claimBlock()'));
   assert.ok(page.includes('StrengthMeter({'));
   assert.ok(info.includes('ForEach(CLAIM_SCOPES'));
   assert.ok(page.includes('service.strength(detail.id, this.claimScope)'));
@@ -7554,26 +7554,22 @@ test('判断详情首屏与证据二级页', () => {
   const routes = fs.readFileSync('entry/src/main/ets/navigation/Routes.ts', 'utf8');
   const index = fs.readFileSync('entry/src/main/ets/pages/Index.ets', 'utf8');
   const why = fs.readFileSync('entry/src/main/ets/components/WhySheet.ets', 'utf8');
-  // 首屏按设计排序：状态标签、正文、强度与理由、概率/置信度/版本、证据、动作。
+  // 首屏按设计排序：状态标签、判断卡、概率/置信度/版本、证据、动作。
   assert.ok(page.includes('this.statusRow()'));
   assert.ok(page.includes('this.claimBlock()'));
-  assert.ok(page.includes('this.strengthCard()'));
   assert.ok(page.includes('this.metaCard()'));
   assert.ok(page.includes('this.evidenceCard()'));
   assert.ok(page.includes('this.actionsBlock()'));
   assert.ok(page.indexOf('this.statusRow()') < page.indexOf('this.claimBlock()'));
-  assert.ok(page.indexOf('this.claimBlock()') < page.indexOf('this.strengthCard()'));
-  assert.ok(page.indexOf('this.strengthCard()') < page.indexOf('this.metaCard()'));
+  assert.ok(page.indexOf('this.claimBlock()') < page.indexOf('this.metaCard()'));
   assert.ok(page.indexOf('this.metaCard()') < page.indexOf('this.evidenceCard()'));
   assert.ok(page.indexOf('this.evidenceCard()') < page.indexOf('this.actionsBlock()'));
   assert.strictEqual(page.includes('this.versionSettlementBlock()'), false);
-  // 判断正文按强度三档取字号，线索档前置「线索」标签。
+  // 判断卡按设计：判断句一行、三段强度条、状态行与理由行。
   assert.ok(page.includes("nodeId: 'claim_face'"));
   assert.ok(page.includes("id('claim_body')"));
   assert.ok(page.includes('this.claimForm()'));
   assert.ok(page.includes('private strengthCap(): number'));
-  assert.ok(page.includes("if (this.strengthCap() < STRENGTH_LIMITED)"));
-  assert.ok(page.includes("Text('线索')"));
   // 强度一档标签三值，理由只读显示，证据由下方卡承担。
   assert.ok(page.includes('private strengthTierLabel(): string'));
   assert.ok(page.includes("return '已结论';"));
