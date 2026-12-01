@@ -14,7 +14,7 @@ export struct ChoiceChip {
     if (this.disabledLook) {
       return OfficialTokens.color.textTertiary;
     }
-    return this.selected ? OfficialTokens.color.onBrand : OfficialTokens.color.brand;
+    return this.selected ? OfficialTokens.color.onBrand : OfficialTokens.color.onEmphasize;
   }
 
   private surface(): ResourceColor {

@@ -41,7 +41,7 @@ export struct StatusDayRow {
         if (this.row.capacity.length > 0) {
           Text(capacityText(this.row.capacity))
             .fontSize(OfficialTokens.font.bodyS)
-            .fontColor(OfficialTokens.color.brand)
+            .fontColor(OfficialTokens.color.onEmphasize)
             .padding({
               left: OfficialTokens.metric.gapSVp,
               right: OfficialTokens.metric.gapSVp,

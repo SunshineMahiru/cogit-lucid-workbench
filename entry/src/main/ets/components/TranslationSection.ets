@@ -360,7 +360,7 @@ export struct TranslationSection {
             .id(`layer_other_${item.id}`)
             .fontSize(OfficialTokens.font.bodyS)
             .fontColor(this.selected?.layers.otherId === item.id ?
-              OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
+              OfficialTokens.color.onEmphasize : OfficialTokens.color.textSecondary)
             .backgroundColor(this.selected?.layers.otherId === item.id ?
               OfficialTokens.color.emphasize : OfficialTokens.color.secondary)
             .padding(OfficialTokens.size.gapS)

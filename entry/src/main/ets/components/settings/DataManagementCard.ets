@@ -18,7 +18,7 @@ export struct DataManagementCard {
   brandAction(label: string, a11y: string, action: () => void) {
     Text(label)
       .fontSize(OfficialTokens.font.bodyM)
-      .fontColor(OfficialTokens.color.brand)
+      .fontColor(OfficialTokens.color.onEmphasize)
       .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
       .height(OfficialTokens.metric.compactActionVp)
       .backgroundColor(OfficialTokens.color.emphasize)

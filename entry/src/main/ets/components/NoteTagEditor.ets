@@ -105,7 +105,7 @@ export struct NoteTagEditor {
             ForEach(this.pickableRecent(), (tag: string) => {
               Text(tag)
                 .fontSize(OfficialTokens.font.captionL)
-                .fontColor(OfficialTokens.color.brand)
+                .fontColor(OfficialTokens.color.onEmphasize)
                 .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL,
                   top: OfficialTokens.size.gapS, bottom: OfficialTokens.size.gapS })
                 .backgroundColor(OfficialTokens.color.emphasize)

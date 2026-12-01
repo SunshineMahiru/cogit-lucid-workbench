@@ -19,7 +19,7 @@ export struct AnchorCard {
     Text(label)
       .id(actionId)
       .fontSize(OfficialTokens.font.bodyM)
-      .fontColor(OfficialTokens.color.brand)
+      .fontColor(OfficialTokens.color.onEmphasize)
       .padding({ left: OfficialTokens.size.gapM, right: OfficialTokens.size.gapM })
       .height(OfficialTokens.metric.compactActionVp)
       .backgroundColor(OfficialTokens.color.emphasize)
@@ -60,7 +60,7 @@ export struct AnchorCard {
         Row({ space: OfficialTokens.metric.gapMVp }) {
           Text(this.index < 10 ? `0${this.index}` : `${this.index}`)
             .fontSize(OfficialTokens.font.bodyS)
-            .fontColor(OfficialTokens.color.brand)
+            .fontColor(OfficialTokens.color.onEmphasize)
             .width(OfficialTokens.size.titleIcon)
             .height(OfficialTokens.size.titleIcon)
             .textAlign(TextAlign.Center)

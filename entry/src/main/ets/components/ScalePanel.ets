@@ -91,7 +91,7 @@ export struct ScalePanel {
             Text(this.written(value) ? `${scaleLabel(value)}·已写` : scaleLabel(value))
               .id(`scale_chip_${this.sceneId}_${value}`)
               .fontSize(OfficialTokens.font.captionL)
-              .fontColor(this.activeScale === value ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
+              .fontColor(this.activeScale === value ? OfficialTokens.color.onEmphasize : OfficialTokens.color.textSecondary)
               .backgroundColor(this.activeScale === value ? OfficialTokens.color.emphasize : OfficialTokens.color.page)
               .padding(OfficialTokens.size.gapL)
               .margin({ right: OfficialTokens.size.gapM, bottom: OfficialTokens.size.gapM })

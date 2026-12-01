@@ -325,7 +325,7 @@ export struct IdentityEditPage {
   sourceChip(label: string, source: BackgroundImageSource) {
     Text(label)
       .fontSize(OfficialTokens.font.bodyS)
-      .fontColor(OfficialTokens.color.brand)
+      .fontColor(OfficialTokens.color.onEmphasize)
       .padding({
         left: OfficialTokens.size.gapM,
         right: OfficialTokens.size.gapM

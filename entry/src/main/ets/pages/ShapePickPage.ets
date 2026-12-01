@@ -124,7 +124,7 @@ export struct ShapePickPage {
     Text(label)
       .id(chipId)
       .fontSize(OfficialTokens.font.bodyS)
-      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.brand)
+      .fontColor(chosen ? OfficialTokens.color.onBrand : OfficialTokens.color.onEmphasize)
       .padding({
         left: OfficialTokens.size.gapM,
         right: OfficialTokens.size.gapM

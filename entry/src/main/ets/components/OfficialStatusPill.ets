@@ -34,7 +34,7 @@ export struct OfficialStatusPill {
     Stack({ alignContent: Alignment.Center }) {
       Text(this.label)
         .fontSize(OfficialTokens.font.bodyS)
-        .fontColor(OfficialTokens.color.brand)
+        .fontColor(OfficialTokens.color.onEmphasize)
         .maxLines(1)
     }
     .height(28)

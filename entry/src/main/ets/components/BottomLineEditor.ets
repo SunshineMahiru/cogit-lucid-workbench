@@ -20,7 +20,7 @@ export struct BottomLineEditor {
     if (this.lineOf(key).verdict !== verdict) {
       return OfficialTokens.color.textSecondary;
     }
-    return verdict === 'crossed' ? OfficialTokens.color.onBrand : OfficialTokens.color.brand;
+    return verdict === 'crossed' ? OfficialTokens.color.onBrand : OfficialTokens.color.onEmphasize;
   }
 
   private verdictBackground(key: BottomLineKey, verdict: BottomLineVerdict): ResourceColor {

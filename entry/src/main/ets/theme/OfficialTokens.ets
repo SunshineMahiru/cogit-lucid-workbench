@@ -16,6 +16,8 @@ export interface OfficialColorTokens {
   /** Round control backboard: title bar back and icon actions. */
   circleButton: ResourceColor;
   emphasize: ResourceColor;
+  /** Ink for text and glyphs placed on the emphasize wash; always paired with `emphasize`. */
+  onEmphasize: ResourceColor;
   divider: ResourceColor;
   textPrimary: ResourceColor;
   textSecondary: ResourceColor;
@@ -193,6 +195,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     listCard: '#FFFFFF',
     circleButton: '#FFFFFF',
     emphasize: '#E8EFFC',
+    onEmphasize: '#0A59F7',
     divider: '#E5E5EA',
     textPrimary: '#191919',
     textSecondary: '#666666',
@@ -326,7 +329,8 @@ export function applyOfficialTokenMode(dark: boolean): void {
   c.card = $r('sys.color.comp_background_list_card');
   c.listCard = $r('sys.color.comp_background_list_card');
   c.circleButton = $r('sys.color.comp_background_list_card');
-  c.emphasize = $r('sys.color.comp_background_emphasize');
+  c.emphasize = $r('sys.color.comp_background_tertiary');
+  c.onEmphasize = $r('sys.color.font_primary');
   c.divider = $r('sys.color.comp_divider');
   c.textPrimary = $r('sys.color.font_primary');
   c.textSecondary = $r('sys.color.font_secondary');
@@ -336,11 +340,11 @@ export function applyOfficialTokenMode(dark: boolean): void {
   c.iconSecondary = $r('sys.color.icon_secondary');
   c.alert = $r('sys.color.alert');
   c.alertSoft = '#3E221F';
-  c.tabBar = $r('sys.color.ohos_id_color_bottom_tab_bg');
+  c.tabBar = $r('sys.color.comp_background_list_card');
   c.tabIconOn = $r('sys.color.ohos_id_color_bottom_tab_icon');
-  c.tabIconOff = $r('sys.color.ohos_id_color_bottom_tab_icon_off');
+  c.tabIconOff = $r('sys.color.icon_secondary');
   c.tabTextOn = $r('sys.color.ohos_id_color_bottom_tab_text_on');
-  c.tabTextOff = $r('sys.color.ohos_id_color_bottom_tab_text_off');
+  c.tabTextOff = $r('sys.color.font_secondary');
   c.titleBarText = $r('sys.color.ohos_id_color_titlebar_text');
   c.titleBarIcon = $r('sys.color.ohos_id_color_titlebar_icon');
 }

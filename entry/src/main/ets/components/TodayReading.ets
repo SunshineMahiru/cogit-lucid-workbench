@@ -92,11 +92,11 @@ export struct TodayReading {
       Text(`${step}`)
         .fontSize(OfficialTokens.font.bodyS)
         .lineHeight(OfficialTokens.metric.lineReading)
-        .fontColor(this.isSelected(kind, step) ? OfficialTokens.color.brand : OfficialTokens.color.textPrimary)
+        .fontColor(this.isSelected(kind, step) ? OfficialTokens.color.onEmphasize : OfficialTokens.color.textPrimary)
       if (this.isSelected(kind, step)) {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
           .fontSize(OfficialTokens.font.bodyM)
-          .fontColor([OfficialTokens.color.brand])
+          .fontColor([OfficialTokens.color.onEmphasize])
       }
     }
     .id(`${this.nodePrefix}.${kind}.${step}`)

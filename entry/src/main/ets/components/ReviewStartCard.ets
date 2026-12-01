@@ -71,7 +71,7 @@ export struct ReviewStartCard {
               .id('review.home.chip.text')
               .fontSize(OfficialTokens.type.s14)
               .lineHeight(OfficialTokens.metric.lineNote)
-              .fontColor(OfficialTokens.color.brand)
+              .fontColor(OfficialTokens.color.onEmphasize)
           }
           .id('review.home.chip')
           .height(26)

@@ -91,7 +91,7 @@ export struct IdentityCard {
           .borderRadius(24)
         SymbolGlyph($r('sys.symbol.person_fill'))
           .fontSize(OfficialTokens.size.tabIcon)
-          .fontColor([OfficialTokens.color.brand])
+          .fontColor([OfficialTokens.color.onEmphasize])
       }
       .id('mine.identity.avatar')
       .width(size)

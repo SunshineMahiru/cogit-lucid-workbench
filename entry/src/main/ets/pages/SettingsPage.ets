@@ -723,7 +723,7 @@ export struct SettingsPage {
       .id(`settings_provider_${provider}`)
       .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.settings.llmProvider === provider ?
-        OfficialTokens.color.onBrand : OfficialTokens.color.brand)
+        OfficialTokens.color.onBrand : OfficialTokens.color.onEmphasize)
       .padding({
         left: OfficialTokens.size.gapM,
         right: OfficialTokens.size.gapM
@@ -743,7 +743,7 @@ export struct SettingsPage {
     Text(option.label)
       .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.settings.llmModel === option.id ?
-        OfficialTokens.color.onBrand : OfficialTokens.color.brand)
+        OfficialTokens.color.onBrand : OfficialTokens.color.onEmphasize)
       .padding({
         left: OfficialTokens.size.gapM,
         right: OfficialTokens.size.gapM
@@ -764,7 +764,7 @@ export struct SettingsPage {
     Text(securityLevelText(level))
       .fontSize(OfficialTokens.font.bodyS)
       .fontColor(this.settings.defaultLevel === level ?
-        OfficialTokens.color.onBrand : OfficialTokens.color.brand)
+        OfficialTokens.color.onBrand : OfficialTokens.color.onEmphasize)
       .padding({
         left: OfficialTokens.size.gapM,
         right: OfficialTokens.size.gapM

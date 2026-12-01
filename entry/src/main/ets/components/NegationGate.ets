@@ -75,7 +75,7 @@ export struct NegationGate {
   }
 
   private targetColor(value: FailureTarget): ResourceColor {
-    return this.value.target === value ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary;
+    return this.value.target === value ? OfficialTokens.color.onEmphasize : OfficialTokens.color.textSecondary;
   }
 
   private targetBackground(value: FailureTarget): ResourceColor {
@@ -83,7 +83,7 @@ export struct NegationGate {
   }
 
   private sourceColor(value: FailureSource): ResourceColor {
-    return this.value.sources.includes(value) ? OfficialTokens.color.brand : OfficialTokens.color.textSecondary;
+    return this.value.sources.includes(value) ? OfficialTokens.color.onEmphasize : OfficialTokens.color.textSecondary;
   }
 
   private sourceBackground(value: FailureSource): ResourceColor {
@@ -266,7 +266,7 @@ export struct NegationGate {
                     .id(`${this.idPrefix}_place_${item.key}_${place}`)
                     .fontSize(OfficialTokens.font.bodyS)
                     .fontColor(this.repositionOf(item.key) === place ?
-                      OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
+                      OfficialTokens.color.onEmphasize : OfficialTokens.color.textSecondary)
                     .backgroundColor(this.repositionOf(item.key) === place ?
                       OfficialTokens.color.emphasize : OfficialTokens.color.secondary)
                     .padding(OfficialTokens.size.gapS)
@@ -332,7 +332,7 @@ export struct NegationGate {
                     .id(`${this.idPrefix}_cov_${item.id}_${state}`)
                     .fontSize(OfficialTokens.font.bodyS)
                     .fontColor(this.coverageOf(item.id) === state ?
-                      OfficialTokens.color.brand : OfficialTokens.color.textSecondary)
+                      OfficialTokens.color.onEmphasize : OfficialTokens.color.textSecondary)
                     .backgroundColor(this.coverageOf(item.id) === state ?
                       OfficialTokens.color.emphasize : OfficialTokens.color.secondary)
                     .padding(OfficialTokens.size.gapS)

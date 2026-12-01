@@ -50,7 +50,7 @@ export struct NoteEmptyState {
         if (this.actionLabel.length > 0) {
           Text(this.actionLabel)
             .fontSize(OfficialTokens.font.bodyM)
-            .fontColor(OfficialTokens.color.brand)
+            .fontColor(OfficialTokens.color.onEmphasize)
             .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
             .constraintSize({ minHeight: OfficialTokens.metric.compactActionVp })
             .backgroundColor(OfficialTokens.color.emphasize)
