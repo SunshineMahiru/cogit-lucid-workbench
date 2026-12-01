@@ -169,6 +169,8 @@ export interface OfficialMetricTokens {  /** Paired line heights: the platform s
   contentInsetVp: number;
   /** Card corner in vp; the system card radius resource does not equal the design value. */
   radiusCardVp: number;
+  /** Corner of the review start card; the sheet draws it one step larger than a list card. */
+  radiusStartCardVp: number;
   /** Control corner in vp; equals `sys.float.ohos_id_corner_radius_button`. */
   radiusControlVp: number;
 }
@@ -309,6 +311,7 @@ export const OfficialTokens: OfficialTokenBundle = {
     dimensionRowVp: 26,
     contentInsetVp: 20,
     radiusCardVp: 12,
+    radiusStartCardVp: 16,
     radiusControlVp: 18
   }
 };

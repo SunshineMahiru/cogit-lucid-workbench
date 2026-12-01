@@ -30,20 +30,22 @@ export struct ReviewStartCard {
           .strokeWidth(OfficialTokens.metric.hairlineVp)
           .color(OfficialTokens.color.divider)
       }
-      Column({ space: OfficialTokens.metric.tightGapVp }) {
+      Column({ space: 0 }) {
         Text(runEntryLabel(entry))
-          .fontSize(OfficialTokens.font.subtitleM)
+          .id(`run.start.${entry}.title`)
+          .fontSize(OfficialTokens.type.s20)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
         Text(this.hint(entry))
-          .fontSize(OfficialTokens.font.bodyS)
+          .id(`run.start.${entry}.hint`)
+          .fontSize(OfficialTokens.type.s14)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
       }
       .width('100%')
-      .padding({ top: 18, bottom: 16 })
+      .padding({ top: 20, bottom: 17.5 })
       .alignItems(HorizontalAlign.Start)
     }
     .id(`run.start.${entry}`)
@@ -66,24 +68,27 @@ export struct ReviewStartCard {
               .backgroundColor(OfficialTokens.color.emphasize)
               .borderRadius(2)
             Text('现在')
-              .fontSize(OfficialTokens.font.bodyS)
+              .id('review.home.chip.text')
+              .fontSize(OfficialTokens.type.s14)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.brand)
           }
+          .id('review.home.chip')
           .height(26)
           .width(58)
 
           Text('从一段现场开始')
             .id('review.home.title')
-            .fontSize(OfficialTokens.font.titleS)
+            .fontSize(OfficialTokens.type.s24)
             .fontWeight(FontWeight.Bold)
             .lineHeight(OfficialTokens.metric.lineTitle)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
-            .margin({ top: 28 })
+            .margin({ top: 29 })
 
           Text('选择起手，应用会带上相关材料。')
-            .fontSize(OfficialTokens.font.bodyM)
+            .id('review.home.desc')
+            .fontSize(OfficialTokens.type.s16)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
@@ -98,32 +103,34 @@ export struct ReviewStartCard {
           }, (entry: RunEntry) => entry)
         }
         .width('100%')
-        .margin({ top: 24 })
+        .margin({ top: 21 })
 
         OfficialPrimaryButton({
           label: '开始省察',
           buttonId: 'review.home.start',
+          labelId: 'review.home.start.text',
           fill: true,
           onTap: () => {
             this.onStart();
           }
         })
           .width('100%')
-          .margin({ top: OfficialTokens.metric.gapVp })
+          .margin({ top: 6 })
       }
+      .id('review.home.card')
       .width('100%')
       .padding({
         left: OfficialTokens.size.gapL,
         right: OfficialTokens.size.gapL,
         top: 20,
-        bottom: 32
+        bottom: 32.5
       })
       .backgroundColor(OfficialTokens.color.listCard)
-      .borderRadius(OfficialTokens.metric.radiusCardVp)
+      .borderRadius(OfficialTokens.metric.radiusStartCardVp)
 
       Text('三种起手都可以换材料')
         .id('run.start.change')
-        .fontSize(OfficialTokens.font.bodyS)
+        .fontSize(OfficialTokens.type.s14)
         .lineHeight(OfficialTokens.metric.lineNote)
         .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')

@@ -8,6 +8,8 @@ import { OfficialTokens } from '../theme/OfficialTokens';
 export struct OfficialPrimaryButton {
   @Param label: string = '';
   @Param buttonId: string = '';
+  /** Element id of the label, for callers that compare the text box to a design node. */
+  @Param labelId: string = '';
   @Param allowsTap: boolean = true;
   /** Fill the available width; the default keeps the capsule at its label width. */
   @Param fill: boolean = false;
@@ -17,6 +19,7 @@ export struct OfficialPrimaryButton {
   build() {
     Button() {
       Text(this.label)
+        .id(this.labelId)
         .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.onBrand)
         .opacity(this.allowsTap ? 1 : 0.4)

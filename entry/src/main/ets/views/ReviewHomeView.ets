@@ -46,10 +46,10 @@ export struct ReviewHomeView {
           Text('一次只回答一个问题')
             .id('review.header.note')
             .fontSize(OfficialTokens.font.bodyM)
-            .lineHeight(24)
+            .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
-            .margin({ bottom: OfficialTokens.metric.gapMVp })
+            .margin({ bottom: 12.8 })
           ReviewStartCard({
             onStart: () => {
               this.startRun();
