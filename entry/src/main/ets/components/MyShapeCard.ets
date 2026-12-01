@@ -366,7 +366,7 @@ export struct MyShapeCard {
             .borderRadius(4)
           Text(`${this.figure().rings.year}`)
             .id('mine.shape.year')
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.type.s16)
             .fontColor(OfficialTokens.color.brand)
             .lineHeight(shapeYearSpec().lineHeight)
             .maxLines(1)

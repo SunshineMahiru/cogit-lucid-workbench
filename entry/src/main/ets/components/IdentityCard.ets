@@ -93,6 +93,7 @@ export struct IdentityCard {
           .fontSize(OfficialTokens.size.tabIcon)
           .fontColor([OfficialTokens.color.brand])
       }
+      .id('mine.identity.avatar')
       .width(size)
       .height(size)
       .accessibilityText('头像占位')
@@ -108,7 +109,8 @@ export struct IdentityCard {
       Column({ space: OfficialTokens.metric.tightGapVp }) {
         if (this.profile.nickname.length > 0) {
           Text(this.profile.nickname)
-            .fontSize(OfficialTokens.font.subtitleM)
+            .id('mine.identity.name')
+            .fontSize(OfficialTokens.type.s20)
             .fontWeight(FontWeight.Bold)
             .lineHeight(OfficialTokens.metric.lineSubtitle)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -118,7 +120,8 @@ export struct IdentityCard {
         }
 
         Text(this.profile.signature.length > 0 ? this.profile.signature : '写一句留给自己的话')
-          .fontSize(OfficialTokens.font.bodyS)
+          .id('mine.identity.signature')
+          .fontSize(OfficialTokens.type.s14)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .maxLines(1)
@@ -126,6 +129,7 @@ export struct IdentityCard {
           .width('100%')
       }
       .layoutWeight(1)
+      .offset({ y: -1.8 })
       .alignItems(HorizontalAlign.Start)
 
       SymbolGlyph($r('sys.symbol.chevron_forward'))

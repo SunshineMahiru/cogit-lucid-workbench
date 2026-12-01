@@ -107,9 +107,10 @@ export struct MineView {
   shapeBlock() {
     if (this.settings.shapeEnabled) {
       OfficialListCard({ cardId: 'mine.shape.card' }) {
-        Column({ space: OfficialTokens.metric.gapMVp }) {
+        Column({ space: OfficialTokens.metric.gapLVp }) {
           Text('由痕迹长成的图')
-            .fontSize(OfficialTokens.font.subtitleM)
+            .id('mine.shape.title')
+            .fontSize(OfficialTokens.type.s18)
             .fontWeight(FontWeight.Medium)
             .lineHeight(OfficialTokens.metric.lineSubtitle)
             .fontColor(OfficialTokens.color.textPrimary)
@@ -131,7 +132,7 @@ export struct MineView {
         .padding({
           left: OfficialTokens.size.gapL,
           right: OfficialTokens.size.gapL,
-          top: OfficialTokens.size.gapL,
+          top: 12,
           bottom: 40
         })
         .alignItems(HorizontalAlign.Start)
@@ -156,7 +157,8 @@ export struct MineView {
             }
           }) {
             Text(entry.label)
-              .fontSize(OfficialTokens.font.bodyM)
+              .id(`${entry.id}.label`)
+              .fontSize(OfficialTokens.type.s18)
               .lineHeight(OfficialTokens.metric.lineBody)
               .fontColor(OfficialTokens.color.textPrimary)
               .maxLines(1)
@@ -185,11 +187,13 @@ export struct MineView {
       }
       .width(36)
       .height(36)
+      .id(`${shortcutId}.icon`)
       .justifyContent(FlexAlign.Center)
       .backgroundColor(OfficialTokens.color.brand)
       .borderRadius(9)
 
       Text(label)
+        .id(`${shortcutId}.label`)
         .fontSize(OfficialTokens.font.bodyM)
         .lineHeight(OfficialTokens.metric.lineNote)
         .fontColor(OfficialTokens.color.textPrimary)
@@ -221,7 +225,6 @@ export struct MineView {
       }
       .width('100%')
       .height(OfficialTokens.metric.shortcutCardVp)
-      .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
     }
   }
 
@@ -261,7 +264,7 @@ export struct MineView {
         right: OfficialTokens.size.pageEnd,
         // The sheet puts the identity card at 116 vp under its 40 vp status band; the window's
         // 39 vp band leaves this top inset.
-        top: 77,
+        top: 75,
         bottom: this.bottomInset
       })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
