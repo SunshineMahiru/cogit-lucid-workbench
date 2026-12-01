@@ -259,7 +259,9 @@ export struct MineView {
       .padding({
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
-        top: 60,
+        // The sheet puts the identity card at 116 vp under its 40 vp status band; the window's
+        // 39 vp band leaves this top inset.
+        top: 77,
         bottom: this.bottomInset
       })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
