@@ -1866,39 +1866,44 @@ export struct ReviewForm {
   /** Six numbered cells in one white card; the current step is brand, a closed step stays tappable. */
   @Builder
   stepRail() {
-    Row() {
-      ForEach([0, 1, 2, 3, 4, LAST_ZONE], (index: number) => {
-        Column({ space: 2 }) {
-          Text(STEP_NUMERALS[index])
-            .id(index === this.activeZone ? 'run.rail.current' : `run_rail_mark_${index}`)
-            .fontSize(OfficialTokens.font.bodyL)
-            .fontWeight(index === this.activeZone ? FontWeight.Bold : FontWeight.Medium)
-            .lineHeight(OfficialTokens.metric.lineBody)
-            .fontColor(index === this.activeZone ? OfficialTokens.color.brand :
-              OfficialTokens.color.textTertiary)
-        }
-        .id(`run.rail.${index}`)
-        .layoutWeight(1)
-        .height(52)
-        .justifyContent(FlexAlign.Center)
-        .accessibilityText(`${STEP_NUMERALS[index]}，${ZONE_SHORT_LABELS[index]}`)
-        .clickEffect({ level: ClickEffectLevel.LIGHT })
-        .onClick(() => {
-          if (!this.openSteps.includes(index)) {
-            this.openStep(index);
-            return;
+    Column() {
+      Row() {
+        ForEach([0, 1, 2, 3, 4, LAST_ZONE], (index: number) => {
+          Column({ space: 2 }) {
+            Text(STEP_NUMERALS[index])
+              .id(index === this.activeZone ? 'run.rail.current' : `run_rail_mark_${index}`)
+              .fontSize(OfficialTokens.font.bodyL)
+              .fontWeight(index === this.activeZone ? FontWeight.Bold : FontWeight.Medium)
+              .lineHeight(OfficialTokens.metric.lineBody)
+              .fontColor(index === this.activeZone ? OfficialTokens.color.brand :
+                OfficialTokens.color.textTertiary)
           }
-          this.selectStep(index);
-        })
-      }, (index: number) => `rail_${index}`)
+          .id(`run.rail.${index}`)
+          .layoutWeight(1)
+          .height(52)
+          .justifyContent(FlexAlign.Center)
+          .accessibilityText(`${STEP_NUMERALS[index]}，${ZONE_SHORT_LABELS[index]}`)
+          .clickEffect({ level: ClickEffectLevel.LIGHT })
+          .onClick(() => {
+            if (!this.openSteps.includes(index)) {
+              this.openStep(index);
+              return;
+            }
+            this.selectStep(index);
+          })
+        }, (index: number) => `rail_${index}`)
+      }
+      .width('100%')
+      .height(52)
+      .id('run.rail.card')
+      .padding({ left: 4, right: 4 })
+      .backgroundColor(OfficialTokens.color.listCard)
+      .borderRadius(OfficialTokens.metric.radiusCardLargeVp)
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
-    .height(52)
-    .padding({ left: OfficialTokens.size.gapS, right: OfficialTokens.size.gapS })
-    .margin({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd, top: 12 })
-    .backgroundColor(OfficialTokens.color.listCard)
-    .borderRadius(OfficialTokens.metric.radiusCardVp)
-    .alignItems(VerticalAlign.Center)
+    .margin({ top: 9.3 })
+    .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
   }
 
   /** The empty state lives in the placeholder: one sentence for the scene, blank allowed elsewhere. */
@@ -1950,17 +1955,22 @@ export struct ReviewForm {
   @Builder
   stepHints() {
     Column({ space: AppTheme.spacing.s4 }) {
-      Text(this.hintsOpen ? '提示 · 收起' : '提示')
-        .id('run.hints.toggle')
-        .fontSize(OfficialTokens.font.bodyM)
-        .fontColor(OfficialTokens.color.textSecondary)
-        .textAlign(TextAlign.Start)
-        .height(AppTheme.spacing.touch)
-        .width('100%')
-        .accessibilityText(this.hintsOpen ? '收起提示' : '提示')
-        .onClick(() => {
-          this.hintsOpen = !this.hintsOpen;
-        })
+      Row() {
+        Text(this.hintsOpen ? '提示 · 收起' : '提示')
+          .id('run.hints.toggle')
+          .fontSize(OfficialTokens.font.bodyM)
+          .lineHeight(OfficialTokens.metric.lineNote)
+          .fontColor(OfficialTokens.color.textSecondary)
+          .textAlign(TextAlign.Start)
+          .width('100%')
+      }
+      .width('100%')
+      .height(AppTheme.spacing.touch)
+      .alignItems(VerticalAlign.Top)
+      .accessibilityText(this.hintsOpen ? '收起提示' : '提示')
+      .onClick(() => {
+        this.hintsOpen = !this.hintsOpen;
+      })
       if (this.hintsOpen) {
         ForEach(this.stepHintLines(this.activeZone), (line: string, position: number) => {
           Text(line)
@@ -2078,13 +2088,14 @@ export struct ReviewForm {
   /** Previous, let go, next; the last step turns the next key into save and stop. */
   @Builder
   runActions() {
-    Row({ space: OfficialTokens.metric.gapVp }) {
+    Row({ space: 0 }) {
       Text('上一步')
         .id('run.step.prev')
         .fontSize(OfficialTokens.font.bodyL)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textSecondary)
-        .textAlign(TextAlign.Center)
+        .textAlign(TextAlign.Start)
+        .padding({ left: 24 })
         .layoutWeight(1)
         .height(44)
         .opacity(this.previousStep() === null ? 0.4 : 1)
@@ -2103,7 +2114,8 @@ export struct ReviewForm {
         .fontSize(OfficialTokens.font.bodyL)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textSecondary)
-        .textAlign(TextAlign.Center)
+        .textAlign(TextAlign.Start)
+        .padding({ left: 24 })
         .layoutWeight(1)
         .height(44)
         .opacity(this.saveAllowed() && !this.isSaving ? 1 : 0.4)
@@ -3035,8 +3047,10 @@ export struct ReviewForm {
 
           TextArea({ text: this.zoneText(index), placeholder: this.zonePlaceholder(index) })
             .fontSize(OfficialTokens.font.bodyL)
+            .width('100%')
             .height(index === 0 ? 188 : 140)
             .padding(0)
+            .margin(0)
             .backgroundColor(AppTheme.color.surface)
             .onChange((value: string) => {
               this.updateZone(index, value);
@@ -3136,7 +3150,7 @@ export struct ReviewForm {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
-      .padding(AppTheme.spacing.s16)
+      .padding(16)
       .backgroundColor(AppTheme.color.surface)
       .borderRadius(OfficialTokens.metric.radiusCardVp)
       .id(`zone_${index}`)
@@ -3160,7 +3174,7 @@ export struct ReviewForm {
     .id('run.material.open')
     .width('100%')
     .height(56)
-    .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16 })
+    .padding({ left: 16, right: 16 })
     .backgroundColor(AppTheme.color.surface)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(VerticalAlign.Center)
@@ -3814,8 +3828,8 @@ export struct ReviewForm {
           this.stepRail()
 
           Scroll(this.scroller) {
-            Column({ space: AppTheme.spacing.s16 }) {
-              Column({ space: AppTheme.spacing.s8 }) {
+            Column({ space: OfficialTokens.metric.gapLVp }) {
+              Column({ space: OfficialTokens.metric.gapVp }) {
                 Text(ZONE_HINTS[this.activeZone])
                   .id('run.step.question')
                   .fontSize(OfficialTokens.font.titleM)
@@ -3833,7 +3847,7 @@ export struct ReviewForm {
               if (this.isLoading) {
                 this.loadSkeleton()
               } else {
-                Column({ space: AppTheme.spacing.s16 }) {
+                Column({ space: OfficialTokens.metric.gapLVp }) {
                   this.zoneSection(this.activeZone)
                   if (this.activeZone === 0) {
                     this.materialRow()
@@ -3844,7 +3858,7 @@ export struct ReviewForm {
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
-                .margin({ top: 32 })
+                .margin({ top: 34.3 })
               }
             }
             .width('100%')
@@ -3876,7 +3890,7 @@ export struct ReviewForm {
             left: OfficialTokens.size.pageStart,
             right: OfficialTokens.size.pageEnd,
             top: AppTheme.spacing.s8,
-            bottom: 32
+            bottom: 34.7
           })
           .backgroundColor(AppTheme.color.page)
           .alignItems(HorizontalAlign.Start)

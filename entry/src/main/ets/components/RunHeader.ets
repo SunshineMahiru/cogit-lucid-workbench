@@ -42,6 +42,7 @@ export struct RunHeader {
           .fontColor(OfficialTokens.color.brand)
           .maxLines(1)
           .layoutWeight(1)
+          .offset({ y: 2.7 })
 
         if (this.showTimer) {
           Text(this.clock())
@@ -95,6 +96,7 @@ export struct RunHeader {
       }
     }
     .width('100%')
+    .margin({ top: -6.5 })
     .padding({ left: OfficialTokens.size.pageStart, right: OfficialTokens.size.pageEnd })
     .alignItems(HorizontalAlign.Start)
   }
