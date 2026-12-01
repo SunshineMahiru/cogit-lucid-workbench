@@ -4,17 +4,22 @@ import { DbHelper } from '../db/DbHelper';
 import { EventDao } from '../db/dao/EventDao';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
 import { GateDao } from '../db/dao/GateDao';
+import { CostNoteDao } from '../db/dao/CostNoteDao';
 import { OtherDao } from '../db/dao/OtherDao';
 import { PredictionDao } from '../db/dao/PredictionDao';
 import { ReviewResultDao } from '../db/dao/ReviewResultDao';
 import { StatusRecordDao } from '../db/dao/StatusRecordDao';
 import { ShapeStore } from './ShapeStore';
 import { ProfileStore } from '../profile/ProfileStore';
+import { YearSentenceService } from '../note/YearSentenceService';
 import {
   DEMO_SEED_ROW_COUNT,
   DEMO_SHAPE_SENTENCE_IDS,
   DEMO_SHAPE_WORD_KEYS,
+  DEMO_YEAR,
+  DEMO_YEAR_SENTENCE,
   DemoSeedPlan,
+  demoCostNotes,
   demoDueGate,
   demoInscriptions,
   demoOther,
@@ -23,6 +28,7 @@ import {
   demoOtherReply,
   demoOtherVoices,
   demoReview,
+  demoSecondWaitingGate,
   demoSeedEvent,
   demoSeedMaterial,
   demoSeedPlan,
@@ -51,6 +57,7 @@ export class DemoSeedService {
   private gates: GateDao;
   private statuses: StatusRecordDao;
   private reviews: ReviewResultDao;
+  private costs: CostNoteDao;
 
   private constructor(store: relationalStore.RdbStore) {
     this.store = store;
@@ -61,6 +68,7 @@ export class DemoSeedService {
     this.gates = new GateDao(store);
     this.statuses = new StatusRecordDao(store);
     this.reviews = new ReviewResultDao(store);
+    this.costs = new CostNoteDao(store);
   }
 
   static async open(context: common.Context): Promise<DemoSeedService> {
@@ -112,9 +120,11 @@ export class DemoSeedService {
       inserted += await this.writeOther();
       inserted += await this.writeGates();
       inserted += await this.writeStatus();
+      inserted += await this.writeCosts();
       inserted += await this.writeReview();
       await this.writeShapeSentences(context);
       await this.writeShapeWords(context);
+      await this.writeYearSentence(context);
       await this.writeProfile(context);
     } catch (error) {
       const failure = error as Error;
@@ -244,6 +254,10 @@ export class DemoSeedService {
       await this.gates.insert(demoWaitingGate());
       written += 1;
     }
+    if (!gates.has(demoSecondWaitingGate().id)) {
+      await this.gates.insert(demoSecondWaitingGate());
+      written += 1;
+    }
     if (!gates.has(demoDueGate().id)) {
       await this.gates.insert(demoDueGate());
       written += 1;
@@ -282,6 +296,30 @@ export class DemoSeedService {
     }
     await this.reviews.insert(demoReview());
     return 1;
+  }
+
+  /** Six cost rows inside the current week; the dimension totals read as the sheet's card. */
+  private async writeCosts(): Promise<number> {
+    const existing: Set<string> = new Set<string>();
+    for (const note of await this.costs.queryAll()) {
+      existing.add(note.id);
+    }
+    let written = 0;
+    for (const note of demoCostNotes(Date.now())) {
+      if (!existing.has(note.id)) {
+        await this.costs.insert(note);
+        written += 1;
+      }
+    }
+    return written;
+  }
+
+  /** The year's one sentence; an author's own sentence is never replaced. */
+  private async writeYearSentence(context: common.Context): Promise<void> {
+    const service = await YearSentenceService.open(context);
+    if ((await service.load(DEMO_YEAR)).length === 0) {
+      await service.save(DEMO_YEAR, DEMO_YEAR_SENTENCE);
+    }
   }
 
   /** The figure starts with three lines; an author's own picks are never replaced. */

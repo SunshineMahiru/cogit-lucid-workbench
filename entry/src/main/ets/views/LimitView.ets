@@ -428,10 +428,7 @@ export struct LimitView {
               .width('100%')
               .margin({ top: 22.6 })
           } else if (this.bodyAlertLine().length > 0) {
-            Row({ space: OfficialTokens.metric.gapSVp }) {
-              SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
-                .fontSize(OfficialTokens.size.rowIcon)
-                .fontColor([OfficialTokens.color.alert])
+            Row() {
               Text(this.bodyAlertLine())
                 .id('limit.card.body.state')
                 .fontSize(OfficialTokens.type.s14)

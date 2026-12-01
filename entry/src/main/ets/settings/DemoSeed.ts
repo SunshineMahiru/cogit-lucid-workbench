@@ -1,4 +1,5 @@
 import { Event } from '../model/Event';
+import { CostDimension, CostNote } from '../model/CostNote';
 import { ExperienceMaterial, InteractionSource, MaterialForm, MaterialKind } from '../model/ExperienceMaterial';
 import { Gate, Inscription } from '../model/Gate';
 import { InferenceZone, MyInference, Other, OtherReply, OtherVoice, RecognitionCheck } from '../model/Other';
@@ -60,6 +61,12 @@ interface DemoMaterialSeed {
   level?: SecurityLevel;
   reasonText?: string;
   interactionSource?: InteractionSource;
+}
+
+interface CostSeed {
+  id: string;
+  dimension: CostDimension;
+  text: string;
 }
 
 interface DemoEventSeed {
@@ -488,32 +495,76 @@ export function demoInscriptions(): Inscription[] {
   ];
 }
 
-/** Three synthetic body readings so the limit page is not all dashes. */
+/** Three synthetic body readings so the limit page shows one crossed line on its latest day. */
 export function demoStatusRecords(): StatusRecord[] {
   return [
     {
-      id: 'demo_status_001', date: '2026-11-17', sleepHours: 7.2, exerciseCount: 1, alertCount: 0,
-      note: '合成读数：正常的一天。', bodySignals: '', functionState: '', emotion: '',
+      id: 'demo_status_001', date: '2026-11-17', sleepHours: 5.6, exerciseCount: 1, alertCount: 0,
+      note: '合成读数：睡得少，走了一段路。', bodySignals: '', functionState: '', emotion: '',
       environment: '', capacity: '', functionGain: '', costPaid: '', unknownReadings: '',
       functionScore: 3, pleasureScore: 2, correctedAt: 0, revisions: '',
       level: SecurityLevel.LOCAL_ONLY, deleted: false
     },
     {
-      id: 'demo_status_002', date: '2026-11-18', sleepHours: 6.8, exerciseCount: 0, alertCount: 1,
-      note: '合成读数：讨论延长，夜里醒过一次。', bodySignals: '', functionState: '', emotion: '',
+      id: 'demo_status_002', date: '2026-11-18', sleepHours: 6.0, exerciseCount: 0, alertCount: 0,
+      note: '合成读数：讨论延长，没有出门。', bodySignals: '', functionState: '', emotion: '',
       environment: '', capacity: '', functionGain: '', costPaid: '', unknownReadings: '',
       functionScore: 3, pleasureScore: 2, correctedAt: 0, revisions: '',
       level: SecurityLevel.LOCAL_ONLY, deleted: false
     },
     {
-      id: 'demo_status_003', date: '2026-11-19', sleepHours: 7.5, exerciseCount: 1, alertCount: 0,
-      note: '合成读数：睡够了，又走了一段路。', bodySignals: '', functionState: '', emotion: '',
+      id: 'demo_status_003', date: '2026-11-19', sleepHours: 5.8, exerciseCount: 1, alertCount: 0,
+      note: '合成读数：夜里醒过，白天走了一段路。', bodySignals: '', functionState: '', emotion: '',
       environment: '', capacity: '', functionGain: '', costPaid: '', unknownReadings: '',
-      functionScore: 4, pleasureScore: 3, correctedAt: 0, revisions: '',
+      functionScore: 3, pleasureScore: 2, correctedAt: 0, revisions: '',
       level: SecurityLevel.LOCAL_ONLY, deleted: false
     }
   ];
 }
+
+/** A second gate still kept by time, so the limit card can show two waiting doors. */
+export function demoSecondWaitingGate(): Gate {
+  return {
+    id: 'demo_gate_waiting_002',
+    question: '如果这一周没有任何进展，我会怎么对自己说话？',
+    askedAt: localTime(11, 24, 20, 10),
+    earliestConclusionAt: localTime(12, 18, 20, 30),
+    conclusion: '', concludedAt: 0, modelId: '', status: 'outside', level: SecurityLevel.LOCAL_ONLY
+  };
+}
+
+/** Six synthetic cost rows inside the last week: cognition twice, the other five once each. */
+export function demoCostNotes(now: number): CostNote[] {
+  const day = 24 * 60 * 60 * 1000;
+  const seeds: CostSeed[] = [
+    { id: 'demo_cost_001', dimension: 'cognition', text: '准备汇报时反复回看同一段材料。' },
+    { id: 'demo_cost_002', dimension: 'cognition', text: '想把一句解释说清楚，错过了午饭。' },
+    { id: 'demo_cost_003', dimension: 'emotion', text: '等回复的时候心里发紧。' },
+    { id: 'demo_cost_004', dimension: 'body', text: '连着两晚没睡够。' },
+    { id: 'demo_cost_005', dimension: 'relationship', text: '把话说短，先挂了电话。' },
+    { id: 'demo_cost_006', dimension: 'time', text: '一个下午只推进了一小段。' }
+  ];
+  const rows: CostNote[] = [];
+  for (let index = 0; index < seeds.length; index += 1) {
+    const seed = seeds[index];
+    rows.push({
+      id: seed.id,
+      reviewId: DEMO_REVIEW_ID,
+      dimension: seed.dimension,
+      text: seed.text,
+      bearable: true,
+      magnitude: 1,
+      bearer: '',
+      reversibility: '',
+      createdAt: now - (index + 1) * day
+    });
+  }
+  return rows;
+}
+
+/** The sentence the rings page starts with; it lives in the note store under the year tag. */
+export const DEMO_YEAR_SENTENCE = '这一年，我更常停下来辨认事实。';
+export const DEMO_YEAR = 2026;
 
 /** The six working zones of demo-data.md §四, saved once so 复盘历史 has a readable record. */
 export function demoReview(): ReviewResult {
