@@ -67,10 +67,11 @@ export struct YearRingsChart {
     }
     const scale = this.diameter / BASE_SIZE;
     const rings = this.data.rings;
+    const maxCount = Math.max(1, this.data.maxCount);
     for (let index = 0; index < rings.length; index += 1) {
       const ring = rings[index];
       this.context.beginPath();
-      this.context.lineWidth = ring.width * scale;
+      this.context.lineWidth = (ring.count === 0 ? ring.width : Math.min(ring.width, 3)) * scale;
       if (ring.count === 0) {
         // The divider token carries alpha; a canvas stroke takes six digits, so the pale line
         // role paints the empty week instead of an opaque near-black.
@@ -80,12 +81,12 @@ export struct YearRingsChart {
         // recorded weeks readable while every week stays on the ring.
         this.context.globalAlpha = Math.max(0.35, scale);
       } else {
-        this.context.globalAlpha = 1;
+        // Recorded weeks stay solid; the count only deepens the blue, so the year reads as one
+        // graduated figure rather than a mix of dashed and solid lines.
+        this.context.globalAlpha = 0.45 + 0.55 * (ring.count / maxCount);
         this.context.strokeStyle = canvasHex(AppTheme.color.primary, this.getUIContext().getHostContext(),
           THEME_FALLBACK.brand, THEME_FALLBACK.brandDark);
-        // More scene than feeling reads as a solid grain; more feeling leaves gaps.
-        const gap = Math.round((1 - ring.density) * 6);
-        this.context.setLineDash(gap <= 0 ? [] : [4 * scale, gap * scale]);
+        this.context.setLineDash([]);
       }
       this.context.arc(this.centre(), this.centre(), this.radiusOf(index, rings.length), 0, Math.PI * 2);
       this.context.stroke();
