@@ -1,6 +1,7 @@
 import { PredictionItem } from '../model/HomeModel';
 import { todayDateString } from '../prediction';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { OfficialStatusPill, OfficialStatusTone } from './OfficialStatusPill';
 
 /**
@@ -64,7 +65,7 @@ export struct PredictionCard {
     .width('100%')
     .padding(AppTheme.spacing.s16)
     .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .onClick(() => {
       this.onTap();
     })

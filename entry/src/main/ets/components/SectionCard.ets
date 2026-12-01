@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { curves } from '@kit.ArkUI';
 import { reduceMotionOn } from '../theme/MotionState';
 
@@ -22,7 +23,7 @@ export struct SectionCard {
     .padding(this.contentPadding)
     .constraintSize({ minHeight: this.minHeight })
     .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.card)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .transition(reduceMotionOn() ? TransitionEffect.IDENTITY :
       TransitionEffect.OPACITY.combine(TransitionEffect.translate({ y: 12 }))
         .animation({ curve: curves.springMotion(0.35, 0.9) }))

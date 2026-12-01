@@ -126,7 +126,7 @@ export struct ReviewStartCard {
         bottom: 32.5
       })
       .backgroundColor(OfficialTokens.color.listCard)
-      .borderRadius(OfficialTokens.metric.radiusCardLargeVp)
+      .borderRadius(OfficialTokens.metric.radiusCardVp)
 
       Text('三种起手都可以换材料')
         .id('run.start.change')

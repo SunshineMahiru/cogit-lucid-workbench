@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { SkeletonRow, SkeletonSpec, skeletonSpec } from '../theme/SkeletonSpec';
 
 /**
@@ -43,7 +44,7 @@ export struct Skeleton {
         .width('100%')
         .height(120)
         .backgroundColor(AppTheme.color.heatEmpty)
-        .borderRadius(AppTheme.radius.lg)
+        .borderRadius(OfficialTokens.metric.radiusCardVp)
     } else if (name === 'bars') {
       Column({ space: AppTheme.spacing.s6 }) {
         Row()
@@ -68,7 +69,7 @@ export struct Skeleton {
         .width('100%')
         .height(name === 'scatter' ? 100 : 80)
         .backgroundColor(AppTheme.color.heatEmpty)
-        .borderRadius(AppTheme.radius.lg)
+        .borderRadius(OfficialTokens.metric.radiusCardVp)
     }
   }
 

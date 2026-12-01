@@ -1898,7 +1898,7 @@ export struct ReviewForm {
       .id('run.rail.card')
       .padding({ left: 4, right: 4 })
       .backgroundColor(OfficialTokens.color.listCard)
-      .borderRadius(OfficialTokens.metric.radiusCardLargeVp)
+      .borderRadius(OfficialTokens.metric.radiusCardVp)
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')
@@ -2139,7 +2139,7 @@ export struct ReviewForm {
           .width(108)
           .height(44)
           .backgroundColor(OfficialTokens.color.brand)
-          .borderRadius(18)
+          .borderRadius(OfficialTokens.metric.radiusControlVp)
           .accessibilityText('下一步')
           .clickEffect({ level: ClickEffectLevel.LIGHT })
           .onClick(() => {
@@ -2157,7 +2157,7 @@ export struct ReviewForm {
           .width(108)
           .height(44)
           .backgroundColor(OfficialTokens.color.brand)
-          .borderRadius(18)
+          .borderRadius(OfficialTokens.metric.radiusControlVp)
           .enabled(this.saveAllowed() && !this.isSaving)
           .accessibilityText('保存并停')
           .clickEffect({ level: ClickEffectLevel.LIGHT })

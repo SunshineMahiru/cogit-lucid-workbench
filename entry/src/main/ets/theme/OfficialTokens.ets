@@ -167,10 +167,8 @@ export interface OfficialMetricTokens {  /** Paired line heights: the platform s
   dimensionRowVp: number;
   /** Content inset of cards and page titles; the shell capsule keeps the narrower 16 vp. */
   contentInsetVp: number;
-  /** Card corner in vp; the system card radius resource does not equal the design value. */
+  /** Card corner in vp, as the execution sheet states it. */
   radiusCardVp: number;
-  /** Large card corner: the review start card and the step rail draw one step larger. */
-  radiusCardLargeVp: number;
   /** Control corner in vp; equals `sys.float.ohos_id_corner_radius_button`. */
   radiusControlVp: number;
 }
@@ -310,9 +308,8 @@ export const OfficialTokens: OfficialTokenBundle = {
     compactActionVp: 28,
     dimensionRowVp: 26,
     contentInsetVp: 20,
-    radiusCardVp: 12,
-    radiusCardLargeVp: 16,
-    radiusControlVp: 18
+    radiusCardVp: 16,
+    radiusControlVp: 20
   }
 };
 

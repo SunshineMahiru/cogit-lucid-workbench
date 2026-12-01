@@ -7,6 +7,7 @@ import {
 } from '../model/ExperienceMaterial';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { roleLineHeight } from '../theme/SurfaceSpec';
 
 /** One kind bucket shown in the picker; empty kinds are dropped before rendering. */
@@ -205,7 +206,7 @@ export struct MaterialPicker {
     .width('100%')
     .padding(AppTheme.spacing.s16)
     .backgroundColor(AppTheme.color.surfaceWarm)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(HorizontalAlign.Start)
   }
 }

@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 
 /** A tappable chip for the quick-entry section of the dashboard. */
 @ComponentV2
@@ -28,7 +29,7 @@ export struct EntryChip {
     }
     .padding({ left: AppTheme.spacing.s12, right: AppTheme.spacing.s12, top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s8 })
     .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.lg)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .onClick(() => {
       this.onTap();
     })

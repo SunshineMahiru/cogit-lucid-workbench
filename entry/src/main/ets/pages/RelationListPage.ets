@@ -270,7 +270,7 @@ export struct RelationListPage {
                 })
               }
               .width('100%')
-              .borderRadius(OfficialTokens.radius.card)
+              .borderRadius(OfficialTokens.metric.radiusCardVp)
               .clip(true)
             }
           }, (item: RelationListItem) => `${item.id}_${this.listVersion}`)

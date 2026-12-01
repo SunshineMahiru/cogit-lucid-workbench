@@ -280,8 +280,7 @@ export struct PredictionDetailPage {
     SurfaceFace({
       form: this.claimForm(),
       nodeId: 'claim_face',
-      contentPadding: OfficialTokens.size.gapL,
-      cornerRadius: OfficialTokens.metric.radiusCardVp
+      contentPadding: OfficialTokens.size.gapL
     }) {
       Column() {
         Text(this.detail.judgment)

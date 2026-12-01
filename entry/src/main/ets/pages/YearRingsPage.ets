@@ -310,7 +310,7 @@ export struct YearRingsPage {
           .width(120)
           .height(80)
           .backgroundColor(OfficialTokens.color.page)
-          .borderRadius(12)
+          .borderRadius(OfficialTokens.metric.radiusCardVp)
           .hitTestBehavior(HitTestMode.Transparent)
         Text(`${this.year}`)
           .id('rings_year')

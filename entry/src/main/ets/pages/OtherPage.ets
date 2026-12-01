@@ -1047,7 +1047,7 @@ export struct OtherPage {
         .width('100%')
         .height(height)
         .backgroundColor(OfficialTokens.color.skeleton)
-        .borderRadius(OfficialTokens.radius.card)
+        .borderRadius(OfficialTokens.metric.radiusCardVp)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)

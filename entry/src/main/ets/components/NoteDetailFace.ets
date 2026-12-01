@@ -185,7 +185,7 @@ export struct NoteDetailFace {
     .constraintSize({ maxWidth: contentMaxWidth() })
     .padding(AppTheme.spacing.s12)
     .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.lg)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .alignItems(HorizontalAlign.Start)
   }
 }
