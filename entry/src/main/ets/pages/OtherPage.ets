@@ -45,7 +45,6 @@ import { ReviewEntryParams } from '../review/StepEntry';
 import { term } from '../settings/Terms';
 import { otherTimeline, OtherTimelineDay, OtherTimelineEntry } from '../analysis/other/Timeline';
 import { PersonModelSummary, personModelSummary } from '../analysis/other/PersonModel';
-import { formatDate } from '../analysis/time/DateTime';
 import { securityLevelText } from '../note';
 import { ROUTES } from '../navigation/Routes';
 import { ReviewRouteParams } from '../navigation/RouteParams';
@@ -56,7 +55,6 @@ const TIER_LABELS: string[] = ['友好', '真诚', '透明'];
 const ROW_GAP: number = OfficialTokens.metric.gapMVp;
 /** The timeline shows at most this many entries; the rest live in the editors below. */
 const MAX_TIMELINE: number = 5;
-const ZONE_NUMERALS: string[] = ['一', '两', '三', '四', '五'];
 
 function tierLabel(value: TrustLevel): string {
   const index = TIERS.indexOf(value);
@@ -286,7 +284,7 @@ export struct OtherPage {
 
   /** At most five entries fit the first screen; the editors below carry the rest. */
   private cappedDays(): OtherTimelineDay[] {
-    const grouped = otherTimeline(this.voices, this.inferences, this.joints);
+    const grouped = otherTimeline(this.voices, this.inferences, this.joints, this.replies);
     const shown: OtherTimelineDay[] = [];
     let count = 0;
     for (const day of grouped) {
@@ -306,14 +304,13 @@ export struct OtherPage {
     return shown;
   }
 
-  /** Block three reads as one line: how many zones are closed to inference. */
+  /** Block three names the zones that are closed to inference. */
   private zoneSummaryText(): string {
-    const count = this.selected === null ? 0 : this.selected.noInferenceZones.length;
-    if (count === 0) {
+    const zones = this.selected === null ? [] : this.selected.noInferenceZones;
+    if (zones.length === 0) {
       return '没有设置不推断的地方';
     }
-    const numeral = count <= ZONE_NUMERALS.length ? ZONE_NUMERALS[count - 1] : `${count}`;
-    return `${numeral}处不推断`;
+    return `禁推断 · ${zones.map((zone: InferenceZone): string => inferenceZoneLabel(zone)).join(' / ')}`;
   }
 
   private emptyPersonVisible(): boolean {
@@ -335,14 +332,19 @@ export struct OtherPage {
     return found ?? null;
   }
 
-  private replyOf(inferenceId: string): OtherReply | null {
-    const found = this.replies.find((item: OtherReply): boolean => item.inferenceId === inferenceId);
+  private replyOf(id: string): OtherReply | null {
+    const found = this.replies.find((item: OtherReply): boolean => item.id === id);
     return found ?? null;
   }
 
+  /** The day header reads month and day; grouping itself keeps the full date. */
+  private dayLabel(date: string): string {
+    const parts = date.split('-');
+    return parts.length === 3 ? `${Number(parts[1])}月${Number(parts[2])}日` : date;
+  }
+
   private entryKey(entry: OtherTimelineEntry): string {
-    const reply = entry.kind === 'held' ? this.replyOf(entry.id) : null;
-    return `${entry.kind}_${entry.id}_${reply === null ? '' : reply.id}`;
+    return `${entry.kind}_${entry.id}`;
   }
 
   private claimFont(spec: ClaimInkSpec): Resource {
@@ -576,9 +578,9 @@ export struct OtherPage {
         Row({ space: OfficialTokens.metric.gapVp }) {
           Text(this.selected.alias)
             .id('other.detail.alias')
-            .fontSize(OfficialTokens.font.subtitleL)
+            .fontSize(OfficialTokens.font.titleM)
             .fontWeight(FontWeight.Bold)
-            .lineHeight(OfficialTokens.metric.lineSubtitle)
+            .lineHeight(OfficialTokens.metric.lineTitle)
             .fontColor(OfficialTokens.color.textPrimary)
             .layoutWeight(1)
             .geometryTransition(`other_shared_${this.selected.id}`)
@@ -587,7 +589,6 @@ export struct OtherPage {
             .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
-            .constraintSize({ minHeight: OfficialTokens.size.touch })
             .onClick(() => {
               if (this.sheetOpen()) {
                 return;
@@ -596,14 +597,15 @@ export struct OtherPage {
             })
         }
         .width('100%')
+        .height(40)
         .alignItems(VerticalAlign.Center)
 
         Row({ space: OfficialTokens.metric.gapVp }) {
           SymbolGlyph($r('sys.symbol.lock'))
             .id('other.privacy.lock')
-            .fontSize(OfficialTokens.size.rowIcon)
+            .fontSize(20)
             .fontColor([OfficialTokens.color.iconSecondary])
-          Text('对方自述正文隐藏，不出本机')
+          Text('对方自述不出本机，正文保持隐藏')
             .id('other.privacy.note')
             .fontSize(OfficialTokens.font.bodyM)
             .lineHeight(OfficialTokens.metric.lineBody)
@@ -613,7 +615,7 @@ export struct OtherPage {
         .id('other.privacy.card')
         .width('100%')
         .height(52)
-        .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+        .padding({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
         .alignItems(VerticalAlign.Center)
         .backgroundColor(OfficialTokens.color.card)
         .borderRadius(OfficialTokens.metric.radiusCardVp)
@@ -650,14 +652,14 @@ export struct OtherPage {
     .alignItems(HorizontalAlign.Start)
   }
 
-  /** Block three: how many zones are closed to inference; tap opens the one-line rule. */
+  /** Block three names the zones closed to inference; tap opens the one-line rule. */
   @Builder
   zoneBlock() {
     Column({ space: OfficialTokens.metric.gapVp }) {
       Row({ space: OfficialTokens.metric.gapVp }) {
         Text(this.zoneSummaryText())
           .id('other.zone.summary')
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textSecondary)
           .maxLines(1)
@@ -665,7 +667,7 @@ export struct OtherPage {
       }
       .id('other.zone.toggle')
       .width('100%')
-      .constraintSize({ minHeight: OfficialTokens.size.touch })
+      .height(OfficialTokens.metric.lineBody)
       .alignItems(VerticalAlign.Center)
       .onClick(() => {
         this.zoneOpen = !this.zoneOpen;
@@ -704,6 +706,7 @@ export struct OtherPage {
       }
     }
     .width('100%')
+    .margin({ top: 4 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -850,18 +853,37 @@ export struct OtherPage {
   /** One white card holds the whole date-ordered timeline; days sit inside it. */
   @Builder
   timelineCard() {
-    Column({ space: OfficialTokens.metric.gapMVp }) {
+    Column() {
       ForEach(this.cappedDays(), (day: OtherTimelineDay, dayIndex: number) => {
-        Column({ space: OfficialTokens.metric.gapMVp }) {
-          this.dayHeader(day.date)
+        Column() {
+          if (dayIndex > 0) {
+            Divider()
+              .strokeWidth(OfficialTokens.metric.hairlineVp)
+              .color(OfficialTokens.color.divider)
+              .margin({ top: 26 })
+          }
+          Text(this.dayLabel(day.date))
+            .id(`other.day_${day.date}`)
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .height(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textSecondary)
+            .width('100%')
+            .margin({ top: dayIndex === 0 ? 0 : 15 })
           ForEach(day.entries, (entry: OtherTimelineEntry, entryIndex: number) => {
-            Column({ space: OfficialTokens.metric.gapMVp }) {
-              if (dayIndex > 0 || entryIndex > 0) {
+            Column() {
+              if (entryIndex > 0) {
                 Divider()
                   .strokeWidth(OfficialTokens.metric.hairlineVp)
                   .color(OfficialTokens.color.divider)
+                  .margin({ top: 26 })
               }
-              this.timelineRow(entry)
+              Column() {
+                this.timelineRow(entry)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+              .margin({ top: entryIndex === 0 ? 16 : 26 })
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
@@ -873,26 +895,17 @@ export struct OtherPage {
     }
     .id('other.timeline.card')
     .width('100%')
-    .padding(OfficialTokens.metric.contentInsetVp)
+    .padding(OfficialTokens.size.gapL)
     .backgroundColor(OfficialTokens.color.card)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
+    .margin({ top: 4 })
     .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
-  dayHeader(date: string) {
-    Text(date)
-      .id(`other.day_${date}`)
-      .fontSize(OfficialTokens.font.bodyM)
-      .lineHeight(OfficialTokens.metric.lineNote)
-      .fontColor(OfficialTokens.color.textSecondary)
-      .width('100%')
   }
 
   @Builder
   voiceRow(item: OtherVoice) {
     Column() {
-      Column({ space: OfficialTokens.metric.gapVp }) {
+      Column() {
         Row({ space: OfficialTokens.metric.gapSVp }) {
           Text('对方自述')
             .fontSize(OfficialTokens.font.bodyM)
@@ -903,12 +916,15 @@ export struct OtherPage {
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textSecondary)
         }
+        .id(`voice_label_${item.id}`)
         .width('100%')
         Text('正文已隐藏')
-          .fontSize(OfficialTokens.font.bodyM)
+          .id(`voice_body_${item.id}`)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
+          .margin({ top: OfficialTokens.metric.gapVp })
       }
       .id(`voice_row_${item.id}`)
       .width('100%')
@@ -922,29 +938,32 @@ export struct OtherPage {
   @Builder
   factRow(item: JointPractice) {
     Column() {
-      Column({ space: OfficialTokens.metric.gapVp }) {
+      Column() {
         Text('共同实践')
           .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.task)
-          .fontSize(OfficialTokens.font.bodyM)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
+          .margin({ top: OfficialTokens.metric.gapVp })
         Text(`${modeSourceLabel(item.modeSource)} · ${item.outcome.length === 0 ?
           '还没有实际结果' : '已有实际结果'}`)
           .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textTertiary)
           .width('100%')
+          .margin({ top: OfficialTokens.metric.gapVp })
         if (item.outcome.length > 0) {
           Text(item.outcome)
-            .fontSize(OfficialTokens.font.bodyM)
+            .fontSize(OfficialTokens.font.bodyL)
             .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
+            .margin({ top: OfficialTokens.metric.gapVp })
         }
       }
       .id(`joint_row_${item.id}`)
@@ -964,43 +983,20 @@ export struct OtherPage {
   @Builder
   heldRow(item: MyInference) {
     Column() {
-      Column({ space: OfficialTokens.metric.gapVp }) {
-        Text('我的推断')
+      Column() {
+        Text('我的记录')
+          .id(`inference_label_${item.id}`)
           .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textSecondary)
           .width('100%')
         Text(item.text)
-          .fontSize(OfficialTokens.font.bodyM)
+          .id(`inference_text_${item.id}`)
+          .fontSize(OfficialTokens.font.bodyL)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
-        Text(inferenceStateText(item))
-          .fontSize(OfficialTokens.font.bodyS)
-          .lineHeight(OfficialTokens.metric.lineNote)
-          .fontColor(OfficialTokens.color.textTertiary)
-          .width('100%')
-        if (this.replyOf(item.id) !== null) {
-          Column({ space: OfficialTokens.metric.tightGapVp }) {
-            Text('对方回应')
-              .fontSize(OfficialTokens.font.bodyM)
-              .lineHeight(OfficialTokens.metric.lineNote)
-              .fontColor(OfficialTokens.color.textSecondary)
-              .width('100%')
-            Text(this.replyMeta(item))
-              .fontSize(OfficialTokens.font.bodyS)
-              .lineHeight(OfficialTokens.metric.lineNote)
-              .fontColor(OfficialTokens.color.textTertiary)
-              .width('100%')
-            Text(this.replyTextOf(item.id))
-              .fontSize(OfficialTokens.font.bodyM)
-              .lineHeight(OfficialTokens.metric.lineBody)
-              .fontColor(OfficialTokens.color.textPrimary)
-              .width('100%')
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
-        }
+          .margin({ top: OfficialTokens.metric.gapVp })
       }
       .id(`inference_row_${item.id}`)
       .width('100%')
@@ -1016,14 +1012,27 @@ export struct OtherPage {
     .alignItems(HorizontalAlign.Start)
   }
 
-  private replyTextOf(inferenceId: string): string {
-    const reply = this.replyOf(inferenceId);
-    return reply === null ? '' : reply.text;
-  }
-
-  private replyMeta(item: MyInference): string {
-    const reply = this.replyOf(item.id);
-    return reply === null ? '' : `${formatDate(reply.repliedAt)} · ${securityLevelText(reply.level)}`;
+  /** Their answer stands on its own day; it never sits inside my account. */
+  @Builder
+  replyRow(item: OtherReply) {
+    Column() {
+      Text('对方回应')
+        .id(`reply_label_${item.id}`)
+        .fontSize(OfficialTokens.font.bodyM)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .width('100%')
+      Text(item.text)
+        .id(`reply_body_${item.id}`)
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .width('100%')
+        .margin({ top: OfficialTokens.metric.gapVp })
+    }
+    .id(`reply_row_${item.id}`)
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -1192,19 +1201,22 @@ export struct OtherPage {
     .alignItems(HorizontalAlign.Start)
   }
 
+  /** The design puts the two actions on one bottom row: revise the model, then record their answer. */
   @Builder
   actionsRow() {
-    Row({ space: OfficialTokens.metric.gapMVp }) {
-      TextButton({
-        label: '修订模型',
-        buttonId: 'other_revise_model',
-        onTap: () => {
+    Row() {
+      Text('修订模型')
+        .id('other_revise_model')
+        .fontSize(OfficialTokens.font.bodyL)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.brand)
+        .margin({ left: 42 })
+        .onClick(() => {
           this.reviseModel();
-        }
-      })
-      Blank().layoutWeight(1)
+        })
+      Blank()
       OfficialPrimaryButton({
-        label: '记下回应',
+        label: '录入回应',
         buttonId: 'other_reply_open',
         onTap: () => {
           this.openReplySheet();
@@ -1212,7 +1224,9 @@ export struct OtherPage {
       })
     }
     .width('100%')
+    .height(48)
     .alignItems(VerticalAlign.Center)
+    .margin({ top: 67 })
   }
 
   @Builder
@@ -1223,6 +1237,8 @@ export struct OtherPage {
       this.factRow(this.jointOf(entry.id) as JointPractice)
     } else if (entry.kind === 'held' && this.inferenceOf(entry.id) !== null) {
       this.heldRow(this.inferenceOf(entry.id) as MyInference)
+    } else if (entry.kind === 'reply' && this.replyOf(entry.id) !== null) {
+      this.replyRow(this.replyOf(entry.id) as OtherReply)
     }
   }
 
@@ -1368,7 +1384,7 @@ export struct OtherPage {
     .padding({
       left: OfficialTokens.size.pageStart,
       right: OfficialTokens.size.pageEnd,
-      top: OfficialTokens.size.gapM,
+      top: this.selected === null ? OfficialTokens.size.gapM : 4,
       bottom: OfficialTokens.size.pageEnd
     })
     .scrollBar(BarState.Off)

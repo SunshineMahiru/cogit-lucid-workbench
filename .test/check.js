@@ -7667,15 +7667,15 @@ test('他者首屏三块、模型摘要折叠与回应为什么半模态', () =>
   assert.ok(page.includes('this.cappedDays().length === 0'));
   assert.ok(page.includes("Text('对方自述')"));
   assert.ok(page.includes("Text('共同实践')"));
-  assert.ok(page.includes("Text('我的推断')"));
+  assert.ok(page.includes("Text('我的记录')"));
   assert.strictEqual(page.includes("Text('我的事实记录')"), false);
   assert.strictEqual(page.includes("Text('我的未结论推断')"), false);
   // 披露层级一行三档文字标签。
   assert.ok(page.includes("const TIER_LABELS: string[] = ['友好', '真诚', '透明'];"));
-  // 禁推断一行计数与空态，点开说明。
+  // 禁推断一行列出分区与空态，点开说明。
   assert.ok(page.includes('private zoneSummaryText(): string'));
   assert.ok(page.includes("return '没有设置不推断的地方';"));
-  assert.ok(page.includes('处不推断'));
+  assert.ok(page.includes('禁推断 · '));
   assert.ok(page.includes('任何路径不得放宽'));
   // 模型摘要默认收起，点开显示条目。
   assert.ok(page.includes('@Local summaryOpen: boolean = false;'));

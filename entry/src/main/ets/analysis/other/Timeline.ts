@@ -1,9 +1,9 @@
-import { MyInference, OtherVoice } from '../../model/Other';
+import { MyInference, OtherReply, OtherVoice } from '../../model/Other';
 import { JointPractice } from '../../model/JointPractice';
 import { formatDate } from '../time/DateTime';
 
-/** The three kinds of moment one person's page shows, kept apart by source. */
-export type OtherTimelineKind = 'voice' | 'fact' | 'held';
+/** The four kinds of moment one person's page shows, kept apart by source. */
+export type OtherTimelineKind = 'voice' | 'fact' | 'held' | 'reply';
 
 export interface OtherTimelineEntry {
   id: string;
@@ -16,9 +16,9 @@ export interface OtherTimelineDay {
   entries: OtherTimelineEntry[];
 }
 
-/** Newest first; each kind keeps its own date field (saidAt, createdAt). */
+/** Newest first; each kind keeps its own date field (saidAt, createdAt, repliedAt). */
 export function mergeOtherTimeline(voices: OtherVoice[], inferences: MyInference[],
-  joints: JointPractice[]): OtherTimelineEntry[] {
+  joints: JointPractice[], replies: OtherReply[]): OtherTimelineEntry[] {
   const entries: OtherTimelineEntry[] = [];
   for (const voice of voices) {
     entries.push({ id: voice.id, kind: 'voice', at: voice.saidAt });
@@ -28,6 +28,9 @@ export function mergeOtherTimeline(voices: OtherVoice[], inferences: MyInference
   }
   for (const joint of joints) {
     entries.push({ id: joint.id, kind: 'fact', at: joint.createdAt });
+  }
+  for (const reply of replies) {
+    entries.push({ id: reply.id, kind: 'reply', at: reply.repliedAt });
   }
   entries.sort((left: OtherTimelineEntry, right: OtherTimelineEntry): number => right.at - left.at);
   return entries;
@@ -49,6 +52,6 @@ export function groupOtherTimeline(entries: OtherTimelineEntry[]): OtherTimeline
 }
 
 export function otherTimeline(voices: OtherVoice[], inferences: MyInference[],
-  joints: JointPractice[]): OtherTimelineDay[] {
-  return groupOtherTimeline(mergeOtherTimeline(voices, inferences, joints));
+  joints: JointPractice[], replies: OtherReply[]): OtherTimelineDay[] {
+  return groupOtherTimeline(mergeOtherTimeline(voices, inferences, joints, replies));
 }
