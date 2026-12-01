@@ -360,16 +360,17 @@ export struct LimitView {
   /** One reading: the number first, its name below, columns share the width. */
   @Builder
   bodyReadingCell(label: string, kind: 'sleep' | 'exercise' | 'alert') {
-    Column({ space: OfficialTokens.metric.tightGapVp }) {
+    Column({ space: 0 }) {
       Text(this.readingValue(kind))
-        .fontSize(OfficialTokens.font.bodyM)
+        .id(`limit.body.${kind}.value`)
+        .fontSize(OfficialTokens.type.s16)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .width('100%')
       Text(label)
-        .id('limit.body.reading.column')
-        .fontSize(OfficialTokens.font.bodyM)
+        .id(`limit.body.${kind}.label`)
+        .fontSize(OfficialTokens.type.s16)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -387,14 +388,17 @@ export struct LimitView {
       roundTop: true,
       roundBottom: true,
       flush: true,
+      contentTop: 12,
+      contentBottom: 24.5,
       a11yText: '身体，打开状态面板',
       onTap: () => {
         this.open(ROUTES.STATUS);
       }
     }) {
-      Column({ space: OfficialTokens.metric.gapMVp }) {
+      Column({ space: 0 }) {
         Text('身体')
-          .fontSize(OfficialTokens.font.subtitleM)
+          .id('limit.card.body.title')
+          .fontSize(OfficialTokens.type.s18)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -413,6 +417,7 @@ export struct LimitView {
           }
           .width('100%')
           .justifyContent(FlexAlign.SpaceBetween)
+          .margin({ top: 16.85 })
 
           if (this.overview.summary.days === 0) {
             Text('还没有读数。')
@@ -421,6 +426,7 @@ export struct LimitView {
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
+              .margin({ top: 22.6 })
           } else if (this.bodyAlertLine().length > 0) {
             Row({ space: OfficialTokens.metric.gapSVp }) {
               SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
@@ -428,7 +434,7 @@ export struct LimitView {
                 .fontColor([OfficialTokens.color.alert])
               Text(this.bodyAlertLine())
                 .id('limit.card.body.state')
-                .fontSize(OfficialTokens.font.bodyS)
+                .fontSize(OfficialTokens.type.s14)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.alert)
                 .maxLines(1)
@@ -437,6 +443,7 @@ export struct LimitView {
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
+            .margin({ top: 22.6 })
           }
         }
       }
@@ -450,13 +457,14 @@ export struct LimitView {
   costColumn(dimension: CostDimension) {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text(costDimensionText(dimension))
-        .fontSize(OfficialTokens.font.bodyM)
+        .id(`limit.cost.${dimension}.name`)
+        .fontSize(OfficialTokens.type.s16)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       Text(this.dimensionValue(dimension))
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.type.s16)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -474,14 +482,17 @@ export struct LimitView {
       roundTop: true,
       roundBottom: true,
       flush: true,
+      contentTop: 12,
+      contentBottom: 20.2,
       a11yText: '代价，打开代价页',
       onTap: () => {
         this.open(ROUTES.COST);
       }
     }) {
-      Column({ space: OfficialTokens.metric.gapMVp }) {
+      Column({ space: 0 }) {
         Text('代价')
-          .fontSize(OfficialTokens.font.subtitleM)
+          .id('limit.card.cost.title')
+          .fontSize(OfficialTokens.type.s18)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -501,6 +512,7 @@ export struct LimitView {
               .fontColor(OfficialTokens.color.textSecondary)
               .maxLines(1)
               .width('100%')
+              .margin({ top: 8.55 })
           } else {
             Text(`本周 ${this.report === null ? 0 : this.report.weekSamples} 条记录 · 只描述已写下的承担`)
               .id('limit.card.cost.subline')
@@ -509,6 +521,7 @@ export struct LimitView {
               .fontColor(OfficialTokens.color.textSecondary)
               .maxLines(1)
               .width('100%')
+              .margin({ top: 8.55 })
           }
 
           Grid() {
@@ -522,6 +535,7 @@ export struct LimitView {
           .columnsGap(OfficialTokens.metric.gapMVp)
           .rowsGap(OfficialTokens.metric.gapSVp)
           .width('100%')
+          .margin({ top: 17.25 })
         }
       }
       .width('100%')
@@ -537,12 +551,14 @@ export struct LimitView {
       roundTop: true,
       roundBottom: true,
       flush: true,
+      contentTop: 14,
+      contentBottom: 21.5,
       a11yText: '门，打开门与刻字',
       onTap: () => {
         this.openGateCard();
       }
     }) {
-      Column({ space: OfficialTokens.metric.gapMVp }) {
+      Column({ space: 0 }) {
         if (this.gateLoading) {
           OfficialSkeleton({ rowCount: 2, skeletonId: 'limit.card.gate.skeleton' })
         } else if (this.gateError) {
@@ -550,13 +566,14 @@ export struct LimitView {
             this.retryGates();
           })
         } else {
-          Row({ space: OfficialTokens.metric.gapVp }) {
+          Row({ space: 18.3 }) {
             SymbolGlyph($r('sys.symbol.lock'))
               .fontSize(OfficialTokens.font.bodyM)
               .fontColor([OfficialTokens.color.iconSecondary])
+              .margin({ left: 3.7 })
             Text(this.gateHeadline())
               .id('limit.card.gate.headline')
-              .fontSize(OfficialTokens.font.subtitleM)
+              .fontSize(OfficialTokens.type.s18)
               .fontWeight(FontWeight.Medium)
               .lineHeight(OfficialTokens.metric.lineSubtitle)
               .fontColor(OfficialTokens.color.textPrimary)
@@ -569,20 +586,22 @@ export struct LimitView {
 
           Text(this.gateSubline())
             .id('limit.card.gate.subline')
-            .fontSize(OfficialTokens.font.bodyS)
+            .fontSize(OfficialTokens.type.s14)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textSecondary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
+            .margin({ top: 8.55, left: 36.6 })
 
           Text('到期后会出现在痕迹里')
             .id('limit.card.gate.note')
-            .fontSize(OfficialTokens.font.bodyS)
+            .fontSize(OfficialTokens.type.s14)
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textTertiary)
             .maxLines(1)
             .width('100%')
+            .margin({ top: 12, left: 36.6 })
         }
       }
       .width('100%')
@@ -595,19 +614,22 @@ export struct LimitView {
   monitorEntry() {
     Row({ space: OfficialTokens.metric.gapVp }) {
       Text('监控强度')
-        .fontSize(OfficialTokens.font.bodyM)
+        .id('limit.monitor.label')
+        .fontSize(OfficialTokens.type.s16)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textSecondary)
         .layoutWeight(1)
       Text(this.meta === null ? '完整' : monitorLevelText(this.meta.monitorLevel))
-        .fontSize(OfficialTokens.font.bodyM)
+        .id('limit.monitor.level')
+        .fontSize(OfficialTokens.type.s16)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.brand)
     }
     .id('limit.monitor.entry')
     .width('100%')
     .height(OfficialTokens.metric.listRowVp)
-    .alignItems(VerticalAlign.Center)
+    .margin({ top: -4 })
+    .alignItems(VerticalAlign.Top)
     .accessibilityText('监控强度，打开设置')
     .clickEffect({ level: ClickEffectLevel.LIGHT })
     .onClick(() => {
@@ -622,7 +644,7 @@ export struct LimitView {
           Text('先看清现在还能承受多少')
             .id('limit.header.note')
             .fontSize(OfficialTokens.font.bodyM)
-            .lineHeight(24)
+            .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
           if (this.splitWide) {

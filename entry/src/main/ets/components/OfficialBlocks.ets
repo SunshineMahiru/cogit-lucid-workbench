@@ -113,6 +113,9 @@ export struct OfficialListRow {
   @Param inGroup: boolean = false;
   /** Exact row height with no vertical padding of its own; zero keeps the padded form. */
   @Param rowHeight: number = 0;
+  /** Vertical padding override in vp; a negative value keeps the flush or default step. */
+  @Param contentTop: number = -1;
+  @Param contentBottom: number = -1;
   /** Draws the group hairline above this row; the first row of a group leaves it off. */
   @Param dividerTop: boolean = false;
   @Param showChevron: boolean = false;
@@ -301,8 +304,10 @@ export struct OfficialListRow {
         .padding({
           left: this.inset(),
           right: this.inset(),
-          top: this.rowHeight > 0 ? 0 : (this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM),
-          bottom: this.rowHeight > 0 ? 0 : (this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM)
+          top: this.contentTop >= 0 ? this.contentTop :
+            (this.rowHeight > 0 ? 0 : (this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM)),
+          bottom: this.contentBottom >= 0 ? this.contentBottom :
+            (this.rowHeight > 0 ? 0 : (this.flush ? OfficialTokens.size.gapL : OfficialTokens.size.gapM))
         })
       }
     }
