@@ -325,10 +325,12 @@ export struct YearRingsPage {
       .height(this.diameter)
     }
     .width('100%')
+    .alignItems(HorizontalAlign.Center)
     .onAreaChange((oldValue: Area, newValue: Area) => {
       const next = Number(newValue.width);
-      if (!Number.isNaN(next) && next > 0 && Math.abs(next - this.diameter) > 1) {
-        this.diameter = next;
+      const capped = Math.min(next, 320);
+      if (!Number.isNaN(next) && next > 0 && Math.abs(capped - this.diameter) > 1) {
+        this.diameter = capped;
       }
     })
   }
@@ -366,10 +368,11 @@ export struct YearRingsPage {
         .fontSize(OfficialTokens.font.bodyM)
         .fontColor(OfficialTokens.color.textSecondary)
         .width('100%')
+        .margin({ top: -3.6 })
       if (this.savedSentence.length > 0) {
         Text(this.savedSentence)
           .id('rings.sentence.line')
-          .fontSize(OfficialTokens.font.subtitleL)
+          .fontSize(OfficialTokens.type.s20)
           .fontColor(OfficialTokens.color.textPrimary)
           .width('100%')
           .maxLines(3)
@@ -425,11 +428,12 @@ export struct YearRingsPage {
       }
     }
     .width('100%')
+    .id('rings.sentence.card')
     .padding(OfficialTokens.size.gapL)
     .backgroundColor(OfficialTokens.color.card)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
     .constraintSize({ minHeight: 96 })
-    .margin({ top: 16 })
+    .margin({ top: 17.7 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -439,11 +443,12 @@ export struct YearRingsPage {
     Row({ space: AppTheme.spacing.s16 }) {
       Text('按周打开')
         .id('rings.week.open')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.type.s16)
         .fontWeight(FONT_WEIGHT.body)
         .fontColor(AppTheme.color.primary)
         .constraintSize({ minHeight: AppTheme.spacing.touch })
         .textAlign(TextAlign.Center)
+        .padding({ left: 42.4 })
         .onClick(() => {
           if (this.sheetOpen()) {
             return;
@@ -453,7 +458,7 @@ export struct YearRingsPage {
       Blank()
       Text(this.exportLabel())
         .id('rings.export.open')
-        .fontSize(OfficialTokens.font.bodyM)
+        .fontSize(OfficialTokens.type.s16)
         .fontWeight(FONT_WEIGHT.body)
         .fontColor(AppTheme.color.onPrimary)
         .width(152)
@@ -725,7 +730,7 @@ export struct YearRingsPage {
               `${this.figureData().rings.length} 周 · 圈宽来自痕迹数量`)
               .id('rings_notice')
               .fontSize(OfficialTokens.font.bodyM)
-              .lineHeight(LINE_HEIGHT.body)
+              .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
               .width('100%')
               .textAlign(TextAlign.Center)
