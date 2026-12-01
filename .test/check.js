@@ -5172,7 +5172,7 @@ test('圆角与热区按官方角色取值', () => {
   assert.ok(theme.includes("touch: $r('sys.float.ohos_id_button_height')"));
   assert.ok(theme.includes("touchMin: $r('sys.float.ohos_id_button_height')"));
   const card = fs.readFileSync('entry/src/main/ets/components/SectionCard.ets', 'utf8');
-  assert.ok(card.includes('.borderRadius(AppTheme.radius.card)'));
+  assert.ok(card.includes('.borderRadius(OfficialTokens.metric.radiusCardVp)'));
   const chip = fs.readFileSync('entry/src/main/ets/components/TagChip.ets', 'utf8');
   assert.ok(chip.includes('.constraintSize({ minWidth: AppTheme.spacing.touchMin, minHeight: AppTheme.spacing.touchMin })'));
   assert.ok(chip.includes('.borderRadius(AppTheme.radius.badge)'));
@@ -6360,7 +6360,7 @@ test('年轮页面画圈可点，不作年度评级', () => {
   assert.ok(index.includes('YearRingsPage()'));
   assert.ok(placement.includes("id: 'drawer_year_rings'"));
   assert.ok(chart.includes('this.context.arc(this.centre(), this.centre()'));
-  assert.ok(chart.includes('this.context.setLineDash(gap <= 0 ? [] : [4 * scale, gap * scale])'));
+  assert.ok(chart.includes('this.context.globalAlpha = 0.45 + 0.55 * (ring.count / maxCount);'));
   assert.ok(chart.includes("@Monitor('data', 'diameter')"));
   assert.ok(chart.includes('this.onPick(rings[best])'));
   assert.ok(dao.includes('async queryYear('));
@@ -6757,7 +6757,7 @@ test('形状的选择存本机，空列表与从未挑选分开', () => {
   // 缩略图与整图共用一张画布，笔画随直径缩放。
   assert.ok(chart.includes('@Param diameter: number = BASE_SIZE;'));
   assert.ok(chart.includes('const scale = this.diameter / BASE_SIZE;'));
-  assert.ok(chart.includes('this.context.lineWidth = ring.width * scale;'));
+  assert.ok(chart.includes('this.context.lineWidth = (ring.count === 0 ? ring.width : Math.min(ring.width, 3)) * scale;'));
   assert.ok(chart.includes('.width(this.diameter)'));
   // 缩略时空白周淡出但仍在圈上，整图不淡出。
   assert.ok(chart.includes('this.context.globalAlpha = Math.max(0.35, scale);'));
@@ -7421,9 +7421,9 @@ test('限度身体卡两行读数与承诺入口', () => {
   assert.ok(limit.includes("this.bodyReadingCell('本周运动', 'exercise')"));
   assert.ok(limit.includes("this.bodyReadingCell('身体报警', 'alert')"));
   assert.ok(limit.includes("Text('还没有读数。')"));
-  // 越线行由观察提示逐条给出，带警示符号与警示色。
+  // 越线行由观察提示逐条给出，带警示色。
   assert.ok(limit.includes('身体越线 · '));
-  assert.ok(limit.includes('exclamationmark_triangle_fill'));
+  assert.ok(limit.includes('.fontColor(OfficialTokens.color.alert)'));
   assert.ok(limit.includes("没有读出来。"));
   assert.ok(limit.includes("this.open(ROUTES.STATUS);"));
   assert.ok(status.includes("'limit.body.vow'"));
@@ -7589,7 +7589,7 @@ test('判断详情首屏与证据二级页', () => {
   assert.ok(page.includes("id('claim_version')"));
   assert.ok(page.includes('bandLabel(this.claim.probabilityBand)'));
   assert.ok(page.includes('this.confidenceText()'));
-  assert.ok(page.includes('`v${this.detail.version}`'));
+  assert.ok(page.includes('`v${this.detail.version} · '));
   assert.ok(page.includes('claim_evidence_support'));
   assert.ok(page.includes('claim_evidence_challenge'));
   assert.ok(page.includes('claim_evidence_empty'));
