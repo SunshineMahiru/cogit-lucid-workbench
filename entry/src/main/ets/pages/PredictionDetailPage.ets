@@ -455,7 +455,7 @@ export struct PredictionDetailPage {
       .id('claim_status')
     }
     .width('100%')
-    .margin({ bottom: OfficialTokens.metric.gapVp })
+    .margin({ bottom: OfficialTokens.size.gapL })
   }
 
   @Builder
@@ -643,7 +643,7 @@ export struct PredictionDetailPage {
           .padding({
             left: OfficialTokens.size.pageStart,
             right: OfficialTokens.size.pageEnd,
-            top: OfficialTokens.size.gapM,
+            top: OfficialTokens.size.gapS,
             bottom: OfficialTokens.size.pageEnd
           })
           .alignItems(HorizontalAlign.Start)
