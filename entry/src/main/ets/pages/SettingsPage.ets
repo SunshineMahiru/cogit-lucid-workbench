@@ -987,8 +987,7 @@ export struct SettingsPage {
                           .fontColor(OfficialTokens.color.textSecondary)
                         Blank()
                         Text(`¥${this.settings.llmMonthlyBudget}`)
-                          .fontSize(OfficialTokens.font.bodyL)
-                          .fontWeight(FontWeight.Medium)
+                          .fontSize(OfficialTokens.font.bodyM)
                           .fontColor(OfficialTokens.color.brand)
                       }
                       .width('100%')
@@ -1715,7 +1714,7 @@ export struct SettingsPage {
                 }) {
                   Column({ space: OfficialTokens.metric.gapVp }) {
                     Text('疲惫条件门槛')
-                      .fontSize(OfficialTokens.font.subtitleL)
+                      .fontSize(OfficialTokens.font.subtitleM)
                       .fontWeight(FontWeight.Medium)
                       .lineHeight(OfficialTokens.metric.lineSubtitle)
                       .fontColor(OfficialTokens.color.textPrimary)

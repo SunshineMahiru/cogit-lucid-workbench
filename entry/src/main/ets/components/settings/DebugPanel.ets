@@ -19,6 +19,9 @@ export struct DebugPanel {
       .backgroundColor(OfficialTokens.color.page)
       .borderRadius(OfficialTokens.metric.compactActionVp / 2)
       .textAlign(TextAlign.Center)
+      .maxLines(1)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
       .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         action();
@@ -36,6 +39,9 @@ export struct DebugPanel {
       .backgroundColor(OfficialTokens.color.emphasize)
       .borderRadius(OfficialTokens.metric.compactActionVp / 2)
       .textAlign(TextAlign.Center)
+      .maxLines(1)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+      .margin({ right: OfficialTokens.metric.gapVp, bottom: OfficialTokens.metric.gapVp })
       .clickEffect({ level: ClickEffectLevel.LIGHT })
       .onClick(() => {
         action();
@@ -46,7 +52,7 @@ export struct DebugPanel {
     OfficialListCard() {
       Column({ space: OfficialTokens.metric.gapVp }) {
         Text('调试（仅 debug 构建）')
-          .fontSize(OfficialTokens.font.subtitleL)
+          .fontSize(OfficialTokens.font.subtitleM)
           .fontWeight(FontWeight.Medium)
           .lineHeight(OfficialTokens.metric.lineSubtitle)
           .fontColor(OfficialTokens.color.textPrimary)
@@ -55,8 +61,10 @@ export struct DebugPanel {
           .fontSize(OfficialTokens.font.bodyM)
           .lineHeight(OfficialTokens.metric.lineBody)
           .fontColor(OfficialTokens.color.textSecondary)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
-        Row({ space: OfficialTokens.metric.gapVp }) {
+        Flex({ wrap: FlexWrap.Wrap }) {
           this.alertAction('模拟加密失败', () => {
             this.onSimulateEncryption();
           })
