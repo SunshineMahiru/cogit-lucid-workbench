@@ -1,4 +1,4 @@
-import { AppTheme, canvasHex, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
+import { AppTheme, canvasHex, isDarkMode, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
 import { Ring, YearRings } from '../../analysis/note/Rings';
 
 const BASE_SIZE = 280;
@@ -72,8 +72,9 @@ export struct YearRingsChart {
       this.context.beginPath();
       this.context.lineWidth = ring.width * scale;
       if (ring.count === 0) {
-        this.context.strokeStyle = canvasHex(AppTheme.color.heatEmpty, this.getUIContext().getHostContext(),
-          THEME_FALLBACK.line, THEME_FALLBACK.lineDark);
+        // The divider token carries alpha; a canvas stroke takes six digits, so the pale line
+        // role paints the empty week instead of an opaque near-black.
+        this.context.strokeStyle = isDarkMode() ? THEME_FALLBACK.lineDark : THEME_FALLBACK.line;
         this.context.setLineDash([]);
         // At thumbnail size the empty weeks sit under a vp apart; fading them keeps the
         // recorded weeks readable while every week stays on the ring.

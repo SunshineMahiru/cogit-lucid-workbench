@@ -425,10 +425,11 @@ export struct YearRingsPage {
       }
     }
     .width('100%')
-    .padding(OfficialTokens.metric.contentInsetVp)
+    .padding(OfficialTokens.size.gapL)
     .backgroundColor(OfficialTokens.color.card)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
     .constraintSize({ minHeight: 96 })
+    .margin({ top: 16 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -468,7 +469,7 @@ export struct YearRingsPage {
     .id('rings.actions')
     .width('100%')
     .alignItems(VerticalAlign.Center)
-    .margin({ top: AppTheme.spacing.s8 })
+    .margin({ top: 24 })
   }
 
   /** The picked week as one centred line under the actions. */
@@ -481,6 +482,7 @@ export struct YearRingsPage {
         .fontColor(OfficialTokens.color.textTertiary)
         .width('100%')
         .textAlign(TextAlign.Center)
+        .margin({ top: 10 })
     }
   }
 
@@ -711,7 +713,7 @@ export struct YearRingsPage {
   @Builder
   body() {
     Scroll() {
-      Column({ space: AppTheme.spacing.s16 }) {
+      Column({ space: OfficialTokens.metric.gapVp }) {
         if (this.isLoading) {
           this.figureSkeleton()
         } else {
@@ -738,6 +740,7 @@ export struct YearRingsPage {
             .fontColor(OfficialTokens.color.textSecondary)
             .width('100%')
             .textAlign(TextAlign.Center)
+            .margin({ top: 12 })
           if (this.exportError.length > 0) {
             Text(this.exportError)
               .id('rings.export.error')
@@ -749,7 +752,12 @@ export struct YearRingsPage {
         }
       }
       .width('100%')
-      .padding(AppTheme.spacing.page)
+      .padding({
+        left: OfficialTokens.metric.contentInsetVp,
+        right: OfficialTokens.metric.contentInsetVp,
+        top: 24,
+        bottom: 24
+      })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
