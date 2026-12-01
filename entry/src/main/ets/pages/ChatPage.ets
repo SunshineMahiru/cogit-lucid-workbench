@@ -34,6 +34,8 @@ interface ChatBubble {
   text: string;
   /** Which provider answered; empty on the author's own turn. */
   label: string;
+  /** When the turn was written, shown under the author's own line. */
+  at: number;
 }
 
 const NOT_READY = '运行环境未就绪';
@@ -112,6 +114,8 @@ export struct ChatPage {
   @Local latestCandidates: ContradictionCandidate[] = [];
   @Local ignoredCandidateKeys: string[] = [];
   @Local candidatesClosed: boolean = false;
+  /** Shows each candidate's basis, unknowns and uncertainty; hidden keeps the card to one question. */
+  @Local candidateMetaOpen: boolean = false;
   @Local editingCandidateKey: string = '';
   @Local candidateEditText: string = '';
   @Local notes: string = '';
@@ -413,7 +417,7 @@ export struct ChatPage {
     this.settingsLinkAvailable = false;
     this.truncated = false;
     if (appendUser) {
-      this.turns = this.turns.concat([{ role: 'user', text: text, label: '' }]);
+      this.turns = this.turns.concat([{ role: 'user', text: text, label: '', at: Date.now() }]);
       this.scrollToBottom();
     }
     try {
@@ -424,7 +428,8 @@ export struct ChatPage {
       this.turns = this.turns.concat([{
         role: 'assistant',
         text: outcome.reply,
-        label: providerLabelOf(outcome.provider)
+        label: providerLabelOf(outcome.provider),
+        at: Date.now()
       }]);
       this.history = this.history.concat([{ user: text, assistant: outcome.reply }]);
       if (outcome.fellBack) {
@@ -444,7 +449,7 @@ export struct ChatPage {
       this.noteNotice = '';
       this.scrollToBottom();
     } catch (error) {
-      this.turns = this.turns.concat([{ role: 'assistant', text: EMPTY_REPLY, label: '' }]);
+      this.turns = this.turns.concat([{ role: 'assistant', text: EMPTY_REPLY, label: '', at: Date.now() }]);
       this.notice = EMPTY_REPLY;
     } finally {
       this.sending = false;
@@ -689,19 +694,28 @@ export struct ChatPage {
     .alignItems(HorizontalAlign.Start)
   }
 
+  /** Local clock of one turn, e.g. 14:20. */
+  private clockLabel(at: number): string {
+    const date = new Date(at);
+    const hour = date.getHours();
+    const minute = date.getMinutes();
+    return `${hour < 10 ? '0' : ''}${hour}:${minute < 10 ? '0' : ''}${minute}`;
+  }
+
   @Builder
   messageList() {
     List({ space: OfficialTokens.metric.gapMVp, scroller: this.scroller }) {
       ForEach(this.turns, (turn: ChatBubble, index: number) => {
         ListItem() {
           if (turn.role === 'assistant') {
-            Column({ space: OfficialTokens.metric.gapMVp }) {
-              Column({ space: OfficialTokens.metric.gapMVp }) {
+            Column({ space: OfficialTokens.metric.gapLVp }) {
+              Column({ space: 0 }) {
                 Text(turn.text)
                   .fontSize(OfficialTokens.type.s16)
                   .fontColor(OfficialTokens.color.textPrimary)
                   .lineHeight(OfficialTokens.metric.lineBody)
                   .width('100%')
+                Blank()
                 if (turn.label.length > 0) {
                   Text(turn.label)
                     .fontSize(OfficialTokens.font.bodyM)
@@ -712,6 +726,7 @@ export struct ChatPage {
               }
               .width('100%')
               .id(`chat_reply_${index}`)
+              .constraintSize({ minHeight: 160 })
               .padding(16)
               .backgroundColor(OfficialTokens.color.listCard)
               .borderRadius(OfficialTokens.metric.radiusCardVp)
@@ -722,14 +737,23 @@ export struct ChatPage {
             }
             .id(`chat_turn_${index}`)
             .width('100%')
+            .margin({ top: 22.15 })
             .alignItems(HorizontalAlign.Start)
           } else {
-            Column({ space: OfficialTokens.metric.tightGapVp }) {
+            Column({ space: 0 }) {
               Text(turn.text)
+                .id(`chat_text_${index}`)
                 .fontSize(OfficialTokens.type.s16)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .width('100%')
+              Text(this.clockLabel(turn.at))
+                .id(`chat_time_${index}`)
+                .fontSize(OfficialTokens.type.s12)
+                .lineHeight(OfficialTokens.metric.lineNote)
+                .fontColor(OfficialTokens.color.textTertiary)
+                .width('100%')
+                .margin({ top: 22.8 })
             }
             .id(`chat_turn_${index}`)
             .width('100%')
@@ -825,6 +849,14 @@ export struct ChatPage {
             .lineHeight(OfficialTokens.metric.lineNote)
             .fontColor(OfficialTokens.color.textSecondary)
             .layoutWeight(1)
+          Text(this.candidateMetaOpen ? '依据 · 收起' : '依据')
+            .id('chat.candidate.meta')
+            .fontSize(OfficialTokens.font.bodyM)
+            .lineHeight(OfficialTokens.metric.lineNote)
+            .fontColor(OfficialTokens.color.textTertiary)
+            .onClick(() => {
+              this.candidateMetaOpen = !this.candidateMetaOpen;
+            })
           if (this.candidatesClosed) {
             Text('展开')
               .id('chat_candidates_expand')
@@ -852,41 +884,45 @@ export struct ChatPage {
           }
         }
         .width('100%')
+        .height(24)
+        .alignItems(VerticalAlign.Top)
 
         ForEach(visibleCandidates(this.latestCandidates, this.ignoredCandidateKeys, this.candidatesClosed),
           (item: VisibleCandidate) => {
             Column({ space: OfficialTokens.metric.tightGapVp }) {
-              Text(item.candidate.gap)
-                .fontSize(OfficialTokens.font.bodyS)
-                .lineHeight(OfficialTokens.metric.lineNote)
-                .fontColor(OfficialTokens.color.textSecondary)
-                .width('100%')
               Text(item.candidate.prompt)
                 .id(`chat.candidate.${item.index}.prompt`)
                 .fontSize(OfficialTokens.type.s16)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
-              if ((item.candidate.basis ?? '').length > 0) {
-                Text(`依据：${item.candidate.basis}`)
+              if (this.candidateMetaOpen) {
+                Text(item.candidate.gap)
                   .fontSize(OfficialTokens.font.bodyS)
                   .lineHeight(OfficialTokens.metric.lineNote)
-                  .fontColor(OfficialTokens.color.textTertiary)
+                  .fontColor(OfficialTokens.color.textSecondary)
                   .width('100%')
-              }
-              if ((item.candidate.unknowns ?? '').length > 0) {
-                Text(`未知：${item.candidate.unknowns}`)
-                  .fontSize(OfficialTokens.font.bodyS)
-                  .lineHeight(OfficialTokens.metric.lineNote)
-                  .fontColor(OfficialTokens.color.textTertiary)
-                  .width('100%')
-              }
-              if (uncertaintyLabel(item.candidate.uncertainty ?? '').length > 0) {
-                Text(`不确定度：${uncertaintyLabel(item.candidate.uncertainty ?? '')}`)
-                  .fontSize(OfficialTokens.font.bodyS)
-                  .lineHeight(OfficialTokens.metric.lineNote)
-                  .fontColor(OfficialTokens.color.textTertiary)
-                  .width('100%')
+                if ((item.candidate.basis ?? '').length > 0) {
+                  Text(`依据：${item.candidate.basis}`)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
+                    .width('100%')
+                }
+                if ((item.candidate.unknowns ?? '').length > 0) {
+                  Text(`未知：${item.candidate.unknowns}`)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
+                    .width('100%')
+                }
+                if (uncertaintyLabel(item.candidate.uncertainty ?? '').length > 0) {
+                  Text(`不确定度：${uncertaintyLabel(item.candidate.uncertainty ?? '')}`)
+                    .fontSize(OfficialTokens.font.bodyS)
+                    .lineHeight(OfficialTokens.metric.lineNote)
+                    .fontColor(OfficialTokens.color.textTertiary)
+                    .width('100%')
+                }
               }
               Row({ space: OfficialTokens.metric.gapVp }) {
                 Text('接受')
@@ -916,6 +952,7 @@ export struct ChatPage {
                   })
               }
               .width('100%')
+              .margin({ top: 14 })
               .padding({ left: 18, right: 18 })
               if (this.editingCandidateKey === `${item.index}`) {
                 TextArea({ text: this.candidateEditText, placeholder: '改成自己的问法' })
@@ -952,7 +989,7 @@ export struct ChatPage {
       }
       .id('chat.candidate.panel')
       .width('100%')
-      .padding(16)
+      .padding({ left: 16, right: 16, top: 10.35, bottom: 16 })
       .backgroundColor(OfficialTokens.color.listCard)
       .borderRadius(OfficialTokens.metric.radiusCardVp)
       .alignItems(HorizontalAlign.Start)
