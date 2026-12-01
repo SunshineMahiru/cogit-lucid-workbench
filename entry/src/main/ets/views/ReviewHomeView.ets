@@ -60,7 +60,7 @@ export struct ReviewHomeView {
         .padding({
           left: OfficialTokens.size.pageStart,
           right: OfficialTokens.size.pageEnd,
-          top: OfficialTokens.size.gapS,
+          top: 0,
           bottom: this.bottomInset
         })
         .alignItems(HorizontalAlign.Start)
