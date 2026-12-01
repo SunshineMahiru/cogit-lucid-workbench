@@ -634,7 +634,7 @@ export struct ReviewAgentPanel {
     .width('100%')
     .padding(AppTheme.spacing.s12)
     .backgroundColor(AppTheme.color.surface)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .border({ width: 0.5, color: AppTheme.color.border })
     .alignItems(HorizontalAlign.Start)
     .bindSheet($$this.confirmVisible, this.confirmSheet(), {

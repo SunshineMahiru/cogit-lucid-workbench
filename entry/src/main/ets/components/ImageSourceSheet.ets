@@ -1,4 +1,5 @@
 import { AppTheme } from '../theme/AppTheme';
+import { OfficialTokens } from '../theme/OfficialTokens';
 import { BackgroundImageSource } from '../settings/PageBackgroundService';
 
 /** Bottom sheet listing the three places a background picture can come from. */
@@ -21,7 +22,7 @@ export struct ImageSourceSheet {
     .alignItems(HorizontalAlign.Start)
     .padding({ left: AppTheme.spacing.s16, right: AppTheme.spacing.s16, top: AppTheme.spacing.s10, bottom: AppTheme.spacing.s10 })
     .backgroundColor(AppTheme.color.surfaceAlt)
-    .borderRadius(AppTheme.radius.md)
+    .borderRadius(OfficialTokens.metric.radiusCardVp)
     .accessibilityText(title)
     .onClick(() => {
       this.onPick(source);
