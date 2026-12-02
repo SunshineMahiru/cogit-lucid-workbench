@@ -1927,8 +1927,9 @@ test('远端其余七节接入并复用比率条组件', () => {
   assert.strictEqual(bar.includes('private width()'), false);
 });
 
-test('远端主机顺序先Gitee后GitHub', () => {
+test('远端主机顺序本机优先再Gitee后GitHub', () => {
   assert.deepStrictEqual(remoteHosts(), [
+    { key: 'mock', base: 'http://127.0.0.1:4523' },
     { key: 'gitee', base: 'https://gitee.com/theangelnextdoor/cogit-lucid-workbench/raw/main/docs/mock' },
     { key: 'github', base: 'https://raw.githubusercontent.com/SunshineMahiru/cogit-lucid-workbench/main/docs/mock' }
   ]);

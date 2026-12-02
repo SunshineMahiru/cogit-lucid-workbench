@@ -1,10 +1,10 @@
 /**
  * Shared fallback orchestration for remote read-only fetches (stats JSON, practice JSON).
- * One round = one request per URL in order, Gitee first; a failed round is retried
+ * One round = one request per URL in order, the local mock first; a failed round is retried
  * automatically once with backoff, then the error surfaces to the caller.
  */
 
-/** One remote read-only host: Gitee first, GitHub second. */
+/** One remote read-only host: the local mock first, Gitee, then GitHub. */
 export interface RemoteHost {
   key: string;
   base: string;
@@ -28,6 +28,7 @@ export interface RemoteRetryPlan {
   firstDelayMs: number;
 }
 
+const MOCK_BASE = 'http://127.0.0.1:4523';
 const GITEE_BASE = 'https://gitee.com/theangelnextdoor/cogit-lucid-workbench/raw/main/docs/mock';
 const GITHUB_BASE = 'https://raw.githubusercontent.com/SunshineMahiru/cogit-lucid-workbench/main/docs/mock';
 const TIMEOUT_MS = 6000;
@@ -35,9 +36,10 @@ const FIRST_DELAY_MS = 500;
 const MAX_DELAY_MS = 4000;
 const AUTO_ROUNDS = 1;
 
-/** Host order for remote read-only fetches: Gitee first, GitHub second. */
+/** Host order for remote read-only fetches: the local mock, then Gitee, then GitHub. */
 export function remoteHosts(): RemoteHost[] {
   return [
+    { key: 'mock', base: MOCK_BASE },
     { key: 'gitee', base: GITEE_BASE },
     { key: 'github', base: GITHUB_BASE }
   ];
@@ -100,5 +102,8 @@ export async function fetchWithFallback(
 
 /** Display name shown in the remote source line for a host key. */
 export function hostDisplayName(key: string): string {
+  if (key === 'mock') {
+    return '本机模拟';
+  }
   return key === 'gitee' ? 'Gitee' : 'GitHub';
 }

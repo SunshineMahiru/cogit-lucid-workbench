@@ -1,8 +1,15 @@
 'use strict';
 
+const fs = require('fs');
 const http = require('http');
+const path = require('path');
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : 4523;
+
+const FIXTURES = {
+  '/stats-12m.json': 'stats-12m.json',
+  '/calibration-exercises.json': 'calibration-exercises.json'
+};
 
 const PROMPTS = {
   week: [
@@ -24,6 +31,21 @@ function sendJson(response, status, payload) {
     'Cache-Control': 'no-store'
   });
   response.end(body);
+}
+
+/** Serves one read-only fixture from docs/mock so charts work without public network. */
+function sendFixture(response, name) {
+  fs.readFile(path.join(__dirname, '..', 'docs', 'mock', name), 'utf8', (error, body) => {
+    if (error) {
+      sendJson(response, 500, { error: 'fixture unavailable' });
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    response.end(body);
+  });
 }
 
 function readBody(request) {
@@ -60,6 +82,11 @@ const server = http.createServer((request, response) => {
 
   if (url.pathname === '/health') {
     sendJson(response, 200, { status: 'ok' });
+    return;
+  }
+
+  if (FIXTURES[url.pathname] !== undefined) {
+    sendFixture(response, FIXTURES[url.pathname]);
     return;
   }
 
