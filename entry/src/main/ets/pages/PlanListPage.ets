@@ -9,6 +9,7 @@ import { TextButton } from '../components/TextButton';
 import { Plan } from '../model/Plan';
 import { PlanStatus } from '../model/PlanStatus';
 import { Direction } from '../model/Direction';
+import { SecurityLevel } from '../model/SecurityLevel';
 import { Anchor } from '../model/Anchor';
 import { PlanService } from '../plan';
 import { DirectionService } from '../plan/DirectionService';
@@ -108,18 +109,46 @@ export struct PlanListPage {
     if (current === null || this.directionService === null) {
       return;
     }
-    const saved: Direction = {
-      id: current.id, text: this.directionText.trim(), goal: current.goal,
-      anchorId: this.directionAnchorId, sourcePlanId: current.sourcePlanId,
-      level: current.level, createdAt: current.createdAt
-    };
+    const text = this.directionText.trim();
+    if (text.length === 0) {
+      showFeedback(this.getUIContext(), '方向不能为空');
+      return;
+    }
     try {
-      await this.directionService.save(saved);
+      if (current.id.length === 0) {
+        const created = await this.directionService.create(text);
+        if (this.directionAnchorId.length > 0) {
+          await this.directionService.save({
+            id: created.id, text: created.text, goal: created.goal,
+            anchorId: this.directionAnchorId, sourcePlanId: created.sourcePlanId,
+            level: created.level, createdAt: created.createdAt
+          });
+        }
+      } else {
+        await this.directionService.save({
+          id: current.id, text: text, goal: current.goal,
+          anchorId: this.directionAnchorId, sourcePlanId: current.sourcePlanId,
+          level: current.level, createdAt: current.createdAt
+        });
+      }
       this.directions = await this.directionService.list();
       this.editingDirection = null;
     } catch (error) {
       showFeedback(this.getUIContext(), '方向保存失败');
     }
+  }
+
+  /** Opens the editor on an empty direction; the save path creates it on first save. */
+  private startNewDirection(): void {
+    if (this.editingDirection !== null) {
+      return;
+    }
+    this.editingDirection = {
+      id: '', text: '', goal: '', anchorId: '', sourcePlanId: '',
+      level: SecurityLevel.LOCAL_ONLY, createdAt: 0
+    };
+    this.directionText = '';
+    this.directionAnchorId = '';
   }
 
   private primaryPlan(): Plan | null {
@@ -274,15 +303,24 @@ export struct PlanListPage {
         OfficialListRow({
           inGroup: true
         }) {
-          Column({ space: OfficialTokens.metric.tightGapVp }) {
+          Row({ space: OfficialTokens.metric.gapVp }) {
             Text('方向写一句长期要守住的东西，可以关联一条价值锚点。')
               .fontSize(OfficialTokens.font.bodyS)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
-              .width('100%')
+              .layoutWeight(1)
+            if (this.editingDirection === null) {
+              Text('新增方向')
+                .id('direction.add')
+                .fontSize(OfficialTokens.font.bodyS)
+                .fontColor(OfficialTokens.color.brand)
+                .onClick(() => {
+                  this.startNewDirection();
+                })
+            }
           }
           .width('100%')
-          .alignItems(HorizontalAlign.Start)
+          .alignItems(VerticalAlign.Center)
         }
 
         if (this.directions.length === 0) {
@@ -550,8 +588,15 @@ export struct PlanListPage {
         this.directionSection()
         NoteEmptyState({
           title: '还没有旧计划',
-          hint: '旧计划层只读保留；新的行动与方向在上方继续。',
+          hint: '旧计划层只读保留；需要时可以新建一条目标，新的行动与方向在上方继续。',
           dashed: true
+        })
+        TextButton({
+          label: '新建计划',
+          buttonId: 'plan.add',
+          onTap: () => {
+            this.openEditor(null);
+          }
         })
       }
       .width('100%')
@@ -577,7 +622,7 @@ export struct PlanListPage {
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.textPrimary)
                 .width('100%')
-              Text('这里只保留旧计划、周节点与清单的查看；新的写入入口在行动与方向里。')
+              Text('这里只保留旧计划的查看与新建；新的行动与方向在上方继续。')
                 .fontSize(OfficialTokens.font.bodyM)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.textSecondary)
@@ -586,6 +631,14 @@ export struct PlanListPage {
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
+
+          TextButton({
+            label: '新建计划',
+            buttonId: 'plan.add',
+            onTap: () => {
+              this.openEditor(null);
+            }
+          })
 
           if (this.primaryPlans().length > 0) {
             Column() {
