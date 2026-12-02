@@ -232,6 +232,7 @@ export struct TraceView {
       Text(this.dueLabel())
         .id('trace.due.text')
         .fontSize(OfficialTokens.type.s16)
+        .fontWeight(FontWeight.Medium)
         .lineHeight(OfficialTokens.metric.lineBody)
         .fontColor(OfficialTokens.color.textPrimary)
         .maxLines(1)
@@ -240,11 +241,11 @@ export struct TraceView {
     }
     .id(this.dueLine !== null ? 'trace.gate.due' : 'trace.inscription.due')
     .width('100%')
-    .height(51)
+    .height(54)
     .padding({
       left: OfficialTokens.size.gapL,
       right: OfficialTokens.size.gapL,
-      top: 9
+      top: 12
     })
     .alignItems(VerticalAlign.Top)
     .accessibilityText(this.dueAccessibility())
@@ -307,7 +308,7 @@ export struct TraceView {
           .fontSize(OfficialTokens.font.bodyS)
           .lineHeight(OfficialTokens.metric.lineNote)
           .fontColor(OfficialTokens.color.textTertiary)
-          .margin({ top: index === 0 ? 2 : 5 })
+          .margin({ top: 5 })
           .width(OfficialTokens.metric.timeColumnVp)
           .maxLines(1)
         Text(item.summary.length > 0 ? item.summary : item.title)
@@ -338,11 +339,11 @@ export struct TraceView {
       }
       .id(`trace.timeline.${item.id}`)
       .width('100%')
-      .height(index === 0 ? 63 : 52)
+      .height(52)
       .padding({
         left: OfficialTokens.size.gapL,
         right: OfficialTokens.size.gapL,
-        top: index === 0 ? 9.5 : 11
+        top: 11
       })
       .alignItems(VerticalAlign.Top)
       .accessibilityText(this.rowAccessibility(item))
@@ -443,24 +444,22 @@ export struct TraceView {
         }
 
         if (this.dueLine !== null) {
-          Divider()
-            .strokeWidth(OfficialTokens.metric.hairlineVp)
-            .color(OfficialTokens.color.divider)
-            .margin({ left: OfficialTokens.size.gapL, right: OfficialTokens.size.gapL })
           this.dueRow()
         }
 
         if (this.dueLine === null && this.dueLetterCount > 0) {
           Text(this.dueLabel())
             .id('trace.due.letter')
-            .fontSize(OfficialTokens.font.bodyM)
-            .lineHeight(24)
+            .fontSize(OfficialTokens.type.s16)
+            .fontWeight(FontWeight.Medium)
+            .lineHeight(OfficialTokens.metric.lineBody)
             .fontColor(OfficialTokens.color.textPrimary)
             .width('100%')
             .padding({
               left: OfficialTokens.size.gapL,
               right: OfficialTokens.size.gapL,
-              top: OfficialTokens.size.gapS
+              top: 12,
+              bottom: 20
             })
         }
       }
@@ -553,7 +552,10 @@ export struct TraceView {
       }
       .width('100%')
       .height('100%')
-      .padding({ top: 58, bottom: this.bottomInset })
+      .padding({ bottom: this.bottomInset })
+      // The content starts below the title bar yet still scrolls under it, so the bar's
+      // scroll blur always has something behind it.
+      .contentStartOffset(58)
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Off)
 

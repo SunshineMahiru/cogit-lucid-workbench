@@ -262,11 +262,12 @@ export struct MineView {
       .padding({
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
-        // The sheet puts the identity card at 116 vp under its 40 vp status band; the window's
-        // 39 vp band leaves this top inset.
-        top: 75,
         bottom: this.bottomInset
       })
+      // The sheet puts the identity card at 116 vp under its 40 vp status band; the window's
+      // 39 vp band leaves this top inset. The inset moves the first row down without stopping
+      // scrolled content from passing under the title bar.
+      .contentStartOffset(75)
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Auto)
 
