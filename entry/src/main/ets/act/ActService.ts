@@ -4,7 +4,7 @@ import { ActDao } from '../db/dao/ActDao';
 import { Act, ActOutcome, ActSituation, createAct } from '../model/Act';
 import { ThreeLayerCheck, Translation, createTranslation } from '../model/Expression';
 import { Scale, ScaleView, createScaleView } from '../model/ScaleView';
-import { ActVerdict, beneficiaryWarning, checkBeneficiary, checkBottomLines, checkWeights } from '../analysis/act/BottomLines';
+import { ActVerdict, checkBeneficiary, checkBottomLines, checkWeights } from '../analysis/act/BottomLines';
 import { PostureReport, postureOutcomes } from '../analysis/act/Posture';
 import { ExpressionVerdict, LayerReport, checkLayers, checkPublicCopy } from '../analysis/act/Expression';
 import { ScaleCoverage, ScaleThresholds, defaultScaleThresholds, scaleCoverage } from '../analysis/act/ScaleCoverage';

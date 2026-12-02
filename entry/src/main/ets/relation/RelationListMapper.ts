@@ -3,7 +3,7 @@ import { TrustLevel } from '../model/TrustLevel';
 import { RelationDetail, RelationListItem } from './RelationListItem';
 import { normalizeInteractionLog } from './InteractionSource';
 
-/** Chinese label for a trust tier; unknown values fall back to 友好. */
+/** Display label for a trust tier; unknown values fall back to the friendly tier. */
 export function trustLevelText(level: TrustLevel): string {
   if (level === TrustLevel.TRANSPARENT) {
     return '透明';

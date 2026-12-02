@@ -16,7 +16,7 @@ import {
 } from '../preview/PreviewData';
 import { LinkCandidate } from './PlanLinkCandidate';
 
-/** 选择器一次加载的上限；页面用关键词过滤并分页显示，历史记录仍可被找到。 */
+/** Load limit per picker query; the page filters by keyword and pages the result, older records stay reachable. */
 const CANDIDATE_LIMIT = 200;
 
 /** Loads candidate records from the six modules, or from preview data without a database. */

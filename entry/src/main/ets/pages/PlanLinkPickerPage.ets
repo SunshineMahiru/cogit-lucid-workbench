@@ -119,7 +119,7 @@ export struct PlanLinkPickerPage {
     return rows;
   }
 
-  /** 当前页显示的候选；关键词与模块变化时重置到第一页。 */
+  /** Candidates shown on the current page; a keyword or module change resets to the first page. */
   private pagedCandidates(): LinkCandidate[] {
     return this.visibleCandidates().slice(0, this.visibleCount);
   }

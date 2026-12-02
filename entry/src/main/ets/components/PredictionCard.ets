@@ -5,8 +5,8 @@ import { OfficialTokens } from '../theme/OfficialTokens';
 import { OfficialStatusPill, OfficialStatusTone } from './OfficialStatusPill';
 
 /**
- * 待结算预测卡片。
- * 数据由父组件通过 @Param 传入，组件自身不持有可变状态，便于在列表里反复复用。
+ * Pending prediction card. The parent passes the item through @Param and the card holds no
+ * mutable state, so the list can reuse it freely.
  */
 @ComponentV2
 export struct PredictionCard {

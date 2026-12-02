@@ -10,7 +10,7 @@ import { needsConversion } from '../analysis/claim/Conversion';
 export interface PredictionMonthPoint {
   /** YYYY-MM */
   month: string;
-  /** Short axis label such as 10月 */
+  /** Short axis label such as the month name. */
   label: string;
   settled: number;
   hits: number;

@@ -15,7 +15,7 @@ export interface ExpressionVerdict {
 }
 
 export interface LayerReport {
-  /** Layers still empty, in the order 法 / 理 / 情. */
+  /** Layers still empty, in the order method / reason / feeling. */
   missing: string[];
   /** The methodology's own hint for each empty layer. */
   hints: string[];

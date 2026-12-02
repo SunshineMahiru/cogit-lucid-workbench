@@ -10,7 +10,7 @@ export interface LinkedRecord {
   kind: LinkedRecordKind;
   /** Destination record id; empty when the row cannot be opened */
   id: string;
-  /** Module label shown before the title, e.g. 速记 / 决策 / 复盘 */
+  /** Module label shown before the title, e.g. a note, a decision or a review. */
   label: string;
   title: string;
 }
@@ -22,7 +22,7 @@ export interface RelationListItem {
   name: string;
   trustLevel: TrustLevel;
   interactionCount: number;
-  /** Latest interaction time, or 暂无互动 */
+  /** Latest interaction time, or the no-interaction label. */
   lastInteractionLabel: string;
   /** Latest interaction timestamp in milliseconds; 0 when none */
   lastInteractionAt: number;

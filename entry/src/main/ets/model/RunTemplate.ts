@@ -4,7 +4,7 @@ import { SecurityLevel } from './SecurityLevel';
 /** Which of the three openings a template starts from. */
 export type RunEntry = 'scene' | 'claim' | 'act';
 
-/** 溯源 starts from a scene, 终局 from a decision to make, 检验 from a claim that came due. */
+/** The trace opening starts from a scene, the finality opening from a decision to make, the check opening from a claim that came due. */
 export const RUN_ENTRIES: RunEntry[] = ['scene', 'act', 'claim'];
 export const RUN_ENTRY_LABELS: string[] = ['溯源', '终局', '检验'];
 

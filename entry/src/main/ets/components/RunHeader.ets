@@ -7,7 +7,7 @@ import { OfficialTokens } from '../theme/OfficialTokens';
  */
 @ComponentV2
 export struct RunHeader {
-  /** e.g. 一 · 现场; the numeral and the short step name. */
+  /** Step label: the numeral and the short step name, e.g. "one · scene". */
   @Param stepLabel: string = '';
   @Param elapsedSeconds: number = 0;
   @Param budgetSeconds: number = 0;

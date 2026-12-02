@@ -27,7 +27,7 @@ export interface AgentOutcome {
   fellBack: boolean;
   message: string;
   dropped: DroppedItem[];
-  /** 本次是否写入审计（模板调用不记录） */
+  /** Whether this run writes the audit trail; template calls are not recorded. */
   audited: boolean;
 }
 

@@ -17,7 +17,6 @@ import { COVERAGE_CANNOT_SAY, NegationInput } from '../analysis/model/Negation';
 import { PredictionService } from '../prediction/PredictionService';
 import { PredictionStatus } from '../model/PredictionStatus';
 import { PredictionListItem } from '../prediction/PredictionListItem';
-import { previewStore } from '../preview/PreviewStore';
 import { ReviewEntryParams } from '../review/StepEntry';
 import { term } from '../settings/Terms';
 

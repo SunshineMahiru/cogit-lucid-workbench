@@ -1,7 +1,6 @@
 import { Prediction } from '../../model/Prediction';
 import { outcomeFromLegacy } from '../../model/PredictionOutcome';
 import {
-  EMPTY_FIELD,
   formatConfidence,
   formatExportTime,
   hitLabel,

@@ -7,7 +7,7 @@ export interface SettledSample {
   /** Declared confidence, 0-100; null keeps the sample out of calibration math */
   confidence: number | null;
   hit: boolean;
-  /** YYYY-MM, or a caller-provided key such as 未知 */
+  /** YYYY-MM, or a caller-provided key such as the unknown bucket. */
   month: string;
 }
 

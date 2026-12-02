@@ -2,15 +2,16 @@ import { PlanLink } from '../model/PlanLink';
 import { createPlanLink } from './PlanFactory';
 import { LinkCandidate } from './PlanLinkCandidate';
 
-/** 关联选择的键，模块与记录 id 一起决定唯一性。 */
+/** Key of one link selection; module and record id together decide uniqueness. */
 export function planLinkKey(module: string, targetId: string): string {
   return `${module}:${targetId}`;
 }
 
 /**
- * 把勾选状态换算成节点最终的关联列表。
- * 已在节点上的关联原样保留，标签与创建时间都不重写；取消勾选的移除；
- * 新勾选的记录从候选里取标题后追加。候选未加载到的旧关联因此不会在保存时丢失。
+ * Turns the checked keys into the node's final link list. Links already on the node stay as
+ * they are, including label and creation time; unchecked links are removed; newly checked
+ * records take their title from the candidates and are appended. Old links missing from the
+ * candidate list therefore survive a save.
  */
 export function mergePlanLinks(planId: string, nodeId: string, existing: PlanLink[],
   candidates: LinkCandidate[], selectedKeys: string[]): PlanLink[] {

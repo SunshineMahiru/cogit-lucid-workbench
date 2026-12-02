@@ -25,7 +25,7 @@ export function outcomeFromLegacy(hit: boolean | null): PredictionOutcome {
   return NO_OUTCOME;
 }
 
-/** Human label for one outcome; empty input reads as 未结算. */
+/** Human label for one outcome; empty input reads as the pending label. */
 export function outcomeLabel(outcome: string): string {
   if (outcome === 'hold') {
     return '成立';

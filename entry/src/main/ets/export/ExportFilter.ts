@@ -77,7 +77,7 @@ function keepRecord(id: string, options: ExportOptions): boolean {
   return id.indexOf('demo') < 0;
 }
 
-/** 记录被封存的六模块目标，导出时只用占位文字代替它们的标题。 */
+/** Targets of the six sealed modules; export replaces their titles with placeholder text. */
 function collectSealedKeys(bundle: ExportBundle): string[] {
   const keys: string[] = [];
   for (const event of bundle.events) {
@@ -295,7 +295,7 @@ function preparePlans(plans: PlanExport[], sealedKeys: string[], options: Export
   return rows;
 }
 
-/** 封存目标的关联只保留占位文字，避免标题随导出文件离开设备。 */
+/** A link to a sealed target keeps placeholder text so its title never leaves the device. */
 function maskSealedLinks(links: PlanLink[], sealedKeys: string[]): PlanLink[] {
   const rows: PlanLink[] = [];
   for (const link of links) {

@@ -19,7 +19,7 @@ export struct QuickCaptureBar {
   @Param cardId: string = 'quick_capture_card';
   @Param inputId: string = 'quick_capture_input';
   @Param saveId: string = 'quick_capture_save';
-  /** Visible action word; the trace screen uses 记下, the workbench keeps 保存. */
+  /** Visible action word; the trace screen uses the capture label, the workbench keeps the save label. */
   @Param actionLabel: string = '保存';
   /** Free mode keeps the words as a trace and counts as nothing produced. */
   @Param unproductive: boolean = false;

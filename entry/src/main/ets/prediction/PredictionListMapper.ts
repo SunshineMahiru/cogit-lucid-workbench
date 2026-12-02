@@ -121,7 +121,7 @@ export function predictionLifecycleLabel(status: PredictionStatus): string {
   return status === PredictionStatus.PENDING ? '待结算' : '已结算';
 }
 
-/** Hit/miss badge for a settled row; pending rows read as 进行中. */
+/** Hit/miss badge for a settled row; pending rows read as the running label. */
 export function predictionResultLabel(item: PredictionListItem): PredictionResultLabel {
   if (item.status === PredictionStatus.PENDING) {
     return { label: '进行中', tone: 'warning' };

@@ -3,7 +3,7 @@ import { fileIo, picker } from '@kit.CoreFileKit';
 import { preferences, relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
 import { DbHelper } from '../db/DbHelper';
-import { DB_TABLES, DB_TABLES_CHILD_FIRST, LEVELED_TABLES } from '../db/DbConstants';
+import { DB_TABLES_CHILD_FIRST, LEVELED_TABLES } from '../db/DbConstants';
 import { copyBetween } from '../app/DocumentTransfer';
 import { DebugFaults } from '../app/DebugFaults';
 import { SETTINGS_STORE_NAME } from './SettingsKeys';

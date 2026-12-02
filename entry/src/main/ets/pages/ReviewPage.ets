@@ -13,7 +13,7 @@ import { term } from '../settings/Terms';
 
 /**
  * Review session shell: one period at a time. The period, the walk arrangement and the run's
- * stopping actions live in one 更多 sheet opened from the title bar; the form below owns the run.
+ * stopping actions live in one more sheet opened from the title bar; the form below owns the run.
  */
 @ComponentV2
 export struct ReviewPage {

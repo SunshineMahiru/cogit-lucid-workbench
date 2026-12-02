@@ -3,7 +3,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { DbHelper } from '../db/DbHelper';
 import { appHealth } from '../app/AppHealth';
-import { applyInk, applyTheme, AppTheme, canvasHex, resolveColorHex, THEME_FALLBACK } from '../theme/AppTheme';
+import { applyInk, applyTheme, AppTheme, canvasHex, THEME_FALLBACK } from '../theme/AppTheme';
 import { notifyPageBackgroundChanged } from '../settings/PageBackgroundBus';
 import { DebugFaults } from '../app/DebugFaults';
 import BuildProfile from 'BuildProfile';

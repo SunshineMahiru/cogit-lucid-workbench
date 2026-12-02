@@ -30,7 +30,7 @@ export struct TraceView {
   /** Space under the last row so it clears the floating tab bar; zero with side tabs. */
   @Param bottomInset: number = 89;
   @Local notes: NoteListItem[] = [];
-  /** One record from before today, shown only when the author taps 回看. */
+  /** One record from before today, shown only when the author taps the reread entry. */
   @Local oldNote: NoteListItem | null = null;
   @Local loading: boolean = true;
   @Local failed: boolean = false;

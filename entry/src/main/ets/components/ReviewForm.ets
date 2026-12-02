@@ -92,7 +92,7 @@ const ZONE_HINTS: string[] = [
   '维持现状的代价是什么，为何要改。',
   '下一次遇到类似情况，准备怎么做。'
 ];
-/** The longer guidance a step keeps behind 「提示」; it never sits on the first screen. */
+/** The longer guidance a step keeps behind the hint sheet; it never sits on the first screen. */
 const ZONE_GUIDANCE: string[] = [
   '先写现场：发生了什么，我已经做了什么。',
   '这件事牵涉哪些人，主要矛盾在哪一条关系上。',
@@ -1912,7 +1912,7 @@ export struct ReviewForm {
     return `${lead}${ZONE_PLACEHOLDERS[index]}`;
   }
 
-  /** Guidance the current step can state; all of it waits behind 「提示」. */
+  /** Guidance the current step can state; all of it waits behind the hint sheet. */
   private stepHintLines(index: number): string[] {
     const lines: string[] = [ZONE_GUIDANCE[index]];
     if (index !== 3) {
@@ -1951,7 +1951,7 @@ export struct ReviewForm {
     return lines;
   }
 
-  /** One 「提示」 key by default; opening it lists this step's hints and changes no draft. */
+  /** One hint key by default; opening it lists this step's hints and changes no draft. */
   @Builder
   stepHints() {
     Column({ space: AppTheme.spacing.s4 }) {
@@ -3403,7 +3403,7 @@ export struct ReviewForm {
     return '混合';
   }
 
-  /** Situation left the first screen; it now sits with the depth and the counts in 更多. */
+  /** Situation left the first screen; it now sits with the depth and the counts in the more sheet. */
   @Builder
   situationEditor() {
     Column({ space: 6 }) {

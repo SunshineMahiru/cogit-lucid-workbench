@@ -566,7 +566,7 @@ export function demoCostNotes(now: number): CostNote[] {
 export const DEMO_YEAR_SENTENCE = '这一年，我更常停下来辨认事实。';
 export const DEMO_YEAR = 2026;
 
-/** The six working zones of demo-data.md §四, saved once so 复盘历史 has a readable record. */
+/** The six working zones of demo-data.md section four, saved once so the review history has a readable record. */
 export function demoReview(): ReviewResult {
   const payload: ReviewPayload = {
     scene: '我说明天再答复。对方没有立即补充。我回到座位后又打开文档一次。',

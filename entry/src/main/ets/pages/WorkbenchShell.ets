@@ -1,5 +1,5 @@
 import { SymbolGlyphModifier, window } from '@kit.ArkUI';
-import { HdsTabs, HdsTabsController, DividerMode, hdsMaterial } from '@kit.UIDesignKit';
+import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
 import { tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
 import { OfficialTokens } from '../theme/OfficialTokens';

@@ -13,17 +13,17 @@ import { ModelVariable } from '../model/ModelVersion';
 import { CoverageItem, PreservedItem } from '../analysis/model/Negation';
 import { BOTTOM_LINES, BottomLine, BottomLineKey, toBottomLineVerdict } from '../model/Act';
 
-/** 整个进程累计的字段解析异常次数，供首页提示使用。 */
+/** Field parse failures accumulated by the whole process, read by the home hint. */
 let issueCount: number = 0;
 
-/** 读取累计次数并清零。 */
+/** Reads the accumulated count and resets it. */
 export function consumeJsonIssues(): number {
   const total = issueCount;
   issueCount = 0;
   return total;
 }
 
-/** 读取 JSON 文本；空文本视为空列，损坏时记一次异常并返回 null。 */
+/** Reads a JSON text column; empty text is an empty column, a broken value counts one failure and returns null. */
 function readJson(raw: string): Object | null {
   if (raw.trim().length === 0) {
     return null;
@@ -36,7 +36,7 @@ function readJson(raw: string): Object | null {
   }
 }
 
-/** 读取字符串数组列；非数组、元素类型不符时跳过坏数据。 */
+/** Reads a string array column; skips values that are not arrays or carry non-string items. */
 export function parseStringArray(raw: string): string[] {
   const value = readJson(raw);
   if (value === null) {
@@ -58,7 +58,7 @@ export function parseStringArray(raw: string): string[] {
   return result;
 }
 
-/** 读取互动记录列；单条记录字段缺失时只跳过该条。 */
+/** Reads the interaction column; a record with missing fields is skipped on its own. */
 export function parseInteractionLog(raw: string): InteractionLog[] {
   const value = readJson(raw);
   if (value === null) {
