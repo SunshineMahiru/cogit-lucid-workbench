@@ -40,6 +40,7 @@ signing/
 .env
 .env.*
 deveco.jsonc
+*.local.json
 
 # Install packages kept outside build/
 *.hap
@@ -56,8 +57,7 @@ deveco.jsonc
 *.docx
 *.pdf
 *.zip
-screenshots/
-结课设计/
+/screenshots/
 
 # IDE, OS and merge leftovers
 .vscode/
@@ -72,22 +72,18 @@ desktop.ini
 *.rej
 
 # Local-only files; never commit
-.privacy-guard.md
-AGENTS.md
-docs/PROJECT.md
-docs/REMAINING_TASKS.md
-docs/signing.local.json
-# Internal design and course process documents; never commit
-docs/COURSE_CHECK.md
-docs/COURSE_REPORT.md
-docs/UI_FREEZE.md
-docs/PLAN-20261116.md
-docs/MANUAL_CHECKS.md
-docs/DEMO.md
-.workbuddy/
-spec/
-.deveco/
-.cache/
+/*.md
+!/README.md
+!/README.zh-CN.md
+docs/*.md
+/.workbuddy/
+/spec/
+/scratch/
+/plan/
+/.deveco/
+/.cache/
+/.security/
+
 # App backup bundles and local dumps; they carry personal records
 *.cogitbackup
 *.hprof
