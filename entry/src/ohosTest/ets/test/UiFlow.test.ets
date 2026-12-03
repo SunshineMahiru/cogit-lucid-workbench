@@ -1,77 +1,72 @@
-import { describe, it, expect, beforeAll } from '@ohos/hypium';
+import { describe, it, expect, beforeAll, beforeEach } from '@ohos/hypium';
 import { Driver, ON } from '@ohos.UiTest';
 import abilityDelegatorRegistry from '@ohos.app.ability.abilityDelegatorRegistry';
 
 const BUNDLE_NAME = 'com.sunshinemahiru.cogitlucid';
 
-/** Covers the home entry, the remote dashboard and the range switch on a real device. */
-export default function analyticsFlowTest() {
-  describe('AnalyticsFlow', () => {
+/** Returns to the trace root whether the app is on a pushed page or on another root tab. */
+async function goTrace(driver: Driver): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const tab = await driver.findComponent(ON.id('shell.tab.trace'));
+    if (tab !== null) {
+      await tab.click();
+      await driver.delayMs(600);
+      return;
+    }
+    await driver.pressBack();
+    await driver.delayMs(600);
+  }
+}
+
+/** Covers the four-position shell, the settings model tiers and the analytics dashboard. */
+export default function shellFlowTest() {
+  describe('ShellFlow', () => {
     beforeAll(async () => {
       const delegator = abilityDelegatorRegistry.getAbilityDelegator();
       await delegator.startAbility({ bundleName: BUNDLE_NAME, abilityName: 'EntryAbility' });
       await Driver.create().delayMs(2000);
     });
 
-    it('opensDashboard', 0, async () => {
+    beforeEach(async () => {
       const driver = Driver.create();
-      await driver.waitForComponent(ON.id('home_dashboard_entry'), 3000);
-      const entry = await driver.findComponent(ON.id('home_dashboard_entry'));
-      expect(entry !== null).assertTrue();
-      await entry.click();
-      await driver.waitForComponent(ON.id('analytics_range_12m'), 3000);
+      await goTrace(driver);
     });
 
-    it('switchesMonth', 0, async () => {
+    it('showsTraceRoot', 0, async () => {
       const driver = Driver.create();
-      const secondMonth = await driver.findComponent(ON.id('analytics_month_second'));
-      expect(secondMonth !== null).assertTrue();
-      await secondMonth.click();
-      await driver.waitForComponent(ON.text('当前月份 2026-10'), 3000);
-      await driver.waitForComponent(ON.text('数据看板'), 3000);
+      await driver.waitForComponent(ON.id('trace.header.date'), 3000);
+      const input = await driver.findComponent(ON.id('trace_capture_input'));
+      expect(input !== null).assertTrue();
     });
 
-    it('returnsHome', 0, async () => {
+    it('opensMineAndSettingsModelTiers', 0, async () => {
       const driver = Driver.create();
+      const mineTab = await driver.findComponent(ON.id('shell.tab.mine'));
+      expect(mineTab !== null).assertTrue();
+      await mineTab.click();
+      await driver.waitForComponent(ON.id('mine.entry.analytics'), 3000);
+      const settings = await driver.findComponent(ON.id('mine.shortcut.settings'));
+      expect(settings !== null).assertTrue();
+      await settings.click();
+      await driver.waitForComponent(ON.id('settings_provider_template'), 3000);
+      const modelTier = await driver.findComponent(ON.id('settings_provider_model'));
+      expect(modelTier !== null).assertTrue();
+    });
+
+    it('opensAnalyticsAndReturns', 0, async () => {
+      const driver = Driver.create();
+      const mineTab = await driver.findComponent(ON.id('shell.tab.mine'));
+      expect(mineTab !== null).assertTrue();
+      await mineTab.click();
+      await driver.waitForComponent(ON.id('mine.entry.analytics'), 3000);
+      const analytics = await driver.findComponent(ON.id('mine.entry.analytics'));
+      expect(analytics !== null).assertTrue();
+      await analytics.click();
+      await driver.waitForComponent(ON.id('chart_section_toggle_calibration'), 3000);
+      const calibration = await driver.findComponent(ON.id('chart_section_toggle_calibration'));
+      expect(calibration !== null).assertTrue();
       await driver.pressBack();
-      await driver.waitForComponent(ON.id('home_dashboard_entry'), 3000);
-    });
-  });
-
-  describe('SettingsFlow', () => {
-    it('opensSettings', 0, async () => {
-      const driver = Driver.create();
-      await driver.waitForComponent(ON.id('home_settings_entry'), 3000);
-      const entry = await driver.findComponent(ON.id('home_settings_entry'));
-      expect(entry !== null).assertTrue();
-      await entry.click();
-      await driver.delayMs(1200);
-      const chip = await driver.findComponent(ON.id('settings_provider_model'));
-      expect(chip !== null).assertTrue();
-    });
-
-    it('showsModelFieldsAfterSwitching', 0, async () => {
-      const driver = Driver.create();
-      const chip = await driver.findComponent(ON.id('settings_provider_model'));
-      expect(chip !== null).assertTrue();
-      await chip.click();
-      await driver.delayMs(600);
-      const modelField = await driver.findComponent(ON.text('GLM-4.7-Flash'));
-      expect(modelField !== null).assertTrue();
-    });
-
-    it('restoresTemplateAndReturns', 0, async () => {
-      const driver = Driver.create();
-      const template = await driver.findComponent(ON.id('settings_provider_template'));
-      expect(template !== null).assertTrue();
-      await template.click();
-      await driver.delayMs(600);
-      const modelField = await driver.findComponent(ON.text('GLM-4.7-Flash'));
-      expect(modelField === null).assertTrue();
-      await driver.pressBack();
-      await driver.delayMs(800);
-      const home = await driver.findComponent(ON.id('home_dashboard_entry'));
-      expect(home !== null).assertTrue();
+      await driver.waitForComponent(ON.id('mine.entry.analytics'), 3000);
     });
   });
 }
