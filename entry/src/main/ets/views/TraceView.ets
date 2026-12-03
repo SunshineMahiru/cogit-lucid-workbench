@@ -15,6 +15,7 @@ import { todayDateString } from '../prediction/PredictionValidation';
 import { DbHelper } from '../db/DbHelper';
 import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
 import { SettingsStore } from '../settings';
+import { term } from '../settings/Terms';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ROUTES } from '../navigation/Routes';
@@ -33,7 +34,7 @@ const TAG = 'CogitLucidTrace';
 
 /**
  * Trace root position: a large title with today's date, one sentence to write, and the last
- * five traces. Readings live on the Today page; every other entry lives in the More sheet.
+ * three traces. Readings live on the Today page; every other entry lives in the More sheet.
  */
 @ComponentV2
 export struct TraceView {
@@ -657,7 +658,7 @@ export struct TraceView {
       .align(Alignment.Top)
 
       HdsPageHeader({
-        title: '痕迹'
+        title: term('trace')
       })
     }
     .width('100%')

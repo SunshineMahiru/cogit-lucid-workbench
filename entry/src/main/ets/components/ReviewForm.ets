@@ -2921,7 +2921,7 @@ export struct ReviewForm {
               this.claimDraft?.probabilityValue === undefined ? '' : `${this.claimDraft?.probabilityValue}`,
             placeholder: '概率 0–100'
           })
-            .id('run.precision.exact.field')
+            .id('run.claim.precision.exact')
             .type(InputType.Number)
             .fontSize(AppTheme.font.bodyStrong)
             .padding(AppTheme.spacing.s10)
@@ -3227,7 +3227,7 @@ export struct ReviewForm {
     if (precisionFields(this.precision).showExactField) {
       Row({ space: AppTheme.spacing.s8 }) {
         TextInput({ text: this.costMagnitudeText(index), placeholder: '代价量级 0–4' })
-          .id('run.precision.exact.field')
+          .id('run.cost.precision.exact')
           .type(InputType.Number)
           .fontSize(AppTheme.font.bodyStrong)
           .padding(AppTheme.spacing.s10)

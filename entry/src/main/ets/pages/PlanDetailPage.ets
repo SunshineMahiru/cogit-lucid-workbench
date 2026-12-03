@@ -901,7 +901,8 @@ export struct PlanDetailPage {
                   .width('100%')
 
                 if (this.carryPoints.length >= 3) {
-                  SimpleLineChart({ series: this.carryChartSeries(), minValue: 0, maxValue: 100, chartHeight: 150 })
+                  SimpleLineChart({ series: this.carryChartSeries(), minValue: 0, maxValue: 100, chartHeight: 150,
+                    themeTick: this.themeTick })
                 } else {
                   Text('至少三周有清单后，才画出清单处理走势。')
                     .fontSize(OfficialTokens.font.bodyS)

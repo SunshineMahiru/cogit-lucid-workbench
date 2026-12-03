@@ -21,6 +21,8 @@ export struct SimpleBarChart {
   @Param maxValue: number = 0;
   @Param horizontal: boolean = false;
   @Param chartHeight: number = 170;
+  /** Bumped by the host on a mode flip; re-applies the bars and the colour. */
+  @Param themeTick: number = 0;
   private verticalModel: BarChartModel = new BarChartModel();
   private horizontalModel: HorizontalBarChartModel = new HorizontalBarChartModel();
 
@@ -31,7 +33,7 @@ export struct SimpleBarChart {
   }
 
   /** Re-applies the bars when the parent swaps months, refreshes the payload or flips the theme. */
-  @Monitor('points', 'color')
+  @Monitor('points', 'color', 'themeTick')
   onPointsChange(): void {
     if (this.points.length > 0) {
       this.setup();

@@ -24,7 +24,7 @@ const LOCAL_PROMPTS: ReviewPrompt[] = [
   { id: 'local_3', text: '如果重来一次，你会先确认什么？', category: 'action' }
 ];
 
-/** Fetches review prompts with explicit loading, empty, error and ready states. */
+/** Fetches review prompts with explicit loading, empty, fallback and ready states. */
 @ComponentV2
 export struct ReviewPromptPanel {
   @Param period: ReviewPeriod = ReviewPeriod.WEEK;

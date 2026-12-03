@@ -16,6 +16,7 @@ import { GRID_BREAKPOINTS, isSplitWindow, splitSpansFor } from '../theme/Breakpo
 import { windowBand } from '../theme/WindowMetrics';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
+import { term } from '../settings/Terms';
 import { PREVIEW_STATUS_OVERVIEW } from '../preview/PreviewData';
 import { common } from '@kit.AbilityKit';
 
@@ -437,7 +438,7 @@ export struct LimitView {
 
           if (this.overview.summary.days === 0) {
             Text('还没有读数。')
-              .id('limit.card.body.state')
+              .id('limit.card.body.empty')
               .fontSize(OfficialTokens.font.bodyS)
               .lineHeight(OfficialTokens.metric.lineNote)
               .fontColor(OfficialTokens.color.textSecondary)
@@ -446,7 +447,7 @@ export struct LimitView {
           } else if (this.bodyAlertLine().length > 0) {
             Row() {
               Text(this.bodyAlertLine())
-                .id('limit.card.body.state')
+                .id('limit.card.body.alert')
                 .fontSize(OfficialTokens.type.s14)
                 .lineHeight(OfficialTokens.metric.lineBody)
                 .fontColor(OfficialTokens.color.alert)
@@ -708,7 +709,7 @@ export struct LimitView {
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
 
       HdsPageHeader({
-        title: '限度'
+        title: term('limit')
       })
     }
     .width('100%')

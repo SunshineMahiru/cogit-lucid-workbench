@@ -846,7 +846,8 @@ export struct AnalyticsView {
           minValue: 0,
           showXLabels: false,
           xMin: 0,
-          xMax: 100
+          xMax: 100,
+          themeTick: this.themeTick
         })
       } else {
         Text(`校准样本不足 ${SAMPLE_FLOOR} 条，暂不绘制曲线`)
@@ -863,7 +864,8 @@ export struct AnalyticsView {
           series: this.monthSeries(report),
           maxValue: 100,
           minValue: 0,
-          axisLabelMode: 'month'
+          axisLabelMode: 'month',
+          themeTick: this.themeTick
         })
         Text(`月份 ${this.localMonthRange(report)}`)
           .fontSize(AppTheme.font.caption)
@@ -891,7 +893,8 @@ export struct AnalyticsView {
           color: this.brandColor(),
           maxValue: 100,
           horizontal: true,
-          chartHeight: 140
+          chartHeight: 140,
+          themeTick: this.themeTick
         })
       } else {
         Text('各期限分档样本不足')
@@ -908,7 +911,8 @@ export struct AnalyticsView {
           points: this.confidencePoints(report),
           color: this.brandColor(),
           maxValue: 100,
-          chartHeight: 140
+          chartHeight: 140,
+          themeTick: this.themeTick
         })
       } else {
         Text('各置信分档样本不足')
@@ -931,7 +935,8 @@ export struct AnalyticsView {
         SimpleLineChart({
           series: this.ratioSeries(report),
           minValue: 0,
-          maxValue: this.ratioMax(report)
+          maxValue: this.ratioMax(report),
+          themeTick: this.themeTick
         })
       } else {
         Text('至少两个月有现场、感受或解释材料后才绘制趋势')
@@ -972,7 +977,8 @@ export struct AnalyticsView {
       if (report.correction.corrected > 0) {
         SimplePieChart({
           slices: this.correctionSlices(report),
-          centerText: `${report.correction.rate}%`
+          centerText: `${report.correction.rate}%`,
+          themeTick: this.themeTick
         })
       } else {
         Text('还没有他者纠正记录')
@@ -994,7 +1000,8 @@ export struct AnalyticsView {
       if (report.revision.revised > 0) {
         SimplePieChart({
           slices: this.revisionSlices(report),
-          centerText: `${report.revision.rate}%`
+          centerText: `${report.revision.rate}%`,
+          themeTick: this.themeTick
         })
       } else {
         Text('还没有修订记录')
@@ -1560,7 +1567,8 @@ export struct AnalyticsView {
               series: this.remoteSeries(),
               maxValue: 100,
               minValue: 0,
-              axisLabelMode: 'month'
+              axisLabelMode: 'month',
+              themeTick: this.themeTick
             })
             Text(this.remoteMonthsLine())
               .fontSize(AppTheme.font.caption)

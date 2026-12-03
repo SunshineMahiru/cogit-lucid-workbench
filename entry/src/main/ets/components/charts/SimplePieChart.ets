@@ -8,6 +8,8 @@ export struct SimplePieChart {
   @Param slices: ChartSlice[] = [];
   @Param centerText: string = '';
   @Param diameter: number = 150;
+  /** Bumped by the host on a mode flip; re-applies the slices and the centre fill. */
+  @Param themeTick: number = 0;
   private model: PieChartModel = new PieChartModel();
 
   aboutToAppear(): void {
@@ -16,8 +18,8 @@ export struct SimplePieChart {
     }
   }
 
-  /** Re-applies the slices and the centre label when either input changes. */
-  @Monitor('slices', 'centerText')
+  /** Re-applies the slices and the centre label when an input or the mode changes. */
+  @Monitor('slices', 'centerText', 'themeTick')
   onSlicesChange(): void {
     if (this.total() > 0) {
       this.setup();

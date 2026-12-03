@@ -24,6 +24,8 @@ export struct SimpleLineChart {
   @Param axisLabelMode: string = 'full';
   @Param xMin: number = 0;
   @Param xMax: number = 0;
+  /** Bumped by the host on a mode flip; re-applies the series and its colours. */
+  @Param themeTick: number = 0;
   private model: LineChartModel = new LineChartModel();
 
   aboutToAppear(): void {
@@ -44,8 +46,8 @@ export struct SimpleLineChart {
     return Number.isNaN(month) ? point.label : `${month}`;
   }
 
-  /** Re-applies the series when the parent swaps months or refreshes the payload. */
-  @Monitor('series')
+  /** Re-applies the series when the parent swaps months, refreshes the payload or flips the theme. */
+  @Monitor('series', 'themeTick')
   onSeriesChange(): void {
     if (this.pointCount() >= 2) {
       this.setup();

@@ -18,7 +18,7 @@ interface MineEntry {
 }
 
 /**
- * Mine tab: the figure the records grew into, three quiet entries and one identity line.
+ * Mine tab: the figure the records grew into, grouped entries and one identity line.
  * The figure opens as a half-modal; while it is open the page beneath it takes no taps.
  */
 @ComponentV2

@@ -52,7 +52,8 @@ export struct LinkCompositionCard {
             color: this.barColor(),
             maxValue: 0,
             horizontal: true,
-            chartHeight: 150
+            chartHeight: 150,
+            themeTick: this.themeTick
           })
         }
       }
