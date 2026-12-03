@@ -488,6 +488,14 @@ async function main() {
     assert.strictEqual(prepared.relations.length, 1);
   });
 
+  await test('词典改写进入导出正文', () => {
+    const markdown = renderExportDocument(prepareExportBundle(bundle({
+      lexicon: [{ key: 'review', fallback: '省察', own: '过一遍' }]
+    })));
+    assert.ok(markdown.includes('## 私人概念'));
+    assert.ok(markdown.includes('省察 → 过一遍（私人概念）'));
+  });
+
   await test('各分区按阅读顺序排序且不修改入参', () => {
     const input = bundle({
       events: [event({ id: 'old', timestamp: EARLIER }), event({ id: 'new', timestamp: NOW })],

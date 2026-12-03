@@ -54,6 +54,7 @@ export function prepareExportBundle(bundle: ExportBundle,
     materials: prepareMaterials(bundle.materials ?? [], events, options),
     plans: preparePlans(bundle.plans ?? [], sealedKeys, options),
     decisionRecords: prepareDecisionRecords(bundle.decisionRecords ?? [], options),
+    lexicon: bundle.lexicon ?? [],
     exportedAt: bundle.exportedAt
   };
 }
