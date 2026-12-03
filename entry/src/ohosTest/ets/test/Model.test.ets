@@ -234,7 +234,8 @@ export default function modelTest() {
           source: 'reading',
           source_stance: 'support',
           deleted: 0,
-          level: 'local_only'
+          level: 'local_only',
+          created_at: 1000 + i
         });
       }
       await insertRow('experience_material', {
@@ -246,7 +247,8 @@ export default function modelTest() {
         source: 'direct',
         source_stance: 'support',
         deleted: 0,
-        level: 'local_only'
+        level: 'local_only',
+        created_at: 2000
       });
       const service = await CritiqueService.open(await testContext());
       const NOW = 100000;

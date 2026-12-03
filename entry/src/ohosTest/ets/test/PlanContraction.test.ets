@@ -9,14 +9,21 @@ import { testContext } from '../support/DataTestSupport';
 const DB51 = [
   `ALTER TABLE act ADD COLUMN source_plan_item_id TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE run ADD COLUMN source_plan_node_id TEXT NOT NULL DEFAULT ''`,
-  `ALTER TABLE direction ADD COLUMN source_plan_id TEXT NOT NULL DEFAULT ''`
+  `ALTER TABLE direction ADD COLUMN source_plan_id TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE act ADD COLUMN beneficiary TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE run ADD COLUMN meta_seconds INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE run ADD COLUMN meta_answers TEXT NOT NULL DEFAULT '[]'`,
+  `ALTER TABLE run ADD COLUMN meta_skipped INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE run ADD COLUMN decided_recorded INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE run ADD COLUMN joint_recorded INTEGER NOT NULL DEFAULT 0`
 ];
 
 async function probe(name: string): Promise<relationalStore.RdbStore> {
   const context = await testContext();
-  try { await relationalStore.deleteRdbStore(context, name); } catch (error) { }
+  const unique = `${name.replace('.db', '')}-${Date.now()}.db`;
+  try { await relationalStore.deleteRdbStore(context, unique); } catch (error) { }
   const store = await relationalStore.getRdbStore(context, {
-    name: name, securityLevel: relationalStore.SecurityLevel.S1
+    name: unique, securityLevel: relationalStore.SecurityLevel.S1
   });
   for (const sql of TABLE_CREATE_SQLS) { await store.executeSql(sql); }
   for (const sql of DB51) { try { await store.executeSql(sql); } catch (error) { } }

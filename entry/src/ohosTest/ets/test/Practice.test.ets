@@ -3,7 +3,8 @@ import abilityDelegatorRegistry from '@ohos.app.ability.abilityDelegatorRegistry
 import { common } from '@kit.AbilityKit';
 import { PracticeStore } from '../../../main/ets/settings/PracticeStore';
 import { ExportService } from '../../../main/ets/export/ExportService';
-import { ChatService, ChatContextInput } from '../../../main/ets/review/ChatService';
+import { ChatService } from '../../../main/ets/review/ChatService';
+import { ChatContextInput } from '../../../main/ets/security/ChatContext';
 
 const PROBE_ID = 'ex_probe_not_exportable';
 

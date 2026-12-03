@@ -10,6 +10,8 @@ import { OtherService } from '../../../main/ets/other/OtherService';
 import { migrateRelationsToOthers } from '../../../main/ets/other/OtherMigration';
 import { CostService } from '../../../main/ets/cost/CostService';
 import { ModelService } from '../../../main/ets/claim/ModelService';
+import { PlanLinkModule } from '../../../main/ets/model/PlanLinkModule';
+import { SecurityLevel } from '../../../main/ets/model/SecurityLevel';
 import { count, insertRow, resetData, rows, testContext, testStore, updateRow } from '../support/DataTestSupport';
 
 export default function otherTest() {
@@ -45,18 +47,18 @@ export default function otherTest() {
       const planService = await PlanService.open(await testContext());
       const plan = await planService.createPlan('本周计划', '2026-11-02');
       const node = (await planService.listNodes(plan.id))[0];
-      await planService.replaceLinksByTarget('note', 'ev_1', [{
-        id: 'lk_a', planId: plan.id, nodeId: node.id, module: 'note',
+      await planService.replaceLinksByTarget(PlanLinkModule.NOTE, 'ev_1', [{
+        id: 'lk_a', planId: plan.id, nodeId: node.id, module: PlanLinkModule.NOTE,
         targetId: 'ev_1', label: '一条速记', createdAt: 1
       }]);
       expect((await rows('plan_link')).length).assertEqual(1);
-      await planService.replaceLinksByTarget('note', 'ev_1', [{
-        id: 'lk_b', planId: plan.id, nodeId: node.id, module: 'note',
+      await planService.replaceLinksByTarget(PlanLinkModule.NOTE, 'ev_1', [{
+        id: 'lk_b', planId: plan.id, nodeId: node.id, module: PlanLinkModule.NOTE,
         targetId: 'ev_1', label: '一条速记', createdAt: 2
       }]);
       expect((await rows('plan_link')).length).assertEqual(1);
       expect((await rows('plan_link'))[0].id).assertEqual('lk_b');
-      const links = await planService.listLinksByTarget('note', 'ev_1');
+      const links = await planService.listLinksByTarget(PlanLinkModule.NOTE, 'ev_1');
       expect(links.length).assertEqual(1);
     });
 
@@ -106,7 +108,7 @@ export default function otherTest() {
         return;
       }
       await relationService.save(relation.id, detail.name, detail.trustLevel, false,
-        detail.forbidAnalysis, 'sealed', detail.notes, detail.correction);
+        detail.forbidAnalysis, SecurityLevel.SEALED, detail.notes, detail.correction);
 
       snapshots = await materialDao.queryByReview(reviewId);
       expect(snapshots[0].levelSnapshot).assertEqual('sealed');

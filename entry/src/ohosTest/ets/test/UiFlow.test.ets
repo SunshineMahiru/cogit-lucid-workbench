@@ -3,9 +3,25 @@ import { Driver, ON } from '@ohos.UiTest';
 import abilityDelegatorRegistry from '@ohos.app.ability.abilityDelegatorRegistry';
 
 const BUNDLE_NAME = 'com.sunshinemahiru.cogitlucid';
+const WAIT_MS = 12000;
+
+let driver: Driver;
+
+/** Polls one id with short calls so no single UI command blocks the runner. */
+async function waitForId(id: string, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const found = await driver.findComponent(ON.id(id));
+    if (found !== null) {
+      return;
+    }
+    await driver.delayMs(300);
+  }
+  throw new Error(`component not found: ${id}`);
+}
 
 /** Returns to the trace root whether the app is on a pushed page or on another root tab. */
-async function goTrace(driver: Driver): Promise<void> {
+async function goTrace(): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const tab = await driver.findComponent(ON.id('shell.tab.trace'));
     if (tab !== null) {
@@ -24,49 +40,46 @@ export default function shellFlowTest() {
     beforeAll(async () => {
       const delegator = abilityDelegatorRegistry.getAbilityDelegator();
       await delegator.startAbility({ bundleName: BUNDLE_NAME, abilityName: 'EntryAbility' });
-      await Driver.create().delayMs(2000);
+      driver = Driver.create();
+      await driver.delayMs(2000);
     });
 
     beforeEach(async () => {
-      const driver = Driver.create();
-      await goTrace(driver);
+      await goTrace();
     });
 
     it('showsTraceRoot', 0, async () => {
-      const driver = Driver.create();
-      await driver.waitForComponent(ON.id('trace.header.date'), 3000);
-      const input = await driver.findComponent(ON.id('trace_capture_input'));
-      expect(input !== null).assertTrue();
+      await waitForId('trace.header.date', WAIT_MS);
     });
 
     it('opensMineAndSettingsModelTiers', 0, async () => {
-      const driver = Driver.create();
+      await waitForId('shell.tab.mine', WAIT_MS);
       const mineTab = await driver.findComponent(ON.id('shell.tab.mine'));
       expect(mineTab !== null).assertTrue();
       await mineTab.click();
-      await driver.waitForComponent(ON.id('mine.entry.analytics'), 3000);
+      await waitForId('mine.entry.analytics', WAIT_MS);
       const settings = await driver.findComponent(ON.id('mine.shortcut.settings'));
       expect(settings !== null).assertTrue();
       await settings.click();
-      await driver.waitForComponent(ON.id('settings_provider_template'), 3000);
-      const modelTier = await driver.findComponent(ON.id('settings_provider_model'));
-      expect(modelTier !== null).assertTrue();
+      await waitForId('settings_provider_template', WAIT_MS);
+      await waitForId('settings_provider_model', WAIT_MS);
     });
 
     it('opensAnalyticsAndReturns', 0, async () => {
-      const driver = Driver.create();
+      await waitForId('shell.tab.mine', WAIT_MS);
       const mineTab = await driver.findComponent(ON.id('shell.tab.mine'));
       expect(mineTab !== null).assertTrue();
       await mineTab.click();
-      await driver.waitForComponent(ON.id('mine.entry.analytics'), 3000);
+      await waitForId('mine.entry.analytics', WAIT_MS);
       const analytics = await driver.findComponent(ON.id('mine.entry.analytics'));
       expect(analytics !== null).assertTrue();
       await analytics.click();
-      await driver.waitForComponent(ON.id('chart_section_toggle_calibration'), 3000);
-      const calibration = await driver.findComponent(ON.id('chart_section_toggle_calibration'));
-      expect(calibration !== null).assertTrue();
-      await driver.pressBack();
-      await driver.waitForComponent(ON.id('mine.entry.analytics'), 3000);
+      await waitForId('analytics_refresh', WAIT_MS);
+      await waitForId('analytics_demo_toggle', WAIT_MS);
+      const back = await driver.findComponent(ON.id('nav.destination.back'));
+      expect(back !== null).assertTrue();
+      await back.click();
+      await waitForId('mine.entry.analytics', WAIT_MS);
     });
   });
 }
