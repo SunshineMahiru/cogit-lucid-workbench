@@ -579,6 +579,7 @@ export struct TraceView {
       })
     }
     .width('100%')
+    .height('100%')
     .backgroundColor(OfficialTokens.color.sheet)
     .borderRadius({ topLeft: OfficialTokens.radius.panel, topRight: OfficialTokens.radius.panel })
   }
@@ -664,7 +665,7 @@ export struct TraceView {
     .alignContent(Alignment.Top)
     .bindSheet($$this.moreVisible, this.moreSheet(), {
       detents: [OfficialTokens.metric.mediumSheetHeight, SheetSize.LARGE],
-      detentSelection: OfficialTokens.metric.mediumSheetHeight,
+      detentSelection: SheetSize.LARGE,
       dragBar: true,
       showClose: true,
       preferType: officialSheetType(this.getUIContext()),

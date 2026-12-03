@@ -85,13 +85,19 @@ export struct MoreSheet {
   }
 
   build() {
-    Column({ space: AppTheme.spacing.s2 }) {
-      ForEach(this.entries(), (entry: MoreEntry) => {
-        this.entryRow(entry)
-      }, (entry: MoreEntry) => entry.id)
+    Scroll() {
+      Column({ space: AppTheme.spacing.s2 }) {
+        ForEach(this.entries(), (entry: MoreEntry) => {
+          this.entryRow(entry)
+        }, (entry: MoreEntry) => entry.id)
+      }
+      .width('100%')
+      .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s16 })
+      .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .padding({ top: AppTheme.spacing.s8, bottom: AppTheme.spacing.s16 })
-    .alignItems(HorizontalAlign.Start)
+    .height('100%')
+    .scrollBar(BarState.Off)
+    .edgeEffect(EdgeEffect.Spring)
   }
 }
