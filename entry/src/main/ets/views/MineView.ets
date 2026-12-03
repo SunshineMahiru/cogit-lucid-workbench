@@ -113,38 +113,36 @@ export struct MineView {
 
   @Builder
   shapeBlock() {
-    if (this.settings.shapeEnabled) {
-      OfficialListCard({ cardId: 'mine.shape.card' }) {
-        Column({ space: OfficialTokens.metric.gapLVp }) {
-          Text('由痕迹长成的图')
-            .id('mine.shape.title')
-            .fontSize(OfficialTokens.type.s18)
-            .fontWeight(FontWeight.Medium)
-            .lineHeight(OfficialTokens.metric.lineSubtitle)
-            .fontColor(OfficialTokens.color.textPrimary)
-            .width('100%')
-          MyShapeCard({
-            refreshToken: this.shapeVersion,
-            blocked: false,
-            onSheetChange: (open: boolean) => {
-              this.shapeSheetOpen = open;
-            },
-            onPick: (section: string) => {
-              this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, { section: section }, () => {
-                this.shapeVersion += 1;
-              });
-            }
-          })
-        }
-        .width('100%')
-        .padding({
-          left: OfficialTokens.size.gapL,
-          right: OfficialTokens.size.gapL,
-          top: 12,
-          bottom: 40
+    OfficialListCard({ cardId: 'mine.shape.card' }) {
+      Column({ space: OfficialTokens.metric.gapLVp }) {
+        Text('由痕迹长成的图')
+          .id('mine.shape.title')
+          .fontSize(OfficialTokens.type.s18)
+          .fontWeight(FontWeight.Medium)
+          .lineHeight(OfficialTokens.metric.lineSubtitle)
+          .fontColor(OfficialTokens.color.textPrimary)
+          .width('100%')
+        MyShapeCard({
+          refreshToken: this.shapeVersion,
+          blocked: false,
+          onSheetChange: (open: boolean) => {
+            this.shapeSheetOpen = open;
+          },
+          onPick: (section: string) => {
+            this.pathStack.pushPathByName(ROUTES.SHAPE_PICK, { section: section }, () => {
+              this.shapeVersion += 1;
+            });
+          }
         })
-        .alignItems(HorizontalAlign.Start)
       }
+      .width('100%')
+      .padding({
+        left: OfficialTokens.size.gapL,
+        right: OfficialTokens.size.gapL,
+        top: 12,
+        bottom: 40
+      })
+      .alignItems(HorizontalAlign.Start)
     }
   }
 

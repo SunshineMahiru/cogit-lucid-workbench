@@ -4,19 +4,18 @@ import { roleLineHeight } from '../theme/SurfaceSpec';
 import { SectionCard } from './SectionCard';
 import { ReviewPeriod } from '../model/ReviewPeriod';
 import {
-  API_BASE_URL,
   HttpClient,
   HttpReviewPromptRepository,
   ReviewPrompt,
   ReviewPromptRepository
 } from '../network';
+import { mockBaseFrom } from '../network/ApiConfig';
 import { SettingsStore } from '../settings';
 import { isEmulatorDevice } from '../network/DeviceMode';
 
 const STATE_LOADING = 'loading';
 const STATE_READY = 'ready';
 const STATE_EMPTY = 'empty';
-const STATE_ERROR = 'error';
 const STATE_LOCAL = 'local';
 
 const LOCAL_PROMPTS: ReviewPrompt[] = [
@@ -132,10 +131,9 @@ export struct ReviewPromptPanel {
             .onClick(() => {
               this.onDismiss();
             })
-          Text(this.state === STATE_ERROR ? 'Mock 未连接' :
-            (this.state === STATE_LOCAL ? '本地示例' : '本地 Mock'))
+          Text(this.state === STATE_LOCAL ? '本地示例' : '本地 Mock')
             .fontSize(AppTheme.font.caption)
-            .fontColor(this.state === STATE_ERROR ? AppTheme.color.danger : AppTheme.color.textMuted)
+            .fontColor(AppTheme.color.textMuted)
         }
         .width('100%')
 
@@ -149,42 +147,6 @@ export struct ReviewPromptPanel {
               .fontSize(AppTheme.font.body)
               .fontColor(AppTheme.color.textMuted)
           }
-        } else if (this.state === STATE_ERROR) {
-          Column({ space: 4 }) {
-            Row({ space: 8 }) {
-              Text('提示加载失败')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.danger)
-              Blank()
-              Text('重试')
-                .fontSize(AppTheme.font.body)
-                .fontColor(AppTheme.color.primary)
-                .onClick(() => {
-                  this.load();
-                })
-            }
-            .width('100%')
-            Text(this.isRealDevice && !this.hasConfiguredHost ?
-              '真机不自动猜地址；请在设置里填写宿主机局域网地址后重试' :
-              `先启动 mock-server，确认 ${API_BASE_URL}/review-prompts 可访问`)
-              .fontSize(AppTheme.font.caption)
-              .lineHeight(roleLineHeight('note'))
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-            Text('当前显示本地回退提示')
-              .fontSize(AppTheme.font.caption)
-              .fontColor(AppTheme.color.textMuted)
-              .width('100%')
-            ForEach(this.prompts, (prompt: ReviewPrompt) => {
-              Text(`· ${prompt.text}`)
-                .fontSize(AppTheme.font.bodyStrong)
-                .lineHeight(roleLineHeight('body'))
-                .fontColor(AppTheme.color.text)
-                .width('100%')
-            }, (prompt: ReviewPrompt) => prompt.id)
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Start)
         } else if (this.state === STATE_EMPTY) {
           Text('暂无提示，稍后再试')
             .fontSize(AppTheme.font.body)
@@ -234,17 +196,6 @@ export struct ReviewPromptPanel {
       .alignItems(HorizontalAlign.Start)
     }
   }
-}
-
-function mockBaseFrom(baseUrl: string): string {
-  let value = baseUrl.trim();
-  if (value.endsWith('/v1')) {
-    value = value.slice(0, value.length - 3);
-  }
-  if (value.endsWith('/')) {
-    value = value.slice(0, value.length - 1);
-  }
-  return value;
 }
 
 function isLoopbackBase(baseUrl: string): boolean {

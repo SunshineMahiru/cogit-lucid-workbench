@@ -4,6 +4,8 @@
  * automatically once with backoff, then the error surfaces to the caller.
  */
 
+import { API_BASE_URL } from './ApiConfig';
+
 /** One remote read-only host: the local mock first, Gitee, then GitHub. */
 export interface RemoteHost {
   key: string;
@@ -28,7 +30,6 @@ export interface RemoteRetryPlan {
   firstDelayMs: number;
 }
 
-const MOCK_BASE = 'http://127.0.0.1:4523';
 const GITEE_BASE = 'https://gitee.com/theangelnextdoor/cogit-lucid-workbench/raw/main/docs/mock';
 const GITHUB_BASE = 'https://raw.githubusercontent.com/SunshineMahiru/cogit-lucid-workbench/main/docs/mock';
 const TIMEOUT_MS = 6000;
@@ -39,7 +40,7 @@ const AUTO_ROUNDS = 1;
 /** Host order for remote read-only fetches: the local mock, then Gitee, then GitHub. */
 export function remoteHosts(): RemoteHost[] {
   return [
-    { key: 'mock', base: MOCK_BASE },
+    { key: 'mock', base: API_BASE_URL },
     { key: 'gitee', base: GITEE_BASE },
     { key: 'github', base: GITHUB_BASE }
   ];

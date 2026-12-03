@@ -1,4 +1,5 @@
 import { bundleManager, common } from '@kit.AbilityKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { showFeedback } from '../components/Feedback';
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { officialSheetType } from '../components/OfficialSheets';
@@ -51,6 +52,9 @@ const MODEL_OPTIONS: ModelOption[] = [
   { id: 'glm-4.7-flash', label: 'GLM-4.7-Flash' },
   { id: 'deepseek-v4-flash', label: 'DeepSeek V4-Flash' }
 ];
+
+const DOMAIN = 0x0000;
+const TAG = 'CogitLucidSettings';
 
 /** Settings: review LLM, default security level, Markdown export and privacy notes. */
 @ComponentV2
@@ -400,6 +404,7 @@ export struct SettingsPage {
         }
       });
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'public export failed: %{private}s', (error as Error).message);
       this.showToast('公共副本生成失败；请检查存储空间');
     } finally {
       this.isExporting = false;
@@ -414,6 +419,7 @@ export struct SettingsPage {
       const service = await ExportService.open(this.hostContext);
       await service.share(this.hostContext, this.publicExportPath);
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'share export failed: %{private}s', (error as Error).message);
       this.showToast('系统分享暂不可用，请使用另存为');
     }
   }
@@ -427,6 +433,7 @@ export struct SettingsPage {
       const name = await BackupService.backupToUser(this.hostContext);
       this.showToast(name.length > 0 ? `已备份 ${name}` : '已生成备份，但未另存');
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'backup failed: %{private}s', (error as Error).message);
       this.showToast('备份失败；请检查存储空间或目录权限');
     } finally {
       this.dataBusy = false;
@@ -495,6 +502,7 @@ export struct SettingsPage {
       }
       this.showRestoreReport(report);
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'restore failed: %{private}s', (error as Error).message);
       this.showToast('恢复失败；请确认文件是本应用导出的备份');
     } finally {
       this.dataBusy = false;
@@ -711,6 +719,7 @@ export struct SettingsPage {
       const saved = await service.saveAs(this.hostContext, result);
       this.showToast(saved ? `已另存为 ${result.fileName}` : '已生成，但未另存');
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'export failed: %{private}s', (error as Error).message);
       this.showToast('导出失败；请检查存储空间或选择其他目录');
     } finally {
       this.isExporting = false;

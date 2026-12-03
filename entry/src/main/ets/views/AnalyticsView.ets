@@ -13,7 +13,7 @@ import { CoverageDay } from '../analytics/Coverage';
 import { CalibrationBin, Decomposition, DomainRate, decompose, rateWithInterval } from '../analysis/calibration/CalibrationStats';
 import { AnalysisResult } from '../analysis/types';
 import { EvidenceChip } from '../components/EvidenceChip';
-import { AppTheme, canvasArgb, THEME_FALLBACK } from '../theme/AppTheme';
+import { AppTheme, canvasArgb, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../theme/AppTheme';
 import { evidenceStyle } from '../theme/EvidenceLanguage';
 import { SAMPLE_FLOOR } from '../analysis/metrics/SampleFloor';
 import { RemoteStatsRepository } from '../network/RemoteStatsRepository';
@@ -84,9 +84,19 @@ export struct AnalyticsView {
   private exerciseRepository: ExerciseRepository = new ExerciseRepository();
   private practiceStore: PracticeStore | null = null;
   private loadToken: number = 0;
+  /** Bumped on a mode flip so the chart colours are recomputed from the tokens. */
+  @Local themeTick: number = 0;
+  private themeListener: () => void = (): void => {
+    this.themeTick += 1;
+  };
 
   aboutToAppear(): void {
+    onThemeChanged(this.themeListener);
     this.load();
+  }
+
+  aboutToDisappear(): void {
+    offThemeChanged(this.themeListener);
   }
 
   @Monitor('refreshToken')

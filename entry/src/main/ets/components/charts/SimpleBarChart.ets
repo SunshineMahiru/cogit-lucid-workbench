@@ -30,8 +30,8 @@ export struct SimpleBarChart {
     }
   }
 
-  /** Re-applies the bars when the parent swaps months or refreshes the payload. */
-  @Monitor('points')
+  /** Re-applies the bars when the parent swaps months, refreshes the payload or flips the theme. */
+  @Monitor('points', 'color')
   onPointsChange(): void {
     if (this.points.length > 0) {
       this.setup();

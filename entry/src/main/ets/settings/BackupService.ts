@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { preferences, relationalStore } from '@kit.ArkData';
 import { util } from '@kit.ArkTS';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { DbHelper } from '../db/DbHelper';
 import { DB_TABLES_CHILD_FIRST, LEVELED_TABLES } from '../db/DbConstants';
 import { copyBetween } from '../app/DocumentTransfer';
@@ -26,6 +27,8 @@ import { isExportableRow, deleteSqlFor } from './BackupRows';
 const BUNDLE_VERSION = 2;
 const LEGACY_BUNDLE_VERSION = 1;
 const BUNDLE_SUFFIX = '.cogitbackup';
+const DOMAIN = 0x0000;
+const TAG = 'CogitLucidBackup';
 
 interface BundleBackground {
   key: string;
@@ -169,6 +172,7 @@ export class BackupService {
       }
       store.commit();
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'write tables failed: %{private}s', (error as Error).message);
       store.rollBack();
       throw error;
     }
@@ -254,6 +258,7 @@ export class BackupService {
       const legacyBundle = bundle.version === LEGACY_BUNDLE_VERSION &&
         typeof bundle.database === 'string' && bundle.database.length > 0;
       if (!rowBundle && !legacyBundle) {
+        hilog.error(DOMAIN, TAG, 'restore rejected: unsupported bundle version');
         throw new Error('备份格式不支持');
       }
       if (legacyBundle) {
@@ -274,6 +279,7 @@ export class BackupService {
           await store.restore(databasePath);
         }
       } catch (recordError) {
+        hilog.error(DOMAIN, TAG, 'restore records failed: %{private}s', (recordError as Error).message);
         records = false;
       }
       let profile = true;
@@ -492,6 +498,7 @@ export class BackupService {
       }
       store.commit();
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'clear all failed: %{private}s', (error as Error).message);
       store.rollBack();
       throw error;
     }

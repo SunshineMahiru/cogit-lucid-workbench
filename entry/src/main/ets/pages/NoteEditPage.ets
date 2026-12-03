@@ -119,6 +119,7 @@ export struct NoteEditPage {
       const relationService = await RelationService.open(hostContext);
       this.relations = await relationService.list(null);
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'editor init failed: %{private}s', (error as Error).message);
       showFeedback(this.getUIContext(), '初始化失败，请重试');
     }
   }

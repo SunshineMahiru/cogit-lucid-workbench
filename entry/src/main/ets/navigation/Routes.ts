@@ -1,6 +1,5 @@
 /** Route names used by the navigation stack; values stay stable because pages are pushed by name. */
 export const ROUTES = {
-  HOME: 'home',
   NOTE_EDIT: 'note_edit',
   NOTE_LIST: 'note_list',
   NOTE_DETAIL: 'note_detail',
@@ -20,7 +19,6 @@ export const ROUTES = {
   ANCHOR: 'anchor',
   RELATION: 'relation',
   RELATION_DETAIL: 'relation_detail',
-  RELATION_EDIT: 'relation_edit',
   STATUS: 'status',
   STATUS_HISTORY: 'status_history',
   STATUS_EDIT: 'status_edit',

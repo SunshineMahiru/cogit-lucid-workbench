@@ -1,4 +1,5 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { OfficialListRow, OfficialSkeleton } from '../components/OfficialBlocks';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { StatusOverview, StatusService, bodyAlertMessages } from '../status';
@@ -23,6 +24,8 @@ const EMPTY_OVERVIEW: StatusOverview = {
   summary: { days: 0, averageSleep: 0, sleepDays: 0, totalExercise: 0, totalAlerts: 0, unknownDays: 0, flaggedDays: 0 },
   recent: []
 };
+const DOMAIN = 0x0000;
+const TAG = 'CogitLucidLimit';
 
 /** The gate card names one door on its way into the gate screen. */
 interface GateCardParams {
@@ -135,6 +138,7 @@ export struct LimitView {
       const status = await StatusService.open(context);
       this.overview = await status.overview();
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'load body readings failed: %{private}s', (error as Error).message);
       this.bodyError = true;
     } finally {
       this.bodyLoading = false;
@@ -161,6 +165,7 @@ export struct LimitView {
       const cost = await CostService.open(context);
       this.report = await cost.report();
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'load cost report failed: %{private}s', (error as Error).message);
       this.report = null;
       this.costError = true;
     } finally {
@@ -188,6 +193,7 @@ export struct LimitView {
       const gate = await GateService.open(context);
       this.gates = await gate.list();
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'load gates failed: %{private}s', (error as Error).message);
       this.gates = [];
       this.gateError = true;
     } finally {

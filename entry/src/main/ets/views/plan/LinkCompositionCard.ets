@@ -1,4 +1,4 @@
-import { AppTheme, canvasArgb, THEME_FALLBACK } from '../../theme/AppTheme';
+import { AppTheme, canvasArgb, offThemeChanged, onThemeChanged, THEME_FALLBACK } from '../../theme/AppTheme';
 import { SectionCard } from '../../components/SectionCard';
 import { ChartPoint } from '../../components/charts/ChartModels';
 import { SimpleBarChart } from '../../components/charts/SimpleBarChart';
@@ -8,6 +8,19 @@ import { SimpleBarChart } from '../../components/charts/SimpleBarChart';
 export struct LinkCompositionCard {
   @Param points: ChartPoint[] = [];
   @Param total: number = 0;
+  /** Bumped on a mode flip so the bar colour is recomputed from the tokens. */
+  @Local themeTick: number = 0;
+  private themeListener: () => void = (): void => {
+    this.themeTick += 1;
+  };
+
+  aboutToAppear(): void {
+    onThemeChanged(this.themeListener);
+  }
+
+  aboutToDisappear(): void {
+    offThemeChanged(this.themeListener);
+  }
 
   private barColor(): number {
     return canvasArgb(AppTheme.color.primary, this.getUIContext().getHostContext(),

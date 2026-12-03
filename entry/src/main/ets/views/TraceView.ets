@@ -1,4 +1,5 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { officialSheetType } from '../components/OfficialSheets';
 import { OfficialListCard, OfficialSkeleton } from '../components/OfficialBlocks';
 import { HdsPageHeader } from '../components/HdsPageHeader';
@@ -26,7 +27,9 @@ import { dueGate } from '../analysis/time/GateDue';
 import { firstDueLetter } from '../analysis/time/TimeGate';
 import { GateEntryParams, NoteDetailParams, inscriptionDueParams } from '../navigation/RouteParams';
 
-const TIMELINE_ROWS = 5;
+const TIMELINE_ROWS = 3;
+const DOMAIN = 0x0000;
+const TAG = 'CogitLucidTrace';
 
 /**
  * Trace root position: a large title with today's date, one sentence to write, and the last
@@ -116,6 +119,7 @@ export struct TraceView {
       if (isDatabaseUnsupported(failure.code ?? 0)) {
         this.loadPreviewNotes();
       } else {
+        hilog.error(DOMAIN, TAG, 'load notes failed: %{private}s', failure.message);
         this.notes = [];
         this.oldNote = null;
         this.failed = true;
@@ -143,6 +147,7 @@ export struct TraceView {
       const now = Date.now();
       this.dailyLine = pickDailyLine(materials, now, todayDateString(now));
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'load daily line failed: %{private}s', (error as Error).message);
       this.dailyLine = null;
     }
   }
@@ -161,6 +166,7 @@ export struct TraceView {
       this.dueLetterCount = letters.length;
       this.dueLetter = firstDueLetter(letters, now);
     } catch (error) {
+      hilog.error(DOMAIN, TAG, 'load due prompts failed: %{private}s', (error as Error).message);
       this.dueLine = null;
       this.dueLetter = null;
       this.dueLetterCount = 0;
