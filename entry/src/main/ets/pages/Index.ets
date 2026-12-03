@@ -3,6 +3,7 @@ import { HdsNavigation } from '@kit.UIDesignKit';
 import { FatigueService } from '../meta/FatigueService';
 import { SelfReviewService } from '../meta/SelfReviewService';
 import { SettingsStore } from '../settings';
+import { OnboardingStore } from '../settings/OnboardingStore';
 import { setReduceMotion } from '../theme/MotionState';
 import { resourceManager } from '@kit.LocalizationKit';
 import { WorkbenchShell } from './WorkbenchShell';
@@ -70,6 +71,8 @@ struct Index {
   @Local pathStack: NavPathStack = new NavPathStack();
   /** Selected main tab; owned here so the back press can return to the workbench. */
   @Local activeIndex: number = 0;
+  /** One check per launch; returning from the guide never pushes it again. */
+  private onboardingChecked: boolean = false;
 
   aboutToAppear(): void {
     try {
@@ -102,6 +105,27 @@ struct Index {
   /** Returning to the foreground refreshes the tab that is on screen. */
   onPageShow(): void {
     requestActiveTabRefresh();
+  }
+
+  /** First launch opens the three-screen guide; a seen guide never reopens by itself. */
+  private checkOnboarding(): void {
+    if (this.onboardingChecked) {
+      return;
+    }
+    this.onboardingChecked = true;
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      return;
+    }
+    OnboardingStore.open(context).then((store: OnboardingStore) => {
+      return store.isSeen();
+    }).then((seen: boolean) => {
+      if (!seen) {
+        this.pathStack.pushPathByName(ROUTES.ONBOARDING, null);
+      }
+    }).catch(() => {
+      this.pathStack.pushPathByName(ROUTES.ONBOARDING, null);
+    });
   }
 
   /**
@@ -262,5 +286,8 @@ struct Index {
     .height('100%')
     .alignContent(Alignment.TopStart)
     .backgroundColor(Color.Transparent)
+    .onAppear(() => {
+      this.checkOnboarding();
+    })
   }
 }

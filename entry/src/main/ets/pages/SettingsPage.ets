@@ -2042,6 +2042,8 @@ export struct SettingsPage {
                     .fontColor(OfficialTokens.color.textTertiary)
                     .width('100%')
                 }
+
+                this.linkRow('settings_entry_background', '页面背景', '选择图片与透明度', ROUTES.BACKGROUND_APPLY)
               }
 
               Column() {

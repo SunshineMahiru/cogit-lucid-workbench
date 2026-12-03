@@ -6822,15 +6822,18 @@ test('我的页首屏三块与三个半模态', () => {
     'mine_entry_lexicon', 'mine_entry_relation', 'mine_entry_rule', 'mine_entry_encounter']) {
     assert.strictEqual(view.includes(gone), false);
   }
-  // 三个入口：年轮、我的词典、数据与导出；设置由四宫格进入，关于移入设置页。
+  // 入口：年轮、我的词典、数据看板、导出与备份、偶然相遇；设置由四宫格进入，关于移入设置页。
   assert.ok(view.includes("id: 'mine.entry.rings'"));
   assert.ok(view.includes("id: 'mine.entry.lexicon'"));
-  assert.ok(view.includes("id: 'mine.entry.data'"));
+  assert.ok(view.includes("id: 'mine.entry.analytics'"));
+  assert.ok(view.includes("id: 'mine.entry.export'"));
+  assert.ok(view.includes("id: 'mine.entry.encounter'"));
   assert.strictEqual(view.includes("id: 'mine.entry.settings'"), false);
   assert.strictEqual(view.includes("id: 'mine.entry.about'"), false);
   assert.strictEqual(view.includes("id: 'mine.entry.plan'"), false);
   assert.strictEqual(view.includes("id: 'mine.entry.relation'"), false);
-  assert.ok(view.includes("label: '数据与导出'"));
+  assert.ok(view.includes("label: '数据看板'"));
+  assert.ok(view.includes("label: '导出与备份'"));
   assert.ok(view.includes('ROUTES.SETTINGS'));
   assert.ok(view.includes('route: ROUTES.ANALYTICS'));
   assert.ok(settings.includes("'settings_entry_about'"));

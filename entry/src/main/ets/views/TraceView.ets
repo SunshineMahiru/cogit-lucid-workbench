@@ -9,6 +9,11 @@ import { MoreSheet } from '../components/MoreSheet';
 import { NoteListItem, QuickNoteService, securityLevelText } from '../note';
 import { previewStore } from '../preview/PreviewStore';
 import { isDatabaseUnsupported } from '../app/AppHealth';
+import { DailyLine, pickDailyLine } from '../analysis/note/DailyLine';
+import { todayDateString } from '../prediction/PredictionValidation';
+import { DbHelper } from '../db/DbHelper';
+import { ExperienceMaterialDao } from '../db/dao/ExperienceMaterialDao';
+import { SettingsStore } from '../settings';
 import { SecurityLevel } from '../model/SecurityLevel';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ROUTES } from '../navigation/Routes';
@@ -33,6 +38,8 @@ export struct TraceView {
   /** Space under the last row so it clears the floating tab bar; zero with side tabs. */
   @Param bottomInset: number = 89;
   @Local notes: NoteListItem[] = [];
+  /** One of the author's own old traces, fixed for the whole day; hidden when no line qualifies. */
+  @Local dailyLine: DailyLine | null = null;
   /** One record from before today, shown only when the author taps the reread entry. */
   @Local oldNote: NoteListItem | null = null;
   @Local loading: boolean = true;
@@ -57,12 +64,14 @@ export struct TraceView {
           return;
         }
         this.loadNotes();
+        this.loadDailyLine();
         this.loadDue();
       };
       subscribeTabRefresh(TabKey.TRACE, this.tabListener);
     }
     subscribeTabTop(TabKey.TRACE, this.topListener);
     this.loadNotes();
+    this.loadDailyLine();
     this.loadDue();
   }
 
@@ -113,6 +122,28 @@ export struct TraceView {
       }
     } finally {
       this.loading = false;
+    }
+  }
+
+  /** One of the author's own old traces, fixed for the whole day; hidden for sealed material. */
+  private async loadDailyLine(): Promise<void> {
+    const context = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      this.dailyLine = null;
+      return;
+    }
+    try {
+      const settings = await (await SettingsStore.open(context)).load();
+      if (!settings.dailyLineEnabled) {
+        this.dailyLine = null;
+        return;
+      }
+      const store = await DbHelper.init(context);
+      const materials = await new ExperienceMaterialDao(store).queryOldestVisible(200);
+      const now = Date.now();
+      this.dailyLine = pickDailyLine(materials, now, todayDateString(now));
+    } catch (error) {
+      this.dailyLine = null;
     }
   }
 
@@ -206,6 +237,35 @@ export struct TraceView {
   /** Any open half-modal owns the screen; the entries beneath it do not take taps. */
   private sheetOpen(): boolean {
     return this.moreVisible;
+  }
+
+  /** Today's one line from the author's own old traces; absent when the switch is off. */
+  @Builder
+  dailyLineRow() {
+    Column({ space: OfficialTokens.metric.tightGapVp }) {
+      Text('今日一签')
+        .fontSize(OfficialTokens.type.s14)
+        .lineHeight(OfficialTokens.metric.lineNote)
+        .fontColor(OfficialTokens.color.textSecondary)
+        .width('100%')
+      Text((this.dailyLine as DailyLine).text)
+        .id('trace.daily.text')
+        .fontSize(OfficialTokens.type.s16)
+        .lineHeight(OfficialTokens.metric.lineBody)
+        .fontColor(OfficialTokens.color.textPrimary)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+    }
+    .id('trace.daily.line')
+    .width('100%')
+    .padding({
+      left: OfficialTokens.size.gapL,
+      right: OfficialTokens.size.gapL,
+      top: 12,
+      bottom: 12
+    })
+    .alignItems(HorizontalAlign.Start)
   }
 
   /** Today and More share one line above the timeline. */
@@ -549,6 +609,14 @@ export struct TraceView {
               right: OfficialTokens.metric.contentInsetVp,
               top: 12
             })
+          if (this.dailyLine !== null) {
+            Column() {
+              this.dailyLineRow()
+            }
+            .width('100%')
+            .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+            .margin({ top: 12 })
+          }
           Column() {
             this.entryRow()
           }

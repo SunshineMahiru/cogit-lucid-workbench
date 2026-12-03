@@ -6,6 +6,7 @@ import { OfficialListCard, OfficialListRow } from '../components/OfficialBlocks'
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
+import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
 import { subscribeTabTop, unsubscribeTabTop } from '../app/TabTopBus';
 import { TabKey } from '../navigation/TabItems';
 import { term } from '../settings/Terms';
@@ -15,13 +16,6 @@ interface MineEntry {
   label: string;
   route: string;
 }
-
-/** The grouped rows below the shortcuts; settings and about live in the settings page. */
-const MINE_ENTRIES: MineEntry[] = [
-  { id: 'mine.entry.rings', label: '年轮', route: ROUTES.YEAR_RINGS },
-  { id: 'mine.entry.lexicon', label: '我的词典', route: ROUTES.LEXICON },
-  { id: 'mine.entry.data', label: '数据与导出', route: ROUTES.ANALYTICS }
-];
 
 /**
  * Mine tab: the figure the records grew into, three quiet entries and one identity line.
@@ -42,6 +36,7 @@ export struct MineView {
     this.identityVersion += 1;
     this.shapeVersion += 1;
   };
+  private tabListener: (() => void) | null = null;
   /** Page scroll source; a second tap on the position returns here. */
   private pageScroller: Scroller = new Scroller();
   private topListener: () => void = (): void => {
@@ -51,12 +46,25 @@ export struct MineView {
   aboutToAppear(): void {
     subscribeProfileRefresh(this.profileListener);
     subscribeTabTop(TabKey.MINE, this.topListener);
+    if (this.tabListener === null) {
+      this.tabListener = () => {
+        if (activeTab() !== TabKey.MINE) {
+          return;
+        }
+        this.loadSettings();
+      };
+      subscribeTabRefresh(TabKey.MINE, this.tabListener);
+    }
     this.loadSettings();
   }
 
   aboutToDisappear(): void {
     unsubscribeTabTop(TabKey.MINE, this.topListener);
     unsubscribeProfileRefresh(this.profileListener);
+    if (this.tabListener !== null) {
+      unsubscribeTabRefresh(TabKey.MINE, this.tabListener);
+      this.tabListener = null;
+    }
   }
 
   private async loadSettings(): Promise<void> {
@@ -140,11 +148,26 @@ export struct MineView {
     }
   }
 
+  /** The grouped rows below the shortcuts; hidden switches leave the control tree. */
+  private entries(): MineEntry[] {
+    const rows: MineEntry[] = [];
+    if (this.settings.ringsEnabled) {
+      rows.push({ id: 'mine.entry.rings', label: '年轮', route: ROUTES.YEAR_RINGS });
+    }
+    rows.push({ id: 'mine.entry.lexicon', label: '我的词典', route: ROUTES.LEXICON });
+    rows.push({ id: 'mine.entry.analytics', label: '数据看板', route: ROUTES.ANALYTICS });
+    rows.push({ id: 'mine.entry.export', label: '导出与备份', route: ROUTES.SETTINGS });
+    if (this.settings.encounterEnabled) {
+      rows.push({ id: 'mine.entry.encounter', label: '偶然相遇', route: ROUTES.ENCOUNTER });
+    }
+    return rows;
+  }
+
   /** The three rows form one platform group: the card backboard and hairlines belong to the group. */
   @Builder
   entriesColumn() {
     Column() {
-      ForEach(MINE_ENTRIES, (entry: MineEntry, index: number) => {
+      ForEach(this.entries(), (entry: MineEntry, index: number) => {
         Column() {
           if (index > 0) {
             Divider()

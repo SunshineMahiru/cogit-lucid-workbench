@@ -256,6 +256,12 @@ export struct ReviewPage {
               this.openPlanNode();
             })
           }
+          this.actionRow('review.menu.weekly', '本周结算', () => {
+            this.closeActions();
+            if (this.navStack !== null) {
+              this.navStack.pushPathByName(ROUTES.REVIEW_WEEKLY, null);
+            }
+          })
           this.actionRow('review.menu.history', '历史', () => {
             this.closeActions();
             if (this.navStack !== null) {
