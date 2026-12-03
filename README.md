@@ -148,12 +148,11 @@ Settings → `导出` writes the whole record set to `cogit-export-YYYYMMDD-HHMM
 
 Captured on a Mate 70 Pro emulator, light and dark; every record is synthetic.
 
-| **Trace, light** | **Trace, dark** |
-| <img src="./docs/images/shell/trace-light.jpeg" width="300" alt="Trace in light mode: the capture bar, a date line, three recent traces, a closed gate line, the reread card, and the four-position bar"> | <img src="./docs/images/shell/trace-dark.jpeg" width="300" alt="Trace in dark mode: the same capture bar, recent traces, gate line and reread card on the dark palette"> |
-| **Limit, light** | **Limit, dark** |
-| <img src="./docs/images/shell/limit-light.jpeg" width="300" alt="Limit in light mode: body readings with the sleep line flagged, the six cost dimensions for the week, and two gates still outside their date"> | <img src="./docs/images/shell/limit-dark.jpeg" width="300" alt="Limit in dark mode: the same body readings, cost totals and open gates on the dark palette"> |
-| **Mine, light** | **Mine, dark** |
-| <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="Mine in light mode: the identity line, four shortcuts, the figure grown from the year's traces, and the entries for the analytics dashboard, export and backup"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="Mine in dark mode: the same shortcuts, year figure and entries on the dark palette"> |
+| Screen | Light | Dark |
+| :--- | :---: | :---: |
+| **Trace** | <img src="./docs/images/shell/trace-light.jpeg" width="300" alt="Trace in light mode: the capture bar, a date line, three recent traces, a closed gate line, the reread card, and the four-position bar"> | <img src="./docs/images/shell/trace-dark.jpeg" width="300" alt="Trace in dark mode: the same capture bar, recent traces, gate line and reread card on the dark palette"> |
+| **Limit** | <img src="./docs/images/shell/limit-light.jpeg" width="300" alt="Limit in light mode: body readings with the sleep line flagged, the six cost dimensions for the week, and two gates still outside their date"> | <img src="./docs/images/shell/limit-dark.jpeg" width="300" alt="Limit in dark mode: the same body readings, cost totals and open gates on the dark palette"> |
+| **Mine** | <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="Mine in light mode: the identity card, four shortcuts, the figure grown from the year's traces, and three rows for rings, the lexicon, and data with export"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="Mine in dark mode: the same shortcuts, year figure and three rows, with the identity card clipped under the title bar on the dark palette"> |
 
 ## Quick Install
 

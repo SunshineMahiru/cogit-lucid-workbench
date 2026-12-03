@@ -148,12 +148,11 @@ flowchart TB
 
 截图取自 Mate 70 Pro 模拟器，浅色与深色各一组，记录均为合成示例。
 
-| **痕迹 · 浅色** | **痕迹 · 深色** |
-| <img src="./docs/images/shell/trace-light.jpeg" width="300" alt="痕迹（浅色）：速记输入条与日期行，最近痕迹三条，一扇已关闭的门，重读旧痕迹卡片，以及四个位置的底栏"> | <img src="./docs/images/shell/trace-dark.jpeg" width="300" alt="痕迹（深色）：同样的输入条、最近痕迹、门与重读卡片，改用深色配色"> |
-| **限度 · 浅色** | **限度 · 深色** |
-| <img src="./docs/images/shell/limit-light.jpeg" width="300" alt="限度（浅色）：身体读数与睡眠越线提示，本周六个代价维度，以及两扇尚未到期的门"> | <img src="./docs/images/shell/limit-dark.jpeg" width="300" alt="限度（深色）：同样的身体读数、代价汇总与未到期的门，改用深色配色"> |
-| **我的 · 浅色** | **我的 · 深色** |
-| <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="我的（浅色）：身份行、四个快捷入口、由痕迹长成的图，以及数据看板、导出与备份等入口"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="我的（深色）：同样的快捷入口、年轮缩略图与入口列表，改用深色配色"> |
+| 页面 | 浅色 | 深色 |
+| :--- | :---: | :---: |
+| **痕迹** | <img src="./docs/images/shell/trace-light.jpeg" width="300" alt="痕迹（浅色）：速记输入条与日期行，最近痕迹三条，一扇已关闭的门，重读旧痕迹卡片，以及四个位置的底栏"> | <img src="./docs/images/shell/trace-dark.jpeg" width="300" alt="痕迹（深色）：同样的输入条、最近痕迹、门与重读卡片，改用深色配色"> |
+| **限度** | <img src="./docs/images/shell/limit-light.jpeg" width="300" alt="限度（浅色）：身体读数与睡眠越线提示，本周六个代价维度，以及两扇尚未到期的门"> | <img src="./docs/images/shell/limit-dark.jpeg" width="300" alt="限度（深色）：同样的身体读数、代价汇总与未到期的门，改用深色配色"> |
+| **我的** | <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="我的（浅色）：身份卡、速记判断计划设置四个快捷入口、由痕迹长成的图，以及年轮、我的词典、数据与导出三行"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="我的（深色）：同样的四个快捷入口、年轮缩略图与三行入口，页面略微向上滚动，身份卡上沿被标题栏遮住"> |
 
 ## 快速安装
 
