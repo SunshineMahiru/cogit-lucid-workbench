@@ -15,6 +15,7 @@ import { GRID_BREAKPOINTS, isSplitWindow, splitSpansFor } from '../theme/Breakpo
 import { windowBand } from '../theme/WindowMetrics';
 import { isReadingUnknown } from '../analysis/status/ReadingPresence';
 import { MetaState, MetaStateStore, monitorLevelText } from '../settings/MetaStateStore';
+import { PREVIEW_STATUS_OVERVIEW } from '../preview/PreviewData';
 import { common } from '@kit.AbilityKit';
 
 const EMPTY_OVERVIEW: StatusOverview = {
@@ -90,8 +91,17 @@ export struct LimitView {
   private async load(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
+      // The Previewer has no relationalStore: show preview readings and let the other cards
+      // settle on their empty state instead of leaving skeletons up forever.
+      this.overview = PREVIEW_STATUS_OVERVIEW;
+      this.bodyLoading = false;
+      this.bodyError = false;
+      this.report = null;
       this.costLoading = false;
-      this.costError = true;
+      this.costError = false;
+      this.gates = [];
+      this.gateLoading = false;
+      this.gateError = false;
       return;
     }
     await this.loadBody();
@@ -676,6 +686,9 @@ export struct LimitView {
           }
         }
         .width('100%')
+        // Bottom spacing lives in the scroll content so the last card clears the floating tab
+        // bar at the scroll end while the scroll itself stays full height and rows pass behind it.
+        .padding({ bottom: this.bottomInset })
       }
       .width('100%')
       .height('100%')
@@ -684,8 +697,7 @@ export struct LimitView {
       .padding({
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
-        top: 60,
-        bottom: this.bottomInset
+        top: 60
       })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
 

@@ -1,5 +1,7 @@
 import { OfficialTokens } from '../theme/OfficialTokens';
 import { titleBarStyle } from '../theme/HdsStyle';
+import { AppTheme, isDarkMode, offThemeChanged, onThemeChanged, resolveColorHex, THEME_FALLBACK, withAlpha }
+  from '../theme/AppTheme';
 import { HdsNavigationMenuItemOptions } from '@kit.UIDesignKit';
 
 /**
@@ -26,6 +28,21 @@ export struct HdsPageHeader {
   };
   /** Structured page actions for pushed pages; the label is the item's own text. */
   @Param menuItems: Array<HdsNavigationMenuItemOptions> = [];
+  /** Translucent page tint under the blur; recomputed when the light or dark mode flips. */
+  @Local barTint: ResourceColor = Color.Transparent;
+
+  private themeListener: () => void = (): void => {
+    this.barTint = this.computeTint();
+  };
+
+  aboutToAppear(): void {
+    this.barTint = this.computeTint();
+    onThemeChanged(this.themeListener);
+  }
+
+  aboutToDisappear(): void {
+    offThemeChanged(this.themeListener);
+  }
 
   private barHeight(): Length {
     return 56;
@@ -35,8 +52,25 @@ export struct HdsPageHeader {
     return 24;
   }
 
-  private barBlur(): BlurStyle {
-    return titleBarStyle().enableScrollEffect ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE;
+  /** Backdrop blur radius from the global token; the disabled switch turns blur off. */
+  private barBlurRadius(): number {
+    const style = titleBarStyle();
+    return style.enableScrollEffect ? style.scrollBlurRadius : 0;
+  }
+
+  /**
+   * Page colour at the global tint alpha. Resolving the resource keeps the tint on the official
+   * palette in both modes; the fallbacks only cover a missing resource context.
+   */
+  private computeTint(): ResourceColor {
+    const style = titleBarStyle();
+    if (!style.enableScrollEffect || style.scrollTintAlpha <= 0) {
+      return Color.Transparent;
+    }
+    const context = this.getUIContext().getHostContext();
+    const pageHex = resolveColorHex(AppTheme.color.page, context);
+    const base = pageHex.length > 0 ? pageHex : (isDarkMode() ? THEME_FALLBACK.pageDark : THEME_FALLBACK.page);
+    return withAlpha(base, style.scrollTintAlpha);
   }
 
   /** Round back control: the official circle backboard with the system chevron. */
@@ -131,8 +165,8 @@ export struct HdsPageHeader {
       right: OfficialTokens.size.pageEnd
     })
     .alignItems(VerticalAlign.Center)
-    .backgroundBlurStyle(this.barBlur())
-    .backgroundColor(Color.Transparent)
+    .backdropBlur(this.barBlurRadius())
+    .backgroundColor(this.barTint)
   }
 
   /** The item's own text when it is a literal; this header renders text actions only. */

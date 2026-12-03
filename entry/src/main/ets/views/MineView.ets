@@ -2,7 +2,7 @@ import { OfficialTokens } from '../theme/OfficialTokens';
 import { HdsPageHeader } from '../components/HdsPageHeader';
 import { IdentityCard } from '../components/IdentityCard';
 import { MyShapeCard } from '../components/MyShapeCard';
-import { OfficialListCard, OfficialListRow, officialGroupDivider } from '../components/OfficialBlocks';
+import { OfficialListCard, OfficialListRow } from '../components/OfficialBlocks';
 import { ROUTES } from '../navigation/Routes';
 import { AppSettings, SettingsStore, defaultAppSettings } from '../settings';
 import { subscribeProfileRefresh, unsubscribeProfileRefresh } from '../app/ProfileRefreshBus';
@@ -142,10 +142,19 @@ export struct MineView {
 
   /** The three rows form one platform group: the card backboard and hairlines belong to the group. */
   @Builder
-  entriesRow() {
-    ListItemGroup() {
-      ForEach(MINE_ENTRIES, (entry: MineEntry) => {
-        ListItem() {
+  entriesColumn() {
+    Column() {
+      ForEach(MINE_ENTRIES, (entry: MineEntry, index: number) => {
+        Column() {
+          if (index > 0) {
+            Divider()
+              .strokeWidth(OfficialTokens.metric.hairlineVp)
+              .color(OfficialTokens.color.divider)
+              .margin({
+                left: OfficialTokens.metric.groupDividerStartVp,
+                right: OfficialTokens.metric.groupDividerEndVp
+              })
+          }
           OfficialListRow({
             rowId: entry.id,
             rowHeight: OfficialTokens.metric.listRowVp,
@@ -166,9 +175,10 @@ export struct MineView {
               .width('100%')
           }
         }
+        .width('100%')
       }, (entry: MineEntry) => entry.id)
     }
-    .divider(officialGroupDivider())
+    .width('100%')
     .backgroundColor(OfficialTokens.color.listCard)
     .borderRadius(OfficialTokens.metric.radiusCardVp)
     .clip(true)
@@ -243,33 +253,33 @@ export struct MineView {
 
   build() {
     Stack() {
-      List({ space: OfficialTokens.metric.gapLVp, scroller: this.pageScroller }) {
-        ListItem() {
+      Scroll(this.pageScroller) {
+        Column({ space: OfficialTokens.metric.gapLVp }) {
           this.identityBlock()
-        }
-        ListItem() {
           this.shortcutsBlock()
-        }
-        if (this.settings.shapeEnabled) {
-          ListItem() {
+          if (this.settings.shapeEnabled) {
             this.shapeBlock()
           }
+          this.entriesColumn()
         }
-        this.entriesRow()
+        .width('100%')
+        // Bottom spacing lives in the scroll content so the last row clears the floating tab
+        // bar at the scroll end while the header stays translucent.
+        .padding({ bottom: this.bottomInset })
       }
       .width('100%')
       .height('100%')
+      // The sheet puts the identity card at 116 vp under its 40 vp status band; the window's
+      // 39 vp band leaves this top inset. A Scroll bounces on pull so rows travel under the
+      // translucent title and bottom bars, matching the review and limit pages.
       .padding({
         left: OfficialTokens.size.pageStart,
         right: OfficialTokens.size.pageEnd,
-        bottom: this.bottomInset
+        top: 75
       })
-      // The sheet puts the identity card at 116 vp under its 40 vp status band; the window's
-      // 39 vp band leaves this top inset. The inset moves the first row down without stopping
-      // scrolled content from passing under the title bar.
-      .contentStartOffset(75)
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Auto)
+      .align(Alignment.Top)
 
       HdsPageHeader({
         title: term('mine')

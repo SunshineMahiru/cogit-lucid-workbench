@@ -7,7 +7,10 @@ import { MediaFeatureCard } from '../components/MediaFeatureCard';
 import { TextButton } from '../components/TextButton';
 import { MoreSheet } from '../components/MoreSheet';
 import { NoteListItem, QuickNoteService, securityLevelText } from '../note';
+import { previewStore } from '../preview/PreviewStore';
+import { isDatabaseUnsupported } from '../app/AppHealth';
 import { SecurityLevel } from '../model/SecurityLevel';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { ROUTES } from '../navigation/Routes';
 import { TabKey } from '../navigation/TabItems';
 import { activeTab, subscribeTabRefresh, unsubscribeTabRefresh } from '../app/TabRefreshBus';
@@ -71,13 +74,26 @@ export struct TraceView {
     }
   }
 
+  /** The list rules shared by the database and the in-session preview source. */
+  private applyRecent(recent: NoteListItem[]): void {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    this.notes = recent.slice(0, TIMELINE_ROWS);
+    this.oldNote = recent.find((item: NoteListItem) =>
+      item.timestamp < todayStart.getTime() && item.level !== SecurityLevel.SEALED) ?? null;
+  }
+
+  /** The Previewer has no relationalStore, so it reads the notes captured this session. */
+  private loadPreviewNotes(): void {
+    this.applyRecent(previewStore.recentNotes(20));
+    this.loading = false;
+    this.failed = false;
+  }
+
   private async loadNotes(): Promise<void> {
     const context = this.getUIContext().getHostContext();
     if (context === undefined) {
-      this.notes = [];
-      this.oldNote = null;
-      this.loading = false;
-      this.failed = false;
+      this.loadPreviewNotes();
       return;
     }
     this.loading = true;
@@ -85,15 +101,16 @@ export struct TraceView {
     try {
       const service = await QuickNoteService.open(context);
       const recent = await service.listRecent(20);
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-      this.notes = recent.slice(0, TIMELINE_ROWS);
-      this.oldNote = recent.find((item: NoteListItem) =>
-        item.timestamp < todayStart.getTime() && item.level !== SecurityLevel.SEALED) ?? null;
+      this.applyRecent(recent);
     } catch (error) {
-      this.notes = [];
-      this.oldNote = null;
-      this.failed = true;
+      const failure = error as BusinessError;
+      if (isDatabaseUnsupported(failure.code ?? 0)) {
+        this.loadPreviewNotes();
+      } else {
+        this.notes = [];
+        this.oldNote = null;
+        this.failed = true;
+      }
     } finally {
       this.loading = false;
     }
@@ -502,8 +519,8 @@ export struct TraceView {
 
   build() {
     Stack() {
-      List({ space: 0, scroller: this.listScroller }) {
-        ListItem() {
+      Scroll(this.listScroller) {
+        Column() {
           Row() {
             Text(this.dateLabel())
               .id('trace.header.date')
@@ -516,8 +533,6 @@ export struct TraceView {
             left: OfficialTokens.metric.contentInsetVp,
             right: OfficialTokens.metric.contentInsetVp
           })
-        }
-        ListItem() {
           QuickCaptureBar({
             cardId: 'trace.capture.card',
             inputId: 'trace_capture_input',
@@ -534,30 +549,37 @@ export struct TraceView {
               right: OfficialTokens.metric.contentInsetVp,
               top: 12
             })
+          Column() {
+            this.entryRow()
+          }
+          .width('100%')
+          .margin({ top: 6 })
+          Column() {
+            this.recentCard()
+          }
+          .width('100%')
+          .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+          .margin({ top: 8 })
+          Column() {
+            this.reReadCard()
+          }
+          .width('100%')
+          .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
+          .margin({ top: 16 })
         }
-        ListItem() {
-          this.entryRow()
-        }
-        .margin({ top: 6 })
-        ListItem() {
-          this.recentCard()
-        }
-        .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
-        .margin({ top: 8 })
-        ListItem() {
-          this.reReadCard()
-        }
-        .padding({ left: OfficialTokens.metric.contentInsetVp, right: OfficialTokens.metric.contentInsetVp })
-        .margin({ top: 16 })
+        .width('100%')
+        // Bottom spacing lives in the scroll content so the last card clears the floating tab
+        // bar at the scroll end while the header stays translucent.
+        .padding({ bottom: this.bottomInset })
       }
       .width('100%')
       .height('100%')
-      .padding({ bottom: this.bottomInset })
-      // The content starts below the title bar yet still scrolls under it, so the bar's
-      // scroll blur always has something behind it.
-      .contentStartOffset(58)
+      // Top padding reserves the first-row offset; a Scroll bounces on pull so rows travel under
+      // the translucent title and bottom bars, matching the review and limit pages.
+      .padding({ top: 58 })
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .scrollBar(BarState.Off)
+      .align(Alignment.Top)
 
       HdsPageHeader({
         title: '痕迹'

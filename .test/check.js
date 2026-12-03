@@ -6811,7 +6811,7 @@ test('我的页首屏三块与三个半模态', () => {
   assert.ok(view.indexOf('this.identityBlock()') > 0);
   assert.ok(view.indexOf('this.identityBlock()') < view.indexOf('this.shortcutsBlock()'));
   assert.ok(view.indexOf('this.shortcutsBlock()') < view.indexOf('this.shapeBlock()'));
-  assert.ok(view.indexOf('this.shapeBlock()') < view.indexOf('this.entriesRow()'));
+  assert.ok(view.indexOf('this.shapeBlock()') < view.indexOf('this.entriesColumn()'));
   // 四宫格是四个真实入口。
   assert.ok(view.includes("'mine.shortcut.note'"));
   assert.ok(view.includes("'mine.shortcut.claim'"));

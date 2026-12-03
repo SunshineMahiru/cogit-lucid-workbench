@@ -5,19 +5,46 @@
  * keeps only the switches each HDS component needs.
  */
 
-/** Title bar structure for HdsNavDestination: only the scroll material switch remains here. */
+/** Title bar structure for the shared page header: the scroll blur switch and its material. */
 export interface HdsTitleBarStyle {
   /** ScrollEffectType.COMMON_BLUR, the only blur type whose background stays customisable. */
   scrollEffectType: number;
   enableScrollEffect: boolean;
+  /**
+   * Backdrop blur radius in vp for the title bar. The BlurStyle materials paint an opaque mask
+   * instead of blurring the backdrop on the target emulator, so the header blurs its backdrop
+   * directly and keeps the scrolled content visible through the bar. 0 turns the blur off.
+   */
+  scrollBlurRadius: number;
+  /**
+   * Alpha of the page-colour tint drawn under the blur. The thin materials used to supply this
+   * mask themselves; with a direct backdrop blur the tint keeps the title readable over dense
+   * content in both light and dark modes. 0 leaves the bar untinted.
+   */
+  scrollTintAlpha: number;
 }
 
 /** Returns the frozen title bar switches consumed by the shared destination shell. */
 export function titleBarStyle(): HdsTitleBarStyle {
   return {
     scrollEffectType: 0,
-    enableScrollEffect: true
+    enableScrollEffect: true,
+    scrollBlurRadius: 24,
+    scrollTintAlpha: 0.55
   };
+}
+
+/** Material for the floating bottom navigation capsule: a backdrop blur over a light tint. */
+export interface HdsBottomBarStyle {
+  /** Backdrop blur radius in vp; 0 disables the blur and keeps the bar opaque. */
+  blurRadius: number;
+  /** Alpha of the page-colour tint under the blur; keeps the tab glyphs readable. */
+  tintAlpha: number;
+}
+
+/** Returns the frozen bottom bar material consumed by the root shell. */
+export function bottomBarStyle(): HdsBottomBarStyle {
+  return { blurRadius: 24, tintAlpha: 0.4 };
 }
 
 /** Bottom bar structure for HdsTabs: divider mode, no swipe switching, no bar animation. */

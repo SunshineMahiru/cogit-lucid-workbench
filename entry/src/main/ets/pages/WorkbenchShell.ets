@@ -1,8 +1,10 @@
 import { SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { HdsTabs, HdsTabsController, DividerMode } from '@kit.UIDesignKit';
-import { tabBarStyle } from '../theme/HdsStyle';
+import { bottomBarStyle, tabBarStyle } from '../theme/HdsStyle';
 import { reduceMotionOn } from '../theme/MotionState';
 import { OfficialTokens } from '../theme/OfficialTokens';
+import { AppTheme, isDarkMode, offThemeChanged, onThemeChanged, resolveColorHex, THEME_FALLBACK, withAlpha }
+  from '../theme/AppTheme';
 import { PageBackground } from '../components/PageBackground';
 import { TAB_ITEMS, TabItem, TabKey, tabItemAt, tabIndex, tabKeyAt, contentIndexFor, keyAtContentIndex } from '../navigation/TabItems';
 import { LexiconStore } from '../settings/LexiconStore';
@@ -17,6 +19,7 @@ import { floatingTabInset, LG_MIN_VP, navPlacementFor } from '../theme/Breakpoin
 import { windowBand } from '../theme/WindowMetrics';
 
 const TAB_BAR = tabBarStyle();
+const BOTTOM_BAR = bottomBarStyle();
 
 /** Cell ids of the self-drawn capsule, in content order. */
 const TAB_CELL_IDS: string[] = ['trace', 'run', 'limit', 'mine'];
@@ -46,11 +49,17 @@ export struct WorkbenchShell {
   @Local contentShiftVp: number = 0;
   /** Whether the root tab bar sits on the side; starts at the wide breakpoint. */
   @Local sideNav: boolean = false;
+  /** Translucent page-colour tint under the capsule blur; recomputed when the theme flips. */
+  @Local barTint: ResourceColor = Color.Transparent;
   /** Drives external switches, e.g. a page-level back press returning to the trace position. */
   private controller: HdsTabsController = new HdsTabsController();
   /** Recomputed when the lexicon changes, so the bottom labels need no restart. */
   private lexiconListener: () => void = (): void => {
     this.refreshLabels();
+  };
+  /** Recomputes the capsule tint so light and dark modes each keep a readable bar. */
+  private themeListener: () => void = (): void => {
+    this.barTint = this.computeBarTint();
   };
 
   @Monitor('activeIndex')
@@ -63,6 +72,8 @@ export struct WorkbenchShell {
   }
 
   aboutToAppear(): void {
+    this.barTint = this.computeBarTint();
+    onThemeChanged(this.themeListener);
     this.readBottomInset();
     this.loadLexicon();
     this.applyNavPlacement();
@@ -73,10 +84,19 @@ export struct WorkbenchShell {
   }
 
   aboutToDisappear(): void {
+    offThemeChanged(this.themeListener);
     unsubscribeTabRefresh(TabKey.TRACE, this.lexiconListener);
     unsubscribeTabRefresh(TabKey.RUN, this.lexiconListener);
     unsubscribeTabRefresh(TabKey.LIMIT, this.lexiconListener);
     unsubscribeTabRefresh(TabKey.MINE, this.lexiconListener);
+  }
+
+  /** Page colour at the global bottom-bar tint alpha; falls back to the mode's page hex. */
+  private computeBarTint(): ResourceColor {
+    const context = this.getUIContext().getHostContext();
+    const pageHex = resolveColorHex(AppTheme.color.page, context);
+    const base = pageHex.length > 0 ? pageHex : (isDarkMode() ? THEME_FALLBACK.pageDark : THEME_FALLBACK.page);
+    return withAlpha(base, BOTTOM_BAR.tintAlpha);
   }
 
   /** The tab bar moves to the side at the large band; the band is read from the live window. */
@@ -231,8 +251,10 @@ export struct WorkbenchShell {
     }
     .width(this.barWidthVp)
     .height(OfficialTokens.metric.tabBarVp)
-    .backgroundColor(OfficialTokens.color.tabBar)
+    .backdropBlur(BOTTOM_BAR.blurRadius)
+    .backgroundColor(this.barTint)
     .borderRadius(OfficialTokens.metric.tabBarVp / 2)
+    .clip(true)
     .margin({ bottom: 19 })
   }
 
