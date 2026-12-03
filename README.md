@@ -39,7 +39,7 @@ The build covers six record modules — notes, predictions and settlement, six-z
 
 Records live in an encrypted `relationalStore` database (53 tables). If the store cannot be opened on a device, the affected cards and lists show their own error and retry state instead of writing plaintext; only runs without `relationalStore` — the DevEco Previewer reports code 801 — fall back to the in-memory preview data, and preview values stay inside the session.
 
-The app is one module, targets and requires API 26 (`targetSdkVersion` and `compatibleSdkVersion` 26.0.0), declares `phone`, `tablet` and `2in1` as device types, and ships a light and a dark palette that follow the system colour mode. The tree holds 53 page files, 77 component files and 50 route names. The device suite has 140 cases across 23 files; the local check scripts cover the pure functions and services, and both are described under Tests. Known limits: the interface is Chinese only, the optional remote reference is synthetic, and model modes need your own endpoint and key.
+The app is one module, targets and requires API 26 (`targetSdkVersion` and `compatibleSdkVersion` 26.0.0), declares `phone`, `tablet` and `2in1` as device types, and ships a light and a dark palette that follow the system colour mode. The tree holds 53 page files, 77 component files and 50 route names. The device suite has 140 cases across 23 files; on the emulator 139 pass and one device-only lexicon export check is still failing. The local check scripts cover the pure functions and services, and both are described under Tests. Known limits: the interface is Chinese only, the optional remote reference is synthetic, and model modes need your own endpoint and key.
 
 ## Highlights
 
@@ -97,7 +97,7 @@ flowchart TB
 - `relationalStore` is the single source of truth and is encrypted; `Preferences` keeps non-secret options, the model key sits in the system asset service, and `fileIo` writes the Markdown export.
 - `@ohos/mpchart` 3.1.0-rc.0 is the only runtime dependency. Icons come from system glyphs rather than an icon pack.
 - `components/charts/` wraps mpchart for lines, bars, and pies, and draws the heatmaps on Canvas. `network/RemoteStatsRepository` reads the analytics JSON from the local mock first, then Gitee, then GitHub.
-- `preview/` supplies in-memory demo data so pages render in the DevEco Previewer; no page reads it while the database is available.
+- `preview/` supplies in-memory demo data as a supplementary Previewer path; no page reads it while the database is available. Acceptance runs on an emulator or a real device, not the Previewer.
 - `profile/` backs the identity card in `我的`: nickname, signature and title are three text fields stored through Preferences alongside the avatar path, while the avatar image runs a separate 320 px square pipeline.
 
 ## Usage Example
@@ -156,7 +156,7 @@ Captured on a Mate 70 Pro emulator, light and dark; every record is synthetic.
 | **Limit, light** | **Limit, dark** |
 | <img src="./docs/images/shell/limit-light.jpeg" width="300" alt="Limit in light mode: body readings with the sleep line flagged, the six cost dimensions for the week, and two gates still outside their date"> | <img src="./docs/images/shell/limit-dark.jpeg" width="300" alt="Limit in dark mode: the same body readings, cost totals and open gates on the dark palette"> |
 | **Mine, light** | **Mine, dark** |
-| <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="Mine in light mode: the identity line, four shortcuts, the figure grown from the year's traces, and the entries for rings, lexicon and export"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="Mine in dark mode: the same shortcuts, year figure and entries on the dark palette"> |
+| <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="Mine in light mode: the identity line, four shortcuts, the figure grown from the year's traces, and the entries for the analytics dashboard, export and backup"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="Mine in dark mode: the same shortcuts, year figure and entries on the dark palette"> |
 
 ## Quick Install
 
@@ -198,7 +198,7 @@ Point `DEVECO_SDK_HOME`, `NODE_HOME`, and `JAVA_HOME` at the DevEco toolchain fi
 
 Expected result: one trace appears both in the recent list and in the full list, and the today's line above the list stays hidden until the author has an eligible older trace.
 
-The DevEco Previewer can render the pages, but it has no `relationalStore`; traces read the in-session capture store there, and the limit and analytics cards fall back to their preview or empty state. Use an emulator or a device to see real data.
+The DevEco Previewer is a supplementary path, not the acceptance environment: it has no `relationalStore`, so traces read the in-session capture store and the limit and analytics cards fall back to their preview or empty state. Use an emulator or a device to verify real data.
 
 ## Configuration
 
@@ -383,7 +383,7 @@ Cases live in three places: `entry/src/test` holds local unit tests that run on 
 | Suite | File | Cases | Covers |
 |---|---|---|---|
 | Local unit | `src/test/*.test.ets` | 30 | Prediction, cost, review, plan and subtraction helpers; schema checks; payload handling |
-| Device | `src/ohosTest/ets/test/*.test.ets` | 140 | The same local rules on device, plus records, the four positions, analytics, other, plans, gates and export |
+| Device | `src/ohosTest/ets/test/*.test.ets` | 140 | The same local rules on device, plus records, the four positions, analytics, other, plans, gates and export. Emulator result: 139 pass; one device-only lexicon export check still fails |
 | Device · flow | `src/ohosTest/ets/test/UiFlow.test.ets` | 3 | Trace root visible, mine and settings model tiers, analytics dashboard and return |
 | Node scripts | `.test/check.js`, `service-check.js`, `export-check.js`, `agent-check.js` | 456 + service/export/privacy/agent | Date and metric helpers, cost ledger, settings sanitising, tolerant JSON, services, export and review agent fallbacks; `plan-check.js` runs the plan factories separately |
 
@@ -413,7 +413,7 @@ hdc install -r entry/build/default/outputs/ohosTest/entry-ohosTest-signed.hap
 hdc shell aa test -b com.sunshinemahiru.cogitlucid -m entry_test -s unittest OpenHarmonyTestRunner -w 10000
 ```
 
-Expected output: `Tests run: 140, Failure: 0, Error: 0, Pass: 140`.
+Emulator result: `Tests run: 140, Failure: 1, Error: 0, Pass: 139`. The one failure is the device-only lexicon export check; the same rendering path passes the Node check, so it is recorded as a known test-harness gap rather than a passing suite.
 
 Two things that trip people up: `hvigorw test` runs on Windows and macOS only, not on Linux; and `aa test` defaults to a 5 second timeout, which the flow cases outrun, so `-w 10000` raises it to ten.
 

@@ -39,7 +39,7 @@
 
 记录保存在加密的 `relationalStore` 数据库中，共 53 张表。设备上无法打开数据库时，受影响的卡片与列表各自显示错误与重试，不会改写为明文库；仅当运行环境不提供 `relationalStore`（DevEco 预览器返回 801）时，痕迹、限度身体卡与数据看板才退回内存预览数据，且预览值不离开本次会话。
 
-应用仅含一个模块，`targetSdkVersion` 与 `compatibleSdkVersion` 均为 26.0.0（API 26），设备类型声明 `phone`、`tablet`、`2in1`，浅色与深色两套配色跟随系统。代码含 53 个页面文件、77 个组件文件与 50 个路由名。设备测试 140 条用例、分布在 23 个文件；本地检查脚本覆盖纯函数与服务层，详见「测试」一节。已知限制：界面仅提供中文；远端参考为合成示例；模型档位需自备端点与 Key。
+应用仅含一个模块，`targetSdkVersion` 与 `compatibleSdkVersion` 均为 26.0.0（API 26），设备类型声明 `phone`、`tablet`、`2in1`，浅色与深色两套配色跟随系统。代码含 53 个页面文件、77 个组件文件与 50 个路由名。设备测试 140 条用例、分布在 23 个文件；模拟器上 139 条通过，另有 1 条只在设备侧运行的词典导出检查仍未通过。本地检查脚本覆盖纯函数与服务层，详见「测试」一节。已知限制：界面仅提供中文；远端参考为合成示例；模型档位需自备端点与 Key。
 
 ## 核心功能
 
@@ -97,7 +97,7 @@ flowchart TB
 - `relationalStore` 为唯一事实源并已加密；`Preferences` 保存非敏感设置，模型密钥存放于系统资产库，Markdown 导出由 `fileIo` 写入。
 - 运行时依赖仅 `@ohos/mpchart` 3.1.0-rc.0；图标使用系统字形，未引入图标包。
 - `components/charts/` 在 mpchart 之上封装折线、柱状与饼图，热力图由 Canvas 绘制；`network/RemoteStatsRepository` 先请求本机 Mock，再请求 Gitee，最后请求 GitHub。
-- `preview/` 提供内存演示数据，使页面在 DevEco 预览器中亦可渲染；数据库可用时，没有页面会读取该数据。
+- `preview/` 提供内存演示数据，作为预览器的附加路径；数据库可用时，没有页面会读取该数据。验收以模拟器或真机为准，不以预览器为准。
 - `profile/` 支撑 `我的` 身份卡：昵称、签名、头衔三个文本字段与头像路径经由 Preferences 保存，头像图片单独走 320 方形图流程。
 
 ## 使用示例
@@ -156,7 +156,7 @@ flowchart TB
 | **限度 · 浅色** | **限度 · 深色** |
 | <img src="./docs/images/shell/limit-light.jpeg" width="300" alt="限度（浅色）：身体读数与睡眠越线提示，本周六个代价维度，以及两扇尚未到期的门"> | <img src="./docs/images/shell/limit-dark.jpeg" width="300" alt="限度（深色）：同样的身体读数、代价汇总与未到期的门，改用深色配色"> |
 | **我的 · 浅色** | **我的 · 深色** |
-| <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="我的（浅色）：身份行、四个快捷入口、由痕迹长成的图，以及年轮、我的词典、数据看板与导出备份等入口"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="我的（深色）：同样的快捷入口、年轮缩略图与入口列表，改用深色配色"> |
+| <img src="./docs/images/shell/mine-light.jpeg" width="300" alt="我的（浅色）：身份行、四个快捷入口、由痕迹长成的图，以及数据看板、导出与备份等入口"> | <img src="./docs/images/shell/mine-dark.jpeg" width="300" alt="我的（深色）：同样的快捷入口、年轮缩略图与入口列表，改用深色配色"> |
 
 ## 快速安装
 
@@ -198,7 +198,7 @@ node "<DevEco Studio>/tools/hvigor/bin/hvigorw.js" assembleHap --mode module -p 
 
 预期结果：一条痕迹同时出现在最近列表与完整列表中；今日一签在本人存在合格旧痕迹前保持隐藏。
 
-DevEco 预览器可渲染页面，但不提供 `relationalStore`；痕迹改读会话内速记，限度与数据看板退回预览或空态。查看真实数据请使用模拟器或真机。
+DevEco 预览器是附加路径，不是本轮验收环境：它不提供 `relationalStore`，痕迹改读会话内速记，限度与数据看板退回预览或空态。查看真实数据请使用模拟器或真机。
 
 ## 配置
 
@@ -383,7 +383,7 @@ cogit-lucid-workbench/
 | 套件 | 文件 | 条数 | 覆盖 |
 |---|---|---|---|
 | 本地单测 | `src/test/*.test.ets` | 30 | 预测、费用、省察、计划与减法辅助；建表与载荷处理 |
-| 设备 | `src/ohosTest/ets/test/*.test.ets` | 140 | 本地规则在设备上重跑，另覆盖记录、四个位置、数据看板、他者、计划、门与导出 |
+| 设备 | `src/ohosTest/ets/test/*.test.ets` | 140 | 本地规则在设备上重跑，另覆盖记录、四个位置、数据看板、他者、计划、门与导出。模拟器结果：139 通过，1 条只在设备侧运行的词典导出检查仍未通过 |
 | 设备 · 流程 | `src/ohosTest/ets/test/UiFlow.test.ets` | 3 | 痕迹可见、我的与设置模型档位、数据看板与返回 |
 | Node 脚本 | `.test/check.js`、`service-check.js`、`export-check.js`、`agent-check.js` | 456 + 服务/导出/隐私/Agent | 日期与指标、费用账本、设置清洗、容错 JSON、服务层、导出与 Agent 回退；`plan-check.js` 单独运行计划工厂 |
 
@@ -413,7 +413,7 @@ hdc install -r entry/build/default/outputs/ohosTest/entry-ohosTest-signed.hap
 hdc shell aa test -b com.sunshinemahiru.cogitlucid -m entry_test -s unittest OpenHarmonyTestRunner -w 10000
 ```
 
-预期输出：`Tests run: 140, Failure: 0, Error: 0, Pass: 140`。
+模拟器结果：`Tests run: 140, Failure: 1, Error: 0, Pass: 139`。唯一失败项是只在设备侧运行的词典导出检查；同一渲染路径在 Node 检查中通过，因此按「已知测试环境缺口」记录，不写成全部通过。
 
 需要注意两点：`hvigorw test` 仅支持 Windows 与 macOS，Linux 暂不支持；`aa test` 未指定超时时默认为 5 秒，流程用例包含界面操作，因此需以 `-w 10000` 放宽至 10 秒。
 
