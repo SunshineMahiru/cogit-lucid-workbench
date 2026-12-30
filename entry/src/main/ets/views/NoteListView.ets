@@ -143,8 +143,8 @@ export struct NoteListView {
       if (token !== this.loadToken || filter !== this.filter) {
         return;
       }
+      // Keep existing row keys stable when appending. Only a refresh replaces earlier notes.
       this.items = this.items.concat(next);
-      this.listVersion += 1;
       this.hasMore = next.length === PAGE_SIZE;
     } catch (error) {
       showFeedback(this.getUIContext(), '加载更多失败，请重试');
